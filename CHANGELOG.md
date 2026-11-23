@@ -13,6 +13,31 @@
   invariant structurally — a future walk reshuffle cannot silently reopen the hole.
   Pinned by `XdStorageBTreeReadLatchLeakTest` ×4 (the corrupt-node walks leave the
   tree writable from another thread).
+- **The FK/multi-index lookups no longer scan the whole tree** — `find` on a
+  multiple-key B+tree ran a full leaf-chain walk (O(all pairs)) per lookup; the keyed
+  descent (`O(log n + d)`: the first separator `>= key` lands at the leftmost subtree
+  that can hold the key, the sorted-chain walk stops at the first greater key)
+  replaces it. The FK write degradation is now FLAT in the tree size: cascadeSave at
+  100k relations is 8× faster (160× → 20× vs FK off), parentUpdate is inside the ≤2×
+  band at every size, the FK reads stay free.
+- **Terminal leaves of duplicate ranges no longer grow unbounded** — a multi-index
+  insert that walked the leaf chain to the duplicate range's terminal leaf added
+  pairs with no split check (the only split ran on the descent's landing leaf), so a
+  leaf could hold 27+ keys at a maximum of 2t−1. The split now fires on the leaf the
+  chain branch mutated, and the insert retry loop adopts the deadline+backoff budget
+  (the R-54 pattern) so honest splitting survives parallel hot-key storms. The two
+  duplicate-invariant tests disabled for years because of the overflow («переполнение
+  ноды») are re-enabled with their full structural scans green.
+- **A targeted delete of a duplicate pair now finds the pair wherever it sits in the
+  duplicate's span** — duplicates of one key span several leaves of the leaf chain,
+  and the targeted-delete descent landed in the first leaf only: deleting a pair
+  whose home is a later leaf threw "does not exists" for an existing pair on a quiet
+  tree (no concurrency needed), and the retry loop then exhausted its budget loudly,
+  because the sound predicate kept confirming the pair's existence. The miss branch
+  now walks the whole key range under deep locks (the mirror of the insert path's
+  chain peek), rebalances the leaf it lands in, and only then decides between a
+  retry and the honest refusal.
+
 
 ## [2.1.3] — 2026-11-23
 
@@ -62,6 +87,70 @@
   first save. The infra-visibility wait no longer caps at 3 s — it follows the
   transaction's own timeout. Disclosed config-default change; pass an explicit
   timeout to keep the old behavior.
+
+## [Unreleased] — the 2.2.0 train
+
+### Added
+
+- **The property-based testing estate** ([03](docs/tasks/2.2.0/03-property-based-tests.md)):
+  7 jqwik classes / 13 properties over the engine invariants — CRUD round-trips ×3
+  storage policies, B+Tree random operation sequences (the observable contract + the
+  structural invariant walk per sequence), the journal replay equivalence (the
+  copy-replay = the checkpoint = the direct path), the MVCC two-thread snapshot/FCW
+  choreography, the container jungle (the nested lists/maps/arrays with null cells),
+  the scalar matrix (BigDecimal scale-exact, Date, enum, Class, the honest nulls), the
+  no-tx facade sweep (16 tx-bound methods), count ≡ load.size, the plan/exec
+  agreement, the verify/reopen integrity net. The seed-model pattern: every case is a
+  pure function of its integer seed (the failing seed reproduces exactly; jqwik
+  shrinks). ~13 s in the quick-gate.
+- **`explain` is tx-free by design, documented** — the one facade method that works
+  without a transaction (the plan is static index metadata; GUIDE § Query plans +
+  EMBEDDING), pinned by the property estate.
+
+### Changed
+
+- **The default transaction timeout raised `3000` -> `15000` ms**
+  (`defaultTransactionTimeoutMillis`, the no-arg `beginTransaction()`): the first
+  transaction on a cold JVM pays the runtime wrapper-codegen (a javac invocation),
+  which exceeded the old 3-second budget and produced timeout rollbacks on the very
+  first save. The infra-visibility wait no longer caps at 3 s — it follows the
+  transaction's own timeout. Disclosed config-default change; pass an explicit
+  timeout to keep the old behavior.
+
+### Fixed
+
+- **The FK/multi-index lookups no longer scan the whole tree** — `find` on a
+  multiple-key B+tree ran a full leaf-chain walk (O(all pairs)) per lookup; the keyed
+  descent (`O(log n + d)`: the first separator `>= key` lands at the leftmost subtree
+  that can hold the key, the sorted-chain walk stops at the first greater key)
+  replaces it. The FK write degradation is now FLAT in the tree size: cascadeSave at
+  100k relations is 8× faster (160× → 20× vs FK off), parentUpdate is inside the ≤2×
+  band at every size, the FK reads stay free (BENCHMARKS § FK A/B, the post-fix set
+  2026-11-23).
+- **Terminal leaves of duplicate ranges no longer grow unbounded** — a multi-index
+  insert that walked the leaf chain to the duplicate range's terminal leaf added
+  pairs with no split check (the only split ran on the descent's landing leaf), so a
+  leaf could hold 27+ keys at a maximum of 2t−1. The split now fires on the leaf the
+  chain branch mutated, and the insert retry loop adopts the deadline+backoff budget
+  (the R-54 pattern) so honest splitting survives parallel hot-key storms. The two
+  duplicate-invariant tests disabled for years because of the overflow («переполнение
+  ноды») are re-enabled with their full structural scans green.
+
+- **Null map VALUES were silently dropped from persistence** — the unwrap-and-clone
+  path dropped the entry before the writer; the YAML writer/reader both encode null
+  values. Found by the property campaign, pinned by the CRUD round-trip property.
+- **Primitive-typed arrays (`int[]`, `long[]`, ...) made the resource UNREADABLE
+  after reopen** (`ClassNotFoundException: int` — the raw component name resolved via
+  the class registry). Found by the property campaign, pinned by the container-jungle
+  property.
+- **Nested generic collections (`List<List<T>>`, `List<Map<K,V>>`) were silently
+  DROPPED from persistence** (the metadata scan's silent catch swallowed the
+  ClassCastException on the nested generic element). Found by the property campaign,
+  pinned by the container-jungle property.
+- **Nested-container ITEMS were written as empty object blocks** (the reader restored
+  empty containers — the write side did not recurse into nested collection/map/array
+  blocks). Found by the property campaign, pinned by the container-jungle property +
+  the file-truth probe.
 
 ## [2.1.1] — 2026-11-22
 
