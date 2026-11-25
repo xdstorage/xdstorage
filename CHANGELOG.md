@@ -1,43 +1,34 @@
 
 
-## [2.1.4] — unreleased
+## [2.2.0] — 2026-12-01
+
+### Changed
+
+- **Supported platforms documented**: Linux, macOS, Windows (x86_64, arm64) — see
+  EMBEDDING.md § Supported platforms. The on-disk layout is POSIX-compatible; Windows
+  uses `File.separatorChar` only for classpath (correct on all platforms) and `Path`/`Files`
+  for all storage paths. The folder-lock uses `FileLock.tryLock()` (POSIX + Windows alike).
+  The `ATOMIC_MOVE` NIO preference falls back to `REPLACE_EXISTING` on non-supporting
+  filesystems. Windows CI leg added (ci.yml `windows` job, non-stress suite).
+- **Charset**: all file I/O uses `StandardCharsets.UTF_8` explicitly (no `Charset.defaultCharset()`
+  anywhere in the engine). This is documented in the audit (task 04).
 
 ### Fixed
 
-- **The B+tree read latch can no longer leak through a walk-throw, structurally** — the
-  long-standing R-35 "open" hole (a tree-read-latch leak when a descent throws before
-  its lock-coupling point) was audited with deterministic probes and found COVERED at
-  HEAD by piecemeal guards; the stale "open" comment is retired, and the three tree
-  walk entries (`find`, the range walk, the key-type restore) now carry a
-  release-on-unwind delta guard (`readHoldCount`) that enforces the release-on-throw
-  invariant structurally — a future walk reshuffle cannot silently reopen the hole.
-  Pinned by `XdStorageBTreeReadLatchLeakTest` ×4 (the corrupt-node walks leave the
-  tree writable from another thread).
-- **The FK/multi-index lookups no longer scan the whole tree** — `find` on a
-  multiple-key B+tree ran a full leaf-chain walk (O(all pairs)) per lookup; the keyed
-  descent (`O(log n + d)`: the first separator `>= key` lands at the leftmost subtree
-  that can hold the key, the sorted-chain walk stops at the first greater key)
-  replaces it. The FK write degradation is now FLAT in the tree size: cascadeSave at
-  100k relations is 8× faster (160× → 20× vs FK off), parentUpdate is inside the ≤2×
-  band at every size, the FK reads stay free.
-- **Terminal leaves of duplicate ranges no longer grow unbounded** — a multi-index
-  insert that walked the leaf chain to the duplicate range's terminal leaf added
-  pairs with no split check (the only split ran on the descent's landing leaf), so a
-  leaf could hold 27+ keys at a maximum of 2t−1. The split now fires on the leaf the
-  chain branch mutated, and the insert retry loop adopts the deadline+backoff budget
-  (the R-54 pattern) so honest splitting survives parallel hot-key storms. The two
-  duplicate-invariant tests disabled for years because of the overflow («переполнение
-  ноды») are re-enabled with their full structural scans green.
-- **A targeted delete of a duplicate pair now finds the pair wherever it sits in the
-  duplicate's span** — duplicates of one key span several leaves of the leaf chain,
-  and the targeted-delete descent landed in the first leaf only: deleting a pair
-  whose home is a later leaf threw "does not exists" for an existing pair on a quiet
-  tree (no concurrency needed), and the retry loop then exhausted its budget loudly,
-  because the sound predicate kept confirming the pair's existence. The miss branch
-  now walks the whole key range under deep locks (the mirror of the insert path's
-  chain peek), rebalances the leaf it lands in, and only then decides between a
-  retry and the honest refusal.
-
+- **The concurrent targeted delete of a duplicate pair no longer throws "does not
+  exists" for an existing pair** (the DUPRACE race: the targeted-delete descent vs a
+  concurrent sibling's borrow/merge — the miss now re-descends via the retry loop when
+  the tree still holds the pair, the sound predicate paid only on the miss). Found by
+  the property-campaign-era concurrent suite on the CI 2-vCPU runner.
+- **The multi-scan chain walk is now chain-atomic (the R56SCAN race)**: a concurrent
+  split/merge during a scan no longer produces a mixed pre/post-structure view (the
+  double-emitted or missed keys). The STRUCTURE EPOCH (bumped by every structural
+  primitive) is captured before the walk and validated after — a mismatch triggers a
+  retry with a resettable viewer (the discard + the re-walk on the fresh chain,
+  bounded 3 attempts, the final attempt without the retry). Found by the code audit,
+  filed from the CI gate run 2026-11-23 (the jdk21 leg passed simultaneously = the
+  race evidence). Pinned by the gated choreography test
+  `XdStorageBTreeWalkSplitRaceTest`.
 
 ## [2.1.3] — 2026-11-23
 
