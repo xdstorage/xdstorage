@@ -7,4 +7,4 @@
 
 # 2026-11-24: the 120-column formatting pass (task 2.2.0/34) — wraps, tabs,
 # whitespace and EOL only; proven token/literal/comment-identical to HEAD.
-9beaba82349bddb909745badc6e9f6e7604435b0
+55e7b8449cac47cb2334c78da264b903f93732d9
