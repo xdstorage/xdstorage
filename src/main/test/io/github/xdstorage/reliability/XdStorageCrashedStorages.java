@@ -60,8 +60,14 @@ final class XdStorageCrashedStorages {
         final Process child = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(childLog).start();
         try {
             final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(CHILD_TIMEOUT_SECONDS);
+            final boolean seamExpected = Arrays.stream(specs).anyMatch(spec -> spec.contains("|seam="));
             while (!Files.exists(marker)) {
                 if (!child.isAlive()) {
+                    if (seamExpected && child.exitValue() == 71) {
+                        // COMMITMARK: the fail-point seam halt — the DESIGNED outcome (the
+                        // process died mid-commit at the named seam); the marker never comes
+                        break;
+                    }
                     fail("the crash committer exited before it committed (exit " + child.exitValue() + "):\n"
                             + read(childLog.toPath()));
                 }

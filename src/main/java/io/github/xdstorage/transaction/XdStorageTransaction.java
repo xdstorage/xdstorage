@@ -724,6 +724,7 @@ public class XdStorageTransaction implements IXdStorageTransaction {
         Collections.sort(activeChangesResources);
 
         // Выполняем первую фазу коммита (запись изменений на диск) строго для отфильтрованных ресурсов
+        XdStorageCommitSeams.fire(XdStorageCommitSeams.Point.BEFORE_FIRST_APPEND, this, null);
         for (final ComparableResourceObject resObject : activeChangesResources) {
             if (hasError.get()) {
                 break;
@@ -734,6 +735,10 @@ public class XdStorageTransaction implements IXdStorageTransaction {
                 final XdStorageTransactionResourceChanges record = new XdStorageTransactionResourceChanges(res);
                 firstPhaseCommittedResources.put(res.getResourceId(), record);
                 res.performFirstPhaseCommit(this, record);
+                // COMMITMARK: the seam BETWEEN appends — the state a crash right here
+                // leaves is exactly "the earlier appends on disk, this one and the rest not"
+                XdStorageCommitSeams.fire(XdStorageCommitSeams.Point.AFTER_RESOURCE_APPEND, this,
+                        String.valueOf(res.getResourceId()));
             } catch (final Throwable e) {
                 if (hasError.get()) {
                     break;
@@ -770,6 +775,39 @@ public class XdStorageTransaction implements IXdStorageTransaction {
             io.github.xdstorage.btree.XdStorageBTree.discardAllOverlays(this);
             throw buildRollbackOnlyFailure("commit aborted between phases: transaction " + transactionId
                     + " was marked as rollback only while its commit was in flight");
+        }
+
+        // COMMITMARK (docs/tasks/2.2.0/50, COMMIT_ATOMICITY_DESIGN.md option A): THE
+        // COMMIT POINT. Phase 1 appended every touched resource's batch (each trailer
+        // reads as prepared); ONE record to <folder>/tx-commit.yaml — appended HERE,
+        // fsynced under durableWrites BEFORE phase 2 — is the transaction's single
+        // durable point of no return. Recovery applies a prepared batch only when its
+        // transaction is in that journal: a crash between the appends (any seam below)
+        // leaves the transaction wholly absent, not half applied. The marker is skipped
+        // for an empty phase 1 (nothing was appended — no prepared batches exist) and
+        // never reached on the rollback-only abort above (the gate throws before it).
+        if (!firstPhaseCommittedResources.isEmpty() && manager instanceof XdStorageTransactionManager) {
+            final io.github.xdstorage.services.XdStorageServicesLocator commitServices =
+                    ((XdStorageTransactionManager) manager).getServices();
+            if (commitServices.getStorageConfig().isAtomicCommits()) {
+                XdStorageCommitSeams.fire(XdStorageCommitSeams.Point.BEFORE_COMMIT_MARKER, this, null);
+                try {
+                    io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal.appendCommitMarker(
+                            io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal.commitJournalFile(
+                                    commitServices.getStorageFolder() == null ? "." : commitServices.getStorageFolder()),
+                            getCommitSerial(), transactionId,
+                            commitServices.getStorageConfig().isDurableWrites());
+                } catch (final java.io.IOException markerFailure) {
+                    // soundness over cleverness: without its marker the commit MUST NOT
+                    // proceed to phase 2 — the prepared batches would be skipped at
+                    // recovery, silently losing the transaction while commit() returned.
+                    throw new XdStorageRuntimeException("commit of transaction " + transactionId
+                            + " failed to write its commit marker to the commit journal — the transaction "
+                            + "is not committed (its prepared batches will be skipped at recovery)",
+                            markerFailure);
+                }
+                XdStorageCommitSeams.fire(XdStorageCommitSeams.Point.AFTER_COMMIT_MARKER, this, null);
+            }
         }
 
         state.setState(XdStorageCommitTransactionState.PREPARED);
@@ -821,6 +859,9 @@ public class XdStorageTransaction implements IXdStorageTransaction {
         io.github.xdstorage.btree.XdStorageBTree.dropAppliedUndos(this);
 
         state.setState(XdStorageCommitTransactionState.FINISHED);
+
+        // COMMITMARK: the commit fully returned — the seam past the last durable effect
+        XdStorageCommitSeams.fire(XdStorageCommitSeams.Point.AFTER_PHASE_TWO, this, null);
 
         lockedResources.stream().forEach(resource -> {
             resource.unlockAfterCommit(XdStorageTransaction.this);

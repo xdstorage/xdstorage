@@ -51,7 +51,7 @@ public final class XdStorageVerifyReport {
     public static final class FileReport {
         /** Folder-relative path, '/'-separated. */
         public final String path;
-        /** base | index | structure | journal | btree | btree-node | references | marker. */
+        /** base | index | structure | journal | btree | btree-node | references | marker | commit-journal. */
         public final String kind;
         /** The structural state (see {@link State}). */
         public final State state;

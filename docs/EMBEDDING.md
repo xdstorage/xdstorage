@@ -236,20 +236,30 @@ repeated on the outermost line, where a log shows it.
   search-key journals (task 54 JRNLDATA: the index journals are DATA CARRIERS — the sole
   durable location of the un-checkpointed id→fragment addressability between checkpoints —
   and live with the data they protect, not inside the derived-index directory)
-  plus `.xdstorage.lock` and the format marker `.xdstorage.meta`. Do not edit files while the storage is
-  open.
+  plus `.xdstorage.lock`, the format marker `.xdstorage.meta`, and — with
+  `atomicCommits(true)` — the cross-resource commit journal `tx-commit.yaml` at the folder root
+  (one append-only record per commit: the transaction's single point of no return; docs/tasks/2.2.0/50).
+  Do not edit files while the storage is open.
 - On open, legacy `data/XdStorageBTree/` and `data/XdStorageBTreeNode/` directories are
   **moved** into `indexes/` (one-time, loud INFO); new storages create the layout directly. This
   is a **layout discovery** — not a format break — the format version stays the same.
 - Default write-out is process-crash-safe (atomic rename), NOT power-loss-safe. Enable
   `XdStorageConfig.builder().durableWrites(true)` for fsync-per-commit power-loss safety.
-- **A crash DURING a commit can leave the transaction half applied.** One commit is appended to
-  several journals in a row — the data journal and the id-index journal of every class it
-  touches — and nothing yet records that the commit as a whole reached its point of no return
-  ([50](tasks/2.2.0/50-commit-marker-cross-resource-atomicity.md)). Commits that RETURNED are
-  safe after a restart; a process killed while a commit was in flight is not guaranteed to be
-  either fully there or fully absent. One resource at a time (one class, one commit) is not
-  exempt: its data and its id-index are two journals.
+- **Cross-resource commit atomicity** ([50](tasks/2.2.0/50-commit-marker-cross-resource-atomicity.md)):
+  one commit is appended to several journals in a row — the data journal and the id-index journal
+  of every class it touches. With `atomicCommits(false)` (today's default) a crash WHILE a commit
+  is in flight can leave the transaction half applied — the hole is pinned by
+  `XdStorageCrashAtomicityCharacterizationTest`. With `atomicCommits(true)` every batch is
+  appended <em>prepared</em>, and ONE record is then appended to `tx-commit.yaml` — the commit
+  point, fsynced under `durableWrites` before the commit returns. Recovery applies a prepared
+  batch only when its transaction is in the commit journal: a crash at ANY seam leaves the
+  transaction wholly present or wholly absent (pinned by `XdStorageCommitMarkerAtomicityTest`,
+  including a REAL process kill at a between-appends seam). A folder written with the marker and
+  read by an older library (or with the flag off) replays the prepared batches as committed —
+  the pre-marker behavior, no worse. The commit journal compacts at open: entries below the
+  lowest serial still held by any resource journal are dropped (a journal without trailers
+  postpones the compaction); `backupTo` copies it; `verify()` reports it as
+  `commit-journal`.
 - **A commit journal damaged in its middle is refused, not skipped** (WAL, docs/tasks/2.2.0/06).
   A truncated tail — a crash mid-append — is discarded as before, and the warning names the
   exact commit serials lost. But a record that cannot be parsed while further complete batches
@@ -310,6 +320,7 @@ back with its tail missing. The verified behavior matrix
 | Damage (simulated) | Outcome with defaults | Recovery |
 |---|---|---|
 | commit journal tail torn | **opens clean** (lost-tail WARN; records after the cut discarded by design) | none — recent commits since the cut are lost |
+| commit journal (`tx-commit.yaml`) tail torn | **opens clean** (the last unterminated commit block is discarded with a WARN — the transaction it named never reached its point of no return; its prepared batches are skipped) | none — that transaction is lost whole, not half applied |
 | index/tree metadata (`indexes/<Class>/index.yaml`, tree files) torn | **fails LOUDLY at open/use** (sentinel refusal) | reopen once with `XdStorageConfig.builder().acceptMissingEofSentinel(true)` and verify your objects; rebuild indexes if reads misbehave |
 | structure files/journals torn | opens clean (the same lost-tail semantics) | none |
 | redundant copies (the search tree holds entity copies) | a torn data journal is masked — reads keep working | none (do not rely on this: it is redundancy, not a guarantee) |
@@ -530,6 +541,7 @@ The format generation is recorded per storage folder in `.xdstorage.meta`
 | 1.x (no marker, files present) | opens with a legacy INFO; **YAML** content additionally requires `acceptMissingEofSentinel(true)` until the first commit rewrites the files; **XML** content opens as-is |
 | a **newer** library (marker `formatVersion` > 3) | loud `XdStorageRuntimeException` before any engine state is built — upgrade the library |
 | fresh/empty folder | marker `formatVersion=3` written at open |
+| a folder with `tx-commit.yaml` (written with `atomicCommits(true)`) | opens normally; without the flag the file is ignored and the prepared batches replay as committed (the pre-marker behavior, no worse); with the flag on, recovery honors the marker ([50](tasks/2.2.0/50-commit-marker-cross-resource-atomicity.md)) |
 
 **Strings with line breaks (2.2.0).** A string that contains a line break is stored in a
 line-safe form — double quotes with the escapes `\n`, `\r`, `\"`, `\\` — instead of the

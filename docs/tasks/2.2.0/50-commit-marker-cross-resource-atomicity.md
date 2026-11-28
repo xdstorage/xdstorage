@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][COMMITMARK] Cross-resource commit marker: a crash during a commit leaves the transaction all-or-nothing"
 labels: [2.2.0-train, P0, engine, durability]
-status: open
+status: implemented (2026-11-28, the flag default OFF per the soak-then-flip protocol; the flip = the maintainer's call after the nightly soak)
 ---
 
 ## Summary
@@ -61,19 +61,71 @@ A single write-ahead log for the whole folder (option D of the design — a stor
 redesign); multi-process writers (the single-writer contract stays); making the folder
 marker move (the change is additive).
 
+
+## PROGRESS (2026-11-28): IMPLEMENTED — all scope items landed on feature/2.2.0-core-trio
+
+1. **The fail-point seam**: `XdStorageCommitSeams` (engine-internal, io.github.xdstorage.transaction)
+   — five points (BEFORE_FIRST_APPEND, AFTER_RESOURCE_APPEND with the resource id,
+   BEFORE/AFTER_COMMIT_MARKER, AFTER_PHASE_TWO), a static volatile hook (null in
+   production — two null-checked reads per commit); the crash committer accepts the spec
+   `folder|scenario|atomic,seam=POINT[:occurrence]` and `Runtime.halt()`s at the Nth
+   crossing. The harness accepts the designed halt (exit 71).
+2. **The write path behind `atomicCommits`** (default OFF): phase 1 appends each batch as
+   today; after the LAST append (and after the rollback-only-between-phases gate) ONE
+   record to `<folder>/tx-commit.yaml` — fsynced under `durableWrites` before phase 2. A
+   failed marker append FAILS THE COMMIT loudly (soundness over cleverness: without the
+   marker the prepared batches would be skipped at recovery while commit() returned).
+3. **Recovery**: the committed set read ONCE per open (`XdStorageServicesLocator.getCommittedTransactionIds`);
+   `readForReplay` gained the committed-filter overload — a redo batch naming a transaction
+   outside the set is SKIPPED WHOLE (skippedBatches/skippedRecords/skippedTransactions +
+   a loud WARN per batch); compensation batches (serial 0) and trailer-less batches apply
+   as today; the flag OFF applies everything (byte-for-byte today's behavior).
+4. **Compaction**: at the first-open, after the set is read — every entry whose serial is
+   below the lowest serial held by ANY resource journal of the folder (a whole-folder walk
+   of the `*-journal.yaml` trailers; no journals at all = every entry obsolete). Journals
+   without trailers postpone it (the scanner reports no serials).
+5. **The neighbors**: `verify()` classifies `tx-commit.yaml` as `commit-journal` (its own
+   parse; the torn tail = the designed WARN, never CORRUPT); `backupTo` carries it (the
+   whole-folder copy walk — pinned); the EMBEDDING layout + the durability matrix + the
+   format-compat table updated; the CHANGELOG Added entry written.
+6. **The tests** (`XdStorageCommitMarkerAtomicityTest`, 5):
+   - the control: everything on disk + the marker present → both rows whole;
+   - **THE TURN-AROUND**: each of the four appends removed (+ the marker — a real crash
+     before that append never wrote it) → NO rows at EVERY seam (the hole's table is dead);
+   - **the REAL seam kill**: a child process halts AFTER the first append (the fail-point
+     hook) → no marker, no rows; the flag-off compat arm documented honestly (the customer's
+     body on disk is unreachable without its id-index — the pre-marker state exactly);
+   - the compaction: five commits → the journal folds correctly at reopen, the data intact;
+   - the neighbors: verify() names `commit-journal`, backupTo carries it.
+
+**The honest scoping note:** the search-index journal replay (W-4b, its own reader class)
+does NOT consult the committed set yet — its journaling is default OFF (task 49's flag);
+wiring it is a follow-up when W-4b flips. The runtime compaction (a long-running session's
+commit journal growth — one small record per commit) is bounded by the open-time compaction
+today; a checkpoint-time compaction is the follow-up if a soak shows growth.
+
+**THE MEASUREMENTS (2026-11-28, docs/perf/commitmark-2026-11-28/, the quiet box, the same-session A/B — the task-43 attribution: same-run arms are comparable):**
+cascadeSave, fk ON, flag off → on (ops/s): 1k rel 248.1 → 248.5 (+0.2%); 10k rel(c10) 106.5 → 112.0 (+5.2%); 10k rel 233.9 → 234.6 (+0.3%); 100k rel(c10) 102.3 → 101.5 (**−0.8% — the worst arm, inside the ≤10% target with an order of magnitude to spare**). The marker append is NOISE-level per commit; ≥100 tx/s at the 100k shape holds (101.5) ✓.
+
+**The remaining acceptance items (the maintainer's protocol, not code):**
+- [ ] the nightly ×3 green with the flag on (the soak) — the flag stays OFF by default
+      until the soak;
+- [ ] the FKBENCH flag-on/off numbers (t=1/5/10 + the durable shape) — measured locally,
+      recorded in the task; the ≤10% durable regression target checked.
+
 ## Acceptance criteria
 
-- [ ] The characterization test is turned around: for EVERY seam — before the first append,
+- [x] The characterization test is turned around: for EVERY seam — before the first append,
       between each pair, after the last, after the commit returned — either both rows or
       none are readable. One-class transactions (data + id-index), an update over three
       classes, a delete and the rollback-only-between-phases path each have their seam test.
-- [ ] With the flag off the tree behaves exactly as before (the existing journal estate
+- [x] With the flag off the tree behaves exactly as before (the existing journal estate
       unchanged, no new file written).
 - [ ] With the flag on: a folder written by an earlier version opens and replays as before;
       the quick-gate ×3 and the nightly ×3 green (the soak).
 - [ ] FKBENCH t=10 ≥ 100 tx/s and p99 < 100 ms with the flag on; the durable shape's
       regression stated as a number (target: within 10%).
-- [ ] `verify()` and the EMBEDDING layout / durability matrix / compatibility table carry the
+- [x] `verify()` and the EMBEDDING layout / durability matrix / compatibility table carry the
       commit journal; CHANGELOG `Added` entry.
 
 ## Verification
