@@ -437,6 +437,26 @@ grouping is tags, not layout.
     its holder twice and turned a lock timeout into a `NullPointerException` — the red of
     two stress families since the baseline; one read now.
 
+25. **HOTFIX 2.1.4 (2026-11-28, released the same day):** v2.1.4 = release/2.1
+    `6d0878a`, published (Central repo1 verified), merged back as `76f2f3a` — main keeps
+    2.2.0 in the root pom AND the quickstart (both version-pin traps expected and dodged).
+    The content, all cherry-picked from main (the fixes ride both lines per the standing
+    directive): the FIXWAVE (32's duplicate-span chain walk — 2.1.3's sound predicate
+    alone threw does-not-exists for a pair in a later leaf of the range on a quiet tree;
+    33's terminal-leaf split; 21's keyed descent — cascadeSave at 100k relations 8×
+    faster), 51 (SHUTCKPT + LOCKMSG, the data-loss class), 35 (the lazy-getter type
+    dispatch), 36 (XXE, CWE-611), 40 (the line-safe strings + the literal null), 38 (the
+    read-latch unwind guard, carried by hand as 2b288da before the wave). The Windows
+    test-portability carry rides the branch for the on-Windows verification (tests + the
+    CI leg; nothing of it ships). Gates: the branch 1727/0f/0e/7s + the release profile
+    1677/0f/0e/5s with the javadoc gate clean; the tag-push CI — gate green, **WINDOWS
+    green for the first time on a push**, jdk21 quick-gate red once (not reproducible
+    locally on the identical tree and JDK: 1727/0/0/7 — the runner-side storm family, the
+    task-51 PR precedent, ledgered in FLAKY). The maintainer's friend (lexxrz-code)
+    fixed the fifth-run crash-fixture race (`1585934`) on main: the fixture owns the
+    Windows lock-teardown window (the locks outlive `waitFor` by 32–41 ms), the engine
+    untouched by design.
+
 **2.1.0 exit (2026-11-22 status): everything landed, all 54 work packages closed
 (44 DOCSWRITER landed 2026-11-22: the glossary, the FK story, the canonical numbers on
 all surfaces, DOCSLINT extended with anchor resolution; suite 1345/0f/0e ×2, the

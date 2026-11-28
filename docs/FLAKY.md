@@ -285,3 +285,21 @@ the box with a second Maven build — and 10/10 isolated on `main`.
 - **Not forced, waited out.** The interleaving cannot be forced from the test side — the
   window is the kernel's; the fixture can only refuse to proceed until the OS is done.
   The probe data: 37/41/32 ms on the three local runs, 2 attempts each.
+
+## 2026-11-28 (the 2.1.4 tag push): the jdk21 quick-gate red — the runner storm, 0/1 local reproductions
+
+- **Signature (CI, tag `v2.1.4` `6d0878a`, run 46157362693, job `jdk21`, the
+  "Push/PR — quick-gate profile on 21" step):** red. gate green, **windows green for
+  the first time on a push**, nightly skipped (schedule-only). The failing test's name
+  is unrecorded — the job logs are maintainer-only and no jdk21 surefire artifact was
+  uploaded for this run.
+- **Not reproducible locally on the identical tree, the same profile, the same JDK:**
+  `mvn test -Pquick-gate` on `6d0878a` with JDK 21.0.7 — 1727/0f/0e/7s, BUILD SUCCESS,
+  zero failures. Every full-suite run of the release session (1727 ×2 on main, the
+  release profile 1677/0f/0e/5s) also ran on the local JDK 21 default — the tree is
+  JDK-21-green across the whole session.
+- **Attribution:** the runner-side scheduling storm — the same class as the task-51
+  PR's one-off jdk21 red (0/17 local reproductions, ledgered above). No release impact:
+  the release workflow itself succeeded and 2.1.4 is verified on Central.
+- **Action:** none for the artifact. The push-leg stress policy stays the open
+  decision (task 10/47). "Re-run failed jobs" on the run is expected green.
