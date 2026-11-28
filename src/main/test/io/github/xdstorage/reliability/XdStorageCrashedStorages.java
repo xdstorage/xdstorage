@@ -2,15 +2,20 @@ package io.github.xdstorage.reliability;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
+import java.nio.channels.OverlappingFileLockException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import io.github.xdstorage.helpers.StoragePaths;
+import io.github.xdstorage.utils.XdStorageFolderLock;
 
 import static org.junit.jupiter.api.Assertions.fail;
 
@@ -69,6 +74,58 @@ final class XdStorageCrashedStorages {
             // the marker exists: every commit() has returned. SIGKILL: no shutdown, no checkpoint.
             child.destroyForcibly();
             child.waitFor(30L, TimeUnit.SECONDS);
+        }
+        waitForChildLocksReleased(root, specs);
+    }
+
+    /**
+     * Waits until the OS lock the killed child held on every folder's {@code .xdstorage.lock}
+     * can actually be taken again. Windows tears a terminated process down asynchronously:
+     * the process object is signaled ({@code waitFor} returns) while the file range locks
+     * can still be held for tens to hundreds of milliseconds, and the first reopen loses
+     * that race — {@code XdStorageInUseException} ("locked by another process") with no
+     * process behind it (the 2026-11-28 Windows CI leg: 3 failures in 4 runs, always the
+     * first open after the kill, measured ~37 ms on a fast desktop and longer on the
+     * loaded 2-vCPU runner). On POSIX the locks die with the process and the first probe
+     * succeeds. The probe itself never holds: it opens, tries, releases, closes.
+     *
+     * @param root  the directory the spec folders live in
+     * @param specs the {@code <folder>|<scenario>} entries the child committed in
+     */
+    private static void waitForChildLocksReleased(final Path root, final String... specs) throws Exception {
+        final long start = System.nanoTime();
+        while (true) {
+            final List<Path> stillLocked = new ArrayList<>();
+            for (final String spec : specs) {
+                final Path lockFile = root.resolve(spec.substring(0, spec.indexOf('|')))
+                        .resolve(XdStorageFolderLock.LOCK_FILE_NAME);
+                if (Files.exists(lockFile) && !lockIsFree(lockFile)) {
+                    stillLocked.add(lockFile);
+                }
+            }
+            if (stillLocked.isEmpty()) {
+                return;
+            }
+            if (System.nanoTime() - start > TimeUnit.SECONDS.toNanos(10L)) {
+                fail("the killed committer's folder locks never came free (a Windows teardown"
+                        + " lags the process death — see the method javadoc): " + stillLocked);
+            }
+            Thread.sleep(20L);
+        }
+    }
+
+    /** True when the lock file can be opened and its whole range locked right now. */
+    private static boolean lockIsFree(final Path lockFile) {
+        try (FileChannel channel = FileChannel.open(lockFile,
+                StandardOpenOption.READ, StandardOpenOption.WRITE)) {
+            final FileLock lock = channel.tryLock();
+            if (lock != null) {
+                lock.release();
+                return true;
+            }
+            return false;
+        } catch (final IOException | OverlappingFileLockException held) {
+            return false;
         }
     }
 

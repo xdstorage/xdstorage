@@ -244,6 +244,26 @@ the other leg sees it. It was red on this very tree (lines 87 and 108 of
 `XdStorageCrashedStorages`) and is green after the fix. It sees the direct spelling only;
 the source-location comparison above it could not.
 
+### The fifth run (`main` `9233725`, 2026-11-28) — 1 red, the lock outlives the kill
+
+Job `windows` on the merge of the wave's fix: **Tests run: 1829, Failures: 0, Errors: 1,
+Skipped: 9** — `gate` and `jdk21` green on the same commit. The one error,
+`XdStorageJournalCrashRecoveryTest.control_AllThreeCommitsSurviveTheKill`, was not a habit
+of the tests either and not an engine defect: the fixture kills the committer with SIGKILL
+and reopens the folders, and on Windows the OS releases a terminated process's file range
+locks asynchronously — `waitFor` returned while the `.xdstorage.lock` range locks could
+still be held, the first open got `XdStorageInUseException` ("locked by another process")
+from a holder that no longer exists, and every later open of the same run succeeded. The
+leg's first four runs went 3 red / 1 green on exactly this race, always the first open
+after the kill. The measured window is 32–41 ms on a fast desktop (3/3 runs needed the
+second probe attempt) and wider on the loaded runner.
+
+The fix is test-side again; the engine is untouched — a held lock cannot be told from a
+dying holder's lock, and the crash fixture is the one place that knows a SIGKILL just
+happened, so it waits the teardown out (`waitForChildLocksReleased`: probe every folder's
+lock file until all come free, a loud fail if they never do within 10 s). The full
+write-up, with the probe data, is in FLAKY.md (2026-11-28).
+
 ## Changes made
 
 1. **EMBEDDING.md** — § Supported platforms: tested / a CI leg exists / not tested.
@@ -272,6 +292,9 @@ the source-location comparison above it could not.
    `XdStorageJreSandbox.run` treats a directory it cannot make read-only as an assumption,
    not an assertion; and `XdStorageTestPortabilityContractTest` refuses the separator habit
    in the test sources.
+10. **`XdStorageCrashedStorages` (2026-11-28, after the fifth run)** — the crash fixture
+   waits out the Windows lock teardown before any folder is reopened
+   (`waitForChildLocksReleased`, see the fifth run above).
 
 ## Not done
 

@@ -247,3 +247,41 @@ the box with a second Maven build — and 10/10 isolated on `main`.
   the targeted-delete storm's green: in every run of this session, on every tree,
   "Успешных точечных удалений пар: 0" — each delete is refused as a concurrent modification
   and skipped, so the test is a readers' storm around one hot record.
+
+## 2026-11-28 (later): XdStorageJournalCrashRecoveryTest — the lock outlives the kill (FIXED)
+
+- **Signature (CI, `main` `9233725` — the fourth fix merged, job `windows`):**
+  `control_AllThreeCommitsSurviveTheKill:104->visibleIds:67` —
+  `XdStorageFolderLock$XdStorageInUseException: storage folder …\control is locked by another
+  process — opening it concurrently corrupts the database; close the other storage first`;
+  **Tests run: 1829, Failures: 0, Errors: 1, Skipped: 9**; `gate` and `jdk21` green on the
+  same commit. The leg's first four runs: 3 red, 1 green — always the same shape, always the
+  FIRST open after the kill (the control test, 0.011 s into the class); every later open of
+  the same run (the torn-tail cuts, the updated folder) succeeded.
+- **The holder does not exist.** The child is dead: the fixture's `waitFor` returned before
+  the open (the whole class ran 4.9 s — no 30 s timeout), and the message carries no
+  `(lock file says: pid=…)` suffix — the holder info was the dead child's. What the open
+  raced was the OS itself.
+- **The cause: Windows tears a terminated process down asynchronously.** The process object
+  is signaled (`waitFor` returns) while the file range locks the dying process held can
+  still be held for tens to hundreds of milliseconds; `tryLock` in that window returns null
+  — "locked by another process" with no process behind it. The measured window on a fast
+  desktop: **32–41 ms, 3/3 runs** (a probe that opens + `tryLock` + releases + closes every
+  spec folder's `.xdstorage.lock` in 20 ms steps needed its SECOND attempt in every local
+  run); the loaded 2-vCPU runner widens it past the first open's ~100 ms.
+- **Why the engine is untouched.** A held lock cannot be told from a dying holder's lock:
+  `tryLock` offers no liveness, the lock file's pid is Java-8-stale (`ProcessHandle` is 9+,
+  the library bytecode stays release=8), and retrying inside `acquire()` would delay the
+  S-3 loud refusal of a genuinely open folder on every platform. The tolerance belongs to
+  the crash fixture — whose whole point is "reopen after a kill must succeed": a kill -9
+  restart loop on Windows would hit the same window in production, and the fixture is the
+  one place that knows a SIGKILL just happened.
+- **Fix:** `XdStorageCrashedStorages.waitForChildLocksReleased` — after `waitFor`, probe
+  every spec folder's lock file (open, `tryLock`, release, close) until all come free,
+  10 s deadline, a loud `fail` naming the folders if they never do. The probe holds nothing.
+  On POSIX the locks die with the process and the first probe succeeds — the loop is a
+  no-op there. `FolderLockHolderMain` (the S-3 test's child) is not affected: it closes its
+  channel before exiting, so no teardown lag exists behind a clean `close`.
+- **Not forced, waited out.** The interleaving cannot be forced from the test side — the
+  window is the kernel's; the fixture can only refuse to proceed until the OS is done.
+  The probe data: 37/41/32 ms on the three local runs, 2 attempts each.
