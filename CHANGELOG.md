@@ -1,4 +1,86 @@
+## [2.1.4] — 2026-11-28
 
+### Fixed
+
+- **The B+tree read latch can no longer leak through a walk-throw, structurally** — the
+  long-standing R-35 "open" hole (a tree-read-latch leak when a descent throws before
+  its lock-coupling point) was audited with deterministic probes and found COVERED at
+  HEAD by piecemeal guards; the stale "open" comment is retired, and the three tree
+  walk entries (`find`, the range walk, the key-type restore) now carry a
+  release-on-unwind delta guard (`readHoldCount`) that enforces the release-on-throw
+  invariant structurally — a future walk reshuffle cannot silently reopen the hole.
+  Pinned by `XdStorageBTreeReadLatchLeakTest` ×4 (the corrupt-node walks leave the
+  tree writable from another thread).
+- **A commit that overlapped a `checkpoint()`, a `shutdown()` or a `backupTo` is no longer
+  lost while it reports success** — the shutdown checkpoint of a data resource could fold
+  its journal while a commit of another thread was between its phases: the base was written
+  without that transaction and its redo record deleted; the commit returned success, and
+  the record was gone at the next open. The data resource now takes its commit lock before
+  the fold, as the index resources always did. Two more holes of the same edge closed:
+  `shutdown()` lets the writes in flight finish before its checkpoint (it waits up to the
+  default transaction timeout; a write still in flight then is cut the way a crash cuts it,
+  with one WARN), and the transaction's own `commit()` is refused after the shutdown like
+  every other call — it used to run a whole commit into the shut storage. Found by the
+  Windows leg (`XdStorageBackupUnderLoadStressTest`, one committed pair of sixteen missing
+  from a backup copy); pinned by `XdStorageShutdownCheckpointRaceTest`.
+- **A lock wait that timed out under load is reported as the lock conflict it is, no longer
+  as a `NullPointerException`** — `XdStorageReadWriteLock` read its holder field twice while
+  building the timeout message, and a holder that released the lock between the two reads
+  turned the message into an NPE. Two stress families read that NPE as an anomaly and went
+  red; the timeout itself — backpressure under the suite's load — is unchanged.
+- **A targeted delete of a duplicate pair now finds the pair wherever it sits in the
+  duplicate's span** — duplicates of one key span several leaves of the leaf chain, and the
+  targeted-delete descent landed in the first leaf only: deleting a pair whose home is a
+  later leaf threw "does not exists" for an existing pair on a quiet tree (no concurrency
+  needed), and the retry loop then exhausted its budget loudly, because the sound predicate
+  kept confirming the pair's existence. The miss branch now walks the whole key range under
+  deep locks (the mirror of the insert path's chain peek), rebalances the leaf it lands in,
+  and only then decides between a retry and the honest refusal.
+- **Terminal leaves of duplicate ranges no longer grow unbounded** — a multi-index insert
+  that walked the leaf chain to the duplicate range's terminal leaf added pairs with no
+  split check (the only split ran on the descent's landing leaf), so a leaf could hold 27+
+  keys at a maximum of 2t−1. The split now fires on the leaf the chain branch mutated, and
+  the insert retry loop adopts the deadline+backoff budget (the R-54 pattern) so honest
+  splitting survives parallel hot-key storms. The two duplicate-invariant tests disabled
+  for years because of the overflow («переполнение ноды») are re-enabled with their full
+  structural scans green.
+- **The FK/multi-index lookups no longer scan the whole tree** — `find` on a multiple-key
+  B+tree ran a full leaf-chain walk (O(all pairs)) per lookup; the keyed descent
+  (`O(log n + d)`: the first separator `>= key` lands at the leftmost subtree that can hold
+  the key, the sorted-chain walk stops at the first greater key) replaces it. The FK write
+  degradation is now FLAT in the tree size: cascadeSave at 100k relations is 8× faster
+  (160× → 20× vs FK off), parentUpdate is inside the ≤2× band at every size, the FK reads
+  stay free.
+- **Lazy fields declared as `Set`, `ArrayList`, `HashMap` or any other collection/map
+  subtype stayed unfilled after the first getter access** — the
+  `@XdStorageLoadByGetMethod` codegen asked the type question backwards
+  (`returnType.isAssignableFrom(Collection.class)`), so only a `Collection`-, `List`- or
+  exactly-`Map`-declared field took the per-element load; every other declaration fell into
+  the single-object branch, loaded nothing and set the loaded flag — the children read as
+  bare reference stubs (every field `null`). A null lazy map no longer throws either.
+  Pinned by `XdStorageLazyGetterTypeDispatchTest` (the per-element load pins + the
+  cold-reopen real-storage pin).
+- **The XML reader no longer processes DTDs — the external-entity hole (XXE, CWE-611) is
+  closed** — all four parse sites created a bare StAX factory. On the stock JDK parser a
+  crafted XML-format folder could make the reader fetch a remote DTD and send a local file
+  back to it (reproduced before the fix: the parser requested `/evil.dtd`, then
+  `/leak?x=<the file's content>`), expand entities into stored values and read external
+  parameter entities from disk. A `<!DOCTYPE>` is now refused with one clear error instead
+  of being obeyed or skipped; files written by the engine contain no DTD and read
+  unchanged. YAML storages are not affected — their reader parses no XML.
+- **A string with a line break no longer corrupts the record, and the text `null` is a
+  string again** — the YAML format is line-based and escaped only the apostrophe: saving
+  any multi-line text wrote a raw line break inside the value, and after the reopen the
+  whole record file was refused as truncated (`… no EOF sentinel … refusing to serve a
+  partial database`); a `char` holding a line break came back as `'`. Separately, the four
+  characters `null` read back as a null field, a null list element, a null map value — and
+  as a map key it dropped the whole entry. A string with a line break is now stored in a
+  line-safe form (double quotes with the escapes `\n`, `\r`, `\"`, `\\`); every other
+  string is written exactly as before, and a folder written by an earlier version reads
+  identically. The commit journal and the search-index journal store their strings through
+  the same rule. Pinned by `XdStorageYamlStringScalarRoundTripTest`,
+  `XdStorageYamlScalarTest`, `XdStorageMultiLineStringReopenTest` and the widened property
+  model.
 
 ## [2.1.3] — 2026-11-23
 

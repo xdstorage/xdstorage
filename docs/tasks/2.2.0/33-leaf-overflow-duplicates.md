@@ -1,13 +1,20 @@
+<<<<<<< HEAD
 ---
 title: "[2.2.0][OVERFLOW] Terminal leaves of duplicate ranges grew unbounded (no split check in the chain branch)"
 labels: [2.2.0-train, P2, engine, bug]
 status: done (2026-11-23, the same session; the full structural gates green; the fix rides 2.1.4 via release/2.1 67e42e9)
 ---
 
+=======
+>>>>>>> release/2.1
 # 33. OVERFLOW: terminal leaves of duplicate ranges grew unbounded (no split in the chain branch)
 
 **Priority:** P2 (structure correctness + the write-path cost; the pre-existing debt
 behind the two @Disabled duplicate invariants)
+<<<<<<< HEAD
+=======
+**Status:** RESOLVED (2026-11-23, the same session; the full structural gates green)
+>>>>>>> release/2.1
 **Found by:** the DUPRACE Invariant-5 test (the occupancy gate) + the throwaway
 chain-dump probe; the debt was known as «Известная проблема с переполнением ноды»
 (the @Disabled annotations on Инварианты 1/3 in XdStorageBTreeDuplicateInvariantTest)

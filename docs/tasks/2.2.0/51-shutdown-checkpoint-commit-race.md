@@ -119,9 +119,12 @@ on `t08-quickgate-2`); FLAKY.md has the reading across the trees.
   leg and its three runs), FLAKY.md 2026-11-28 (why this one is not a flake).
 - The shutdown checkpoint itself: task 2.1.0/48 (W-4c); the two-phase commit: RBCOMMIT
   (task 2.1.0/45).
+<<<<<<< HEAD
 
 ## PROGRESS (2026-11-28): rides 2.1.4
 
 The maintainer approved the 2.1.x carry (2026-11-28): SHUTCKPT + LOCKMSG cherry-picked
 onto release/2.1 as 1d8d5d5 + 9ba8a22 — the data-loss class fix ships in the next
 hotfix on both lines.
+=======
+>>>>>>> release/2.1
