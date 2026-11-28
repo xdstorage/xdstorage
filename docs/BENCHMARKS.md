@@ -313,7 +313,7 @@ every journal (W-4c); the small-write cost is flat **0.13 ms/tx from 10³ to 5·
 descent, 2026-11-23: the degradation is now flat in the FK-tree size; parentUpdate is
 inside the ≤2× band at every size); what remains is the flat per-op write-fanout
 constant on cascadeSave/childDelete (**19.7–24.2× / 12.4–19.1×**, § FK A/B above —
-the follow-up round, [docs/tasks/2.2.0/21](tasks/2.2.0/21-fk-write-path.md)) — and the
+the follow-up round, 2.2.0 task 21) — and the
 concurrent-writer envelope on the heavy indexed shapes (10 writers: **121–158 tx/s aggregate,
 p99 84–113 ms** — the 2.0.x lock-timeout convoy that decayed to ~1 tx/s is fixed; the shape
 is far heavier than `writeDataHeavy`, so the aggregate is shape-specific, not the
@@ -362,7 +362,7 @@ small-write cost to **0.13 ms/tx at 5×10⁴ (was 64.9 ms/tx)** — the current 
 rows above. The remaining 10⁵-scale caveats: the relation-write cost (§ FK A/B — enable FK
 for integrity-critical graphs, not bulk-load loops) and the eager read-snapshot capture
 (~10–33% of load cost by graph size, measured and accepted as the alias-safety net in 2.1.0;
-the lazy capture is a 2.2.0 candidate — [docs/tasks/2.2.0/22](tasks/2.2.0/22-lazy-read-snapshot.md)).
+the lazy capture is a 2.2.0 candidate — 2.2.0 task 22).
 Verdict: **the 10⁴ end of the design point is fully confirmed; 10⁵ is confirmed for reads and
 for journaled writes; heap ≈ working set remains the honest 10⁵ boundary.** **In real terms:**
 50k objects of a typical entity cost ~70–100 MB of heap and read at tens of thousands of
