@@ -123,6 +123,17 @@
 
 ### Changed
 
+- **The B+tree lock waiters wake on release instead of polling** ([01](docs/tasks/2.2.0/01-consistency-core-standard-primitives.md),
+  the consistency-core step 1): `XdStorageReadWriteLock`'s blocking acquisitions waited in
+  15 ms sleep-poll loops (a waiter re-tried every 15 ms; the average acquisition under
+  contention paid ~7.5 ms of pure polling latency). The waiting now stands on
+  `ReentrantLock` + `Condition.await` — a waiter wakes the moment a holder releases
+  (a ≤50 ms fallback cap bounds a lost signal). The state machine is 1:1 — the per-thread
+  reader counters, the reentrant writer, the lone-reader upgrade, the downgrade, the
+  deadline semantics, the metrics and the loud timeout messages are unchanged; the
+  lock-site API is unchanged. The full RRWL/StampedLock migration stays the flagged
+  follow-up (the R-28 fair-RRWL wedge ledger binds it to non-fair + the upgrade-path
+  audit; the storm families ×10 as its gate).
 - **The default transaction timeout raised `3000` -> `15000` ms**
   (`defaultTransactionTimeoutMillis`, the no-arg `beginTransaction()`): the first
   transaction on a cold JVM pays the runtime wrapper-codegen (a javac invocation),

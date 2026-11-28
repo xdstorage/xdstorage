@@ -38,6 +38,11 @@ public class XdStorageReadWriteLock {
 
     // Легковесный лок для защиты атомарности каста состояний
     private final ReentrantLock mainLock = new ReentrantLock();
+    // CORE (docs/tasks/2.2.0/01): ждущие участники стоят на ЭТОЙ condition и будятся
+    // каждым release'ем состояния — прежние циклы опрашивали tryLock каждые 15 мс
+    // (средняя лишняя задержка ~7.5 мс на acquisition под контеншном); await+signal
+    // пробуждает мгновенно. Состояние (счетчики, держатель, upgrade-правила) НЕ тронуто.
+    private final java.util.concurrent.locks.Condition stateReleased = mainLock.newCondition();
 
     private volatile Thread writeLockThread = null;
     private final AtomicLong writeLocksCounter = new AtomicLong(0);
@@ -182,24 +187,36 @@ public class XdStorageReadWriteLock {
         long timeout = transaction != null ? transaction.getTimeout() : 100L;
         timeout *= 1_000_000;
         long startTime = System.nanoTime();
-        long sleepStep = 15;
 
-        while (!tryLockWrite()) {
-            long elapsed = System.nanoTime() - startTime;
-            if (elapsed >= timeout) {
-                io.github.xdstorage.metrics.XdStorageMetrics.engineEvents()
-                        .increment(io.github.xdstorage.metrics.XdStorageMetrics.LOCK_ACQUISITION_TIMEOUTS);
-                // ONE read of the holder: it is volatile, and the holder may release it while the
-                // message is built — a second read then turned this timeout into a NullPointerException
-                final Thread holder = writeLockThread;
-                log.error("Write-lock acquisition failed after {} ms (holder thread: {}, tx: {}){} — timeout or " +
-                        "leaked write-lock",
-                        elapsed / 1_000_000, holder, transaction != null ? transaction.getTransactionId() : null,
-                        describeLockState());
-                throw new XdStorageRuntimeException("Конфликт блокировок MVCC: Ресурс монопольно занят на запись " +
-                        "другим потоком. Превышен таймаут ожидания: " + timeout / 1_000_000 + " мс");
+        // CORE (docs/tasks/2.2.0/01): await on the release condition instead of the 15 ms
+        // sleep-poll — the waiter wakes the moment a holder releases; the deadline, the
+        // metrics and the loud timeout message are unchanged. tryLockWrite() is retried
+        // after EVERY wakeup (a released state does not guarantee a pass — other waiters
+        // race for it through the same mainLock).
+        mainLock.lock();
+        try {
+            while (!tryLockWrite()) {
+                final long elapsed = System.nanoTime() - startTime;
+                if (elapsed >= timeout) {
+                    io.github.xdstorage.metrics.XdStorageMetrics.engineEvents()
+                            .increment(io.github.xdstorage.metrics.XdStorageMetrics.LOCK_ACQUISITION_TIMEOUTS);
+                    // ONE read of the holder: it is volatile, and the holder may release it while the
+                    // message is built — a second read then turned this timeout into a NullPointerException
+                    final Thread holder = writeLockThread;
+                    log.error("Write-lock acquisition failed after {} ms (holder thread: {}, tx: {}){} — timeout or " +
+                            "leaked write-lock",
+                            elapsed / 1_000_000, holder, transaction != null ? transaction.getTransactionId() : null,
+                            describeLockState());
+                    throw new XdStorageRuntimeException("Конфликт блокировок MVCC: Ресурс монопольно занят на запись " +
+                            "другим потоком. Превышен таймаут ожидания: " + timeout / 1_000_000 + " мс");
+                }
+                final long remainingNanos = timeout - elapsed;
+                if (remainingNanos > 0) {
+                    stateReleased.await(Math.min(remainingNanos, 50_000_000L), java.util.concurrent.TimeUnit.NANOSECONDS);
+                }
             }
-            Thread.sleep(Math.min(sleepStep, timeout - elapsed));
+        } finally {
+            mainLock.unlock();
         }
         logLockContention(startTime, "write", transaction);
     }
@@ -219,25 +236,33 @@ public class XdStorageReadWriteLock {
         long timeout = transaction != null ? transaction.getTimeout() : 100L;
         timeout *= 1_000_000;
         long startTime = System.nanoTime();
-        long sleepStep = 15;
 
-        while (!tryLockRead()) {
-            long elapsed = System.nanoTime() - startTime;
-            if (elapsed >= timeout) {
-                io.github.xdstorage.metrics.XdStorageMetrics.engineEvents()
-                        .increment(io.github.xdstorage.metrics.XdStorageMetrics.LOCK_ACQUISITION_TIMEOUTS);
-                // ONE read of the holder — see lockWrite
-                final Thread holder = writeLockThread;
-                log.error("Read-lock acquisition failed after {} ms (holder thread: {}, tx: {}){} — timeout or " +
-                        "leaked write-lock",
-                        elapsed / 1_000_000, holder, transaction != null ? transaction.getTransactionId() : null,
-                        describeLockState());
-                throw new XdStorageRuntimeException("Конфликт блокировок MVCC: Ресурс заблокирован чужой " +
-                        "WRITE-блокировкой (держатель: "
-                        + (holder != null ? holder.getName() : "null") +
-                                "). Превышен таймаут ожидания: " + timeout / 1_000_000 + " мс");
+        // CORE (docs/tasks/2.2.0/01): await on the release condition — see lockWrite
+        mainLock.lock();
+        try {
+            while (!tryLockRead()) {
+                final long elapsed = System.nanoTime() - startTime;
+                if (elapsed >= timeout) {
+                    io.github.xdstorage.metrics.XdStorageMetrics.engineEvents()
+                            .increment(io.github.xdstorage.metrics.XdStorageMetrics.LOCK_ACQUISITION_TIMEOUTS);
+                    // ONE read of the holder — see lockWrite
+                    final Thread holder = writeLockThread;
+                    log.error("Read-lock acquisition failed after {} ms (holder thread: {}, tx: {}){} — timeout or " +
+                            "leaked write-lock",
+                            elapsed / 1_000_000, holder, transaction != null ? transaction.getTransactionId() : null,
+                            describeLockState());
+                    throw new XdStorageRuntimeException("Конфликт блокировок MVCC: Ресурс заблокирован чужой " +
+                            "WRITE-блокировкой (держатель: "
+                            + (holder != null ? holder.getName() : "null") +
+                                    "). Превышен таймаут ожидания: " + timeout / 1_000_000 + " мс");
+                }
+                final long remainingNanos = timeout - elapsed;
+                if (remainingNanos > 0) {
+                    stateReleased.await(Math.min(remainingNanos, 50_000_000L), java.util.concurrent.TimeUnit.NANOSECONDS);
+                }
             }
-            Thread.sleep(Math.min(sleepStep, timeout - elapsed));
+        } finally {
+            mainLock.unlock();
         }
         logLockContention(startTime, "read", transaction);
     }
@@ -299,6 +324,7 @@ public class XdStorageReadWriteLock {
             }
             if (writeLocksCounter.decrementAndGet() == 0) {
                 writeLockThread = null;
+                stateReleased.signalAll();   // CORE: the waiters re-race for the freed state
             }
         } finally {
             mainLock.unlock();
@@ -322,6 +348,7 @@ public class XdStorageReadWriteLock {
             }
             if (counter.decrementAndGet() == 0) {
                 readLocksCounters.remove(currentThread);
+                stateReleased.signalAll();   // CORE: the last reader of this thread freed the map — writers may pass
             }
         } finally {
             mainLock.unlock();
