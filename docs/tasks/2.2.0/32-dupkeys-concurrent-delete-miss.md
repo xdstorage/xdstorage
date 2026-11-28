@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][DUPRACE] Targeted duplicate delete under full parallelism intermittently misses an existing pair (\"does not exists\")"
 labels: [2.2.0-train, P1, engine, bug]
-status: open
+status: done (the sound predicate + the chain walk landed fec923d; 4 consecutive green nightlies 2026-11-24..27; the deterministic multi-leaf case rides 2.1.4 via release/2.1 67e42e9)
 ---
 
 ## Summary
@@ -167,3 +167,14 @@ parity + the honest refusal + the full collapse), not the occupancy — the
 
 **The status stays open until the CI ×3 confirms.** The 2.1.3 hotfix note stands (the
 cherry-pick diff = deletePairFromThisNode + the Инвариант 5 test).
+
+## PROGRESS 3 (2026-11-28): closed — the CI watch satisfied, the walk ships in 2.1.4
+
+- The CI ×3 watch (both PROGRESS notes left it open): 4 consecutive green scheduled
+  runs (2026-11-24..27) on the fixwave code + every push gate green since — the
+  2-vCPU scheduling trigger has not reproduced once since the fix.
+- 2.1.3 carried ONLY the sound predicate (fba269f). The chain walk (the duplicate
+  SPAN mechanism — the deterministic "does not exists" on a quiet tree when the pair
+  lives in a later leaf of the range) rides **2.1.4**: cherry-picked onto release/2.1
+  as 67e42e9 (with the OVERFLOW split and the FKWRITE keyed descent, one commit).
+  The [2.1.4] CHANGELOG entry documents all three.

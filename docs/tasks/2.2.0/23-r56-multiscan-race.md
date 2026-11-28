@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][R56SCAN] Multi-scan race: version-validated walk retry — intermittent wrong EMPTY results under concurrent writes"
 labels: [2.2.0-train, P1, engine, bug, testing]
-status: open
+status: done (the fix shipped b1644e3; backported into 2.1.3 as 26a0b81; the CI ×3 watch satisfied — 4 consecutive green nightlies 2026-11-24..27 on the fixwave code)
 ---
 
 ## Summary
@@ -68,3 +68,13 @@ Estimate: ~2–3 sessions (the repro design is the hard half).
   BTreeResourceCacheIntegration watch row
 - MASTER-PLAN item 20 (the intake record: "folds into 01/03" superseded by this filing)
 - The failed-experiment record — the F-2 rule: rejected variants are deliverables
+
+## PROGRESS (2026-11-28): closed — the watch satisfied
+
+- The fix: the STRUCTURE EPOCH + the validated walk retry (b1644e3; the deterministic
+  repro XdStorageBTreeWalkSplitRaceTest included).
+- 2.1.3: backported 26a0b81 BEFORE the release — the published line carries it
+  (CHANGELOG [2.1.3] §Fixed, the second entry).
+- The CI ×3 watch: 4 consecutive green scheduled runs (2026-11-24, 25, 26, 27) on the
+  code containing the fix, plus the green push gates since. The acceptance box "the
+  class ×3 on the CI runner" is satisfied by the nightly evidence.

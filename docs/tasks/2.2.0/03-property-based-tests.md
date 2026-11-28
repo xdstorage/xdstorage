@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][PROPTEST] Property-based tests for the whole engine"
 labels: [2.2.0-train, P1, testing]
-status: open
+status: done (the estate landed 2026-11-23: 5816222 + SERFIX 80dc822; 13 properties, the serialization defects fixed and pinned; the widened model rides 2.1.4 only as its dedicated pins — the estate itself is 2.2.0)
 ---
 
 ## Summary
@@ -91,3 +91,12 @@ author):** two commits, in this order:
    (task 03), pinned by <the property name>".
 
 The status flip (open → done) stays the maintainer's call.
+
+## PROGRESS (2026-11-28): closed — the estate is in the gate
+
+The property estate (13 jqwik properties over the engine invariants) landed 2026-11-23
+(5816222 + 80dc822: the 4 serialization defects it found were fixed and pinned in the
+same wave; the release profile carries the suite). Every gate since — the full suite,
+the quick-gate ×3, 4 consecutive green nightlies (2026-11-24..27) — runs it green. The
+2.1.4 line does not carry the jqwik estate (test-scope, unnecessary for a hotfix), but
+the engine defects the campaign found all shipped through their dedicated pins.

@@ -119,3 +119,9 @@ the maintainer's call.
   factory sites)
 - Task 02 loud-failures (the refusal posture the pin follows)
 - Task 37 TRUSTBDY (the sibling design round)
+
+## PROGRESS (2026-11-28): rides 2.1.4
+
+The maintainer approved the 2.1.x carry (2026-11-28): cherry-picked onto release/2.1
+as 277827c. The hardened reader (DOCTYPE refused, no entity resolution) ships in the
+next hotfix on both lines.

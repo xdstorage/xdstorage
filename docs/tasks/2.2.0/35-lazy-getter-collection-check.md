@@ -132,3 +132,9 @@ such a fix rides both lines; the 2.1.4 cut itself is the maintainer's call.
 - The external evaluation 2026-11-23, §3.3.12 (verified against main: the inverted
   checks are at lines 100/103 of `XdStorageWrapperBlockGettersGenerator.java`)
 - Task 22 lazy-read-snapshot (the lazy-load contract neighbor)
+
+## PROGRESS (2026-11-28): rides 2.1.4
+
+The maintainer approved the 2.1.x carry (2026-11-28): cherry-picked onto release/2.1
+as cd677b6 — the silent wrong reads of List/Set/Map-declared lazy fields ship in the
+next hotfix, pinned by XdStorageLazyGetterTypeDispatchTest on both lines.

@@ -174,3 +174,9 @@ quoted value on read. No benchmark claim is made; the write path itself is untou
 - `XdStorageYamlBlockObjectsWriter.java:231–241` (encode), `XdStorageYamlBlockObjectsReader.java:137` (null)
 - `src/main/test/io/github/xdstorage/properties/PropModel.java:17–21` (the disclosed avoidance)
 - Task 02 loud-failures (the loud-rejection posture for the save-time option)
+
+## PROGRESS (2026-11-28): rides 2.1.4
+
+The maintainer approved the 2.1.x carry (2026-11-28): cherry-picked onto release/2.1
+as 07ce2ae (the property-model widening stays 2.2.0 — the estate is not on the
+release line; the dedicated pins ship there).
