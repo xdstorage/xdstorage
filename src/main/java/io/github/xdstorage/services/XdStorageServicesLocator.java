@@ -115,6 +115,7 @@ public class XdStorageServicesLocator {
         this.executor = Executors.newFixedThreadPool(storageConfig.getWorkerPoolSize(),
                 workerThreadFactory(storageConfig));
         this.namingService = new XdStorageResourceNamingService(folder, format.name().toLowerCase());
+        this.storageFolder = folder;
         this.idGenerator = new XdStorageDefaultIdGenerator(this);
 //        this.ioFactory = new XdStorageDefaultIOFactory(this, idGenerator);
         this.ioFactory = XdStorageIOFactory.instanceIOFactory(this, idGenerator, format);
@@ -147,6 +148,95 @@ public class XdStorageServicesLocator {
      *
      * @return the configuration installed at init (defaults until then)
      */
+    /** COMMITMARK (docs/tasks/2.2.0/50): the storage folder root as the storage was opened (any spelling). */
+    private volatile String storageFolder;
+
+    /** COMMITMARK: the transaction ids of the commit journal, read ONCE per open; {@code null} until first asked. */
+    private volatile java.util.Set<String> committedTransactionIds;
+
+    /**
+     * COMMITMARK: the storage folder root this file-backed storage was opened with (any
+     * spelling — the commit journal and the tools anchor to it). {@code null} for a
+     * non-file configuration.
+     *
+     * @return the folder spelling the storage was opened with
+     */
+    public String getStorageFolder() {
+        return storageFolder;
+    }
+
+    /**
+     * COMMITMARK: the committed-transaction set of this folder — read ONCE from
+     * {@code <folder>/tx-commit.yaml} (the cross-resource commit journal) at first use,
+     * then cached. The resource replays consult it to apply a batch only when its
+     * transaction reached its point of no return. With {@code atomicCommits} off the set
+     * is always empty and the commit journal is never read (the replay applies every
+     * batch as before the marker existed).
+     *
+     * @return the committed transaction ids (never {@code null}; possibly shared-mutable
+     *         only by the commit path appending through the journal — this snapshot stays
+     *         the open-time recovery view)
+     * @throws XdStorageException when the commit journal exists but cannot be read
+     */
+    public synchronized java.util.Set<String> getCommittedTransactionIds() throws io.github.xdstorage.exceptions.XdStorageException {
+        java.util.Set<String> cached = committedTransactionIds;
+        if (cached != null) {
+            return cached;
+        }
+        if (!storageConfig.isAtomicCommits()) {
+            cached = java.util.Collections.emptySet();
+        } else {
+            final java.nio.file.Path journal = io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal
+                    .commitJournalFile(storageFolder == null ? "." : storageFolder);
+            try {
+                cached = io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal.readCommittedTransactionIds(journal);
+            } catch (final java.io.IOException e) {
+                throw new io.github.xdstorage.exceptions.XdStorageException(
+                        "invalid state of database: the commit journal " + journal + " cannot be read", e);
+            }
+            if (!cached.isEmpty()) {
+                try {
+                    compactCommitJournal(journal, cached);
+                } catch (final java.io.IOException compactionFailure) {
+                    // compaction is an optimization — its failure never blocks the open
+                    org.slf4j.LoggerFactory.getLogger(XdStorageServicesLocator.class)
+                            .warn("commit journal compaction failed (the journal keeps its entries): {}", compactionFailure.getMessage());
+                }
+            }
+        }
+        committedTransactionIds = cached;
+        return cached;
+    }
+
+    /**
+     * COMMITMARK: compacts the commit journal at first-open — drops every entry whose
+     * serial is below the lowest serial still held by ANY resource journal of the folder
+     * (the task-06 trailers name their serials; a journal without trailers postpones the
+     * compaction by reporting none). The open-time read already has the file in the page
+     * cache — the cheapest compaction point.
+     */
+    private void compactCommitJournal(final java.nio.file.Path journal, final java.util.Set<String> committed) throws java.io.IOException {
+        long lowest = Long.MAX_VALUE;
+        // the whole folder: data/, structure/ and indexes/ journals all hold batches whose
+        // serials the retention boundary must respect (the structure counter journal too)
+        try (final java.util.stream.Stream<java.nio.file.Path> walk = java.nio.file.Files
+                .walk(java.nio.file.Paths.get(storageFolder == null ? "." : storageFolder))) {
+            for (final java.nio.file.Path journalFile : (Iterable<java.nio.file.Path>) walk
+                    .filter(p -> p.getFileName() != null && p.getFileName().toString().endsWith("-journal.yaml")
+                            && !p.getFileName().toString().startsWith("tx-commit"))::iterator) {
+                final long serial = io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal
+                        .lowestSerialOfResourceJournal(journalFile);
+                if (serial > 0 && serial < lowest) {
+                    lowest = serial;
+                }
+            }
+        }
+        // no resource journal left at all (a clean shutdown folded them away) → nothing
+        // retains any serial → every entry is obsolete: compact(journal, MAX_VALUE) drops all
+        io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal.compact(journal,
+                lowest == Long.MAX_VALUE ? Long.MAX_VALUE : lowest);
+    }
+
     public XdStorageConfig getStorageConfig() {
         return storageConfig;
     }

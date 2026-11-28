@@ -41,17 +41,66 @@ public final class XdStorageCrashCommitter {
      */
     public static void main(final String[] args) throws Exception {
         for (int i = 1; i < args.length; i++) {
-            final int bar = args[i].indexOf('|');
-            commitAndStayAlive(java.nio.file.Paths.get(args[i].substring(0, bar)), args[i].substring(bar + 1));
+            final String[] parts = args[i].split("\\|");
+            // the flags = everything after the scenario segment, re-joined (the folder path
+            // may itself contain no '|', but a seam spec carries ':occurrence' after '|seam='
+            // — actually the seam spec is '|'-free; re-join guards future comma-flags anyway)
+            final StringBuilder flagBuilder = new StringBuilder();
+            for (int f = 2; f < parts.length; f++) {
+                if (flagBuilder.length() > 0) {
+                    flagBuilder.append('|');
+                }
+                flagBuilder.append(parts[f]);
+            }
+            final String flags = flagBuilder.toString();
+            commitAndStayAlive(java.nio.file.Paths.get(parts[0]), parts[1], flags);
         }
         Files.write(java.nio.file.Paths.get(args[0]), new byte[0]);
         Thread.sleep(Long.MAX_VALUE);   // until the test sends SIGKILL
     }
 
-    static void commitAndStayAlive(final Path folder, final String scenario) throws Exception {
+    /**
+     * COMMITMARK (docs/tasks/2.2.0/50): the flags part of the spec (the third
+     * {@code |}-separated segment, optional) — comma-separated:
+     * <ul>
+     *   <li>{@code atomic} — open with {@code atomicCommits(true)} (the commit marker);</li>
+     *   <li>{@code seam=POINT[:occurrence]} — halt the process ({@code Runtime.halt}) at
+     *       the Nth crossing of the named {@code XdStorageCommitSeams.Point} (default 1) —
+     *       the fail-point seam: a REAL kill between two appends of one commit.</li>
+     * </ul>
+     */
+    static void commitAndStayAlive(final Path folder, final String scenario, final String flags) throws Exception {
         Files.createDirectories(folder);
-        final IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("crash-" + System.nanoTime(),
-                folder.toString(), 128);
+        final boolean atomic = flags.contains("atomic");
+        final int seamAt = flags.indexOf("seam=");
+        if (seamAt >= 0) {
+            String spec = flags.substring(seamAt + "seam=".length());
+            final int comma = spec.indexOf(',');
+            if (comma >= 0) {
+                spec = spec.substring(0, comma);
+            }
+            final String[] seamParts = spec.split(":");
+            final io.github.xdstorage.transaction.XdStorageCommitSeams.Point point =
+                    io.github.xdstorage.transaction.XdStorageCommitSeams.Point.valueOf(seamParts[0]);
+            final int occurrence = seamParts.length > 1 ? Integer.parseInt(seamParts[1]) : 1;
+            final int[] crossings = {0};
+            io.github.xdstorage.transaction.XdStorageCommitSeams.setHook(event -> {
+                if (event.point != point) {
+                    return;
+                }
+                crossings[0]++;
+                if (crossings[0] >= occurrence) {
+                    System.out.println("[SEAM] halting at " + event);
+                    System.out.flush();
+                    Runtime.getRuntime().halt(71);   // SIGKILL-grade: no shutdown, no checkpoint
+                }
+            });
+        }
+        final IXdFileStorage storage = atomic
+                ? XdStorageProvider.newOrGetFileStorage("crash-" + System.nanoTime(), folder.toString(), 128,
+                        io.github.xdstorage.serialization.FilesFormat.YAML,
+                        new io.github.xdstorage.XdStorageConfig.Builder().atomicCommits(true).build())
+                : XdStorageProvider.newOrGetFileStorage("crash-" + System.nanoTime(), folder.toString(), 128);
         switch (scenario) {
             case TWO_CLASSES: {
                 final IXdStorageTransaction tx = storage.beginTransaction(60_000L);

@@ -480,6 +480,19 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
     /** W-4a: recovery replay of the id-index journal over the parsed base (W-1 semantics:
      * idempotent by id, last record wins; torn tail discarded by the reader). The id type
      * authority is the ENTITY's id field — the BUG-C lesson applied to the replay path. */
+    /**
+     * COMMITMARK (docs/tasks/2.2.0/50): the committed-transaction filter for the recovery
+     * replay — {@code null} unless the cross-resource commit marker is ON; ON: a batch
+     * whose trailer names a transaction absent from the commit journal is skipped whole.
+     */
+    private java.util.function.Predicate<String> committedTransactionFilter() throws XdStorageException {
+        if (!services.getStorageConfig().isAtomicCommits()) {
+            return null;
+        }
+        final java.util.Set<String> committed = services.getCommittedTransactionIds();
+        return committed::contains;
+    }
+
     private void replayIndexJournal() throws XdStorageException {
         if (indexJournalFile == null || yamlJournalFactory == null) {
             return;
@@ -487,7 +500,8 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
         try {
             final io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.Replay replay =
                     io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.readForReplay(
-                            indexJournalFile, objectClInfo.getIdField().field.getType(), yamlJournalFactory);
+                            indexJournalFile, objectClInfo.getIdField().field.getType(), yamlJournalFactory,
+                            committedTransactionFilter());
             for (final Object upsert : replay.upserts) {
                 if (upsert instanceof XdStorageHashIndexRecord) {
                     ((XdStorageHashIndexRecord) upsert).setObjectId(

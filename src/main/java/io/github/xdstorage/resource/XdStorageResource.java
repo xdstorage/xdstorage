@@ -345,6 +345,7 @@ public class XdStorageResource extends XdStorageAbstractResource implements IXdS
                     0);
             if (objects != null)
                 cache.fillCache(objects);
+
             if (journalWrites) {
                 replayCommitJournal();
             }
@@ -357,12 +358,27 @@ public class XdStorageResource extends XdStorageAbstractResource implements IXdS
         }
     }
 
+    /**
+     * COMMITMARK (docs/tasks/2.2.0/50): the committed-transaction filter for the recovery
+     * replay — {@code null} unless the cross-resource commit marker is ON (the replay then
+     * applies every batch as before the marker existed). ON: a batch whose trailer names a
+     * transaction absent from {@code <folder>/tx-commit.yaml} is skipped whole.
+     */
+    private java.util.function.Predicate<String> committedTransactionFilter() throws XdStorageException {
+        if (!services.getStorageConfig().isAtomicCommits()) {
+            return null;
+        }
+        final java.util.Set<String> committed = services.getCommittedTransactionIds();
+        return committed::contains;
+    }
+
     /** W-1: восстановление закоммиченного состояния из журнала поверх базы (идемпотентно, last writer wins). */
     private void replayCommitJournal() throws XdStorageException {
         try {
             final io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.Replay replay =
                     io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.readForReplay(
-                            journalFile, idField.field.getType(), yamlJournalFactory);
+                            journalFile, idField.field.getType(), yamlJournalFactory,
+                            committedTransactionFilter());
             for (final Object upsert : replay.upserts) {
                 // BUG-A (docs/tasks/2.1.0/15) recovery semantics: a record whose id cannot be
                 // restored (its identity class was unresolvable at replay time) is SKIPPED

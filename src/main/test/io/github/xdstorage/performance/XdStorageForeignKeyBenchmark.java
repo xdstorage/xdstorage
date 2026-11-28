@@ -97,6 +97,12 @@ public class XdStorageForeignKeyBenchmark {
         @Param({"true", "false"})
         public boolean fkEnabled;
 
+        /** COMMITMARK (docs/tasks/2.2.0/50): the cross-resource commit marker A/B — the
+         * flag-on arm measures the marker append's cost per commit (the acceptance gate:
+         * the throughput stays inside the stated band). */
+        @Param({"false"})
+        public boolean atomicCommits;
+
         @Param({"1", "10"})
         public int childrenPerParent;
 
@@ -116,6 +122,7 @@ public class XdStorageForeignKeyBenchmark {
             final XdStorageConfig config = new XdStorageConfig.Builder()
                     .journalWrites(true)
                     .setEnableForeignKeys(this.fkEnabled)
+                    .atomicCommits(this.atomicCommits)
                     .build();
             this.storage = XdStorageProvider.newOrGetFileStorage("fkbench-" + System.nanoTime(), this.folder.getPath(),
                     100, config);

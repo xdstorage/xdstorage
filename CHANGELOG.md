@@ -135,6 +135,19 @@
 
 ### Added
 
+- **`atomicCommits(true)`: the cross-resource commit marker — a crash during a commit
+  leaves the transaction all-or-nothing** ([50](docs/tasks/2.2.0/50-commit-marker-cross-resource-atomicity.md),
+  [the design](docs/analysis/COMMIT_ATOMICITY_DESIGN.md)). Phase 1 appends every touched
+  resource's journal batch as <em>prepared</em>; ONE record is then appended to
+  `tx-commit.yaml` at the folder root — the commit point, fsynced under `durableWrites`
+  before the commit returns. Recovery applies a prepared batch only when its transaction
+  is in the commit journal (skipped and counted otherwise — the transaction is lost whole,
+  never half applied); batches written before 2.2.0 and compensation batches replay as
+  before. Default OFF (byte-for-byte today's behavior; the soak-then-flip protocol). The
+  commit journal compacts at open below the lowest serial still held by any resource
+  journal; `verify()` reports it as `commit-journal`; `backupTo` carries it; the
+  fail-point seam observer (`XdStorageCommitSeams`, engine-internal) pins the atomic
+  seams — including a REAL process kill between two appends of one commit.
 - **The wrapper classes can be generated while the application is built — run on a JRE,
   from a read-only working directory** ([08](docs/tasks/2.2.0/08-fp3-jre-aot.md), FP-3).
   `xdstorage-codegen-maven-plugin` (`generate-wrappers`, bound to `process-classes`; the

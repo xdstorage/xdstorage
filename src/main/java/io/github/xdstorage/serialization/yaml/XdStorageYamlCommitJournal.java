@@ -603,6 +603,13 @@ public final class XdStorageYamlCommitJournal {
         public long lastReplayedSerial = 0L;
         /** WAL (task 06): the transactions the replayed redo batches belong to, in file order. */
         public final List<String> replayedTransactions = new ArrayList<>();
+        /** COMMITMARK (docs/tasks/2.2.0/50): prepared batches whose transaction never reached its
+         * commit marker — skipped, not applied (the transaction was lost whole, not half applied). */
+        public int skippedBatches = 0;
+        /** COMMITMARK: the records those skipped batches held. */
+        public int skippedRecords = 0;
+        /** COMMITMARK: the skipped batches' transactions (deduplicated, first-seen order). */
+        public final List<String> skippedTransactions = new ArrayList<>();
     }
 
     /** One parsed record of the batch being read, before its sentinel says it is complete. */
@@ -664,8 +671,34 @@ public final class XdStorageYamlCommitJournal {
         return readForReplay(file, idType, factory.simpleTypeHelper());
     }
 
+    /**
+     * COMMITMARK (docs/tasks/2.2.0/50): the recovery replay with the cross-resource
+     * commit filter. A redo batch whose trailer names a transaction NOT in
+     * {@code committedTransactions} is skipped and counted (the transaction never
+     * reached its point of no return — its batch is never half applied); compensation
+     * batches and batches without a trailer apply as today (every journal written
+     * before the marker replays unchanged). {@code committedTransactions == null}
+     * applies everything — byte-for-byte the plain replay.
+     *
+     * @param committedTransactions the commit journal's transaction set, or {@code null}
+     *                              for the unconditional replay
+     */
+    public static Replay readForReplay(final Path file, final Class<?> idType,
+                                       final XdStorageYamlIOFactory factory,
+                                       final java.util.function.Predicate<String> committedTransactions)
+            throws IOException {
+        return readForReplay(file, idType, factory.simpleTypeHelper(), committedTransactions);
+    }
+
     private static Replay readForReplay(final Path file, final Class<?> idType,
                                         final IXdStorageSimpleTypeHelper helper) throws IOException {
+        return readForReplay(file, idType, helper, null);
+    }
+
+    private static Replay readForReplay(final Path file, final Class<?> idType,
+                                        final IXdStorageSimpleTypeHelper helper,
+                                        final java.util.function.Predicate<String> committedTransactions)
+            throws IOException {
         final Replay replay = new Replay();
         if (!Files.exists(file)) {
             return replay;
@@ -679,7 +712,7 @@ public final class XdStorageYamlCommitJournal {
                 YamlLineToken token;
                 while ((token = tokenizer.nextToken()) != null) {
                     if (XdStorageYamlTokenizer.EOF_SENTINEL_KEY.equals(token.key)) {
-                        commitBatch(replay, pending, token.value, file);
+                        commitBatch(replay, pending, token.value, file, committedTransactions);
                         continue;
                     }
                     if (token.level == 0 && token.isListItem && "record".equals(token.key)) {
@@ -710,6 +743,17 @@ public final class XdStorageYamlCommitJournal {
     /** Moves the batch before a sentinel into the replay, after checking it against its trailer. */
     private static void commitBatch(final Replay replay, final List<Pending> pending, final String trailer,
                                     final Path file) {
+        commitBatch(replay, pending, trailer, file, null);
+    }
+
+    /**
+     * COMMITMARK: the batch application with the committed-transaction filter — a redo
+     * batch naming a transaction outside the commit journal is skipped WHOLE (its
+     * records counted, its transaction named in the WARN); compensation batches
+     * (serial {@code 0}) and trailer-less batches are never filtered.
+     */
+    private static void commitBatch(final Replay replay, final List<Pending> pending, final String trailer,
+                                    final Path file, final java.util.function.Predicate<String> committedTransactions) {
         long maxSerial = 0L;
         for (final Pending record : pending) {
             if (record.serial != null) {
@@ -722,6 +766,23 @@ public final class XdStorageYamlCommitJournal {
                     + (replay.replayedBatches + 1) + ": its trailer declares serial=" + parsed.serial
                     + " but the batch's records carry up to serial " + maxSerial + " (a trailer and its records "
                     + "are written by one append — they cannot disagree unless the file was altered)", null);
+        }
+        if (committedTransactions != null && parsed != null && parsed.transaction != null && maxSerial > 0L
+                && !committedTransactions.test(parsed.transaction)) {
+            // COMMITMARK: prepared, never committed — the transaction never reached its
+            // point of no return; the batch is skipped WHOLE so the crash state is
+            // "the transaction absent", never "the transaction half applied"
+            replay.skippedBatches++;
+            replay.skippedRecords += pending.size();
+            if (!replay.skippedTransactions.contains(parsed.transaction)) {
+                replay.skippedTransactions.add(parsed.transaction);
+            }
+            log.warn("commit journal {} SKIPS batch {} ({} record(s)): its transaction {} declared serial {} "
+                    + "is absent from the commit journal — prepared but never committed; the transaction is "
+                    + "lost whole, not half applied", file, (replay.replayedBatches + replay.skippedBatches),
+                    pending.size(), parsed.transaction, parsed.serial);
+            pending.clear();
+            return;
         }
         for (final Pending record : pending) {
             if (record.delete) {

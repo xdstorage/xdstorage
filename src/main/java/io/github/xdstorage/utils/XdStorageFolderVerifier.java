@@ -166,6 +166,44 @@ public final class XdStorageFolderVerifier {
                     || name.endsWith(XdStorageYamlCommitJournal.LEGACY_JOURNAL_SUFFIX);
             final boolean legacyNaming = name.endsWith(XdStorageYamlCommitJournal.LEGACY_JOURNAL_SUFFIX);
 
+            // COMMITMARK (docs/tasks/2.2.0/50): the cross-resource commit journal lives at
+            // the folder root — its own kind, its own parse (the commit blocks), and a
+            // torn tail reported as the designed lost-marker semantics (the transaction it
+            // named never reached its point of no return; recovery skips it whole)
+            if (relative.equals(io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal.COMMIT_JOURNAL_FILE)) {
+                final List<String> commitNotes = new ArrayList<>();
+                final java.util.List<io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal.CommitEntry>
+                        entries;
+                try {
+                    entries = io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal.readEntries(path);
+                    final boolean sentinelTerminated = endsWithSentinel(path);
+                    if (!sentinelTerminated) {
+                        commitNotes.add("torn tail: the last commit block has no EOF sentinel — the marker "
+                                + "append was interrupted; that transaction never reached its point of no "
+                                + "return and its prepared batches are skipped at recovery");
+                        findings.add("COMMIT JOURNAL TORN: " + relative + " ends in an unterminated commit "
+                                + "block — the interrupted marker is discarded at recovery");
+                        warnings = true;
+                    }
+                    files.add(new FileReport(relative, "commit-journal",
+                            sentinelTerminated ? State.OK : State.TORN_TAIL, entries.size(),
+                            Files.size(path), false, commitNotes));
+                } catch (final IOException commitReadFailure) {
+                    findings.add("COMMIT JOURNAL UNREADABLE: " + relative + " (" + commitReadFailure.getMessage()
+                            + ") — recovery cannot name its transactions; restore the folder from a backup");
+                    corrupt = true;
+                    long unreadableSize = 0L;
+                    try {
+                        unreadableSize = Files.size(path);
+                    } catch (final IOException sizeFailure) {
+                        // the size is reporting detail — the UNREADABLE finding stands
+                    }
+                    files.add(new FileReport(relative, "commit-journal", State.PARSE_FAILED, 0,
+                            unreadableSize, false, commitNotes));
+                }
+                continue;
+            }
+
             final Parsed parsed = parseStructurally(path, journal);
             final State state = parsed.state;
             final String kind = kindOf(relative, name, journal);
@@ -404,6 +442,21 @@ public final class XdStorageFolderVerifier {
                 }
             }
         }
+    }
+
+    /** Whether the file's last non-empty line is the EOF sentinel (the torn-tail check for the commit journal). */
+    private static boolean endsWithSentinel(final Path path) throws IOException {
+        String last = null;
+        try (BufferedReader reader = new BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(
+                path.toFile()), java.nio.charset.StandardCharsets.UTF_8), 1 << 16)) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (!line.trim().isEmpty()) {
+                    last = line.trim();
+                }
+            }
+        }
+        return last != null && last.equals(XdStorageYamlTokenizer.EOF_SENTINEL_LINE);
     }
 
     private static String kindOf(final String relative, final String name, final boolean journal) {

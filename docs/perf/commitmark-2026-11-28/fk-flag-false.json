@@ -1,0 +1,476 @@
+[
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "-Dlog4j.configurationFile=file:/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml",
+            "-Xmx2g"
+        ],
+        "jdkVersion" : "21.0.7",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "21.0.7+6-Ubuntu-0ubuntu120.04",
+        "warmupIterations" : 3,
+        "warmupTime" : "2 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "2 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "atomicCommits" : "false",
+            "childrenPerParent" : "1",
+            "fkEnabled" : "true",
+            "parents" : "1000"
+        },
+        "primaryMetric" : {
+            "score" : 248.06227526241787,
+            "scoreError" : 20.836312135700137,
+            "scoreConfidence" : [
+                227.22596312671774,
+                268.898587398118
+            ],
+            "scorePercentiles" : {
+                "0.0" : 242.4405483650691,
+                "50.0" : 247.95567879026112,
+                "90.0" : 255.20085253984936,
+                "95.0" : 255.20085253984936,
+                "99.0" : 255.20085253984936,
+                "99.9" : 255.20085253984936,
+                "99.99" : 255.20085253984936,
+                "99.999" : 255.20085253984936,
+                "99.9999" : 255.20085253984936,
+                "100.0" : 255.20085253984936
+            },
+            "scoreUnit" : "ops/s",
+            "rawData" : [
+                [
+                    251.45301122724499,
+                    255.20085253984936,
+                    242.4405483650691,
+                    247.95567879026112,
+                    243.26128538966492
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "-Dlog4j.configurationFile=file:/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml",
+            "-Xmx2g"
+        ],
+        "jdkVersion" : "21.0.7",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "21.0.7+6-Ubuntu-0ubuntu120.04",
+        "warmupIterations" : 3,
+        "warmupTime" : "2 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "2 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "atomicCommits" : "false",
+            "childrenPerParent" : "1",
+            "fkEnabled" : "true",
+            "parents" : "10000"
+        },
+        "primaryMetric" : {
+            "score" : 233.90896306175173,
+            "scoreError" : 78.54073841876055,
+            "scoreConfidence" : [
+                155.36822464299118,
+                312.4497014805123
+            ],
+            "scorePercentiles" : {
+                "0.0" : 197.68508170388017,
+                "50.0" : 241.00435634534688,
+                "90.0" : 246.83126158320337,
+                "95.0" : 246.83126158320337,
+                "99.0" : 246.83126158320337,
+                "99.9" : 246.83126158320337,
+                "99.99" : 246.83126158320337,
+                "99.999" : 246.83126158320337,
+                "99.9999" : 246.83126158320337,
+                "100.0" : 246.83126158320337
+            },
+            "scoreUnit" : "ops/s",
+            "rawData" : [
+                [
+                    246.83126158320337,
+                    197.68508170388017,
+                    241.00435634534688,
+                    243.29547499706882,
+                    240.7286406792593
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "-Dlog4j.configurationFile=file:/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml",
+            "-Xmx2g"
+        ],
+        "jdkVersion" : "21.0.7",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "21.0.7+6-Ubuntu-0ubuntu120.04",
+        "warmupIterations" : 3,
+        "warmupTime" : "2 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "2 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "atomicCommits" : "false",
+            "childrenPerParent" : "1",
+            "fkEnabled" : "false",
+            "parents" : "1000"
+        },
+        "primaryMetric" : {
+            "score" : 5362.61013215108,
+            "scoreError" : 1598.288834821965,
+            "scoreConfidence" : [
+                3764.3212973291147,
+                6960.8989669730445
+            ],
+            "scorePercentiles" : {
+                "0.0" : 4922.093735305181,
+                "50.0" : 5484.754387213786,
+                "90.0" : 5860.077087026745,
+                "95.0" : 5860.077087026745,
+                "99.0" : 5860.077087026745,
+                "99.9" : 5860.077087026745,
+                "99.99" : 5860.077087026745,
+                "99.999" : 5860.077087026745,
+                "99.9999" : 5860.077087026745,
+                "100.0" : 5860.077087026745
+            },
+            "scoreUnit" : "ops/s",
+            "rawData" : [
+                [
+                    4943.93552121793,
+                    5484.754387213786,
+                    5860.077087026745,
+                    4922.093735305181,
+                    5602.189929991755
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "-Dlog4j.configurationFile=file:/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml",
+            "-Xmx2g"
+        ],
+        "jdkVersion" : "21.0.7",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "21.0.7+6-Ubuntu-0ubuntu120.04",
+        "warmupIterations" : 3,
+        "warmupTime" : "2 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "2 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "atomicCommits" : "false",
+            "childrenPerParent" : "1",
+            "fkEnabled" : "false",
+            "parents" : "10000"
+        },
+        "primaryMetric" : {
+            "score" : 5577.9559135018,
+            "scoreError" : 1621.2362208056077,
+            "scoreConfidence" : [
+                3956.7196926961924,
+                7199.192134307407
+            ],
+            "scorePercentiles" : {
+                "0.0" : 4852.148277475662,
+                "50.0" : 5696.337556939262,
+                "90.0" : 5951.079118855938,
+                "95.0" : 5951.079118855938,
+                "99.0" : 5951.079118855938,
+                "99.9" : 5951.079118855938,
+                "99.99" : 5951.079118855938,
+                "99.999" : 5951.079118855938,
+                "99.9999" : 5951.079118855938,
+                "100.0" : 5951.079118855938
+            },
+            "scoreUnit" : "ops/s",
+            "rawData" : [
+                [
+                    5666.965364320116,
+                    5951.079118855938,
+                    4852.148277475662,
+                    5723.249249918017,
+                    5696.337556939262
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "-Dlog4j.configurationFile=file:/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml",
+            "-Xmx2g"
+        ],
+        "jdkVersion" : "21.0.7",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "21.0.7+6-Ubuntu-0ubuntu120.04",
+        "warmupIterations" : 3,
+        "warmupTime" : "2 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "2 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "atomicCommits" : "false",
+            "childrenPerParent" : "10",
+            "fkEnabled" : "true",
+            "parents" : "1000"
+        },
+        "primaryMetric" : {
+            "score" : 106.45118541050492,
+            "scoreError" : 25.622852678767167,
+            "scoreConfidence" : [
+                80.82833273173776,
+                132.07403808927208
+            ],
+            "scorePercentiles" : {
+                "0.0" : 100.14345679725005,
+                "50.0" : 104.77690247070298,
+                "90.0" : 114.21649957148563,
+                "95.0" : 114.21649957148563,
+                "99.0" : 114.21649957148563,
+                "99.9" : 114.21649957148563,
+                "99.99" : 114.21649957148563,
+                "99.999" : 114.21649957148563,
+                "99.9999" : 114.21649957148563,
+                "100.0" : 114.21649957148563
+            },
+            "scoreUnit" : "ops/s",
+            "rawData" : [
+                [
+                    100.14345679725005,
+                    112.65042286979917,
+                    100.46864534328668,
+                    114.21649957148563,
+                    104.77690247070298
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "-Dlog4j.configurationFile=file:/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml",
+            "-Xmx2g"
+        ],
+        "jdkVersion" : "21.0.7",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "21.0.7+6-Ubuntu-0ubuntu120.04",
+        "warmupIterations" : 3,
+        "warmupTime" : "2 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "2 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "atomicCommits" : "false",
+            "childrenPerParent" : "10",
+            "fkEnabled" : "true",
+            "parents" : "10000"
+        },
+        "primaryMetric" : {
+            "score" : 102.34945491754893,
+            "scoreError" : 27.40244929506321,
+            "scoreConfidence" : [
+                74.94700562248572,
+                129.75190421261215
+            ],
+            "scorePercentiles" : {
+                "0.0" : 93.4114991433666,
+                "50.0" : 101.92961607115862,
+                "90.0" : 109.45549380911255,
+                "95.0" : 109.45549380911255,
+                "99.0" : 109.45549380911255,
+                "99.9" : 109.45549380911255,
+                "99.99" : 109.45549380911255,
+                "99.999" : 109.45549380911255,
+                "99.9999" : 109.45549380911255,
+                "100.0" : 109.45549380911255
+            },
+            "scoreUnit" : "ops/s",
+            "rawData" : [
+                [
+                    93.4114991433666,
+                    109.45549380911255,
+                    97.58151192794581,
+                    109.36915363616097,
+                    101.92961607115862
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "-Dlog4j.configurationFile=file:/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml",
+            "-Xmx2g"
+        ],
+        "jdkVersion" : "21.0.7",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "21.0.7+6-Ubuntu-0ubuntu120.04",
+        "warmupIterations" : 3,
+        "warmupTime" : "2 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "2 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "atomicCommits" : "false",
+            "childrenPerParent" : "10",
+            "fkEnabled" : "false",
+            "parents" : "1000"
+        },
+        "primaryMetric" : {
+            "score" : 2284.3311516575586,
+            "scoreError" : 1412.456541690144,
+            "scoreConfidence" : [
+                871.8746099674147,
+                3696.7876933477028
+            ],
+            "scorePercentiles" : {
+                "0.0" : 1836.7050609829548,
+                "50.0" : 2270.700486658358,
+                "90.0" : 2829.2872913521487,
+                "95.0" : 2829.2872913521487,
+                "99.0" : 2829.2872913521487,
+                "99.9" : 2829.2872913521487,
+                "99.99" : 2829.2872913521487,
+                "99.999" : 2829.2872913521487,
+                "99.9999" : 2829.2872913521487,
+                "100.0" : 2829.2872913521487
+            },
+            "scoreUnit" : "ops/s",
+            "rawData" : [
+                [
+                    2270.700486658358,
+                    2829.2872913521487,
+                    2378.7987524361447,
+                    2106.164166858184,
+                    1836.7050609829548
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    },
+    {
+        "jmhVersion" : "1.37",
+        "benchmark" : "io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave",
+        "mode" : "thrpt",
+        "threads" : 1,
+        "forks" : 1,
+        "jvm" : "/usr/lib/jvm/java-21-openjdk-amd64/bin/java",
+        "jvmArgs" : [
+            "-Dlog4j.configurationFile=file:/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml",
+            "-Xmx2g"
+        ],
+        "jdkVersion" : "21.0.7",
+        "vmName" : "OpenJDK 64-Bit Server VM",
+        "vmVersion" : "21.0.7+6-Ubuntu-0ubuntu120.04",
+        "warmupIterations" : 3,
+        "warmupTime" : "2 s",
+        "warmupBatchSize" : 1,
+        "measurementIterations" : 5,
+        "measurementTime" : "2 s",
+        "measurementBatchSize" : 1,
+        "params" : {
+            "atomicCommits" : "false",
+            "childrenPerParent" : "10",
+            "fkEnabled" : "false",
+            "parents" : "10000"
+        },
+        "primaryMetric" : {
+            "score" : 2073.192808560242,
+            "scoreError" : 1117.6451398970344,
+            "scoreConfidence" : [
+                955.5476686632078,
+                3190.8379484572765
+            ],
+            "scorePercentiles" : {
+                "0.0" : 1805.7638322743142,
+                "50.0" : 1920.3150544571051,
+                "90.0" : 2521.980052199568,
+                "95.0" : 2521.980052199568,
+                "99.0" : 2521.980052199568,
+                "99.9" : 2521.980052199568,
+                "99.99" : 2521.980052199568,
+                "99.999" : 2521.980052199568,
+                "99.9999" : 2521.980052199568,
+                "100.0" : 2521.980052199568
+            },
+            "scoreUnit" : "ops/s",
+            "rawData" : [
+                [
+                    2521.980052199568,
+                    2200.8543771688533,
+                    1917.050726701368,
+                    1920.3150544571051,
+                    1805.7638322743142
+                ]
+            ]
+        },
+        "secondaryMetrics" : {
+        }
+    }
+]
+
+

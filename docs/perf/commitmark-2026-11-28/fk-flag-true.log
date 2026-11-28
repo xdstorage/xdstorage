@@ -1,0 +1,277 @@
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=file:/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave
+# Parameters: (atomicCommits = true, childrenPerParent = 1, fkEnabled = true, parents = 1000)
+
+# Run progress: 0.00% complete, ETA 00:02:08
+# Fork: 1 of 1
+# Warmup Iteration   1: 00:07:44.480 [io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave-jmh-worker-1] WARN  io.github.xdstorage.utils.XdStorageReflectionFieldScanner - Field 'prewarmChinkGate' of class io.github.xdstorage.btree.XdStorageBTree has a getter 'getPrewarmChinkGate' but no matching setter 'setPrewarmChinkGate' — the field is DROPPED from persistence (data loss on reload)!
+261.607 ops/s
+# Warmup Iteration   2: 274.667 ops/s
+# Warmup Iteration   3: 268.730 ops/s
+Iteration   1: 254.796 ops/s
+Iteration   2: 261.580 ops/s
+Iteration   3: 248.704 ops/s
+Iteration   4: 244.886 ops/s
+Iteration   5: 232.371 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave":
+  248.467 ±(99.9%) 42.356 ops/s [Average]
+  (min, avg, max) = (232.371, 248.467, 261.580), stdev = 11.000
+  CI (99.9%): [206.112, 290.823] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=file:/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave
+# Parameters: (atomicCommits = true, childrenPerParent = 1, fkEnabled = true, parents = 10000)
+
+# Run progress: 12.50% complete, ETA 00:02:22
+# Fork: 1 of 1
+# Warmup Iteration   1: 00:08:04.835 [io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave-jmh-worker-1] WARN  io.github.xdstorage.utils.XdStorageReflectionFieldScanner - Field 'prewarmChinkGate' of class io.github.xdstorage.btree.XdStorageBTree has a getter 'getPrewarmChinkGate' but no matching setter 'setPrewarmChinkGate' — the field is DROPPED from persistence (data loss on reload)!
+265.224 ops/s
+# Warmup Iteration   2: 260.855 ops/s
+# Warmup Iteration   3: 250.228 ops/s
+Iteration   1: 247.888 ops/s
+Iteration   2: 197.659 ops/s
+Iteration   3: 237.404 ops/s
+Iteration   4: 245.803 ops/s
+Iteration   5: 244.439 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave":
+  234.639 ±(99.9%) 81.032 ops/s [Average]
+  (min, avg, max) = (197.659, 234.639, 247.888), stdev = 21.044
+  CI (99.9%): [153.607, 315.671] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=file:/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave
+# Parameters: (atomicCommits = true, childrenPerParent = 1, fkEnabled = false, parents = 1000)
+
+# Run progress: 25.00% complete, ETA 00:03:51
+# Fork: 1 of 1
+# Warmup Iteration   1: 4202.505 ops/s
+# Warmup Iteration   2: 4880.706 ops/s
+# Warmup Iteration   3: 5190.865 ops/s
+Iteration   1: 4534.603 ops/s
+Iteration   2: 5012.096 ops/s
+Iteration   3: 5275.794 ops/s
+Iteration   4: 4703.876 ops/s
+Iteration   5: 4572.214 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave":
+  4819.717 ±(99.9%) 1219.177 ops/s [Average]
+  (min, avg, max) = (4534.603, 4819.717, 5275.794), stdev = 316.616
+  CI (99.9%): [3600.540, 6038.893] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=file:/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave
+# Parameters: (atomicCommits = true, childrenPerParent = 1, fkEnabled = false, parents = 10000)
+
+# Run progress: 37.50% complete, ETA 00:02:38
+# Fork: 1 of 1
+# Warmup Iteration   1: 5124.869 ops/s
+# Warmup Iteration   2: 5012.903 ops/s
+# Warmup Iteration   3: 4591.794 ops/s
+Iteration   1: 4993.510 ops/s
+Iteration   2: 5111.364 ops/s
+Iteration   3: 4635.587 ops/s
+Iteration   4: 4713.513 ops/s
+Iteration   5: 5104.737 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave":
+  4911.742 ±(99.9%) 859.605 ops/s [Average]
+  (min, avg, max) = (4635.587, 4911.742, 5111.364), stdev = 223.237
+  CI (99.9%): [4052.137, 5771.347] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=file:/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave
+# Parameters: (atomicCommits = true, childrenPerParent = 10, fkEnabled = true, parents = 1000)
+
+# Run progress: 50.00% complete, ETA 00:01:55
+# Fork: 1 of 1
+# Warmup Iteration   1: 00:09:39.939 [io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave-jmh-worker-1] WARN  io.github.xdstorage.utils.XdStorageReflectionFieldScanner - Field 'prewarmChinkGate' of class io.github.xdstorage.btree.XdStorageBTree has a getter 'getPrewarmChinkGate' but no matching setter 'setPrewarmChinkGate' — the field is DROPPED from persistence (data loss on reload)!
+119.366 ops/s
+# Warmup Iteration   2: 77.914 ops/s
+# Warmup Iteration   3: 137.483 ops/s
+Iteration   1: 116.737 ops/s
+Iteration   2: 130.783 ops/s
+Iteration   3: 100.805 ops/s
+Iteration   4: 116.425 ops/s
+Iteration   5: 95.416 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave":
+  112.033 ±(99.9%) 54.292 ops/s [Average]
+  (min, avg, max) = (95.416, 112.033, 130.783), stdev = 14.099
+  CI (99.9%): [57.741, 166.325] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=file:/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave
+# Parameters: (atomicCommits = true, childrenPerParent = 10, fkEnabled = true, parents = 10000)
+
+# Run progress: 62.50% complete, ETA 00:01:25
+# Fork: 1 of 1
+# Warmup Iteration   1: 00:10:07.013 [io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave-jmh-worker-1] WARN  io.github.xdstorage.utils.XdStorageReflectionFieldScanner - Field 'prewarmChinkGate' of class io.github.xdstorage.btree.XdStorageBTree has a getter 'getPrewarmChinkGate' but no matching setter 'setPrewarmChinkGate' — the field is DROPPED from persistence (data loss on reload)!
+116.800 ops/s
+# Warmup Iteration   2: 87.934 ops/s
+# Warmup Iteration   3: 118.831 ops/s
+Iteration   1: 94.970 ops/s
+Iteration   2: 109.437 ops/s
+Iteration   3: 96.902 ops/s
+Iteration   4: 102.703 ops/s
+Iteration   5: 103.283 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave":
+  101.459 ±(99.9%) 22.069 ops/s [Average]
+  (min, avg, max) = (94.970, 101.459, 109.437), stdev = 5.731
+  CI (99.9%): [79.390, 123.528] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=file:/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave
+# Parameters: (atomicCommits = true, childrenPerParent = 10, fkEnabled = false, parents = 1000)
+
+# Run progress: 75.00% complete, ETA 00:01:25
+# Fork: 1 of 1
+# Warmup Iteration   1: 2870.571 ops/s
+# Warmup Iteration   2: 2880.097 ops/s
+# Warmup Iteration   3: 2279.163 ops/s
+Iteration   1: 2445.308 ops/s
+Iteration   2: 2528.199 ops/s
+Iteration   3: 2149.810 ops/s
+Iteration   4: 1846.112 ops/s
+Iteration   5: 1692.892 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave":
+  2132.464 ±(99.9%) 1401.655 ops/s [Average]
+  (min, avg, max) = (1692.892, 2132.464, 2528.199), stdev = 364.005
+  CI (99.9%): [730.810, 3534.119] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=file:/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 3 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave
+# Parameters: (atomicCommits = true, childrenPerParent = 10, fkEnabled = false, parents = 10000)
+
+# Run progress: 87.50% complete, ETA 00:00:39
+# Fork: 1 of 1
+# Warmup Iteration   1: 2970.916 ops/s
+# Warmup Iteration   2: 2266.766 ops/s
+# Warmup Iteration   3: 2495.779 ops/s
+Iteration   1: 2347.375 ops/s
+Iteration   2: 1980.322 ops/s
+Iteration   3: 1711.238 ops/s
+Iteration   4: 1632.004 ops/s
+Iteration   5: 1677.829 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageForeignKeyBenchmark.cascadeSave":
+  1869.754 ±(99.9%) 1153.322 ops/s [Average]
+  (min, avg, max) = (1632.004, 1869.754, 2347.375), stdev = 299.514
+  CI (99.9%): [716.431, 3023.076] (assumes normal distribution)
+
+
+# Run complete. Total time: 00:05:00
+
+REMEMBER: The numbers below are just data. To gain reusable insights, you need to follow up on
+why the numbers are the way they are. Use profilers (see -prof, -lprof), design factorial
+experiments, perform baseline and negative tests that provide experimental control, make sure
+the benchmarking environment is safe on JVM/OS/HW level, ask for reviews from the domain experts.
+Do not assume the numbers tell you what you want them to tell.
+
+NOTE: Current JVM experimentally supports Compiler Blackholes, and they are in use. Please exercise
+extra caution when trusting the results, look into the generated code to check the benchmark still
+works, and factor in a small probability of new VM bugs. Additionally, while comparisons between
+different JVMs are already problematic, the performance difference caused by different Blackhole
+modes can be very significant. Please make sure you use the consistent Blackhole mode for comparisons.
+
+Benchmark                                 (atomicCommits)  (childrenPerParent)  (fkEnabled)  (parents)   Mode  Cnt     Score      Error  Units
+XdStorageForeignKeyBenchmark.cascadeSave             true                    1         true       1000  thrpt    5   248.467 ±   42.356  ops/s
+XdStorageForeignKeyBenchmark.cascadeSave             true                    1         true      10000  thrpt    5   234.639 ±   81.032  ops/s
+XdStorageForeignKeyBenchmark.cascadeSave             true                    1        false       1000  thrpt    5  4819.717 ± 1219.177  ops/s
+XdStorageForeignKeyBenchmark.cascadeSave             true                    1        false      10000  thrpt    5  4911.742 ±  859.605  ops/s
+XdStorageForeignKeyBenchmark.cascadeSave             true                   10         true       1000  thrpt    5   112.033 ±   54.292  ops/s
+XdStorageForeignKeyBenchmark.cascadeSave             true                   10         true      10000  thrpt    5   101.459 ±   22.069  ops/s
+XdStorageForeignKeyBenchmark.cascadeSave             true                   10        false       1000  thrpt    5  2132.464 ± 1401.655  ops/s
+XdStorageForeignKeyBenchmark.cascadeSave             true                   10        false      10000  thrpt    5  1869.754 ± 1153.322  ops/s
+
+Benchmark result is saved to docs/perf/commitmark-2026-11-28/fk-flag-true.json

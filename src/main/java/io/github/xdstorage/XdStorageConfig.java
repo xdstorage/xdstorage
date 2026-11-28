@@ -42,6 +42,8 @@ public final class XdStorageConfig {
     private final XdStorageIsolationLevel isolationLevel;
     private final boolean journalWrites;
     private final boolean indexJournalWrites;
+    /** COMMITMARK (docs/tasks/2.2.0/50): the cross-resource commit marker is written per commit. */
+    private final boolean atomicCommits;
     private final boolean searchIndexJournalWrites;
     private final long journalCheckpointBytes;
     private final long txMaterializedObjectsCap;
@@ -57,6 +59,7 @@ public final class XdStorageConfig {
         this.isolationLevel = builder.isolationLevel;
         this.journalWrites = builder.journalWrites;
         this.indexJournalWrites = builder.indexJournalWrites;
+        this.atomicCommits = builder.atomicCommits;
         this.searchIndexJournalWrites = builder.searchIndexJournalWrites;
         this.journalCheckpointBytes = builder.journalCheckpointBytes;
         this.txMaterializedObjectsCap = builder.txMaterializedObjectsCap;
@@ -146,6 +149,21 @@ public final class XdStorageConfig {
         return indexJournalWrites;
     }
 
+    /** COMMITMARK (docs/tasks/2.2.0/50, COMMIT_ATOMICITY_DESIGN.md option A): the
+     * cross-resource commit marker — one durable point of no return per commit. With it
+     * ON, phase 1 appends every resource's batch (its trailer reading as
+     * <em>prepared</em>), then ONE record is appended to {@code <folder>/tx-commit.yaml} —
+     * that append is the commit point — and only then phase 2 runs. Recovery applies a
+     * prepared batch only when its transaction is in the commit journal, so a crash
+     * between the appends leaves the transaction wholly absent, not half applied.
+     * Default OFF: byte-for-byte today's behavior (the soak-then-flip protocol).
+     *
+     * @return whether commits write the cross-resource commit marker
+     */
+    public boolean isAtomicCommits() {
+        return atomicCommits;
+    }
+
     /** W-4b (docs/tasks/2.1.0/49): append-only commit journal for the search-index
      * (per-search-tree O(delta) journal, replay at open). Default OFF → soak → flip.
      *
@@ -203,6 +221,9 @@ public final class XdStorageConfig {
         private boolean journalWrites = true;   // W-3: journal is the default write path
         // W-4a: index journaling is the default write path (task 32; green soak 808/0, the W-3 flip protocol)
         private boolean indexJournalWrites = true;
+        // COMMITMARK (docs/tasks/2.2.0/50): the cross-resource commit marker — one durable
+        // point of no return per commit; default OFF (the soak-then-flip protocol)
+        private boolean atomicCommits = false;
         // W-4b: search-index journal OFF by default — soak → flip (task 49)
         private boolean searchIndexJournalWrites = false;
         private long journalCheckpointBytes = 16L * 1024 * 1024;
@@ -308,6 +329,16 @@ public final class XdStorageConfig {
          */
         public Builder indexJournalWrites(final boolean value) {
             this.indexJournalWrites = value;
+            return this;
+        }
+
+        /** COMMITMARK: the cross-resource commit marker (docs/tasks/2.2.0/50).
+         *
+         * @param value {@code true} to enable (default OFF — the soak protocol)
+         * @return this builder, for call chaining
+         */
+        public Builder atomicCommits(final boolean value) {
+            this.atomicCommits = value;
             return this;
         }
 
