@@ -86,6 +86,14 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
 
     private final java.util.concurrent.atomic.AtomicInteger accessRingCursor =
             new java.util.concurrent.atomic.AtomicInteger(0);
+    /** W-4d step 2: set by the eviction pass when it removed anything; the read paths
+     * re-anchor to disk (the context's re-prepare) before trusting a miss. */
+    private volatile boolean recordsEvicted;
+    /** W-4d step 2: the reload guard — the re-prepare fills the cache PAST the cap (that
+     * is its whole point: the disk truth is restored wholesale); the eviction must stand
+     * down while the reload is in flight or it would immediately re-trim the restored
+     * view (the property-found defect: the re-anchored scan saw only the cap-sized tail). */
+    private volatile boolean reloadInProgress;
     /** R-42: ноды дерева — внутренняя структура с живым инстансом-истиной (полная инфра-релаксация). */
     private final boolean structuralNodeCache;
 
@@ -194,6 +202,32 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
         return XdStorageCacheRecord.newReadRecord(this, field, object);
     }
 
+    /** W-4d step 2: the resource (the cache's context) installs the re-prepare delegate. */
+    private volatile java.util.function.Consumer<Object> reloadEvictedDelegate = id -> { };
+
+    private void fireReloadEvicted(final Object id) {
+        this.reloadInProgress = true;
+        try {
+            this.reloadEvictedDelegate.accept(id);
+        } finally {
+            // the restored view is COMPLETE (past the cap): the next user PUT re-opens the
+            // eviction with the fresher access ring — the restored disk state is never
+            // re-trimmed by the reload itself
+            this.reloadInProgress = false;
+        }
+    }
+
+    /**
+     * W-4d step 2: the resource installs the disk-anchored re-prepare; the cache calls it
+     * on the evicted-miss paths. No-op until installed (the mock/test contexts stay inert).
+     *
+     * @param delegate the re-prepare consumer (the missed id, or null for the scan paths)
+     */
+    public void setReloadEvictedDelegate(final java.util.function.Consumer<Object> delegate) {
+        this.reloadEvictedDelegate = delegate == null ? id -> { } : delegate;
+    }
+
+
     @Override
     public XdStorageCacheRecord createInsertRecord(final Object newObject, final XdStorageTransaction transaction) {
         return XdStorageCacheRecord.newInsertRecord(this, field, newObject, transaction);
@@ -283,7 +317,7 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
      * base+journal pair; the disk-anchored reload (the step-2 half) re-creates it.
      */
     private void evictIfOverCap() {
-        if (cacheRecordsCap <= 0 || cache.size() <= cacheRecordsCap) {
+        if (cacheRecordsCap <= 0 || reloadInProgress || cache.size() <= cacheRecordsCap) {
             return;
         }
         int evicted = 0;
@@ -299,6 +333,9 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
                 cache.remove(candidate);
                 evicted++;
             }
+        }
+        if (evicted > 0) {
+            recordsEvicted = true;
         }
         if (evicted > 0 && cache.size() > cacheRecordsCap) {
             // the pins hold more than the cap allows — disclose once per burst; the next
@@ -567,6 +604,14 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
     @SuppressWarnings("unchecked")
     private <T> Collection<T> readInternal(final XdStorageTransaction transaction, final IXdStoragePredicate<T>
             predicate) throws XdStorageException {
+        // W-4d step 2: the SAME disk-anchored re-anchor as readUnsafeInternal — the
+        // predicate scan iterates cache.values() DIRECTLY (a separate read path), so an
+        // evicted-since-fill cache must re-anchor HERE or the scan silently misses the
+        // evicted records (the property-found reopen divergence)
+        if (cacheRecordsCap > 0 && recordsEvicted) {
+            recordsEvicted = false;
+            fireReloadEvicted(null);
+        }
         final XdStorageException[] exceptions = new XdStorageException[]{null};
         final java.util.concurrent.atomic.AtomicBoolean hasError = new java.util.concurrent.atomic.AtomicBoolean(false);
 
@@ -886,6 +931,13 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
 
     @SuppressWarnings("unchecked")
     private <T> Collection<T> readUnsafeInternal(final XdStorageTransaction transaction) {
+        // W-4d step 2: the disk-anchored scan — an eviction since the last fill means the
+        // cache is a PARTIAL view; the scan re-anchors to base+journal (the context's
+        // re-prepare) so the evicted records are visible again
+        if (cacheRecordsCap > 0 && recordsEvicted) {
+            recordsEvicted = false;
+            fireReloadEvicted(null);
+        }
         Map<Object, XdStorageCacheObjectChange> readObjects = workspace.readObjectsOf(transaction);
 
         final List<T> result = Collections.synchronizedList(new ArrayList<>());
@@ -957,6 +1009,15 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
         final Map<Object, XdStorageCacheObjectChange> readObjects = tmpReadObjects;
 
         XdStorageCacheRecord record = cache.get(id);
+
+        // W-4d step 2: the disk-anchored reload — a miss on an EVICTED cache (the flag
+        // set by the eviction pass) re-anchors to base+journal through the context; a miss
+        // on a cap=0 cache means ABSENT (today's exact semantics — the default is inert)
+        if (record == null && cacheRecordsCap > 0 && recordsEvicted) {
+            recordsEvicted = false;
+            fireReloadEvicted(id);
+            record = cache.get(id);
+        }
 
         // ФАЗА 3B: барьер невидимой незакоммиченной вставки/апдейта для инфраструктуры дерева
         // (реестр канонических инстансов теперь канонизирует parse-копии при fillCache — R-19/R-20)

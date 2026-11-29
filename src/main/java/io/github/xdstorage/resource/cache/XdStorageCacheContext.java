@@ -97,6 +97,20 @@ public interface XdStorageCacheContext {
     XdStorageCacheRecord createReadRecord(Object object);
 
     /**
+     * W-4d MEMORY (docs/tasks/2.2.0/05, step 2): the disk-anchored reload — the eviction
+     * removed records from this cache and a read just MISSED one. The production context
+     * (the resource) re-anchors to its base+journal pair: the full re-prepare (the base
+     * parse + fillCache + the journal replay — the same idempotent machinery the open
+     * uses), after which the missed id is present again. Returns nothing — the caller
+     * re-reads the map. The mock/test contexts ignore it. Default: no-op.
+     *
+     * @param id the id whose record was just missed (the informational parameter — the
+     *           re-prepare restores the WHOLE cache, not one record)
+     */
+    default void reloadEvictedRecords(final Object id) {
+    }
+
+    /**
      * Запись незакоммиченной вставки (контент в newObject).
      *
      * @param newObject   the object being inserted (owned by the transaction until commit)
