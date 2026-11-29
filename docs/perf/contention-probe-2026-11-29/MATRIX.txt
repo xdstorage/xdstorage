@@ -1,0 +1,32 @@
+[probe] t=10 hot=0 pid=3737413 — JFR window 30s
+[DRV] RESULT threads=10 hot=0 ops=527098 conflicts=22784 p50=0ms p99=2ms window=30s N=5000
+[probe] parks=15
+[probe] park-duration: total=15 sumMs=0 maxMs=0 over10ms=0 over100ms=0 over1s=0 engineStacks=0
+[probe] t=10 hot=90 pid=3737759 — JFR window 30s
+[DRV] RESULT threads=10 hot=90 ops=1611240 conflicts=18006 p50=0ms p99=2ms window=30s N=5000
+[probe] parks=23
+[probe] park-duration: total=23 sumMs=0 maxMs=0 over10ms=0 over100ms=0 over1s=0 engineStacks=0
+[probe] t=25 hot=0 pid=3738075 — JFR window 30s
+[DRV] RESULT threads=25 hot=0 ops=977278 conflicts=74111 p50=0ms p99=2ms window=30s N=5000
+[probe] parks=33
+[probe] park-duration: total=33 sumMs=0 maxMs=0 over10ms=0 over100ms=0 over1s=0 engineStacks=0
+[probe] t=25 hot=90 pid=3738436 — JFR window 30s
+[DRV] RESULT threads=25 hot=90 ops=1753724 conflicts=55116 p50=0ms p99=2ms window=30s N=5000
+[probe] parks=60
+[probe] park-duration: total=60 sumMs=0 maxMs=0 over10ms=0 over100ms=0 over1s=0 engineStacks=1
+[probe] t=50 hot=0 pid=3738768 — JFR window 30s
+[DRV] RESULT threads=50 hot=0 ops=1625027 conflicts=154664 p50=0ms p99=2ms window=30s N=5000
+[probe] parks=42
+[probe] park-duration: total=42 sumMs=0 maxMs=0 over10ms=0 over100ms=0 over1s=0 engineStacks=1
+[probe] t=50 hot=90 pid=3739156 — JFR window 30s
+[DRV] RESULT threads=50 hot=90 ops=1991315 conflicts=129826 p50=0ms p99=5ms window=30s N=5000
+[probe] parks=372
+[probe] park-duration: total=372 sumMs=0 maxMs=0 over10ms=0 over100ms=0 over1s=0 engineStacks=11
+[probe] t=100 hot=0 pid=3739517 — JFR window 30s
+[DRV] RESULT threads=100 hot=0 ops=2723609 conflicts=287614 p50=0ms p99=3ms window=30s N=5000
+[probe] parks=700
+[probe] park-duration: total=700 sumMs=0 maxMs=0 over10ms=0 over100ms=0 over1s=0 engineStacks=25
+[probe] t=100 hot=90 pid=3739957 — JFR window 30s
+[DRV] RESULT threads=100 hot=90 ops=2045408 conflicts=276554 p50=1ms p99=8ms window=30s N=5000
+[probe] parks=1258
+[probe] park-duration: total=1258 sumMs=0 maxMs=0 over10ms=0 over100ms=0 over1s=0 engineStacks=5

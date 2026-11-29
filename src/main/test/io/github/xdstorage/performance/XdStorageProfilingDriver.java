@@ -65,6 +65,14 @@ public final class XdStorageProfilingDriver {
             runBatch(n, windowSec, root, deadline);
         } else if ("concurrent_writers".equals(scenario)) {
             runConcurrent(n, windowSec, root, deadline);
+        } else if ("concurrent_contention".equals(scenario)) {
+            // CONTENTIONPROBE (docs/tasks/2.2.0/26): the park-vs-conflict matrix cell.
+            // args[3] = the worker thread count (default 10); args[4] = the hot-key share
+            // in percent (0 = the uniform key distribution — the concurrent_writers shape;
+            // 90 = 90% of the ops land on the FIRST 10% of the records — the B3-family skew)
+            final int threads = args.length > 3 ? Integer.parseInt(args[3]) : 10;
+            final int hotPercent = args.length > 4 ? Integer.parseInt(args[4]) : 0;
+            runContention(n, windowSec, root, deadline, threads, hotPercent);
         } else {
             throw new IllegalArgumentException("unknown scenario " + scenario);
         }
@@ -276,5 +284,93 @@ public final class XdStorageProfilingDriver {
         pool.shutdown();
         storage.shutdown();
         System.out.println("[DRV] ops=" + ops.get());
+    }
+
+    /**
+     * CONTENTIONPROBE (docs/tasks/2.2.0/26): the contention matrix cell — the update-tx
+     * shape (load → touch → update → commit; the FCW refusals retried with a 2 ms backoff
+     * like the application would) at an ARBITRARY worker count and key skew. Every op's
+     * wall duration is captured into a fixed-size reservoir; the tail prints the
+     * throughput, the conflict counts and the latency percentiles — the JFR ThreadPark
+     * evidence comes from the wrapper's recording (the parks fire inside the lock's
+     * Condition.await; the monitor events do NOT fire for j.u.c locks — the parks are
+     * THE park-side evidence).
+     *
+     * <p>The key distribution: uniform = the concurrent_writers shape
+     * {@code (t*7 + ops) % N}; hot90 = with probability {@code hotPercent/100} the key
+     * comes from the FIRST 10% of the ids (the hot set), else uniform — the deterministic
+     * B3-family skew without a per-worker RNG disagreement.</p>
+     *
+     * @param hotPercent 0 = uniform; 90 = the hot-key skew (90% of the ops on 10% of the records)
+     */
+    private static void runContention(final int n, final long window, final String root, final long deadline,
+                                      final int threads, final int hotPercent) throws Exception {
+        IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("prof-fill-" + System.nanoTime(), root, 64);
+        System.out.println("[DRV] fill " + fill(storage, n, false) + " ms");
+        ready();
+        final CountDownLatch start = new CountDownLatch(1);
+        final ExecutorService pool = Executors.newFixedThreadPool(threads);
+        final AtomicLong ops = new AtomicLong();
+        // the latency reservoir: a fixed ring — enough for any realistic window (100k ops
+        // at p99 precision is the probe's granularity; overflow keeps the LAST 100k)
+        final int reservoir = 200_000;
+        final long[] latencies = new long[reservoir];
+        final java.util.concurrent.atomic.AtomicInteger latencyCount = new java.util.concurrent.atomic.AtomicInteger();
+        final java.util.concurrent.atomic.AtomicLong totalConflicts = new java.util.concurrent.atomic.AtomicLong();
+        final List<Future<?>> futures = new ArrayList<>();
+        for (int t = 0; t < threads; t++) {
+            final int tFinal = t;
+            futures.add(pool.submit(() -> {
+                start.await();
+                final java.util.concurrent.atomic.AtomicLong conflicts = new AtomicLong();
+                final java.util.Random skew = new java.util.Random(41L + tFinal);
+                while (System.nanoTime() < deadline) {
+                    final int seq = (int) (ops.get() % Integer.MAX_VALUE);
+                    final String key;
+                    if (hotPercent > 0 && skew.nextInt(100) < hotPercent) {
+                        key = "e" + (Math.abs(skew.nextInt(n / 10)));   // the hot set: the first 10%
+                    } else {
+                        key = "e" + ((tFinal * 7 + seq) % n);
+                    }
+                    final long opStart = System.nanoTime();
+                    final IXdStorageTransaction tx = storage.beginTransaction();
+                    try {
+                        final BinFeasEntity e = storage.load(BinFeasEntity.class, key, tx);
+                        e.setName(e.getName() + ".");
+                        storage.update(e, tx);
+                        storage.commitTransaction(tx);
+                        ops.incrementAndGet();
+                    } catch (final io.github.xdstorage.exceptions.XdStorageException conflict) {
+                        // the designed first-committer-wins refusal: a REAL workload retries —
+                        // count it (the conflict-side evidence) and back off briefly
+                        storage.rollbackTransaction(tx);
+                        conflicts.incrementAndGet();
+                        Thread.sleep(2);
+                    }
+                    final int slot = latencyCount.getAndUpdate(v -> (v + 1) % reservoir);
+                    latencies[slot] = System.nanoTime() - opStart;
+                }
+                totalConflicts.addAndGet(conflicts.get());
+                return null;
+            }));
+        }
+        start.countDown();
+        for (final Future<?> f : futures) {
+            f.get(300, TimeUnit.SECONDS);
+        }
+        pool.shutdown();
+        storage.shutdown();
+
+        final int recorded = Math.min(latencyCount.get(), reservoir);
+        final long[] sample = new long[recorded];
+        System.arraycopy(latencies, 0, sample, 0, recorded);
+        java.util.Arrays.sort(sample);
+        final long p99 = sample.length > 0 ? sample[(int) Math.min(sample.length - 1, (long) (sample.length * 0.99))]
+                : 0L;
+        final long p50 = sample.length > 0 ? sample[sample.length / 2] : 0L;
+        System.out.println("[DRV] RESULT threads=" + threads + " hot=" + hotPercent + " ops=" + ops.get()
+                + " conflicts=" + totalConflicts.get()
+                + " p50=" + (p50 / 1_000_000) + "ms p99=" + (p99 / 1_000_000) + "ms"
+                + " window=" + window + "s N=" + n);
     }
 }
