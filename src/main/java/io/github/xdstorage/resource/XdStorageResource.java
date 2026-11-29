@@ -134,7 +134,22 @@ public class XdStorageResource extends XdStorageAbstractResource implements IXdS
         // W-2: бюджет материализации считают ТОЛЬКО ресурсы данных (id-индексные кэши — служебные)
         this.cache.setEnforceMaterializationBudget(true);
         this.cache.setInternalListener(new XdStorageCacheInternalListener());
+        // W-4d MEMORY (docs/tasks/2.2.0/05, step 2): the disk-anchored reload — the cache's
+        // evicted-miss paths call this; the re-prepare reuses the OPEN machinery (the base
+        // parse + fillCache + the IDEMPOTENT journal replay: last-writer-wins re-applies the
+        // same deltas; the COMMITMARK committed filter re-reads the commit journal from the
+        // locator's cache). The prepared-flag reset makes prepare() re-run.
+        this.cache.setReloadEvictedDelegate(id -> {
+            try {
+                this.prepared.set(false);
+                prepare(null);
+            } catch (final XdStorageException reloadFailure) {
+                throw new IllegalStateException("W-4d: the disk-anchored reload failed for resource "
+                        + resourceId + " (the missed id: " + id + ")", reloadFailure);
+            }
+        });
     }
+
 
     private final boolean journalWrites;
 
