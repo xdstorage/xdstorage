@@ -2,6 +2,17 @@
 
 ### Fixed
 
+- **The targeted-delete storm's "Б+ ДЕРЕВО СЛОМАЛОСЬ" red was the TEST's own purge-pool
+  race, not the engine** — the stress test's workers pulled values from a
+  `CopyOnWriteArrayList` with a check-then-act pair (`isEmpty()` then `remove(0)`);
+  when the pool drained to zero two workers raced and the loser threw
+  `ArrayIndexOutOfBoundsException`, which the transient-refusal filter (correctly)
+  reported as a structure anomaly. The probe that caught the actual stack came from
+  the PR-gate red; the pool is now a `ConcurrentLinkedDeque` with the atomic
+  `pollFirst()`. The B+tree's delete/update retry loops moved from the attempt-count
+  budget to the deadline+backoff budget the find/insert paths already used (the storm
+  patience stops depending on attempt counting).
+
 - **The B+tree read latch can no longer leak through a walk-throw, structurally** — the
   long-standing R-35 "open" hole (a tree-read-latch leak when a descent throws before
   its lock-coupling point) was audited with deterministic probes and found COVERED at
