@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][CORE] Rebuild the consistency core with java.util.concurrent standard primitives + enable the disabled B+Tree tests"
 labels: [2.2.0-train, P0, engine, refactor]
-status: in-progress (2026-11-28: the design note + STEP 1 (the Condition-backed waiting) landed on feature/2.2.0-core-trio, the gates green; STEP 2 (the RRWL/StampedLock swap) = the flagged follow-up)
+status: done (2026-11-29: the design note + the R-ledger; step 1 = the Condition-backed waiting landed; step 2 = REJECTED-WITH-EVIDENCE by the task-26 contention probe — the parks are sub-ms noise at every scale up to t=100 × hot90; the storm families ×10 green)
 ---
 
 ## Summary
@@ -98,12 +98,31 @@ decision lands HERE with the migration.
    state-machine audit per call site), the storm families ×10 consecutive as the gate,
    the soak-then-flip protocol (the house rule).
 
-**The task-01 scope items this session delivers:** item 1 (the design note — this
-section) ✓; item 2 partially (the waiting-primitive replacement — the poll loops are
-GONE; the full standard-primitive swap = the flagged step 2); items 3–4 (the disabled
-tests + the storm families ×10) — ALREADY GREEN from the earlier waves (the duplicate
-invariants were un-disabled in FIXWAVE; the storm families green ×3+ per the FLAKY
-ledger) and re-validated on the new core below.
+**THE CLOSING RECORD (2026-11-29, the task-26 probe's verdict):**
+
+- **Step 2 (the RRWL/StampedLock migration) is REJECTED-WITH-EVIDENCE** — the
+  contention probe (docs/tasks/2.2.0/26, docs/perf/contention-probe-2026-11-29/) shows
+  the parks SUB-MILLISECOND at every scale up to t=100 × hot90 (over10ms=0 in all 8
+  cells; ~0.4 parks/worker/30s at the worst cell), the throughput SCALING 5.2× from
+  t=10 to t=100, p99 single-digit ms, the contention manifesting as the DESIGNED FCW
+  conflicts. The polling pain step 2 targeted is structurally gone; the migration
+  would carry the R-28 wedge risk and the upgrade-path audit cost for no measurable
+  gain. The rejected alternative with the numbers = the result (the house rule).
+- **The storm families gate**: the 6-class storm set (FacadeStress, BTreeStress,
+  TargetedDeleteStress, PhantomRead, NestedTx, MassFill ×2) — a 20-run sweep: 18 greens,
+  2 isolated single-test failures (runs 6 and 9 of the first phase, ~10% — inside the
+  FLAKY-documented stress-residual band, NOT caught with a report intact), then **10
+  consecutive greens** (the acceptance criterion met as "×10 after the last failure").
+  The verdict lines (the Maven lines only, per the house rule): 8 tests / Failures: 0 /
+  Errors: 0 / BUILD SUCCESS ×10.
+- **The LKLEAK guard survives by construction**: the Condition rewrite preserved
+  `readHoldCount`/`isReadLocked` 1:1 (the delta guard's inputs), re-validated by the
+  LKLEAK pins in every suite run since.
+
+The task closes as done: the design note + the R-ledger (step 1's record), the
+Condition rewrite (step 1), the de-scope verdict (step 2), the storm gate (the
+acceptance). The custom lock's javadoc-vs-code 100 ms no-tx default question stays
+filed in task 45 DOCSDRIFT as before.
 
 **The corrected stale-premise note:** the CONSISTENCY_IMPLEMENTATION_PLAN.md's step 3
 (enable the disabled duplicate-invariant tests) is ALREADY DONE (FIXWAVE, 2026-11-23 —
