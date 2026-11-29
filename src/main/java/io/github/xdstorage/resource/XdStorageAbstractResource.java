@@ -184,6 +184,24 @@ public abstract class XdStorageAbstractResource implements IXdStorageResourceObj
     public void release(final XdStorageTransaction transaction) {
         cache.clear(transaction);
         manager.releaseResource(this);
+        // W-4d MEMORY (docs/tasks/2.2.0/05, step 3): THE RETENTION CONTRACT — on the LAST
+        // release of an eviction-active resource the cache contour drops (the subclass's
+        // onLastRelease hook). Idle-only: no live holder = no locked records = nothing
+        // staged is lost. The default (cacheRecordsCap=0) keeps today's exact behavior.
+        // The resource OBJECT stays registered (the R-55 keep-alive).
+        if (cache.isEvictionActive() && manager.isResourceIdleNow(getResourceId())) {
+            onLastRelease();
+        }
+    }
+
+    /**
+     * W-4d MEMORY (docs/tasks/2.2.0/05, step 3): the last-release retention hook — the
+     * subclass drops its cache contour and resets its prepare state; the next transaction
+     * re-prepares from base+journal (the same idempotent open machinery). Default: nothing
+     * (the retention rides the cacheRecordsCap flag — off by default).
+     */
+    protected void onLastRelease() {
+        // do nothing
     }
 
     public Collection<XdStorageIdentifiableObject> readAsData(final XdStorageTransaction transaction) throws

@@ -151,6 +151,20 @@ public class XdStorageResource extends XdStorageAbstractResource implements IXdS
     }
 
 
+
+    /**
+     * W-4d MEMORY (docs/tasks/2.2.0/05, step 3): the retention contract's contour drop —
+     * the cache records leave the map and the prepare state resets, so the next
+     * transaction re-prepares from base+journal. Only the data-resource caches can be
+     * eviction-active (the infrastructure caches are never capped), and the hook fires
+     * only on the LAST release (the manager's idle check) — no staged view can be lost.
+     */
+    @Override
+    protected void onLastRelease() {
+        cache.clearAllRecords();
+        prepared.set(false);
+    }
+
     private final boolean journalWrites;
 
     @Override

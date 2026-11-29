@@ -569,6 +569,49 @@ public abstract class XdStorageAbstractResourcesManager {
      *
      * @param resource the resource being released by a transaction
      */
+
+    /**
+     * W-4d MEMORY (docs/tasks/2.2.0/05, step 3): the registered resource object for the
+     * class — the retention probe's accessor (the R-55 keep-alive keeps the resource
+     * objects registered for the storage's lifetime; this exposes the FIRST data
+     * resource of the class for the tests and the diagnostics). Returns {@code null}
+     * when the class has no registered resource.
+     *
+     * @param clInfo the entity class info
+     * @return the registered resource object, or {@code null}
+     */
+    public IXdStorageResourceObject<?> findRegisteredResource(final io.github.xdstorage.utils.XdStorageClassInfo clInfo) {
+        if (clInfo == null) {
+            return null;
+        }
+        final String suffix = clInfo.getClazz().getSimpleName();
+        for (final java.util.Map.Entry<Object, IXdStorageResourceObject<?>> entry : resources.entrySet()) {
+            final Object id = entry.getKey();
+            // the DATA resource only (its path spells data/<Class>/... — the id-index
+            // resource lives under indexes/ and is a different cache class)
+            if (id instanceof String && ((String) id).contains("/data/" + suffix + "/")) {
+                return entry.getValue();
+            }
+        }
+        return null;
+    }
+
+
+    /**
+     * W-4d MEMORY (docs/tasks/2.2.0/05, step 3): whether NO transaction currently holds
+     * the resource (the acquisition counter is zero or absent). The retention contract
+     * consults it at the last release: the resource OBJECT stays (the R-55 keep-alive —
+     * the re-creation caused the parse storms and the two-reality races), only its CACHE
+     * CONTOUR drops.
+     *
+     * @param resourceId the storage-wide resource id
+     * @return {@code true} when no live transaction holds the resource
+     */
+    public boolean isResourceIdleNow(final Object resourceId) {
+        final java.util.concurrent.atomic.AtomicLong counter = locks.get(resourceId);
+        return counter == null || counter.get() <= 0;
+    }
+
     public void releaseResource(final IXdStorageResourceObject resource) {
         final Object resourceId = resource.getResourceId();
         final AtomicLong counter = locks.get(resourceId);
