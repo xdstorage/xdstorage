@@ -226,6 +226,24 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
     public void setReloadEvictedDelegate(final java.util.function.Consumer<Object> delegate) {
         this.reloadEvictedDelegate = delegate == null ? id -> { } : delegate;
     }
+    /** W-4d step 3: whether the eviction (and with it the retention contract) is active. */
+    public boolean isEvictionActive() {
+        return cacheRecordsCap > 0;
+    }
+
+    /**
+     * W-4d MEMORY (docs/tasks/2.2.0/05, step 3): the retention contract's contour drop —
+     * EVERY cached record leaves the map at the resource's LAST transaction release (the
+     * manager confirmed no live holder). The records' bodies stay durable in the
+     * resource's base+journal pair; the next transaction re-prepares from disk (the
+     * same idempotent open machinery). Only an IDLE resource may call this — a locked
+     * record's staged view would be lost otherwise (the caller checks the manager's
+     * idle state first).
+     */
+    public void clearAllRecords() {
+        cache.clear();
+        recordsEvicted = false;
+    }
 
 
     @Override
