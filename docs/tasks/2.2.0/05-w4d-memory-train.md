@@ -75,8 +75,31 @@ Estimate: ~3–5 sessions + the design round.
    the scan cost at N50K with the cap on vs off; the numbers decide the default (the
    soak-then-flip rule).
 
-### The status (2026-11-28)
+### The status (2026-11-29, updated)
 
-The design round LANDED (this section). The implementation (the order above) is the
-next session(s): steps 1–2 are the core, step 4 is the gate for any default change.
-The estimate holds: ~3–5 sessions of implementation remain.
+**Step 1 (the LRU skeleton) LANDED on feature/2.2.0-lane-a** — behind
+`cacheRecordsCap` (default **0 = off = today's exact behavior**):
+- the access ring (64 CAS slots — no lock on the read hot path; the strict LRU order
+  approximated by the oldest-first scan) + the eviction after the cache PUTS only;
+- **the pin semantics CORRECTED during the implementation** (the design round said
+  "committed, unlocked, non-infra" — the truth from the state machine: the parse-loaded
+  bulk of a prepared cache sits in the `undefined` state (the CLEAN parse body —
+  durable in base+journal), and `committed`/`rolledback` are the post-tx durable states;
+  the ONLY un-evictable state = `locked` (an owner's staged view). The pin test
+  `isEvictableCommitted()` = `state != locked && owner == null` — the evictable set is
+  every record WITHOUT a transaction's staged state);
+- the infrastructure caches are NEVER capped (the B+tree node/tree latches are outside
+  the pin set by design);
+- the eviction is best-effort: the scan is bounded by the ring length per call — a cap
+  the pins cannot satisfy overflows (disclosed; the in-flight transactions are never
+  sacrificed);
+- the evicted record is only REMOVED from the map — the disk-anchored reload (step 2)
+  turns the absence into a re-load; THE CAP STAYS OFF until step 2 lands and the N50K
+  probe decides the default;
+- the gates: the skeleton unit pins (`XdStorageCacheEvictionSkeletonTest` ×3: the cap
+  enforced over the committed bulk, the pin test exact, the putIfAbsent semantics kept,
+  the cap=0 inert) + the property estate ×3 (15/0f/0e BUILD SUCCESS ×3).
+
+Steps 2–3 (the disk-anchored reload + the retention contract) — in flight; step 4 (the
+N50K probe + the default decision) — the separate session with the maintainer, per the
+order.
