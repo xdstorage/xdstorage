@@ -71,8 +71,15 @@ public class XdStorageBTreeTargetedDeleteStressTest {
         AtomicLong successfulDeletes = new AtomicLong(0);
         AtomicLong successfulReads = new AtomicLong(0);
 
-        // Диапазон значений для удаления
-        final List<Integer> targetValuesToPurge = new CopyOnWriteArrayList<>();
+        // Диапазон значений для удаления.
+        // STORMFIX (2026-11-29, the PR-gate red's probe): CopyOnWriteArrayList с парой
+        // isEmpty()/remove(0) — CHECK-THEN-ACT ГОНКА САМОГО ТЕСТА: два воркера видят
+        // непустой пул, один забирает последний элемент, второй ловит
+        // ArrayIndexOutOfBoundsException — сообщение мимо фильтра переходных отказов ->
+        // «ДЕРЕВО СЛОМАЛОСЬ» (the PR gate 2026-11-29 + the local storm sweeps: ~10%).
+        // Движок невиновен — стек указывает в строку remove(0) самого теста. Атомарное
+        // pollFirst() на concurrent-деке забирает элемент ИЛИ возвращает null — гонки нет.
+        final java.util.Deque<Integer> targetValuesToPurge = new java.util.concurrent.ConcurrentLinkedDeque<>();
         for (int v = 100; v <= 150; v++) {
             targetValuesToPurge.add(v);
         }
@@ -91,9 +98,8 @@ public class XdStorageBTreeTargetedDeleteStressTest {
 
                             if (workerId % 2 == 0) {
                                 // Половина потоков — АГРЕССИВНЫЕ ИСТРЕБИТЕЛИ ПАР
-                                if (!targetValuesToPurge.isEmpty()) {
-                                    Integer targetValue = targetValuesToPurge.remove(0);
-
+                                Integer targetValue = targetValuesToPurge.pollFirst();
+                                if (targetValue != null) {
                                     // Точечно вырезаем пару
                                     bTree.delete(10, targetValue, storage, tx);
                                     storage.save(bTree, tx);

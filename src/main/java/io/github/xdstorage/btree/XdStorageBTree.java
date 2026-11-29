@@ -1061,27 +1061,20 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
             unlockWrite();
         }
 
-        final AtomicLong counter = new AtomicLong(0);
+        // R-54/OVERFLOW pattern (the task-33 insert port; the find budget's R-54): the
+        // ATTEMPT budget burned under the parallel storms the same way the find budget
+        // did before R-54 — each re-descent re-acquires the tree write lock and loses to
+        // the next deep-lock holder, and the Condition rewrite wakes ALL waiters on
+        // release, so the loss-race got FASTER. The budget is now a DEADLINE: 3/4 of the
+        // transaction's timeout (floor 500 ms, cap 10 s) + the exponential backoff
+        // 1->1000 ms between attempts — the storm gets patience, the eternal wedge gets
+        // the loud refusal; the message text is unchanged.
+        final long txTimeoutMs = transaction != null ? transaction.getTimeout() : 100L;
+        final long budgetMs = Math.min(Math.max(txTimeoutMs * 3 / 4, 500L), FIND_RETRY_BUDGET_CAP_MS);
+        final long budgetDeadlineNanos = System.nanoTime() + budgetMs * 1_000_000L;
+        long backoffMillis = 1L;
         final AtomicBoolean retryDelete = new AtomicBoolean();
-        int attempts = 0;
         do {
-            synchronized (counter) {
-                if (counter.incrementAndGet() % 5 == 0) {
-                    try {
-                        counter.wait(50);
-                    } catch (InterruptedException e) {
-                        throw new XdStorageException("interrupted", e);
-                    }
-                }
-            }
-            if (++attempts > REBALANCE_RETRY_BUDGET) {
-                log.warn("B+Tree rebalance retry budget exhausted for delete of key {} in tree {} — sustained " +
-                        "rebalance lock contention (operation failed loudly)", key,
-                        id);
-                throw new XdStorageException("retry budget exhausted by delete of idgeneration " + key
-                        + " from " + id + ": устойчивая конкуренция за блокировки ребалансировки");
-            }
-
             retryDelete.set(false);
             lockWrite(transaction);
             try {
@@ -1117,6 +1110,24 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
                 if (isWriteLocked()) {
                     unlockWrite();
                 }
+            }
+            if (retryDelete.get()) {
+                if (System.nanoTime() - budgetDeadlineNanos >= 0) {
+                    log.warn("B+Tree rebalance retry budget exhausted for delete of key {} in tree {} — sustained "
+                            + "rebalance lock contention (operation failed loudly)", key, id);
+                    throw new XdStorageException("retry budget exhausted by delete of idgeneration " + key
+                            + " from " + id + ": устойчивая конкуренция за блокировки ребалансировки");
+                }
+
+                // R-42/R-54: the exponential backoff — without the pause the re-trying
+                // mutator hammers the tryLocks and starves the split/join completions
+                try {
+                    Thread.sleep(backoffMillis);
+                } catch (final InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new XdStorageException("interrupted during the retry backoff", e);
+                }
+                backoffMillis = Math.min(backoffMillis * 2, FIND_RETRY_BACKOFF_MAX_MILLIS);
             }
         } while (retryDelete.get());
     }
@@ -1185,25 +1196,20 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
             unlockWrite();
         }
 
-        final AtomicLong counter = new AtomicLong(0);
+        // R-54/OVERFLOW pattern (the task-33 insert port; the find budget's R-54): the
+        // ATTEMPT budget burned under the parallel storms the same way the find budget
+        // did before R-54 — each re-descent re-acquires the tree write lock and loses to
+        // the next deep-lock holder, and the Condition rewrite wakes ALL waiters on
+        // release, so the loss-race got FASTER. The budget is now a DEADLINE: 3/4 of the
+        // transaction's timeout (floor 500 ms, cap 10 s) + the exponential backoff
+        // 1->1000 ms between attempts — the storm gets patience, the eternal wedge gets
+        // the loud refusal; the message text is unchanged.
+        final long txTimeoutMs = transaction != null ? transaction.getTimeout() : 100L;
+        final long budgetMs = Math.min(Math.max(txTimeoutMs * 3 / 4, 500L), FIND_RETRY_BUDGET_CAP_MS);
+        final long budgetDeadlineNanos = System.nanoTime() + budgetMs * 1_000_000L;
+        long backoffMillis = 1L;
         final AtomicBoolean retryDelete = new AtomicBoolean();
-        int attempts = 0;
         do {
-            synchronized (counter) {
-                if (counter.incrementAndGet() % 5 == 0) {
-                    try {
-                        counter.wait(50);
-                    } catch (InterruptedException e) {
-                        throw new XdStorageException("interrupted", e);
-                    }
-                }
-            }
-            if (++attempts > REBALANCE_RETRY_BUDGET) {
-                log.warn("B+Tree rebalance retry budget exhausted for targeted delete of key {} in tree {} " +
-                        "(operation failed loudly)", key, id);
-                throw new XdStorageException("retry budget exhausted by targeted delete of key " + key + " from " + id);
-            }
-
             retryDelete.set(false);
             lockWrite(transaction);
             try {
@@ -1253,6 +1259,24 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
                 if (isWriteLocked()) {
                     unlockWrite();
                 }
+            }
+
+            if (retryDelete.get()) {
+                if (System.nanoTime() - budgetDeadlineNanos >= 0) {
+                    log.warn("B+Tree rebalance retry budget exhausted for targeted delete of key {} in tree {} "
+                            + "(operation failed loudly)", key, id);
+                    throw new XdStorageException("retry budget exhausted by targeted delete of key " + key + " from " + id);
+                }
+
+                // R-42/R-54: the exponential backoff — without the pause the re-trying
+                // mutator hammers the tryLocks and starves the split/join completions
+                try {
+                    Thread.sleep(backoffMillis);
+                } catch (final InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new XdStorageException("interrupted during the retry backoff", e);
+                }
+                backoffMillis = Math.min(backoffMillis * 2, FIND_RETRY_BACKOFF_MAX_MILLIS);
             }
         } while (retryDelete.get());
     }
@@ -1375,27 +1399,20 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
             unlockWrite();
         }
 
-        final AtomicLong counter = new AtomicLong(0);
+        // R-54/OVERFLOW pattern (the task-33 insert port; the find budget's R-54): the
+        // ATTEMPT budget burned under the parallel storms the same way the find budget
+        // did before R-54 — each re-descent re-acquires the tree write lock and loses to
+        // the next deep-lock holder, and the Condition rewrite wakes ALL waiters on
+        // release, so the loss-race got FASTER. The budget is now a DEADLINE: 3/4 of the
+        // transaction's timeout (floor 500 ms, cap 10 s) + the exponential backoff
+        // 1->1000 ms between attempts — the storm gets patience, the eternal wedge gets
+        // the loud refusal; the message text is unchanged.
+        final long txTimeoutMs = transaction != null ? transaction.getTimeout() : 100L;
+        final long budgetMs = Math.min(Math.max(txTimeoutMs * 3 / 4, 500L), FIND_RETRY_BUDGET_CAP_MS);
+        final long budgetDeadlineNanos = System.nanoTime() + budgetMs * 1_000_000L;
+        long backoffMillis = 1L;
         final AtomicBoolean retryUpdate = new AtomicBoolean();
-        int attempts = 0;
         do {
-            synchronized (counter) {
-                if (counter.incrementAndGet() % 5 == 0) {
-                    try {
-                        counter.wait(50);
-                    } catch (InterruptedException e) {
-                        throw new XdStorageException("interrupted", e);
-                    }
-                }
-            }
-            if (++attempts > REBALANCE_RETRY_BUDGET) {
-                log.warn("B+Tree rebalance retry budget exhausted for update of key {} in tree {} — sustained " +
-                        "rebalance lock contention (operation failed loudly)", key,
-                        id);
-                throw new XdStorageException("retry budget exhausted by update of idgeneration " + key
-                        + " in " + id + ": устойчивая конкуренция за блокировки ребалансировки");
-            }
-
             retryUpdate.set(false);
             lockWrite(transaction);
             try {
@@ -1429,6 +1446,24 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
                 if (isWriteLocked()) {
                     unlockWrite();
                 }
+            }
+            if (retryUpdate.get()) {
+                if (System.nanoTime() - budgetDeadlineNanos >= 0) {
+                    log.warn("B+Tree rebalance retry budget exhausted for update of key {} in tree {} — sustained "
+                            + "rebalance lock contention (operation failed loudly)", key, id);
+                    throw new XdStorageException("retry budget exhausted by update of idgeneration " + key
+                            + " in " + id + ": устойчивая конкуренция за блокировки ребалансировки");
+                }
+
+                // R-42/R-54: the exponential backoff — without the pause the re-trying
+                // mutator hammers the tryLocks and starves the split/join completions
+                try {
+                    Thread.sleep(backoffMillis);
+                } catch (final InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new XdStorageException("interrupted during the retry backoff", e);
+                }
+                backoffMillis = Math.min(backoffMillis * 2, FIND_RETRY_BACKOFF_MAX_MILLIS);
             }
         } while (retryUpdate.get());
     }
