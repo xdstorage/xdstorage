@@ -71,6 +71,21 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
      * пос-транзакционных копий), record-level MVCC к структуре не применяется.
      */
     private final boolean infrastructureCache;
+
+    // W-4d MEMORY (docs/tasks/2.2.0/05): the LRU-sampled eviction skeleton, step 1.
+    // cacheRecordsCap = 0 (the default) keeps this INERT — today's exact behavior.
+    // The access ring records the recently accessed ids (a CAS ring — no lock on the
+    // hot path; the strict LRU order is approximated by the ring's oldest-first scan);
+    // the eviction runs after the cache PUTS only (the size grows there) and removes
+    // ONLY evictableCommitted records (the pin test lives on the record). The evicted
+    // record is not destroyed — the disk-anchored reload (the step-2 half) turns its
+    // absence into a re-load; until then the cap stays OFF by default.
+    private final int cacheRecordsCap;
+    private static final int ACCESS_RING_SLOTS = 64;
+    private final Object[] accessRing;
+
+    private final java.util.concurrent.atomic.AtomicInteger accessRingCursor =
+            new java.util.concurrent.atomic.AtomicInteger(0);
     /** R-42: ноды дерева — внутренняя структура с живым инстансом-истиной (полная инфра-релаксация). */
     private final boolean structuralNodeCache;
 
@@ -99,6 +114,12 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
         // O-3: уровень изоляции хранилища задается конфигом при открытии (раньше был
         // недостижим из публичного API); mock-локаторы в тестах остаются на SNAPSHOT
         final XdStorageConfig config = services.getStorageConfig();
+        // W-4d MEMORY (step 1): the cap is read once per cache; the infrastructure caches
+        // (the B+tree node/tree latches) are NEVER capped — the eviction's pin set does
+        // not cover the structural latches by design
+        this.cacheRecordsCap = (config != null && !infrastructureCache)
+                ? Math.max(0, config.getCacheRecordsCap()) : 0;
+        this.accessRing = this.cacheRecordsCap > 0 ? new Object[ACCESS_RING_SLOTS] : null;
         if (config != null && config.getIsolationLevel() != null) {
             this.isolationLevel = config.getIsolationLevel();
         }
@@ -233,7 +254,58 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
         for (final Object object : objects) {
             // ФАЗА 3B: parse-копия уступает место живому каноническому инстансу (если он есть)
             final Object objectCanonical = adoptCanonicalInstance(object);
+            recordAccess(field.get(objectCanonical));
             cache.putIfAbsent(field.get(objectCanonical), createReadRecord(objectCanonical));
+        }
+        evictIfOverCap();
+    }
+
+    /**
+     * W-4d MEMORY (step 1): records one access for the LRU sampling — a best-effort CAS
+     * into the access ring; contention loses the sample silently (the sampled order is
+     * approximate BY DESIGN — no lock stands on the read hot path).
+     */
+    private void recordAccess(final Object id) {
+        if (cacheRecordsCap <= 0) {
+            return;
+        }
+        final int slot = Math.floorMod(accessRingCursor.getAndIncrement(), ACCESS_RING_SLOTS);
+        accessRing[slot] = id;
+    }
+
+    /**
+     * W-4d MEMORY (step 1): the eviction — runs after the cache PUTS while the size is
+     * over the cap; scans the access ring oldest-first and removes the evictableCommitted
+     * records (the pin test on the record). The scan is bounded by the ring length per
+     * call: a cap the pins cannot satisfy simply overflows (best-effort, disclosed —
+     * the in-flight transactions are never sacrificed to the cap). The evicted record
+     * is only REMOVED from the map — its body stays durable in the resource's
+     * base+journal pair; the disk-anchored reload (the step-2 half) re-creates it.
+     */
+    private void evictIfOverCap() {
+        if (cacheRecordsCap <= 0 || cache.size() <= cacheRecordsCap) {
+            return;
+        }
+        int evicted = 0;
+        final int scanBound = ACCESS_RING_SLOTS;
+        final int start = Math.floorMod(accessRingCursor.get(), ACCESS_RING_SLOTS);
+        for (int i = 1; i <= scanBound && cache.size() > cacheRecordsCap; ++i) {
+            final Object candidate = accessRing[Math.floorMod(start - i, ACCESS_RING_SLOTS)];
+            if (candidate == null) {
+                continue;
+            }
+            final XdStorageCacheRecord record = cache.get(candidate);
+            if (record != null && record.isEvictableCommitted()) {
+                cache.remove(candidate);
+                evicted++;
+            }
+        }
+        if (evicted > 0 && cache.size() > cacheRecordsCap) {
+            // the pins hold more than the cap allows — disclose once per burst; the next
+            // put retries the eviction with the fresher ring
+            java.util.logging.Logger.getLogger(XdStorageResourceCache.class.getName())
+                    .fine("record cache over its cap after the eviction pass (the in-flight pins hold): "
+                            + cache.size() + " > " + cacheRecordsCap);
         }
     }
 
@@ -244,7 +316,9 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
      */
     public void applyCommittedJournalUpsert(final Object object) {
         final Object objectCanonical = adoptCanonicalInstance(object);
+        recordAccess(field.get(objectCanonical));
         cache.put(field.get(objectCanonical), createReadRecord(objectCanonical));
+        evictIfOverCap();
     }
 
     /** W-1: replay of a committed journal DELETE.

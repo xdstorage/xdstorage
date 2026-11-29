@@ -239,6 +239,22 @@ public class XdStorageCacheRecord {
      * @return the record's current internal state as text (one of {@code undefined},
      *         {@code locked}, {@code committed}, {@code rolledback})
      */
+    /**
+     * W-4d MEMORY (docs/tasks/2.2.0/05): whether this record may leave the cache without
+     * breaking any contract — the eviction's pin test. The EVICTABLE states are everything
+     * except a transaction-OWNED record: {@code undefined} = the clean parse-loaded body
+     * (the durable base+journal state — the bulk of a prepared cache), {@code committed} =
+     * a phase-2-published body (durable), {@code rolledback} = the restored pre-tx body
+     * (durable). A {@code locked} record carries a transaction's STAGED state (its loss
+     * would break read-your-own-read) and a non-null owner — both pin it. A later access
+     * re-loads an evicted record from the resource's base+journal pair (the step-2 half).
+     *
+     * @return {@code true} when no transaction owns the record's staged state
+     */
+    public boolean isEvictableCommitted() {
+        return this.state != State.locked && this.transaction == null;
+    }
+
     public String getState() {
         return String.valueOf(state);
     }

@@ -146,6 +146,14 @@
 
 ### Added
 
+- **`cacheRecordsCap`: the record-cache eviction skeleton** ([05](docs/tasks/2.2.0/05-w4d-memory-train.md),
+  W-4d step 1) — a per-data-resource cap over the record cache; the default 0 = no
+  eviction (today's behavior). The eviction samples the least-recently-accessed records
+  and removes only those WITHOUT a transaction's staged state (the locked records are
+  pinned; the B+tree infrastructure caches are never capped); an evicted record's body
+  stays durable in the resource's base+journal pair. The disk-anchored reload (the
+  eviction's second half) and the default decision ride the next steps of the memory
+  train — the flag stays OFF until both halves land and the N50K probe measures.
 - **`atomicCommits(true)`: the cross-resource commit marker — a crash during a commit
   leaves the transaction all-or-nothing** ([50](docs/tasks/2.2.0/50-commit-marker-cross-resource-atomicity.md),
   [the design](docs/analysis/COMMIT_ATOMICITY_DESIGN.md)). Phase 1 appends every touched

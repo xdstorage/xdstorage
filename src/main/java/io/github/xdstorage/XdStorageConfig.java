@@ -44,6 +44,8 @@ public final class XdStorageConfig {
     private final boolean indexJournalWrites;
     /** COMMITMARK (docs/tasks/2.2.0/50): the cross-resource commit marker is written per commit. */
     private final boolean atomicCommits;
+    /** W-4d MEMORY (docs/tasks/2.2.0/05): the per-data-resource record-cache eviction cap (0 = off). */
+    private final int cacheRecordsCap;
     private final boolean searchIndexJournalWrites;
     private final long journalCheckpointBytes;
     private final long txMaterializedObjectsCap;
@@ -60,6 +62,7 @@ public final class XdStorageConfig {
         this.journalWrites = builder.journalWrites;
         this.indexJournalWrites = builder.indexJournalWrites;
         this.atomicCommits = builder.atomicCommits;
+        this.cacheRecordsCap = builder.cacheRecordsCap;
         this.searchIndexJournalWrites = builder.searchIndexJournalWrites;
         this.journalCheckpointBytes = builder.journalCheckpointBytes;
         this.txMaterializedObjectsCap = builder.txMaterializedObjectsCap;
@@ -163,6 +166,13 @@ public final class XdStorageConfig {
     public boolean isAtomicCommits() {
         return atomicCommits;
     }
+    /** W-4d MEMORY (docs/tasks/2.2.0/05): the per-data-resource record-cache eviction cap.
+     *
+     * @return the cap (0 = no eviction — today's behavior)
+     */
+    public int getCacheRecordsCap() {
+        return cacheRecordsCap;
+    }
 
     /** W-4b (docs/tasks/2.1.0/49): append-only commit journal for the search-index
      * (per-search-tree O(delta) journal, replay at open). Default OFF → soak → flip.
@@ -224,6 +234,10 @@ public final class XdStorageConfig {
         // COMMITMARK (docs/tasks/2.2.0/50): the cross-resource commit marker — one durable
         // point of no return per commit; default OFF (the soak-then-flip protocol)
         private boolean atomicCommits = false;
+        // W-4d MEMORY (docs/tasks/2.2.0/05): the record-cache eviction cap PER DATA
+        // RESOURCE; 0 = OFF = today's exact behavior (the heap ≈ DB ceiling stands).
+        // The eviction is LRU-sampled over committed, unlocked, non-infra records only.
+        private int cacheRecordsCap = 0;
         // W-4b: search-index journal OFF by default — soak → flip (task 49)
         private boolean searchIndexJournalWrites = false;
         private long journalCheckpointBytes = 16L * 1024 * 1024;
@@ -339,6 +353,25 @@ public final class XdStorageConfig {
          */
         public Builder atomicCommits(final boolean value) {
             this.atomicCommits = value;
+            return this;
+        }
+        /** W-4d MEMORY: the per-data-resource record-cache eviction cap (docs/tasks/2.2.0/05).
+         * 0 (the default) = no eviction — the cache keeps every record (today's behavior).
+         * A positive value bounds the cache at N records per data resource; the eviction
+         * samples the least-recently-accessed records that are COMMITTED and UNLOCKED
+         * (in-flight transactions' records are pinned; the infrastructure caches are
+         * never capped) — an evicted record re-loads from the resource's base+journal on
+         * the next access. The disk-anchored reload is the eviction's step-2 half (the
+         * flag stays OFF until both halves land and the N50K probe decides the default).
+         *
+         * @param value the cap in records per data resource (0 disables)
+         * @return this builder, for call chaining
+         */
+        public Builder cacheRecordsCap(final int value) {
+            if (value < 0) {
+                throw new IllegalArgumentException("cacheRecordsCap must be >= 0 (0 = off), got " + value);
+            }
+            this.cacheRecordsCap = value;
             return this;
         }
 
