@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][MEMORY] W-4d: disk-anchored scans, record-cache eviction, resource retention — the memory train"
 labels: [2.2.0-train, P0, engine, performance]
-status: in-progress (2026-11-28: THE DESIGN ROUND landed — see the section at the tail; the implementation order recorded, ~3-5 sessions remain)
+status: in-progress (2026-11-29: the design round + the implementation steps 1-3 LANDED on feature/2.2.0-lane-a; step 4 = the N50K probe + the default decision — the maintainer's separate session; the flag stays OFF)
 ---
 
 ## Summary
@@ -100,6 +100,32 @@ Estimate: ~3–5 sessions + the design round.
   enforced over the committed bulk, the pin test exact, the putIfAbsent semantics kept,
   the cap=0 inert) + the property estate ×3 (15/0f/0e BUILD SUCCESS ×3).
 
-Steps 2–3 (the disk-anchored reload + the retention contract) — in flight; step 4 (the
-N50K probe + the default decision) — the separate session with the maintainer, per the
-order.
+**Steps 2–3 LANDED on feature/2.2.0-lane-a** (fa14e92 / 6288b89):
+
+- **Step 2 (the disk-anchored reload)**: the cache's evicted-miss paths (the single-id
+  read miss + BOTH scan paths — readUnsafeInternal AND the predicate readInternal,
+  which iterates cache.values() directly — the second path was found by the gate
+  property) re-anchor through the context's reloadEvictedRecords → the resource
+  re-prepares via the SAME idempotent open machinery (the base parse + fillCache + the
+  journal replay; the COMMITMARK committed filter rides along). A cap=0 miss still
+  means ABSENT (the default inert). **The property-found defect** (the honest journal):
+  the first cut re-prepared WITHOUT a guard and fillCache's eviction re-trimmed the
+  restored view to the cap (the reopened arm = 10 of 40 records — caught by the
+  gate-contract property on its FIRST run); the fix = the reloadInProgress guard (the
+  re-prepare fills PAST the cap; the next user PUT re-opens the eviction). **The
+  gate-contract property**: XdStorageEvictionEquivalenceProperty (the seed-model — the
+  SAME seed drives two storages, cap=10 vs the default, through identical waves; the
+  field-by-field loads, the scan sizes AND payloads, the model agreement, the reopen
+  equivalence). Gates: 16/0f/0e ×3 (the property + the MVCC + the replay/crash family).
+- **Step 3 (the retention contract)**: on the LAST release (the manager's idle check)
+  of an eviction-active resource the cache contour drops + the prepare state resets —
+  the next tx re-prepares; the resource OBJECT stays (the R-55 keep-alive honored); the
+  canonical registry untouched (the data resources never register there — the
+  staged-resurrection concern applies to the infra caches, never capped). Idle-only =
+  no staged view can be lost; the default (cap=0) keeps today's behavior pinned.
+  Gates: XdStorageRetentionContractTest ×2 (the contour drops to zero through the REAL
+  manager probe; the re-prepare restores all 30; the reopen durable invariant; the
+  cap-off arm pins the unchanged behavior).
+
+**Step 4 stays with the maintainer** (the N50K probe + the default decision — a
+separate session, per the order). The flag `cacheRecordsCap` stays OFF.
