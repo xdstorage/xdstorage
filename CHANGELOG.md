@@ -152,8 +152,13 @@
   and removes only those WITHOUT a transaction's staged state (the locked records are
   pinned; the B+tree infrastructure caches are never capped); an evicted record's body
   stays durable in the resource's base+journal pair. The disk-anchored reload (the
-  eviction's second half) and the default decision ride the next steps of the memory
-  train — the flag stays OFF until both halves land and the N50K probe measures.
+  eviction's second half) has landed: a read that misses an evicted record re-anchors
+  to the resource's base+journal through the same idempotent open machinery, and the
+  retention contract drops the resource's cache contour on its LAST transaction release
+  (the next transaction re-prepares from disk; the resource object stays registered).
+  Pinned by the seed-model equivalence property (the capped arm answers identically to
+  the uncapped one) and the retention contract test; the flag stays OFF until the N50K
+  probe measures and the maintainer decides the default.
 - **`atomicCommits(true)`: the cross-resource commit marker — a crash during a commit
   leaves the transaction all-or-nothing** ([50](docs/tasks/2.2.0/50-commit-marker-cross-resource-atomicity.md),
   [the design](docs/analysis/COMMIT_ATOMICITY_DESIGN.md)). Phase 1 appends every touched
