@@ -2270,6 +2270,34 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
                     return result;
                 }
 
+                // LKLEAK-семейство (the PR-gate red №2, 2026-11-29): на REOPENED дереве
+                // next — СТАБ (парс дал ссылку без тела): без материализации стаб
+                // проходится как ПУСТОЙ лист (снимок пуст, hasMatches=false), его
+                // собственный next=null завершает обход — поиск возвращает ТОЛЬКО
+                // содержимое первого листа (проба: 4 пары из 51, файловая цепь полна).
+                // R-53 дисциплина: материализуем стаб под его write-локом (спуск держит
+                // только read-лок текущего листа — writer-starvation R-37 не возникает),
+                // слот next чинится на живой канон.
+                if (XdStorageObjectUtils.isReference(child)) {
+                    // R-53 trap: the unlock MUST target the STAB — materialize returns the
+                    // canonical instance (a different object); reassigning child inside the
+                    // try and unlocking it would unlock a lock we never took.
+                    final XdStorageBTreeNode stab = child;
+                    stab.lockWrite(transaction);
+                    try {
+                        if (XdStorageObjectUtils.isReference(stab)) {
+                            final XdStorageBTreeNode materialized =
+                                    XdStorageBTreeNode.materialize(stab, storage, transaction, getTree(), null);
+                            if (materialized != stab) {
+                                current.setNextTreeNodeOnThisLevel(materialized);
+                            }
+                            child = materialized;
+                        }
+                    } finally {
+                        stab.unlockWrite();
+                    }
+                }
+
                 // lock-coupling: захватываем следующий лист, отпускаем текущий.
                 // Неудача захвата — штатный ретрай всего поиска (retryFind).
                 try {

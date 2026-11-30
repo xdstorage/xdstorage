@@ -95,6 +95,16 @@ public class XdStorageBTreeTargetedDeleteStressTest {
                         IXdStorageTransaction tx = storage.beginTransaction(100L);
                         try {
                             XdStorageBTree bTree = storage.load(XdStorageBTree.class, treeId, tx);
+                            // COLLAPSE (the PR-gate red №2's companion semantics, 2026-11-29):
+                            // the full purge collapses the tree — the facade's load answers
+                            // NULL by design (the TREEFILE collapsedEmpty absence). The null
+                            // is the designed "the tree is gone", not an anomaly: both roles
+                            // commit and move on (the remaining pool values refer to pairs
+                            // that are gone WITH the collapsed tree).
+                            if (bTree == null) {
+                                tx.commit();
+                                continue;
+                            }
 
                             if (workerId % 2 == 0) {
                                 // Половина потоков — АГРЕССИВНЫЕ ИСТРЕБИТЕЛИ ПАР

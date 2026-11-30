@@ -68,25 +68,42 @@ public class XdStorageFacadeStressTest extends AbstractXdStorageTest {
                         // Математически вычисляем уникальный ID для каждого объекта
                         long uniqueId = (long) workerId * itemsPerThread + j + 1;
 
-                        // Открываем изолированную транзакцию для текущего потока с запасом времени
-                        IXdStorageTransaction tx = realStorage.beginTransaction(15000L);
-                        try {
-                            ClassPolicyEntity entity = new ClassPolicyEntity();
-                            entity.setId(uniqueId);
-                            entity.setValue("Initial_Value_Worker_" + workerId + "_" + j);
+                        // STORMFIX (2026-11-30, the 2-core pin): параллельные вставки пишут
+                        // ОБЩУЮ запись id-индекса класса — спроектированный first-committer-wins
+                        // отказывает часть из них («concurrent modification» на записи дерева),
+                        // и тест падал, не ретрая. Канон дома (драйвер/task-33): FCW — штатный
+                        // ответ, приложение РЕТРАИТ: откат + повтор ТОЙ ЖЕ вставки с бэкоффом.
+                        // Ассерт «все N закоммичены» остаётся честным — вставки не теряются,
+                        // они сериализуются ретраями; прочие исключения по-прежнему валидны
+                        // только здесь.
+                        int attempts = 0;
+                        while (true) {
+                            attempts++;
+                            IXdStorageTransaction tx = realStorage.beginTransaction(15000L);
+                            try {
+                                ClassPolicyEntity entity = new ClassPolicyEntity();
+                                entity.setId(uniqueId);
+                                entity.setValue("Initial_Value_Worker_" + workerId + "_" + j);
 
-                            // АКТИВАЦИЯ ТЕНЕВОГО БУФЕРА: Запись перехватывается индексным ресурсом
-                            // и атомарно складывается в карту XdStorageBTreeBufferRegistry
-                            realStorage.save(entity, tx);
+                                // АКТИВАЦИЯ ТЕНЕВОГО БУФЕРА: Запись перехватывается индексным ресурсом
+                                // и атомарно складывается в карту XdStorageBTreeBufferRegistry
+                                realStorage.save(entity, tx);
 
-                            // ФИКСАЦИЯ КOММИТА: Менеджер транзакций вызывает XdStorageBTreeFlushOrchestrator,
-                            // дельты из буфера «смываются» в физические ноды Б+ Дерева, и транзакция закрывается!
-                            tx.commit();
-                            successfulInserts.incrementAndGet();
-                        } catch (Throwable t) {
-                            // Если локер дерева выкинул таймаут или дедлок — fail-safe откатываем сессию
-                            tx.rollback();
-                            throw t;
+                                // ФИКСАЦИЯ КOММИТА: Менеджер транзакций вызывает XdStorageBTreeFlushOrchestrator,
+                                // дельты из буфера «смываются» в физические ноды Б+ Дерева, и транзакция закрывается!
+                                tx.commit();
+                                successfulInserts.incrementAndGet();
+                                break;
+                            } catch (Throwable t) {
+                                // Если локер дерева выкинул таймаут или дедлок — fail-safe откатываем сессию
+                                tx.rollback();
+                                final String m = String.valueOf(t.getMessage());
+                                if (m.contains("concurrent modification") && attempts <= 50) {
+                                    Thread.sleep(5L * Math.min(attempts, 10));
+                                    continue;   // сериализация через ретрай той же вставки
+                                }
+                                throw t;
+                            }
                         }
                     }
                 } catch (Throwable t) {

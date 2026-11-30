@@ -270,6 +270,13 @@
 
 ### Fixed
 
+ **A reopened multi-key B+tree answered only its first leaf's pairs** — the keyed-descent
+  find walks the leaf chain via `next` references, and on a REOPENED tree those next
+  values are parser stabs (references without bodies): the walk read through the stab as
+  an empty leaf and stopped at its null next. The stab is now materialized in the walk
+  (the R-53 discipline). Found by the PR-gate storm red; red-before 4 of 51 pairs
+  (deterministic), pinned by `XdStorageBTreeReopenedMultiFindTest`
+  ([38](docs/tasks/2.2.0/38-find-readlock-leak.md)-adjacent storm hardening).
 - **A commit that overlapped a `checkpoint()`, a `shutdown()` or a `backupTo` is no longer
   lost while it reports success** ([51](docs/tasks/2.2.0/51-shutdown-checkpoint-commit-race.md))
   — the shutdown checkpoint of a data resource could fold its journal while a commit of
