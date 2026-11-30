@@ -1,3 +1,18 @@
+## [2.1.5] — 2026-11-30
+
+### Fixed
+
+- **A reopened storage's multi-key index lookups returned only the first leaf's pairs**
+  (the wrong-results class: after a storage REOPEN, `find`/`has`/FK and secondary-key
+  lookups on a multi-key B+tree silently missed every pair beyond the tree's first leaf —
+  verified on the v2.1.4 tag: 4 of 51 pairs returned on a 51-pair index). The keyed
+  search descent walks the leaf chain via next-node references; on a reopened storage
+  those references are parser stubs without bodies, and the walk read through the stub
+  as an empty leaf, stopping at its null next. The walk now materializes the stub
+  before reading it. No data was lost — the pairs were on disk, unreachable by the
+  lookups until the next write rebuilt the in-memory structure. Pinned by
+  `XdStorageBTreeReopenedMultiFindTest` (red on v2.1.4, green after).
+
 ## [2.1.4] — 2026-11-28
 
 ### Fixed
