@@ -2270,6 +2270,31 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
                     return result;
                 }
 
+                // PORTREL-era STORMFIX-2 port (v2.1.5, from main 9674ec7): на REOPENED
+                // дереве next — СТАБ (парс дал ссылку без тела): без материализации стаб
+                // проходится как ПУСТОЙ лист (снимок пуст, hasMatches=false), его
+                // собственный next=null завершает обход — поиск возвращает ТОЛЬКО
+                // содержимое первого листа (подтверждено на самом теге v2.1.4: find = 4
+                // из 51 пары). R-53 дисциплина: материализуем стаб под его write-локом
+                // (спуск держит только read-лок текущего листа), unlock — на СТАБЕ
+                // (materialize возвращает канонический инстанс — другой объект).
+                if (XdStorageObjectUtils.isReference(child)) {
+                    final XdStorageBTreeNode stab = child;
+                    stab.lockWrite(transaction);
+                    try {
+                        if (XdStorageObjectUtils.isReference(stab)) {
+                            final XdStorageBTreeNode materialized =
+                                    XdStorageBTreeNode.materialize(stab, storage, transaction, getTree(), null);
+                            if (materialized != stab) {
+                                current.setNextTreeNodeOnThisLevel(materialized);
+                            }
+                            child = materialized;
+                        }
+                    } finally {
+                        stab.unlockWrite();
+                    }
+                }
+
                 // lock-coupling: захватываем следующий лист, отпускаем текущий.
                 // Неудача захвата — штатный ретрай всего поиска (retryFind).
                 try {
