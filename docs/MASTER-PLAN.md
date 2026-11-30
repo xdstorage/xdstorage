@@ -467,6 +467,19 @@ torn-journal recovery, JMH vs the refreshed 2026-11-21 baseline, fresh-clone +
 
 ### Step 2 — The engine's 2.x maturity (3–5 sessions, design round first)
 
+26. **HOTFIX 2.1.5 (2026-11-30):** v2.1.5 = release/2.1 `79b7149` (RELEASE: 2.1.5),
+    published (Central confirmed by the maintainer's stranger test), merged back
+    `e248388` — main keeps 2.2.0 in BOTH poms (the version-pin traps dodged again; the
+    XdStorageBTreeNode conflict = the same stab hunk from both sides, main's comment
+    kept). THE CONTENT: the reopened multi-key index wrong-results fix — the keyed
+    descent's leaf walk materializes the next-leaf parser stabs (the FKWRITE regression:
+    on a REOPENED storage the multi-index lookups silently missed every pair beyond the
+    first leaf; probe-proven ON THE TAG v2.1.4: 4 of 51 pairs; no data lost — the pairs
+    were on disk, unreachable by the lookups). Pinned by
+    XdStorageBTreeReopenedMultiFindTest (red on the tag, green after). The storm-test
+    hardening (the purge-pool race, the collapse-null tolerance, the FacadeStress FCW
+    retry) rode main only — the storm tests' green bar is the 2.2.0 estate's.
+
 1. **B1 / FP-4 / F-3 thaw — W-4 IMPLEMENTATION → index journaling + disk-anchored scans +
    record-cache eviction.** Removes the heap ≈ DB ceiling and the index-write amplification;
    the ≥10× write acceptance target lives here. The project's own rule holds: mandatory design
