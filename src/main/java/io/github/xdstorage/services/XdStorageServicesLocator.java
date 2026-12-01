@@ -151,8 +151,13 @@ public class XdStorageServicesLocator {
     /** COMMITMARK (docs/tasks/2.2.0/50): the storage folder root as the storage was opened (any spelling). */
     private volatile String storageFolder;
 
-    /** COMMITMARK: the transaction ids of the commit journal, read ONCE per open; {@code null} until first asked. */
+    /** COMMITMARK: the transaction ids of the commit journal — read from the file at the
+     * first use, then LIVE: every commit appends through
+     * {@link #recordCommittedTransaction(String)}. {@code null} = the commit journal file
+     * does not exist (the pre-marker/legacy folder — the replays apply everything). */
     private volatile java.util.Set<String> committedTransactionIds;
+    /** COMMITMARK: whether the commit journal file was found (the marker-era folder). */
+    private volatile boolean commitJournalPresent;
 
     /**
      * COMMITMARK: the storage folder root this file-backed storage was opened with (any
@@ -179,33 +184,84 @@ public class XdStorageServicesLocator {
      * @throws XdStorageException when the commit journal exists but cannot be read
      */
     public synchronized java.util.Set<String> getCommittedTransactionIds() throws io.github.xdstorage.exceptions.XdStorageException {
-        java.util.Set<String> cached = committedTransactionIds;
-        if (cached != null) {
-            return cached;
+        if (commitJournalPresent) {
+            // the journal exists: the LIVE set (the open-time read + the commit appends);
+            // null here cannot happen (the absent-journal first use lands below)
+            return committedTransactionIds;
         }
         if (!storageConfig.isAtomicCommits()) {
-            cached = java.util.Collections.emptySet();
-        } else {
-            final java.nio.file.Path journal = io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal
-                    .commitJournalFile(storageFolder == null ? "." : storageFolder);
+            // the marker off: no journal is ever written — the no-filter contract
+            commitJournalPresent = true;
+            return null;
+        }
+        final java.nio.file.Path journal = io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal
+                .commitJournalFile(storageFolder == null ? "." : storageFolder);
+        if (!java.nio.file.Files.exists(journal)) {
+            // D2 (the soak-found defect), the RESOLVED form: the journal ABSENT means the
+            // PRE-MARKER folder (the 2.1.x data, the hand-crafted fixtures) — the replays
+            // apply EVERYTHING (null = the no-filter contract of readForReplay). The
+            // marker-era storages must never hit this branch: THIS open CREATES the
+            // journal EMPTY — the empty file IS the marker-era marker, and it closes the
+            // crash-before-the-first-marker window (the journal exists-but-empty → the
+            // prepared batches of the interrupted first commit are skipped, the
+            // atomicity holds for the very first commit too).
             try {
-                cached = io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal.readCommittedTransactionIds(journal);
-            } catch (final java.io.IOException e) {
-                throw new io.github.xdstorage.exceptions.XdStorageException(
-                        "invalid state of database: the commit journal " + journal + " cannot be read", e);
-            }
-            if (!cached.isEmpty()) {
-                try {
-                    compactCommitJournal(journal, cached);
-                } catch (final java.io.IOException compactionFailure) {
-                    // compaction is an optimization — its failure never blocks the open
-                    org.slf4j.LoggerFactory.getLogger(XdStorageServicesLocator.class)
-                            .warn("commit journal compaction failed (the journal keeps its entries): {}", compactionFailure.getMessage());
-                }
+                io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal.createEmpty(journal);
+                commitJournalPresent = true;
+                committedTransactionIds = new java.util.HashSet<>();
+                System.out.println("[COMMITMARK] commit journal created (empty) at " + journal);
+                return committedTransactionIds;
+            } catch (final java.io.IOException createFailure) {
+                // the create failure (a read-only folder?) = the legacy semantics: apply
+                // everything — never worse than the pre-marker world
+                org.slf4j.LoggerFactory.getLogger(XdStorageServicesLocator.class)
+                        .warn("the commit journal cannot be created ({}): the legacy replay semantics apply",
+                                createFailure.getMessage());
+                commitJournalPresent = true;
+                return null;
             }
         }
-        committedTransactionIds = cached;
-        return cached;
+        commitJournalPresent = true;
+        java.util.Set<String> read;
+        try {
+            read = io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal.readCommittedTransactionIds(journal);
+        } catch (final java.io.IOException e) {
+            throw new io.github.xdstorage.exceptions.XdStorageException(
+                    "invalid state of database: the commit journal " + journal + " cannot be read", e);
+        }
+        if (!read.isEmpty()) {
+            try {
+                compactCommitJournal(journal, read);
+            } catch (final java.io.IOException compactionFailure) {
+                // compaction is an optimization — its failure never blocks the open
+                org.slf4j.LoggerFactory.getLogger(XdStorageServicesLocator.class)
+                        .warn("commit journal compaction failed (the journal keeps its entries): {}", compactionFailure.getMessage());
+            }
+        }
+        committedTransactionIds = read;
+        return read;
+    }
+
+    /**
+     * COMMITMARK (the D1 soak-found defect): registers a JUST-COMMITTED transaction in
+     * the live committed set — the marker append writes the file, but the re-prepares
+     * (the eviction reload, the retention re-prepare) replay against THIS cached set,
+     * and a stale set would skip the post-open commits (the soak: the eviction/retention
+     * pins red, the re-loaded records invisible).
+     *
+     * @param transactionId the just-committed transaction (its marker is already durable)
+     */
+    public synchronized void recordCommittedTransaction(final String transactionId) {
+        if (transactionId == null) {
+            return;
+        }
+        // the marker append CREATES the journal file — from this moment the set exists
+        // (null before = the pre-first-commit world, nothing to skip)
+        if (committedTransactionIds == null) {
+            committedTransactionIds = new java.util.HashSet<>();
+        }
+        committedTransactionIds.add(transactionId);
+        commitJournalPresent = true;
     }
 
     /**

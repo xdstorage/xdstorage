@@ -314,7 +314,12 @@ class XdStorageMigrateTest {
     // === the folder, as the tests read it ===
 
     private static List<Path> yamlFiles(final Path folder) throws IOException {
-        return files(folder, ".yaml");
+        // COMMITMARK: the commit journal is an ENGINE-OWNED file (created by the storage
+        // open/save under the flipped default) — not a legacy XML/JSON candidate; the
+        // migration inventory counts the USER content only
+        return files(folder, ".yaml").stream()
+                .filter(f -> !f.getFileName().toString().equals("tx-commit.yaml"))
+                .collect(java.util.stream.Collectors.toList());
     }
 
     private static List<Path> xmlFiles(final Path folder) throws IOException {

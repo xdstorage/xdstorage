@@ -159,7 +159,9 @@ public final class XdStorageConfig {
      * that append is the commit point — and only then phase 2 runs. Recovery applies a
      * prepared batch only when its transaction is in the commit journal, so a crash
      * between the appends leaves the transaction wholly absent, not half applied.
-     * Default OFF: byte-for-byte today's behavior (the soak-then-flip protocol).
+     * Default ON since the 2026-11-30 flip (the W-3 option-B protocol: the flipped
+     * main's nightly ×3 = the soak; a marker-attributable red = the revert of the flip
+     * commit).
      *
      * @return whether commits write the cross-resource commit marker
      */
@@ -232,8 +234,10 @@ public final class XdStorageConfig {
         // W-4a: index journaling is the default write path (task 32; green soak 808/0, the W-3 flip protocol)
         private boolean indexJournalWrites = true;
         // COMMITMARK (docs/tasks/2.2.0/50): the cross-resource commit marker — one durable
-        // point of no return per commit; default OFF (the soak-then-flip protocol)
-        private boolean atomicCommits = false;
+        // point of no return per commit; FLIPPED ON 2026-11-30 (the option-B soak: the
+        // flip IS the soak vehicle — the nightly ×3 on the flipped main validates; a
+        // marker-attributable red = the revert of this one commit)
+        private boolean atomicCommits = true;
         // W-4d MEMORY (docs/tasks/2.2.0/05): the record-cache eviction cap PER DATA
         // RESOURCE; 0 = OFF = today's exact behavior (the heap ≈ DB ceiling stands).
         // The eviction is LRU-sampled over committed, unlocked, non-infra records only.
@@ -347,8 +351,10 @@ public final class XdStorageConfig {
         }
 
         /** COMMITMARK: the cross-resource commit marker (docs/tasks/2.2.0/50).
+         * Default ON since the 2026-11-30 flip.
          *
-         * @param value {@code true} to enable (default OFF — the soak protocol)
+         * @param value {@code true} to enable (the default), {@code false} for the
+         *              pre-marker behavior
          * @return this builder, for call chaining
          */
         public Builder atomicCommits(final boolean value) {

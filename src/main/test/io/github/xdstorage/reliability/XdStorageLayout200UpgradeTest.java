@@ -331,6 +331,15 @@ public class XdStorageLayout200UpgradeTest {
     @DisplayName("идемпотентность: третье открытие после полной миграции — ноль перемещений, маркер v3 стабилен")
     public void idempotent_SecondAndThirdOpen_NoMoves() throws Exception {
         final IXdFileStorage first = XdStorageProvider.newOrGetFileStorage("layout-mig-idem", FIXTURE_ROOT, 64);
+        // COMMITMARK (the flip, 2026-11-30): the first open of an idempotency probe may
+        // CREATE the commit journal (the marker-era marker file) — the probe's inventory
+        // baseline is taken AFTER the creation, so the later opens' "nothing appears"
+        // contract stays meaningful (the marker ON does add one engine-owned file ONCE)
+        // the READ triggers the resource's prepare -> the first ask -> the commit journal
+        // created (the marker-era marker file): the inventory baseline AFTER the creation
+        final IXdStorageTransaction baselineTx = first.beginTransaction(60_000L);
+        assertNotNull(first.load(Gal200Child.class, "gal-0-c1", baselineTx), "the fixture content");
+        baselineTx.commit();
         first.shutdown();
         final int fileCountAfterFirst = countFiles(new File(FIXTURE_ROOT));
         final Properties afterFirst = readMarker();

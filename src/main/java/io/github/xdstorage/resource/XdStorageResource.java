@@ -398,7 +398,9 @@ public class XdStorageResource extends XdStorageAbstractResource implements IXdS
             return null;
         }
         final java.util.Set<String> committed = services.getCommittedTransactionIds();
-        return committed::contains;
+        // null = the no-filter (the marker off, or the commit journal absent — the
+        // pre-marker folder): the replays apply everything
+        return committed == null ? null : committed::contains;
     }
 
     /** W-1: восстановление закоммиченного состояния из журнала поверх базы (идемпотентно, last writer wins). */

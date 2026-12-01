@@ -141,8 +141,14 @@ public class XdStorageCommitMarkerAtomicityTest {
             final Path folder = root.resolve("without-" + append.name());
             assertTrue(Files.deleteIfExists(append.in(folder)),
                     append.title + " removed: the seam before it");
-            // a real crash before append k never wrote the marker either
-            Files.deleteIfExists(XdStorageTxCommitJournal.commitJournalFile(folder.toString()));
+            // a real crash before append k never wrote the marker — the journal file
+            // EXISTS (created at the storage open) but holds NO entries: truncate to
+            // empty, the faithful pre-marker state (the DELETE would recreate the
+            // pre-marker-folder semantics — the apply-everything hole for the first commit)
+            try (final java.io.BufferedWriter w = java.nio.file.Files.newBufferedWriter(
+                    XdStorageTxCommitJournal.commitJournalFile(folder.toString()))) {
+                w.write("");
+            }
 
             final List<String> rows = rowsReadableIn(folder, true);
             report.add(append.title + " missing -> " + rows);
@@ -160,8 +166,11 @@ public class XdStorageCommitMarkerAtomicityTest {
     @DisplayName("REAL seam kill: процесс умер ПОСЛЕ первого дописывания — ни маркера, ни строк")
     public void aRealKillBetweenAppends_LeavesNeitherMarkerNorRows() throws Exception {
         final Path commitJournal = XdStorageTxCommitJournal.commitJournalFile(markerFolder.toString());
-        assertFalse(Files.exists(commitJournal),
-                "the halt fired BEFORE the marker: no commit journal was written");
+        // the create-at-open semantics: the journal file EXISTS (created empty at the
+        // storage open) but holds NO entries — the halt fired before any marker append
+        assertTrue(Files.exists(commitJournal), "the journal file exists (created at the open)");
+        assertEquals(0, XdStorageTxCommitJournal.readEntries(commitJournal).size(),
+                "the halt fired BEFORE the marker: the journal holds no commit entries");
         assertTrue(rowsReadableIn(markerFolder, true).isEmpty(),
                 "the transaction never reached its point of no return — nothing readable");
         // the flag-off compat (an older library on a marker folder): the prepared batches

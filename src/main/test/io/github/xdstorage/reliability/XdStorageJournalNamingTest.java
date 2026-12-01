@@ -313,6 +313,12 @@ public class XdStorageJournalNamingTest {
         renameJournalsToLegacySpelling(tempDir.resolve("five"));
         copyTree(tempDir.resolve("five"), six);
         Files.write(six.resolve("data/RangeOpsEntity/RangeOpsEntity-jr-1.yaml"), new byte[0]);
+        // COMMITMARK: the commit journal is ONE accumulating file — the fixture's overlay
+        // (five copied over six) must not stale it: the ORIGINAL's final journal carries
+        // BOTH the five-tx and the update-tx markers; without this the jr-3 update batch's
+        // tx is absent from the set and the recovery skips the update (the soak failure)
+        Files.copy(dir.resolve("tx-commit.yaml"), six.resolve("tx-commit.yaml"),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         assertFalse(journals(six, XdStorageYamlCommitJournal.LEGACY_JOURNAL_SUFFIX).isEmpty(),
                 "fixture: legacy twins planted");
         assertFalse(journals(six, XdStorageYamlCommitJournal.JOURNAL_SUFFIX).isEmpty(),

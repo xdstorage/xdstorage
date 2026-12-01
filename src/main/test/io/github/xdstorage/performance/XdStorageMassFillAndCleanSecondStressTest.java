@@ -470,7 +470,12 @@ public class XdStorageMassFillAndCleanSecondStressTest {
                 String name = file.getName();
                 if (name.equals("structure") || name.equals("classes.xml") || name.equals("structure.xml")
                         || name.equals("references.yaml") || name.endsWith(".lock") || name.endsWith(".meta")
-                        || name.endsWith("id_index.yaml") || name.endsWith("idx.yaml")) {
+                        || name.endsWith("id_index.yaml") || name.endsWith("idx.yaml")
+                        // COMMITMARK: the commit journal is an engine-owned SERVICE file —
+                        // after the full cascade purge it legitimately remains (the entries
+                        // of the purged txs are obsolete but harmless; the next open
+                        // compacts it to empty) — not a leaked data file
+                        || name.equals("tx-commit.yaml")) {
                     continue;
                 }
                 // FK-индексная инфраструктура: B+деревья внешних ключей (*_foreign_key.yaml)

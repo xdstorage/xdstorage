@@ -107,9 +107,43 @@ today; a checkpoint-time compaction is the follow-up if a soak shows growth.
 **THE MEASUREMENTS (2026-11-28, docs/perf/commitmark-2026-11-28/, the quiet box, the same-session A/B — the task-43 attribution: same-run arms are comparable):**
 cascadeSave, fk ON, flag off → on (ops/s): 1k rel 248.1 → 248.5 (+0.2%); 10k rel(c10) 106.5 → 112.0 (+5.2%); 10k rel 233.9 → 234.6 (+0.3%); 100k rel(c10) 102.3 → 101.5 (**−0.8% — the worst arm, inside the ≤10% target with an order of magnitude to spare**). The marker append is NOISE-level per commit; ≥100 tx/s at the 100k shape holds (101.5) ✓.
 
+**THE OPTION-B SOAK (2026-11-30, the maintainer's pick): the flip commit lands on main
+(the default = ON) and the nightly ×3 IS the soak — a marker-attributable red = the
+revert of the flip commit (one commit).**
+
+**THE SOAK CAUGHT 3 REAL DEFECTS before the flip settled** (the local full-estate runs
+on the flipped tree — the soak working exactly as designed):
+- **D1 (critical, the data-invisible class):** the committed set was read ONCE per open
+  and never grew — the re-prepares (the eviction reload, the retention re-prepare)
+  replayed against the STALE set and skipped the post-open commits (the re-loaded
+  records invisible). FIX: the locator's LIVE set (`recordCommittedTransaction` called
+  at the marker append).
+- **D2 (the semantics):** the commit journal ABSENT meant "an empty set" (skip all) —
+  breaking the pre-marker folders AND the atomicity for the very first commit (the
+  crash before the first marker leaves no journal → the hole). RESOLVED: the journal
+  file is CREATED EMPTY at the first use (the marker-era marker; the empty journal =
+  skip the prepared, the atomicity holds for the first commit too); the genuinely
+  ABSENT file = the pre-marker folder = the no-filter (the legacy replays apply
+  everything).
+- **D3 (the inventories):** the new file kind (tx-commit.yaml) joins the
+  engine-owned exemptions — MassFillSecond's disk-leak check and the MigrateTest's
+  inventory (the file legitimately remains after a full purge; the migration counts
+  the user content only).
+
+**THE FLIP's FKBENCH A/B (2026-11-30, docs/perf/commitmark-2026-11-30/, the merged
+main, the same-session arms):** cascadeSave flag on vs off (ops/s): 1k rel
+241.7 → 239.9 (−0.7%); 10k c10 102.4 → 103.8 (+1.4%); 10k rel 234.0 → 228.8 (−2.2%);
+100k c10 101.1 → 101.6 (+0.5%). **The worst arm −2.2% — noise; ≥100 tx/s holds at the
+100k shape (101.6).** The marker append is measurably free.
+
+**The soak status:** the local flipped-estate run GREEN (1846/0f/0e after the fixes;
+the red runs 1 and the 493-error cascade were the catches + the locator's
+immutable-empty-set slip, both fixed and recorded). The remaining soak = the nightly
+×3 on the flipped main (the CI confirmation).
+
 **The remaining acceptance items (the maintainer's protocol, not code):**
-- [ ] the nightly ×3 green with the flag on (the soak) — the flag stays OFF by default
-      until the soak;
+- [ ] the nightly ×3 green with the flag ON (the soak — the flip is already ON main;
+      a red = the revert, the decision stays the maintainer's);
 - [ ] the FKBENCH flag-on/off numbers (t=1/5/10 + the durable shape) — measured locally,
       recorded in the task; the ≤10% durable regression target checked.
 

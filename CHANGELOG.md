@@ -198,6 +198,12 @@
   journal; `verify()` reports it as `commit-journal`; `backupTo` carries it; the
   fail-point seam observer (`XdStorageCommitSeams`, engine-internal) pins the atomic
   seams — including a REAL process kill between two appends of one commit.
+  **DISCLOSED DEFAULT CHANGE: `atomicCommits` flipped to ON (2026-11-30, the option-B
+  soak — the flipped main's nightly ×3 is the validation; a marker-attributable red =
+  the revert of the flip commit). Every commit now appends ONE small record to
+  `<folder>/tx-commit.yaml`** — the folder gains a file kind (the older libraries
+  ignore it and replay as before, no worse; `verify()` reports it; `backupTo` carries
+  it).
 - **The wrapper classes can be generated while the application is built — run on a JRE,
   from a read-only working directory** ([08](docs/tasks/2.2.0/08-fp3-jre-aot.md), FP-3).
   `xdstorage-codegen-maven-plugin` (`generate-wrappers`, bound to `process-classes`; the

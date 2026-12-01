@@ -69,6 +69,26 @@ public final class XdStorageTxCommitJournal {
     }
 
     /**
+     * Creates the commit journal EMPTY — the marker-era marker (the storage open). The
+     * empty file distinguishes "the marker-era storage, nothing committed yet" (the
+     * prepared batches are skipped — the atomicity holds for the very first commit)
+     * from "the pre-marker folder" (the absent file — the legacy replays apply
+     * everything). Idempotent: an existing journal is left untouched.
+     *
+     * @param file the commit journal path
+     * @throws IOException when the file cannot be created
+     */
+    public static void createEmpty(final Path file) throws IOException {
+        if (Files.exists(file)) {
+            return;
+        }
+        if (Files.notExists(file.getParent())) {
+            Files.createDirectories(file.getParent());
+        }
+        Files.createFile(file);
+    }
+
+    /**
      * Appends ONE commit record — the durable point of no return of the transaction. The
      * append (and the fsync under {@code durable}) completes BEFORE phase 2 runs and
      * before {@code commit()} returns.

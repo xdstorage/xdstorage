@@ -797,6 +797,11 @@ public class XdStorageTransaction implements IXdStorageTransaction {
                                     commitServices.getStorageFolder() == null ? "." : commitServices.getStorageFolder()),
                             getCommitSerial(), transactionId,
                             commitServices.getStorageConfig().isDurableWrites());
+                    // D1 (the soak-found defect): register in the LIVE committed set — the
+                    // re-prepares (the eviction reload, the retention re-prepare) replay
+                    // against the cached set; without this the post-open commits were
+                    // invisible to them
+                    commitServices.recordCommittedTransaction(transactionId);
                 } catch (final java.io.IOException markerFailure) {
                     // soundness over cleverness: without its marker the commit MUST NOT
                     // proceed to phase 2 — the prepared batches would be skipped at
