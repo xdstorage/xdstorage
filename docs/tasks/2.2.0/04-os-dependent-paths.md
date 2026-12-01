@@ -251,18 +251,30 @@ Skipped: 9** — `gate` and `jdk21` green on the same commit. The one error,
 `XdStorageJournalCrashRecoveryTest.control_AllThreeCommitsSurviveTheKill`, was not a habit
 of the tests either and not an engine defect: the fixture kills the committer with SIGKILL
 and reopens the folders, and on Windows the OS releases a terminated process's file range
-locks asynchronously — `waitFor` returned while the `.xdstorage.lock` range locks could
-still be held, the first open got `XdStorageInUseException` ("locked by another process")
-from a holder that no longer exists, and every later open of the same run succeeded. The
-leg's first four runs went 3 red / 1 green on exactly this race, always the first open
-after the kill. The measured window is 32–41 ms on a fast desktop (3/3 runs needed the
-second probe attempt) and wider on the loaded runner.
+locks after its process object is signaled — `waitFor` returned while the
+`.xdstorage.lock` range locks could still be held, and the first open got
+`XdStorageInUseException` ("locked by another process") from a holder that no longer
+exists, while every later open of the same class succeeded.
+
+The unfixed tree ran on the leg four times before the fix (both crash classes are on
+`main` since `9233725`): three red, one green. The second class,
+`XdStorageCrashAtomicityCharacterizationTest`, lost its own first open in two of the three
+red runs — the race is the fixture's, not one test's. The first open of a class lost 4 of
+its 8 kills on the runner. Measured locally (eight kills, a tight poll): the lock was still
+held at the first `tryLock` in six, and came free 8–19 ms after `waitFor` in five of those,
+213 ms in the sixth; how long it stays on the runner was not measured. The run-by-run table
+is in FLAKY.md (2026-11-28; the entry corrected 2026-12-01).
 
 The fix is test-side again; the engine is untouched — a held lock cannot be told from a
-dying holder's lock, and the crash fixture is the one place that knows a SIGKILL just
-happened, so it waits the teardown out (`waitForChildLocksReleased`: probe every folder's
-lock file until all come free, a loud fail if they never do within 10 s). The full
-write-up, with the probe data, is in FLAKY.md (2026-11-28).
+dying holder's lock (on Windows the lock file cannot even be read while it is held), and
+the crash fixture is the one place that knows a SIGKILL just happened, so it waits the
+teardown out (`waitForChildLocksReleased`: probe every folder's lock file until all come
+free, a loud fail if they never do within 10 s).
+
+Since the fix (2026-12-01): job `windows` is green in 16 of 16 upstream runs of a tree
+that carries it — 9 on `main` (`1585934` to `bc429e1`, 2026-11-28..12-01), 6 on the
+feature branches, the pull request's own gate — and 3 of 3 attempts on the fork. The latest
+on `main`: **1846 run, 0 failed, 0 errors, 9 skipped.**
 
 ## Changes made
 
@@ -295,15 +307,26 @@ write-up, with the probe data, is in FLAKY.md (2026-11-28).
 10. **`XdStorageCrashedStorages` (2026-11-28, after the fifth run)** — the crash fixture
    waits out the Windows lock teardown before any folder is reopened
    (`waitForChildLocksReleased`, see the fifth run above).
+11. **The record of the fifth run (2026-12-01)** — corrected in place, here and in the
+   FLAKY.md entry: the count of the race's reds before the fix (four runs of the unfixed
+   tree on `main`, three red, in two classes — not "the leg's first four runs"), what the
+   in-use message can and cannot show on Windows, and the measured linger of the lock in
+   place of an unmeasured "~100 ms"; the green count since the fix added. With that count
+   the first bullet of "Not done" is done.
+12. **EMBEDDING.md (2026-12-01)** — § Supported platforms, the Windows row: it ended at
+   "the top-5 wave's tests wait for theirs", a green run of them. The row carries the fifth
+   run and the green count since its fix now. (The row counts the green run of
+   `fix/windows-backup` as the fourth run and the wave's pull request as the fifth; this
+   file counts the wave's pull request as the fourth — left as it was.)
 
 ## Not done
 
-- A green Windows run of the top-5 wave's pull request, with the fixes of the fourth
-  triage in it. The leg itself went green once (`fix/windows-backup`, 1749/0/0/7); the
-  wave's own tests have had one run, the red one. Everything since is proven on Linux and
-  by reading; only a run proves it on Windows.
+- [x] A green Windows run of the top-5 wave's pull request, with the fixes of the fourth
+   triage in it — done on `main` since 2026-11-28: 9 of 9 runs green after the fifth run's
+   fix (the latest, `bc429e1`: 1846 run, 0 failed, 0 errors), see the fifth run above.
 - Dropping `continue-on-error: true` from the `windows` job — one line, the maintainer's.
 - The read-only working directory on Windows: skipped there (task 08, Not done).
-- `continue-on-error: true` on the `windows` job — drop it once that run is green.
+- `continue-on-error: true` on the `windows` job — drop it once that run is green (it has
+  been since 2026-11-28).
 - A macOS leg. The platform is listed as not tested; adding a leg is a CI-cost decision
   for the maintainer.

@@ -248,43 +248,81 @@ the box with a second Maven build — and 10/10 isolated on `main`.
   "Успешных точечных удалений пар: 0" — each delete is refused as a concurrent modification
   and skipped, so the test is a readers' storm around one hot record.
 
-## 2026-11-28 (later): XdStorageJournalCrashRecoveryTest — the lock outlives the kill (FIXED)
+## 2026-11-28 (later): XdStorageJournalCrashRecoveryTest — the lock outlives the kill (FIXED; the record corrected 2026-12-01)
 
 - **Signature (CI, `main` `9233725` — the fourth fix merged, job `windows`):**
   `control_AllThreeCommitsSurviveTheKill:104->visibleIds:67` —
   `XdStorageFolderLock$XdStorageInUseException: storage folder …\control is locked by another
   process — opening it concurrently corrupts the database; close the other storage first`;
   **Tests run: 1829, Failures: 0, Errors: 1, Skipped: 9**; `gate` and `jdk21` green on the
-  same commit. The leg's first four runs: 3 red, 1 green — always the same shape, always the
-  FIRST open after the kill (the control test, 0.011 s into the class); every later open of
-  the same run (the torn-tail cuts, the updated folder) succeeded.
-- **The holder does not exist.** The child is dead: the fixture's `waitFor` returned before
-  the open (the whole class ran 4.9 s — no 30 s timeout), and the message carries no
-  `(lock file says: pid=…)` suffix — the holder info was the dead child's. What the open
-  raced was the OS itself.
-- **The cause: Windows tears a terminated process down asynchronously.** The process object
-  is signaled (`waitFor` returns) while the file range locks the dying process held can
-  still be held for tens to hundreds of milliseconds; `tryLock` in that window returns null
-  — "locked by another process" with no process behind it. The measured window on a fast
-  desktop: **32–41 ms, 3/3 runs** (a probe that opens + `tryLock` + releases + closes every
-  spec folder's `.xdstorage.lock` in 20 ms steps needed its SECOND attempt in every local
-  run); the loaded 2-vCPU runner widens it past the first open's ~100 ms.
+  same commit.
+- **The count before the fix, as it is.** Both crash classes are on `main` since `9233725`
+  (the top-5 wave), and the unfixed tree ran on the leg four times — three red, one green:
+
+  | job `windows` of | `XdStorageJournalCrashRecoveryTest` | `XdStorageCrashAtomicityCharacterizationTest` | leg |
+  |---|---|---|---|
+  | `9233725`, 09:01 UTC | first open lost (`control`, 0.011 s into the method) | first open won | 1 error |
+  | `11b5c85`, 10:03 UTC | first open lost (`control`, 0.009 s) | first open lost (`aCrashBetweenAppends_LeavesTheTransactionHalfApplied`, 0.007 s) | 2 errors |
+  | `11b5c85`, 11:28 UTC (`schedule`) | first open won | first open lost (the same method, 0.019 s) | 1 error |
+  | `900f1a0`, 14:40 UTC | first open won | first open won | green |
+
+  In every red case the open that lost was the first open of its class after the kill, and
+  every later open of the same class succeeded: the first open of a class lost 4 of its 8
+  kills on the runner.
+- **The holder is dead, and the message cannot say so.** The child was gone: the fixture's
+  `waitFor` had returned before the open (the class ran 4.9 s in total — not the 30 s
+  timeout). The message carries no `(lock file says: pid=…)` suffix, and cannot while the
+  lock is held: on Windows `holderDescription` cannot read the lock file — the range lock is
+  mandatory — so a LIVE holder gets the same message. Checked 2026-12-01 against a running
+  `FolderLockHolderMain`: the read of the lock file is refused (a portion of the file is
+  locked by another process) and the refusal carries no suffix. The absent suffix is
+  evidence of nothing.
+- **The cause: Windows releases a terminated process's file range locks after its process
+  object is signaled.** `waitFor` returns while the `.xdstorage.lock` range the dying child
+  held can still be held, and `tryLock` in that window returns null — "locked by another
+  process" with no process behind it. Measured here (Windows 11, JDK 17):
+  - 2026-11-28, the fixture's own probe in 20 ms steps over six lock files, 3 runs: the
+    first round, started at once, found a lock held in 3/3; all six were free by the second
+    round, 32–41 ms after `waitFor` returned (37/41/32 ms).
+  - 2026-12-01, one lock file, a tight poll, 8 kills: the first `tryLock` after `waitFor`
+    found the lock held in 6; it came free 8–19 ms after `waitFor` in five of those and
+    213 ms in the sixth; in the other two the first `tryLock` was already free.
+
+  Not measured on the runner — only that the first open lost 4 of its 8 kills there.
 - **Why the engine is untouched.** A held lock cannot be told from a dying holder's lock:
-  `tryLock` offers no liveness, the lock file's pid is Java-8-stale (`ProcessHandle` is 9+,
-  the library bytecode stays release=8), and retrying inside `acquire()` would delay the
-  S-3 loud refusal of a genuinely open folder on every platform. The tolerance belongs to
-  the crash fixture — whose whole point is "reopen after a kill must succeed": a kill -9
-  restart loop on Windows would hit the same window in production, and the fixture is the
-  one place that knows a SIGKILL just happened.
+  `tryLock` offers no liveness, and the lock file cannot be read while the lock is held (the
+  bullet above), so its pid is not at hand either — and the library bytecode stays
+  release=8, where `ProcessHandle` is not available to test it. Retrying inside `acquire()`
+  would delay the S-3 loud refusal of a genuinely open folder on every platform. The crash
+  fixture is the one place that knows a SIGKILL just happened, so it waits the teardown out.
+  The same window stands between any process death on Windows and the next open of that
+  folder: an embedder whose supervisor reopens it within milliseconds would see the same
+  refusal. Not reproduced outside the fixture; whether `acquire()` should wait there too is
+  the maintainer's call.
 - **Fix:** `XdStorageCrashedStorages.waitForChildLocksReleased` — after `waitFor`, probe
   every spec folder's lock file (open, `tryLock`, release, close) until all come free,
   10 s deadline, a loud `fail` naming the folders if they never do. The probe holds nothing.
-  On POSIX the locks die with the process and the first probe succeeds — the loop is a
-  no-op there. `FolderLockHolderMain` (the S-3 test's child) is not affected: it closes its
-  channel before exiting, so no teardown lag exists behind a clean `close`.
+  By the POSIX lock semantics the locks die with the process there, so the loop is expected
+  to return on its first probe — not instrumented on the Linux runner. `FolderLockHolderMain`
+  (the S-3 test's child) is not affected: it releases its lock with the channel before
+  exiting.
 - **Not forced, waited out.** The interleaving cannot be forced from the test side — the
   window is the kernel's; the fixture can only refuse to proceed until the OS is done.
-  The probe data: 37/41/32 ms on the three local runs, 2 attempts each.
+- **Since the fix (read off the Actions API, 2026-12-01):** job `windows` is green in
+  16 of 16 upstream runs of a tree that carries it — 9 on `main` (`1585934` to `bc429e1`,
+  2026-11-28..12-01, pushes and schedules alike), 6 on the feature branches, 1 on the pull
+  request's own gate — and in 3 of 3 attempts on the fork. The latest, `main` `bc429e1`:
+  1846 run, 0 failed, 0 errors, 9 skipped, with the three classes on the fixture green
+  (`XdStorageJournalCrashRecoveryTest`, `XdStorageCrashAtomicityCharacterizationTest`, and
+  `XdStorageCommitMarkerAtomicityTest`, added in `69d6791`).
+- **Corrected 2026-12-01.** As merged in #117 this entry said things the data did not
+  support. That the leg's "first four runs" (3 red, 1 green) were this race: two of the
+  three were the two defects of the sections above, and at the time only one red of this
+  race had been seen. That the control failed "0.011 s into the class": that is the first
+  test method's own time. That the missing holder suffix showed the holder dead. That the
+  runner's window was "~100 ms" and wider than the desktop's, and that the lock "can still
+  be held for tens to hundreds of milliseconds": not measured. That a kill -9 restart loop
+  "would hit the same window in production": an inference, not a reproduction.
 
 ## 2026-11-28 (the 2.1.4 tag push): the jdk21 quick-gate red — the runner storm, 0/1 local reproductions
 
