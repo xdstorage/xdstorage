@@ -146,6 +146,20 @@ Every policy test class MUST have exactly 14 tests (the FK-6 pattern × 4 polici
   file out, and skip it in any file dump; a `Path` says `\` there, so never spell
   `/` as the separator; worker names (`xdstorage-worker-N`) are per storage, so a
   daemon check looks at the thread that ran the storage's own task
+- **A killed process's folder lock outlives `waitFor` on Windows** (the fifth run,
+  2026-11-28: the race reddened three of the four main runs of the unfixed tree): the
+  process object is signaled while the lock can still be held — 8–19 ms after `waitFor` in
+  five of eight local kills, 213 ms in one — and the reopen that follows is refused,
+  `XdStorageInUseException` ("locked by another process") with no process behind it. On
+  Linux the lock dies with the process and nothing shows. Never reopen a folder, verify it
+  or take its lock right after a `destroyForcibly()` / `destroy()`: call
+  `XdStorageCrashedStorages.awaitLocksReleased(lock files, timeoutMillis)` first — a free
+  lock returns it at once, and the crash fixture already does it for its callers.
+  `XdStorageTestKillBeforeReopenContractTest` refuses the habit in every gate, and
+  `XdStorageKilledHolderLockTest` pins the wait, with the linger emulated on any OS
+  (`crashAfterCommitsWithOutlivingLock`). An emulation needs its cause to outlive the code
+  under test: a cleanup `finally` that kills the emulating process releases its lock on
+  POSIX before anyone can look.
 - **The read-only working directory is a POSIX-only fixture** (the fourth run, 2026-11-28:
   2 red): `File.setWritable(false)` returns `false` for every directory on Windows (the
   JDK's `setPermission0` leaves `FILE_ATTRIBUTE_DIRECTORY` alone), and the attribute would

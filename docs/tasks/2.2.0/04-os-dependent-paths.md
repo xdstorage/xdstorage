@@ -268,13 +268,26 @@ is in FLAKY.md (2026-11-28; the entry corrected 2026-12-01).
 The fix is test-side again; the engine is untouched — a held lock cannot be told from a
 dying holder's lock (on Windows the lock file cannot even be read while it is held), and
 the crash fixture is the one place that knows a SIGKILL just happened, so it waits the
-teardown out (`waitForChildLocksReleased`: probe every folder's lock file until all come
-free, a loud fail if they never do within 10 s).
+teardown out (`XdStorageCrashedStorages.awaitLocksReleased`: probe every folder's lock file
+until all come free, a loud fail naming the files if they never do within 10 s).
 
-Since the fix (2026-12-01): job `windows` is green in 16 of 16 upstream runs of a tree
-that carries it — 9 on `main` (`1585934` to `bc429e1`, 2026-11-28..12-01), 6 on the
-feature branches, the pull request's own gate — and 3 of 3 attempts on the fork. The latest
-on `main`: **1846 run, 0 failed, 0 errors, 9 skipped.**
+The fix is pinned (2026-12-01). The kernel's window cannot be forced; its consequence for
+the fixture can — a lock still held when the kill returns. `XdStorageOutlivingLockMain` holds
+a folder in another process past the kill, and `XdStorageKilledHolderLockTest` (12 tests)
+checks that the fixture returns only once it is free, and the wait itself against the
+engine's own lock. The red/green pair, with the wait's call removed from the fixture: red on
+both Linux legs of the fork and on the Windows one (fork run 46707463476), with the original
+signature (`XdStorageInUse`). On Linux the real kill alone can never go red — the POSIX lock
+dies with the process — which is what the emulation is for.
+`XdStorageTestKillBeforeReopenContractTest` (T-KILL) refuses, on every leg, a test that
+destroys a process and opens a storage after it without the wait; and
+`XdStorageS3FolderLockTest` now waits after its own `destroyForcibly()` too. The details, the
+mutation checks and a trap met on the way are in FLAKY.md, in the same entry.
+
+Since the fix (2026-12-01): job `windows` is green in 18 of 18 upstream runs of a tree
+that carries it — 10 on `main` (`1585934` to `41b61f8`, 2026-11-28..12-01), 6 on the
+feature branches, the gates of the two pull requests — and 3 of 3 attempts on the fork. The
+latest on `main` (`41b61f8`): **1846 run, 0 failed, 0 errors, 9 skipped.**
 
 ## Changes made
 
@@ -305,8 +318,8 @@ on `main`: **1846 run, 0 failed, 0 errors, 9 skipped.**
    not an assertion; and `XdStorageTestPortabilityContractTest` refuses the separator habit
    in the test sources.
 10. **`XdStorageCrashedStorages` (2026-11-28, after the fifth run)** — the crash fixture
-   waits out the Windows lock teardown before any folder is reopened
-   (`waitForChildLocksReleased`, see the fifth run above).
+   waits out the Windows lock teardown before any folder is reopened (`awaitLocksReleased`
+   since 2026-12-01; `waitForChildLocksReleased` as merged — see the fifth run above).
 11. **The record of the fifth run (2026-12-01)** — corrected in place, here and in the
    FLAKY.md entry: the count of the race's reds before the fix (four runs of the unfixed
    tree on `main`, three red, in two classes — not "the leg's first four runs"), what the
@@ -318,12 +331,19 @@ on `main`: **1846 run, 0 failed, 0 errors, 9 skipped.**
    run and the green count since its fix now. (The row counts the green run of
    `fix/windows-backup` as the fourth run and the wave's pull request as the fifth; this
    file counts the wave's pull request as the fourth — left as it was.)
+13. **The pins of the fifth run (2026-12-01)** — `XdStorageKilledHolderLockTest` (12 tests)
+   and `XdStorageOutlivingLockMain`, the linger emulated on any OS;
+   `XdStorageCrashedStorages.awaitLocksReleased` / `lockFilesOf` / `lockIsFree` (the wait with
+   the lock files and the deadline as arguments) and `crashAfterCommitsWithOutlivingLock`; the
+   committer's `HELD_ELSEWHERE` scenario; `XdStorageTestKillBeforeReopenContractTest` (T-KILL);
+   the S-3 test's wait after its own `destroyForcibly()`; and the Windows fact of the fifth
+   run under the junit-tester skill's Known environment facts.
 
 ## Not done
 
 - [x] A green Windows run of the top-5 wave's pull request, with the fixes of the fourth
-   triage in it — done on `main` since 2026-11-28: 9 of 9 runs green after the fifth run's
-   fix (the latest, `bc429e1`: 1846 run, 0 failed, 0 errors), see the fifth run above.
+   triage in it — done on `main` since 2026-11-28: 10 of 10 runs green after the fifth run's
+   fix (the latest, `41b61f8`: 1846 run, 0 failed, 0 errors), see the fifth run above.
 - Dropping `continue-on-error: true` from the `windows` job — one line, the maintainer's.
 - The read-only working directory on Windows: skipped there (task 08, Not done).
 - `continue-on-error: true` on the `windows` job — drop it once that run is green (it has

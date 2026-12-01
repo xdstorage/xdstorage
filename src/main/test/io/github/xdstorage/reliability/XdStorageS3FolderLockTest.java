@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -81,6 +82,11 @@ public class XdStorageS3FolderLockTest {
                 child.waitFor(20, TimeUnit.SECONDS);
                 child.destroyForcibly();
             }
+            // The holder normally releases its lock with its channel and exits. Had it to be killed
+            // instead, Windows can keep its lock past the death (the crash fixture's fifth run,
+            // docs/tasks/2.2.0/04); the fixture's wait costs nothing in the normal case.
+            XdStorageCrashedStorages.awaitLocksReleased(Collections.singletonList(lockFile),
+                    XdStorageCrashedStorages.LOCK_RELEASE_TIMEOUT_MILLIS);
 
             // дочерний процесс завершился — каталог свободен, открытие и shutdown работают
             final IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("s3-lock-proc", dir.toString(), 128);

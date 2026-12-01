@@ -299,19 +299,55 @@ the box with a second Maven build — and 10/10 isolated on `main`.
   folder: an embedder whose supervisor reopens it within milliseconds would see the same
   refusal. Not reproduced outside the fixture; whether `acquire()` should wait there too is
   the maintainer's call.
-- **Fix:** `XdStorageCrashedStorages.waitForChildLocksReleased` — after `waitFor`, probe
-  every spec folder's lock file (open, `tryLock`, release, close) until all come free,
-  10 s deadline, a loud `fail` naming the folders if they never do. The probe holds nothing.
-  By the POSIX lock semantics the locks die with the process there, so the loop is expected
-  to return on its first probe — not instrumented on the Linux runner. `FolderLockHolderMain`
-  (the S-3 test's child) is not affected: it releases its lock with the channel before
-  exiting.
-- **Not forced, waited out.** The interleaving cannot be forced from the test side — the
-  window is the kernel's; the fixture can only refuse to proceed until the OS is done.
+- **Fix:** the crash fixture waits the locks out before any folder is reopened —
+  `XdStorageCrashedStorages.awaitLocksReleased(lockFiles, timeoutMillis)`: it probes every
+  lock file (open, `tryLock`, release, close) until all come free, and fails loudly, naming
+  the files, at its deadline (`LOCK_RELEASE_TIMEOUT_MILLIS`, 10 s). The probe holds nothing.
+  By the POSIX lock semantics the locks die with the process there, so the wait is expected
+  to return on its first probe — not instrumented on the Linux runner. (As merged in #117 the
+  wait was `waitForChildLocksReleased(root, specs)`; the pins below needed the lock files and
+  the deadline as arguments.) `FolderLockHolderMain` (the S-3 test's child) is not affected:
+  it releases its lock with the channel before exiting — and `XdStorageS3FolderLockTest` waits
+  the same way after its own `destroyForcibly()`, which costs nothing when the holder exited
+  by itself.
+- **Pinned (2026-12-01) — `XdStorageKilledHolderLockTest`, 12 tests.** The kernel's window
+  cannot be forced; what can is its consequence for the fixture: a lock still held when the
+  kill returns. `XdStorageOutlivingLockMain` holds a folder in another process from before
+  the committer starts until 1.5 s after the committer's ready marker, i.e. past the kill
+  (`crashAfterCommitsWithOutlivingLock`), and the fixture must not return before that lock
+  is free. **The red/green pair, with the wait's call removed from the fixture** (fork run
+  46707463476): on both Linux legs — `gate`, JDK 17, and `jdk21`, JDK 21 — the one red is
+  that pin, `XdStorageInUseException`, and the three crash classes stay green: by the POSIX
+  lock semantics nothing is red there without the wait, which is why it needs the emulation.
+  On the Windows leg both that pin and the real-kill pin
+  (`afterTheRealKill_EveryFolderOpensAtOnce`) are red with the original signature; on the
+  desktop (Windows 11) the same two. With the wait, 12/12. The other ten pin the wait
+  against the engine's own lock: held — it fails at its deadline and names the lock; released
+  mid-wait — it returns long before the deadline; free from the start — at once; a missing
+  lock file — nothing to wait for; one held among free — only the held one is named; after
+  the wait the folder opens in this JVM (the probe holds nothing); the probe sees the
+  engine's lock in this JVM and in another process; `lockFilesOf` maps every spec; a stale
+  lock file of a dead process does not block the open. Mutation checks on the desktop: the
+  probe's catch narrowed to `IOException` (blind to this JVM's own locks) reddens four of
+  them; `XdStorageS3FolderLockTest` without the wait reddens T-KILL (below).
+  **A trap met on the way:** the first cut of the emulation destroyed the holder in a
+  `finally` — on POSIX that released the lock before the caller could reopen the folder, and
+  the pin stayed green on all three legs of the fork with the wait gone (run 46704805086);
+  on the desktop it had gone red once, by the race itself. The holder is returned alive now,
+  and the caller destroys it.
+- **T-KILL — `XdStorageTestKillBeforeReopenContractTest`.** A test source that destroys a
+  process and spells a storage open, a folder verify or a `tryLock` after that, with the wait
+  nowhere in the source, is red on every leg — the way T-PORT refuses the separator habit.
+  Red on this tree with the S-3 wait removed (it names `XdStorageS3FolderLockTest.java` and
+  the two lines); green with it.
+- **Not covered.** T-KILL cannot see an open spelled before the kill in the source but run
+  after it, nor whether the killed process held a lock at all. The real-kill pin cannot go
+  red on Linux. A helper's callers are not asked to wait if the helper does — and one that
+  kills and reopens without the wait is itself red at T-KILL.
 - **Since the fix (read off the Actions API, 2026-12-01):** job `windows` is green in
-  16 of 16 upstream runs of a tree that carries it — 9 on `main` (`1585934` to `bc429e1`,
-  2026-11-28..12-01, pushes and schedules alike), 6 on the feature branches, 1 on the pull
-  request's own gate — and in 3 of 3 attempts on the fork. The latest, `main` `bc429e1`:
+  18 of 18 upstream runs of a tree that carries it — 10 on `main` (`1585934` to `41b61f8`,
+  2026-11-28..12-01, pushes and schedules alike), 6 on the feature branches, the gates of
+  the two pull requests — and in 3 of 3 attempts on the fork. The latest, `main` `41b61f8`:
   1846 run, 0 failed, 0 errors, 9 skipped, with the three classes on the fixture green
   (`XdStorageJournalCrashRecoveryTest`, `XdStorageCrashAtomicityCharacterizationTest`, and
   `XdStorageCommitMarkerAtomicityTest`, added in `69d6791`).

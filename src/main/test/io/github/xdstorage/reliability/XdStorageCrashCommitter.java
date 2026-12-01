@@ -30,6 +30,10 @@ public final class XdStorageCrashCommitter {
     /** Two transactions on one record — two batches in one data journal. */
     public static final String UPDATE_TWICE = "update-twice";
 
+    /** Nothing is committed here: the folder's lock is another process's, which keeps it past this
+     * process's death — the linger emulation of {@link XdStorageCrashedStorages#crashAfterCommitsWithOutlivingLock}. */
+    public static final String HELD_ELSEWHERE = "held-elsewhere";
+
     private XdStorageCrashCommitter() {
     }
 
@@ -70,6 +74,9 @@ public final class XdStorageCrashCommitter {
      * </ul>
      */
     static void commitAndStayAlive(final Path folder, final String scenario, final String flags) throws Exception {
+        if (HELD_ELSEWHERE.equals(scenario)) {
+            return;   // another process holds this folder: opening it here would be refused
+        }
         Files.createDirectories(folder);
         final boolean atomic = flags.contains("atomic");
         final int seamAt = flags.indexOf("seam=");
