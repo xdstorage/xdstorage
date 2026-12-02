@@ -14,7 +14,38 @@ public final class XdStorageCloningContext {
     private static final ThreadLocal<Map<Object, Object>> cloningContext = ThreadLocal
             .withInitial(IdentityHashMap::new);
 
+    /**
+     * LOUDFAILURES (docs/tasks/2.2.0/02): the strict-fill flag — set by
+     * {@code XdStorageMvccGraphCloner.fillFromSameTypeObject} for the duration of the
+     * graph fill. Strict = the field accessors ({@code XdStorageObjectField.set/get})
+     * PROPAGATE the reflective failures instead of the log-and-continue: the fill is the
+     * materialization of a READ result and the rollback restore — a half-filled entity
+     * returned silently is the quiet-wrong-result the task bans. Thread-confined like
+     * the visited map.
+     */
+    private static final ThreadLocal<Boolean> strictFill = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
     private XdStorageCloningContext() {}
+
+    /**
+     * Whether the current thread is inside a STRICT graph fill (the accessors propagate
+     * the reflective failures).
+     *
+     * @return the strict-fill flag of the calling thread
+     */
+    public static boolean isStrictFill() {
+        return strictFill.get();
+    }
+
+    /** Sets the strict-fill flag for the calling thread (the caller restores it in finally). */
+    public static void setStrictFill(final boolean strict) {
+        strictFill.set(strict);
+    }
+
+    /** Removes the strict-fill flag from the calling thread (the leak hygiene). */
+    public static void clearStrictFill() {
+        strictFill.remove();
+    }
 
     /**
      * Returns the calling thread's identity-keyed visited map (created on first access, possibly empty).

@@ -865,6 +865,13 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                                 }
                                 final Object object = fetchVisible(policy, clInfo, record, transaction);
                                 if (object == null) {
+                                    // LOUDFAILURES (docs/tasks/2.2.0/02): the null is OVERLOADED —
+                                    // the designed MVCC invisibility (skip = correct) and the index
+                                    // damage (the stale entry/the cut) produce the same null; the
+                                    // counter gives the operator the spike visibility without
+                                    // breaking the MVCC behavior
+                                    io.github.xdstorage.metrics.XdStorageMetrics.engineEvents()
+                                            .increment(io.github.xdstorage.metrics.XdStorageMetrics.SEARCH_NULL_SKIPS);
                                     return;
                                 }
                                 final long nth = visible.incrementAndGet();
@@ -1270,6 +1277,11 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                                      final Map<Object, T> result, final XdStorageSearchIndexRecord record,
                                      final XdStorageTransaction transaction) throws XdStorageException {
         final Object object = fetchVisible(policy, clInfo, record, transaction);
+        if (object == null) {
+            // LOUDFAILURES: the same overloaded null — counted (see the page walk)
+            io.github.xdstorage.metrics.XdStorageMetrics.engineEvents()
+                    .increment(io.github.xdstorage.metrics.XdStorageMetrics.SEARCH_NULL_SKIPS);
+        }
         if (object != null) {
             result.put(record.getId(), (T) object);
         }
