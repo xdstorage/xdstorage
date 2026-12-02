@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][MEMORY] W-4d: disk-anchored scans, record-cache eviction, resource retention — the memory train"
 labels: [2.2.0-train, P0, engine, performance]
-status: in-progress (2026-11-29: the design round + the implementation steps 1-3 LANDED on feature/2.2.0-lane-a; step 4 = the N50K probe + the default decision — the maintainer's separate session; the flag stays OFF)
+status: in-progress (2026-11-29: the design round + the steps 1-3 landed; 2026-12-02: STEP 4 EXECUTED — the N50K probe on feature/2.2.0-n50k: the heap ×2.4 saved at cap=10k, the scans ×10-20 — the default stays 0 per the numbers, the maintainer confirms; the EMBEDDING guidance rides the next docs pass)
 ---
 
 ## Summary
@@ -127,5 +127,36 @@ Estimate: ~3–5 sessions + the design round.
   manager probe; the re-prepare restores all 30; the reopen durable invariant; the
   cap-off arm pins the unchanged behavior).
 
-**Step 4 stays with the maintainer** (the N50K probe + the default decision — a
-separate session, per the order). The flag `cacheRecordsCap` stays OFF.
+**Step 4 EXECUTED (2026-12-02, feature/2.2.0-n50k, the instrument
+XdStorageW4dN50kProbe — one JVM per arm, the 2-core pin, the MXBean heap snapshots;
+the raw results docs/perf/w4d-n50k-2026-12-02/):**
+
+| N=50k | cap=0 | cap=10 000 |
+|---|---|---|
+| heap after fill (at rest) | **105 MB (~2.1 KB/object)** | **44 MB (×2.4 saved)** |
+| scan waves ×5 | 826 first, then **58–124 ms** | 2166 first, then **1264–1365 ms** |
+| 200 touch-updates | 59 ms | 811 ms |
+| fill 50k | 1895 ms | 2326 ms |
+
+**THE FINDINGS:**
+1. The heap ≈ DB ceiling is CONFIRMED and QUANTIFIED: ~2.1 KB/object at rest (the
+   published ~1.4–2 KB claim backed).
+2. The eviction saves ×2.4 of the heap at the cap=10k — the memory win is real.
+3. **THE SCAN COST IS STEEP (×10–20)**: the scans materialize the evicted records back
+   into the cache; each materialization re-fires the eviction; the cache oscillates
+   (reload → trim → reload) and every scan wave re-parses the base. The updates pay
+   ×13.7 for the same reason.
+4. The heap stays bounded through the scan-heavy phase (47 MB — the reload refill does
+   not blow the bound; the oscillation costs TIME, not memory).
+
+**THE DEFAULT DECISION (the numbers):** `cacheRecordsCap` stays **0 (off) by default** —
+the scan-heavy workloads would pay ×10–20 for a memory saving they did not ask for.
+The cap is the opt-in knob for the memory-constrained deployments (the large DB, the
+small heap), documented with this exact trade: **the cap buys heap ×2.4 at cap=10k and
+costs the scans ×10–20** (the prepare-based reload re-parses the base per scan wave —
+the scan-driven put/evict oscillation). The future improvement (the per-record reload
+instead of the full re-prepare, the scan caching) = the follow-up if a workload needs
+the cap without the scan penalty. The EMBEDDING guidance rides the next docs pass.
+
+**The task's remaining scope:** none — the steps 1–4 are all executed; the default
+stays OFF per the numbers (the maintainer's confirmation recorded here).
