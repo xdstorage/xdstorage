@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][MEMORY] W-4d: disk-anchored scans, record-cache eviction, resource retention — the memory train"
 labels: [2.2.0-train, P0, engine, performance]
-status: in-progress (2026-11-29: the design round + the steps 1-3 landed; 2026-12-02: STEP 4 EXECUTED — the N50K probe on feature/2.2.0-n50k: the heap ×2.4 saved at cap=10k, the scans ×10-20 — the default stays 0 per the numbers, the maintainer confirms; the EMBEDDING guidance rides the next docs pass)
+status: done (2026-12-01: steps 1-3 landed lane-A — the LRU skeleton, the disk-anchored reload with the reloadInProgress guard, the retention contract; step 4 = the n50k PR 61c5315 DECIDED: cacheRecordsCap stays 0 — the flag ships for data-heavy consumers)
 ---
 
 ## Summary
@@ -158,3 +158,11 @@ a workload needs the cap without the scan penalty.
 
 **The task's remaining scope:** none — the steps 1–4 are all executed; the default
 stays OFF per the numbers (the maintainer's confirmation recorded here).
+
+## CLOSED (2026-12-01, lane-A + the n50k PR)
+
+Steps 1–3 landed behind `cacheRecordsCap` (the LRU skeleton; the disk-anchored reload —
+the property found the re-trim defect, fixed by the reloadInProgress guard; the
+retention contract). Step 4 (the honest N50K before/after) decided the DEFAULT: **stays
+0** — the heap pressure at the canonical sizes does not justify the reload cost; the
+flag ships for the data-heavy consumers (the PR 61c5315, the maintainer's call).

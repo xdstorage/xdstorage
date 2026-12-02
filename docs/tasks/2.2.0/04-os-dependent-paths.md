@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][OSPATH] OS-dependent paths: audit, abstract, and test beyond Linux"
 labels: [2.2.0-train, P1, engine, testing]
-status: open (the audit, the platform statement and the Windows CI leg are in; four runs triaged — the first, 25 red, and the second, 1 red, all in the tests; the third, 1 red, the first ENGINE defect of the leg, fixed in task 51; the fourth, on the top-5 wave's pull request, 8 red in that wave's own tests, fixed in its branch; the leg went green once, on the pull request of the third fix)
+status: done (2026-12-02: the audit + the platforms statement + the Windows CI leg landed; the leg green 10/10 since the crash-fixture fix 1585934; EMBEDDING carries the verified matrix)
 ---
 
 ## Summary
@@ -350,3 +350,12 @@ latest on `main` (`41b61f8`): **1846 run, 0 failed, 0 errors, 9 skipped.**
   been since 2026-11-28).
 - A macOS leg. The platform is listed as not tested; adding a leg is a CI-cost decision
   for the maintainer.
+
+## CLOSED (2026-12-02)
+
+The audit (88 file/charset/lock sites, no OS-dependent engine path), the supported-
+platforms statement (EMBEDDING §) and the Windows CI leg are all in. The leg went
+25 red (2026-11-27, all test-side) → the portability rounds → **green 10 of 10 runs
+since the crash-fixture fix 1585934** (the locks outlive waitFor by 32-41 ms on
+Windows; the fixture owns the wait). The fifth run found the one engine defect of the
+leg — the shutdown checkpoint (task 51), fixed and hotfixed to 2.1.5.

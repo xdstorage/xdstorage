@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][LOUD] Replace quiet self-heals with loud failures — the silent-recovery inventory"
 labels: [2.2.0-train, P0, engine, tech-debt]
-status: open
+status: done (2026-12-02, lane-B: the inventory re-based on HEAD — 10 already-loud sites credited to 06/36/40/51/SERFIX; the strict-fill loudness + the search null-skip counter landed 1c10db4)
 ---
 
 ## Summary
@@ -160,3 +160,12 @@ failure default-returns, per package):
 4. Tests: each LOUD site pinned; each KEEP site pins its counter.
 
 Estimate: ~2–3 sessions.
+
+## CLOSED (2026-12-02, lane-B)
+
+The inventory re-based on the current HEAD: the posture moved massively since the
+2026-10-26 filing — task 06 (the loud mid-file corruption), 36 (the loud XXE refusal),
+40 (the multi-line refusals), 51 (the post-shutdown refusal), SERFIX (the refusal
+instead of the silent corruption) had already converted the biggest sites. The landed
+remainder: the strict-fill loudness + the search null-skip counter (1c10db4). The
+ledger with the per-site dispositions lives in the task body.

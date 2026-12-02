@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][CHECKSTYLE] Checkstyle in the build: the bounded ruleset, the committed baseline, the ratchet gate (+ the exec-bit sweep)"
 labels: [2.2.0-train, P2, build, tech-debt]
-status: open
+status: done (2026-12-02: phase-2b COMPLETE — the gate enforces; the half-flip found by the deliberate-violation probe (the Checker severity stayed warning, the pom flip was a no-op) and completed d1456f6; 31 blind-window violations swept; PMD/SpotBugs recorded as the phase-3 candidates)
 ---
 
 ## Summary
@@ -127,3 +127,11 @@ checkstyle-report upload.
 - (в) **PMD/SpotBugs** — recorded as the candidates for the post-2.2.0 hygiene pass
   (the checkstyle covers the style; PMD adds the data-flow rules; SpotBugs adds the
   bug patterns — each needs its own rules-tuning round before the gate enforcement).
+
+## CLOSED (2026-12-02, phase 2b completion d1456f6)
+
+The phase-2 flip (8913644) set the pom half but the Checker severity stayed warning —
+the gate a no-op since the flip. The deliberate-violation probe (the acceptance
+method) caught it; 31 blind-window violations swept (23 wrapped, 7 imports, 1
+System.out → slf4j). The gate now ENFORCES (violation → exit 1, proven both
+directions). Phase-3 candidates recorded: PMD/SpotBugs.
