@@ -466,7 +466,15 @@ so after a clean close a power loss loses nothing even with `durableWrites=false
 `false` = classic full-file rewrite), `journalCheckpointBytes=16MB`, `durableWrites=false`,
 `acceptMissingEofSentinel=false`, `txMaterializedObjectsCap=0` (unlimited),
 `daemonWorkerThreads=false`, `registerShutdownHook=false`,
-`workerPoolSize=15`, `defaultTransactionTimeoutMillis=15000`, `isolationLevel=SNAPSHOT`.
+`workerPoolSize=15`, `defaultTransactionTimeoutMillis=15000`, `isolationLevel=SNAPSHOT`,
+`atomicCommits=true` (COMMITMARK: the cross-resource commit marker — one durable point of
+no return per commit; `false` = the pre-marker behavior), `cacheRecordsCap=0` (W-4d: the
+record-cache eviction cap PER DATA RESOURCE; **keep 0 unless the heap is the constraint**
+— measured at N=50k, 2026-11-30: the cap=10k saves ×2.4 of the heap (105 → 44 MB) but
+costs the scans ×10–20 (58–124 → 1264–2166 ms) and the updates ×13.7 — the capped cache
+oscillates reload/evict around the scan-driven materializations, re-parsing the base per
+scan wave; opt in only for the large-DB/small-heap deployments that tolerate the scan
+cost ([05](tasks/2.2.0/05-w4d-memory-train.md), the measured trade)).
 Journal files live in the `journal` SUBDIRECTORY of their resource's directory
 (`data/<Class>/journal/<base>-journal.yaml`, e.g. `data/Order/journal/Order-1-journal.yaml`,
 `data/Order/journal/index-journal.yaml`, `structure/journal/...`) — a class folder holds only

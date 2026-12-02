@@ -149,14 +149,12 @@ the raw results docs/perf/w4d-n50k-2026-12-02/):**
 4. The heap stays bounded through the scan-heavy phase (47 MB — the reload refill does
    not blow the bound; the oscillation costs TIME, not memory).
 
-**THE DEFAULT DECISION (the numbers):** `cacheRecordsCap` stays **0 (off) by default** —
-the scan-heavy workloads would pay ×10–20 for a memory saving they did not ask for.
-The cap is the opt-in knob for the memory-constrained deployments (the large DB, the
-small heap), documented with this exact trade: **the cap buys heap ×2.4 at cap=10k and
-costs the scans ×10–20** (the prepare-based reload re-parses the base per scan wave —
-the scan-driven put/evict oscillation). The future improvement (the per-record reload
-instead of the full re-prepare, the scan caching) = the follow-up if a workload needs
-the cap without the scan penalty. The EMBEDDING guidance rides the next docs pass.
+**THE DEFAULT DECISION — CONFIRMED BY THE MAINTAINER (2026-12-02):** «Согласен. Нельзя
+включать и менять поведение — слишком высокая цена» — `cacheRecordsCap` stays **0 (off)
+by default**; the cap is the opt-in knob for the memory-constrained deployments, and the
+trade is documented (the EMBEDDING guidance below). The future improvement (the
+per-record reload instead of the full re-prepare, the scan caching) = the follow-up if
+a workload needs the cap without the scan penalty.
 
 **The task's remaining scope:** none — the steps 1–4 are all executed; the default
 stays OFF per the numbers (the maintainer's confirmation recorded here).
