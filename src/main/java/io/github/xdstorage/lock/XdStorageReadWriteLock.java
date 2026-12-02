@@ -177,7 +177,10 @@ public class XdStorageReadWriteLock {
      * succeeds or the transaction's timeout elapses. A timeout increments the engine's
      * lock-acquisition-timeout metric, logs the full lock state (holder and readers) and fails
      * with {@code XdStorageRuntimeException}; a wait of one second or more is logged and counted
-     * as a contention anomaly. Without a transaction a default 5 s timeout applies.
+     * as a contention anomaly. Without a transaction a default 100 ms timeout applies
+     * (the code's {@code 100L}; DOCSDRIFT: the javadoc said 5 s without evidence — the
+     * docs describe the code; the 5 s INTENT question is recorded in docs/tasks/2.2.0/45
+     * for the maintainer — do not change the behavior unilaterally).
      *
      * @param transaction the transaction whose timeout bounds the wait ({@code null} uses the
      *                    default timeout)
@@ -226,7 +229,10 @@ public class XdStorageReadWriteLock {
      * succeeds or the transaction's timeout elapses. A timeout increments the engine's
      * lock-acquisition-timeout metric, logs the full lock state (holder and readers) and fails
      * with {@code XdStorageRuntimeException}; a wait of one second or more is logged and counted
-     * as a contention anomaly. Without a transaction a default 5 s timeout applies.
+     * as a contention anomaly. Without a transaction a default 100 ms timeout applies
+     * (the code's {@code 100L}; DOCSDRIFT: the javadoc said 5 s without evidence — the
+     * docs describe the code; the 5 s INTENT question is recorded in docs/tasks/2.2.0/45
+     * for the maintainer — do not change the behavior unilaterally).
      *
      * @param transaction the transaction whose timeout bounds the wait ({@code null} uses the
      *                    default timeout)

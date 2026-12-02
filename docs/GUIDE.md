@@ -420,7 +420,7 @@ two forms — with an explicit transaction, and without one (the latter resolves
 current thread and throws `XdStorageException("method must be executed in transaction")` if there is none).
 
 ```java
-IXdStorageTransaction tx = storage.beginTransaction();        // default timeout: 3 s
+IXdStorageTransaction tx = storage.beginTransaction();        // default timeout: 15 s
 IXdStorageTransaction tx = storage.beginTransaction(15000L);  // explicit timeout in ms
 try {
     // ... storage.save / load / update / delete / search with tx ...
@@ -997,7 +997,8 @@ defaults**:
   bound. Treat `NOT_EQUALS`, primary-`CONTAINS` and primary-less queries as reporting-tier operations
   (full index scan). Index child fields you actually filter on: each indexed child collection adds
   per-save tree maintenance.
-- **Transactions:** the 3 s default timeout is tight for batch writes — pass explicit timeouts for
+- **Transactions:** the default timeout is 15 s since 2.1.2 (was 3 s — tight for the batch writes and
+  the cold first-save codegen); the batch writes still benefit from explicit timeouts for
   bulk batches (the study's harness uses 120 s for 500-object batches); raising the default to 10–30 s
   is reasonable for batch-oriented services.
 - **Durability:** commits are always process-crash-safe (atomic rename, journaled appends); enable
