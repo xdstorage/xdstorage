@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][PARSEALLOC] Cold-path allocation reduction: the YAML scalar machinery and the parse garbage"
 labels: [2.2.0-train, P2, engine, performance]
-status: open
+status: done (2026-12-02/03, the perf pair: 96d6817; the evidence below)
 ---
 
 ## Summary
@@ -32,3 +32,27 @@ migration) AND the fallback if FP-9 slips.
 - [ ] The full suite green ×2; no format change (the YAML files stay byte-identical).
 
 Estimate: ~1 day. Evidence: docs/perf/profile-2026-11-23/LEDGER.md § the cold load.
+
+## STATUS (2026-12-03, closed)
+
+**96d6817** on `feature/2.2.0-perf-ledger` (the perf pair). Three changes, the
+format byte-identical:
+1. the tokenizer's unquote: `replaceAll("''", "'")` → the literal `replace` — the
+   stack decomposition showed ALL the Pattern.compile/<init> samples (94+94) sit on
+   this ONE line (a Pattern compiled per scalar);
+2. the tokenizer's per-line trim chain rebuilt on index bounds (the trimmed window
+   over the raw line — no cleanLine copy, no per-fragment trim copies; String.trim's
+   own `<= ' '` semantics, the exact previous behavior);
+3. the journal trailer machinery hand-rolled (`split("\\s+")` + `matches(...)` — a
+   Pattern per batch trailer on the replay path).
+
+**Evidence (R-C, one machine, one session, asprof ctimer, scan_cold N=5k):** rounds
+246 → 397 (**+61%**); the regex leaves 284 samples → **0**; StringLatin1.trim 140 →
+**0**; charAt 95 → 6. The remaining scan_cold is GC-dominated — the FP-9 (task 33,
+GO) target, exactly the ledger's own conclusion for the next layer; this task is the
+cheap interim AND the fallback per the original scope.
+
+**Acceptance:** the regex leaves gone from the cold profile ✓ (0 samples); the cold
+load improves measurably ✓ (+61% rounds); the full suite green ✓ (×3 with the pair);
+no format change ✓ (the golden pins: the tokenizer/scalar/round-trip suites + the
+PWRLOSS matrix, 344/0f/0e; the written bytes unchanged — read-side only).
