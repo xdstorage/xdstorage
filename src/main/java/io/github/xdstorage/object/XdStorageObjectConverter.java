@@ -113,7 +113,7 @@ public class XdStorageObjectConverter {
 
     private static Object convertCollectionTo(final Collection<?> collection) {
         try {
-            final Collection<Object> clone = (Collection<Object>) collection.getClass().newInstance();
+            final Collection<Object> clone = (Collection<Object>) collection.getClass().getDeclaredConstructor().newInstance();
             for (final Object object : (Collection<?>) collection) {
                 final Class<?> cl = object != null ? object.getClass() : null;
                 if (object == null || cl.isEnum() || XdStorageObjectUtils.isSimpleType(cl, object)) {
@@ -139,7 +139,7 @@ public class XdStorageObjectConverter {
 
     private static Object convertMapTo(final Map<?, ?> map) {
         try {
-            final Map<Object, Object> clone = (Map<Object, Object>) map.getClass().newInstance();
+            final Map<Object, Object> clone = (Map<Object, Object>) map.getClass().getDeclaredConstructor().newInstance();
             for (final Map.Entry<?, ?> entry : ((Map<?, ?>) map).entrySet()) {
 
                 final Object keytmp = entry.getKey(), key;
@@ -263,7 +263,7 @@ public class XdStorageObjectConverter {
     public static <T> T convertFrom(final XdStorageIdentifiableObject object) {
         try {
             final Class<T> cl = (Class<T>) object.getType();
-            final T result = cl.newInstance();
+            final T result = cl.getDeclaredConstructor().newInstance();
 
             final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
 
@@ -334,7 +334,7 @@ public class XdStorageObjectConverter {
 
     private static Object convertCollectionFrom(final Object parent, final Collection<?> collection) {
         try {
-            final Collection<Object> clone = (Collection<Object>) collection.getClass().newInstance();
+            final Collection<Object> clone = (Collection<Object>) collection.getClass().getDeclaredConstructor().newInstance();
             for (final Object object : collection) {
                 final Class<?> cl = object != null ? object.getClass() : null;
                 if (object == null || cl.isEnum() || XdStorageObjectUtils.isSimpleType(cl, null)) {
@@ -362,7 +362,7 @@ public class XdStorageObjectConverter {
 
     private static Object convertMapFrom(final Object parent, final Map<?, ?> map) {
         try {
-            final Map<Object, Object> clone = (Map<Object, Object>) map.getClass().newInstance();
+            final Map<Object, Object> clone = (Map<Object, Object>) map.getClass().getDeclaredConstructor().newInstance();
             for (final Map.Entry<?, ?> entry : ((Map<?, ?>) map).entrySet()) {
 
                 final Object keytmp = entry.getKey(), key;
@@ -416,7 +416,7 @@ public class XdStorageObjectConverter {
                 return object;
             }
             final Class<?> cl = object.getClass();
-            final Object clone = cl.newInstance();
+            final Object clone = cl.getDeclaredConstructor().newInstance();
 
             final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
 
@@ -529,7 +529,7 @@ public class XdStorageObjectConverter {
 
     private static Object fillCollectionFrom(final Object parent, final Object collection) {
         try {
-            final Collection<Object> clone = (Collection<Object>) collection.getClass().newInstance();
+            final Collection<Object> clone = (Collection<Object>) collection.getClass().getDeclaredConstructor().newInstance();
             for (final Object object : (Collection<?>) collection) {
                 final Class<?> cl = object != null ? object.getClass() : null;
                 if (object == null || cl.isEnum() || XdStorageObjectUtils.isSimpleType(cl, null)) {
@@ -555,7 +555,7 @@ public class XdStorageObjectConverter {
 
     private static Object fillMapFrom(final Object parent, final Object map) {
         try {
-            final Map<Object, Object> clone = (Map<Object, Object>) map.getClass().newInstance();
+            final Map<Object, Object> clone = (Map<Object, Object>) map.getClass().getDeclaredConstructor().newInstance();
             for (final Map.Entry<?, ?> entry : ((Map<?, ?>) map).entrySet()) {
 
                 final Object keytmp = entry.getKey(), key;
@@ -612,7 +612,7 @@ public class XdStorageObjectConverter {
             } else {
                 cl = object.getClass();
             }
-            final Object clone = cl.newInstance();
+            final Object clone = cl.getDeclaredConstructor().newInstance();
 
             final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
 

@@ -90,7 +90,7 @@ public class XdStorageDefaultReferenceProvider implements IXdStorageReferencePro
                 result = transactionClassReferences.get(objectId);
                 if (result == null) {
                     try {
-                        final IXdStorageSimpleWrapper tmp = XdStorageObjectUtils.wrapAsSimpleObject(cl.newInstance(),
+                        final IXdStorageSimpleWrapper tmp = XdStorageObjectUtils.wrapAsSimpleObject(cl.getDeclaredConstructor().newInstance(),
                                 storage, transaction);
                         // КАНОНИЧЕСКОЕ ИСПРАВЛЕНИЕ (покрыто тестами поискового движка): null-обертка
                         // (обертка класса — dummy: генерация этого класса уже идет на данном потоке,

@@ -61,7 +61,7 @@ public final class XdStoragePojoCloner {
         // =========================================================================
         // R-44: РАСПАКОВКА ОБЕРТОК НА ВХОДЕ. Сгенерированные обертки (Observable после
         // save до выдачи DB-id, Simple/Unmodifiable) не имеют no-arg конструктора:
-        // cl.newInstance() ниже падал InstantiationException, cloneObject молча возвращал
+        // cl.getDeclaredConstructor().newInstance() ниже падал InstantiationException, cloneObject молча возвращал
         // null, и null ЗАПИСЫВАЛСЯ в поле-детей (исчезали вложенные спутники планет
         // под нагрузкой — GraphPhantom flake). Распаковываем до реального POJO.
         // =========================================================================
@@ -109,7 +109,7 @@ public final class XdStoragePojoCloner {
         } else if (visited.containsKey(src)) {
             return visited.get(src);
         } else {
-            clone = cl.newInstance();
+            clone = cl.getDeclaredConstructor().newInstance();
             visited.put(src, clone);
         }
 

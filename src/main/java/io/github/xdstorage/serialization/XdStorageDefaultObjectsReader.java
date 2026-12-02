@@ -287,7 +287,7 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
             properties.put(cl, props = XdStorageObjectUtils.getClassInfo(cl).getFields());
         }
 
-        Object result = cl.newInstance(), tmp = null;
+        Object result = cl.getDeclaredConstructor().newInstance(), tmp = null;
         final String fn[] = new String[]{null};
         while (xmlReader.hasNext()) {
             final int type = xmlReader.nextTag();
@@ -501,7 +501,7 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
         Class<?> cl = Class.forName(className);
         Collection<Object> collection;
         try {
-            collection = (Collection<Object>) cl.newInstance();
+            collection = (Collection<Object>) cl.getDeclaredConstructor().newInstance();
         } catch (final Exception e) {
             // R-43: неинстанцируемый класс коллекции (обертка java.util.Collections$SynchronizedList
             // и т.п.) — канонический фолбэк LinkedList; владелец-нода сама оборачивает списки
@@ -554,7 +554,7 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
         Class<?> cl = Class.forName(className);
         Map<Object, Object> map;
         try {
-            map = (Map<Object, Object>) cl.newInstance();
+            map = (Map<Object, Object>) cl.getDeclaredConstructor().newInstance();
         } catch (final Exception e) {
             // R-43: неинстанцируемый класс карты (обертка Collections$SynchronizedMap и т.п.)
             map = new java.util.HashMap<>();
@@ -626,7 +626,7 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
             }
         }
 
-        final Object result = Class.forName(className).newInstance();
+        final Object result = Class.forName(className).getDeclaredConstructor().newInstance();
         final Class<?> idClass = Class.forName(classObjectId);
         Object objectId = null;
 
@@ -698,7 +698,7 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
             objectId = simpleTypeHelper.simpleTypeFromString(idClass, idValue);
         }
 
-        final Object result = Class.forName(className).newInstance();
+        final Object result = Class.forName(className).getDeclaredConstructor().newInstance();
         field.set(result, objectId);
         return result;
     }
@@ -876,7 +876,7 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
         Class<?> cl = Class.forName(className);
         Collection<Object> collection;
         try {
-            collection = (Collection<Object>) cl.newInstance();
+            collection = (Collection<Object>) cl.getDeclaredConstructor().newInstance();
         } catch (final Exception e) {
             // R-43: неинстанцируемый класс коллекции (обертка java.util.Collections$SynchronizedList
             // и т.п.) — канонический фолбэк LinkedList; владелец-нода сама оборачивает списки
@@ -928,7 +928,7 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
         Class<?> cl = Class.forName(className);
         Map<Object, Object> map;
         try {
-            map = (Map<Object, Object>) cl.newInstance();
+            map = (Map<Object, Object>) cl.getDeclaredConstructor().newInstance();
         } catch (final Exception e) {
             // R-43: неинстанцируемый класс карты (обертка Collections$SynchronizedMap и т.п.)
             map = new java.util.HashMap<>();

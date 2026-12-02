@@ -237,7 +237,7 @@ public final class XdStorageObjectUtils {
     private static Collection<?> wrapCollectionAsUnmodifiableObjects(final Object parent, final Collection<?> src, final
             IXdStorage storage, final IXdStorageTransaction transaction) throws Exception {
         if (src.isEmpty()) return Collections.emptyList();
-        final Collection<Object> clone = (Collection<Object>) src.getClass().newInstance();
+        final Collection<Object> clone = (Collection<Object>) src.getClass().getDeclaredConstructor().newInstance();
         for (final Object object : src) {
             final Class<?> cl = object != null ? object.getClass() : null;
             if (object == null || cl.isEnum() || isSimpleType(cl, object)) clone.add(object);
@@ -255,7 +255,7 @@ public final class XdStorageObjectUtils {
     private static Map<?, ?> wrapMapAsUnmodifiableObjects(final Object parent, final Map<?, ?> src, final IXdStorage
             storage, final IXdStorageTransaction transaction) throws Exception {
         if (src.isEmpty()) return Collections.emptyMap();
-        final Map<Object, Object> clone = (Map<Object, Object>) src.getClass().newInstance();
+        final Map<Object, Object> clone = (Map<Object, Object>) src.getClass().getDeclaredConstructor().newInstance();
         for (final Map.Entry<?, ?> entry : src.entrySet()) {
             final Object keytmp = entry.getKey(), key;
             Class<?> cl = keytmp != null ? keytmp.getClass() : null;
