@@ -85,6 +85,7 @@ public final class XdStorageTxCommitJournal {
             Files.createDirectories(file.getParent());
         }
         Files.createFile(file);
+        XdStorageYamlCommitJournal.appendStateOf(file)[0] = 0L;   // task 24: the created file is tracked
     }
 
     /**
@@ -102,26 +103,24 @@ public final class XdStorageTxCommitJournal {
      */
     public static void appendCommitMarker(final Path file, final long serial, final String transactionId,
                                           final boolean durable) throws IOException {
-        if (Files.notExists(file.getParent())) {
-            Files.createDirectories(file.getParent());
-        }
         final StringBuilder block = new StringBuilder();
         block.append(RECORD_OPEN).append('\n');
         block.append("    serial: ").append(serial).append('\n');
         block.append("    tx: '").append(transactionId).append("'\n");
         block.append(EOF_SENTINEL).append('\n');
-        final boolean append = Files.exists(file);
-        try (java.io.FileOutputStream out = new java.io.FileOutputStream(file.toFile(), append)) {
-            final BufferedWriter writer = new BufferedWriter(new java.io.OutputStreamWriter(
-                    out, StandardCharsets.UTF_8), 1 << 16);
-            writer.write(block.toString());
-            writer.flush();
+        // task 24 (JOURNALAPPEND): the marker append rides the shared append-state cache —
+        // mkdirs-once + prime-or-create once, then the no-create append (the externally
+        // deleted marker file = the loud refusal, never a silent recreate)
+        final byte[] bytes = block.toString().getBytes(StandardCharsets.UTF_8);
+        try (java.nio.channels.FileChannel channel = XdStorageYamlCommitJournal.openAppend(file)) {
+            channel.write(java.nio.ByteBuffer.wrap(bytes));
             if (durable) {
                 // THE durability point of the whole transaction: the marker's fsync
                 // completes before phase 2 runs and before commit() returns
-                out.getFD().sync();
+                channel.force(true);
             }
         }
+        XdStorageYamlCommitJournal.appendStateOf(file)[0] += bytes.length;
     }
 
     /**
@@ -309,6 +308,7 @@ public final class XdStorageTxCommitJournal {
         }
         java.nio.file.Files.move(temp, file, java.nio.file.StandardCopyOption.REPLACE_EXISTING,
                 java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+        XdStorageYamlCommitJournal.appendStateInvalidate(file);   // task 24: the rewritten file re-primes
         log.info("commit journal {} compacted: {} entr{} dropped (below the retention serial {}), {} kept",
                 file, dropped, dropped == 1 ? "y" : "ies", lowestSerialStillNeeded, kept.size());
         return dropped;
