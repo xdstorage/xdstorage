@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][READSNAP] Lazy read-snapshot capture — pay the task-40 alias-safety cost only on the first mutation"
 labels: [2.2.0-train, P2, engine, performance, codegen]
-status: open
+status: in-progress (2026-12-03: the probe GO (scan_cold 50k +10.8%, the fork (а)); the design note + the probe committed (09a547d); the restore-direction defect found and fixed + the serving pins (66bca64); the codegen implementation DELIBERATELY PAUSED — the restore-layer investigation first (the findings in the tail))
 ---
 
 ## Summary
@@ -117,3 +117,35 @@ Estimate: ~2–3 sessions (codegen + the bypass decision + verification).
 - **The mark residue:** unchanged for the flows that mutate before any capture point
   fired (the documented residue; the capture points above shrink its surface to the
   non-wrapper mutation channels only).
+
+## THE PROBE'S BYPRODUCT FINDINGS (2026-12-03, 66bca64 — the rollback-restore layer)
+
+The red-before hunt for the bypass pin EXPOSED the restore layer as not-understood:
+
+1. **The restore direction defect (FIXED in 66bca64):** the rollback content restore
+   called `fillObject(prevSnapshot, object)` — per the util's convention (the SECOND
+   argument donates INTO the first, the strict-fill pin) the MUTATED canonical was
+   overwriting the snapshot: the restore was inert since it landed. Fixed to
+   `fillObject(object, prevSnapshot)` — the canonical receives the snapshot, exactly
+   as the surrounding comment claimed.
+2. **The serving masks the direction:** the same-session served view shows the restored
+   content on main TOO — the serving's soundness in the measured shapes comes from
+   other mechanisms (the staged clones, the record rebuild). The direction defect is
+   proven at the convention level + the held-wrapper evidence; NO serving-level shape
+   was found that distinguishes the arms.
+3. **The masking instruments (for the next investigator):** a fresh-session reload
+   re-materializes from the committed files (the disk truth, not the canonical); a
+   held wrapper DETACHES from the record at the stage (the update re-registers); the
+   honest observable surface found = the same-session served view — and it does not
+   expose the direction.
+4. **The instrument hierarchy for the restore-layer investigation:** the held wrapper
+   (the canonical's live view, pre-update) → the same-session served → the fresh
+   reload; each answers a different question — conflating them cost the probe a full
+   debug round.
+
+**THE IMPLEMENTATION STATUS:** the design (the capture at the first of setter /
+collection-getter / mark) is validated by the probe + the mechanics; the codegen
+implementation STOPS here deliberately — building the capture-point redesign on a
+rollback layer the probes showed as murky would be the reckless class. The next
+session: the restore-layer investigation (who serves what after the staged rollback,
+end to end) → then the codegen hooks on a understood layer.
