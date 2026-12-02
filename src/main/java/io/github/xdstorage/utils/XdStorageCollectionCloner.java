@@ -118,7 +118,7 @@ public final class XdStorageCollectionCloner {
     public static Collection<Object> newCollectionInstance(final Collection<Object> src) {
         final Class<? extends Collection> collectionClass = src.getClass();
         try {
-            return collectionClass.newInstance();
+            return collectionClass.getDeclaredConstructor().newInstance();
         } catch (final Exception e) {
             if (collectionClass == Collections.synchronizedList(new ArrayList<>()).getClass()
                     || collectionClass == Collections.synchronizedList(new LinkedList<>()).getClass()) {
@@ -155,7 +155,7 @@ public final class XdStorageCollectionCloner {
     public static Map<Object, Object> newMapInstance(final Map<Object, Object> src) {
         final Class<?> mapClass = src.getClass();
         try {
-            return (Map<Object, Object>) mapClass.newInstance();
+            return (Map<Object, Object>) mapClass.getDeclaredConstructor().newInstance();
         } catch (final Exception e) {
             if (mapClass == Collections.synchronizedMap(new HashMap<Object, Object>()).getClass()) {
                 return Collections.synchronizedMap(new HashMap<>());

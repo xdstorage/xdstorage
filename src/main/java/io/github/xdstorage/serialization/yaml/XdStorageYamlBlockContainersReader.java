@@ -83,7 +83,7 @@ public class XdStorageYamlBlockContainersReader {
         Class<?> cl = XdStorageClassMetadataRegistry.resolveOrThrow(classToken.value);
         Collection<Object> collection;
         try {
-            collection = (Collection<Object>) cl.newInstance();
+            collection = (Collection<Object>) cl.getDeclaredConstructor().newInstance();
         } catch (final Exception e) {
             // Неинстанцируемый класс коллекции (обертка java.util.Collections$SynchronizedList и т.п.) —
             // канонический фолбэк LinkedList; владелец-нода сама оборачивает списки
@@ -183,7 +183,7 @@ public class XdStorageYamlBlockContainersReader {
         Class<?> cl = XdStorageClassMetadataRegistry.resolveOrThrow(classToken.value);
         Map<Object, Object> map;
         try {
-            map = (Map<Object, Object>) cl.newInstance();
+            map = (Map<Object, Object>) cl.getDeclaredConstructor().newInstance();
         } catch (final Exception e) {
             // Неинстанцируемый класс карты (обертка Collections$SynchronizedMap и т.п.)
             map = new java.util.HashMap<>();

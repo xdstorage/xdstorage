@@ -161,7 +161,7 @@ public class XdStorageSmartCloner implements IXdStorageCloner {
         final XdStorageObjectIdField idField = clInfo.getIdField();
         final Object id = idField.get(toClone);
 
-        final Object result = cl.newInstance();
+        final Object result = cl.getDeclaredConstructor().newInstance();
         idField.set(result, id);
 
         // Делегируем рефлексивное извлечение полей выделенному Unpacker-компоненту
@@ -325,7 +325,7 @@ public class XdStorageSmartCloner implements IXdStorageCloner {
             return XdStorageObserverService.getObservableWrapper(object);
         }
 
-        final Object result = cl.newInstance();
+        final Object result = cl.getDeclaredConstructor().newInstance();
         idField.set(result, id);
         return result;
     }

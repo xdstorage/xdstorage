@@ -63,7 +63,7 @@ public class XdStorageYamlBlockObjectsReader {
             propertiesCache.put(cl, props = clInfo.getFields());
         }
 
-        final Object result = cl.newInstance();
+        final Object result = cl.getDeclaredConstructor().newInstance();
 
         token = tokenizer.peekToken();
         if (token != null && "fields".equals(token.key)) {
@@ -237,7 +237,7 @@ public class XdStorageYamlBlockObjectsReader {
         }
 
         final Class<?> entityClass = XdStorageClassMetadataRegistry.resolveOrThrow(className);
-        final Object result = entityClass.newInstance();
+        final Object result = entityClass.getDeclaredConstructor().newInstance();
 
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(entityClass);
         final XdStorageObjectIdField idField = (knownField != null) ? knownField : clInfo.getIdField();
