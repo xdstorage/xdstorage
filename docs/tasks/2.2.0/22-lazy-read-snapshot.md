@@ -149,3 +149,42 @@ implementation STOPS here deliberately — building the capture-point redesign o
 rollback layer the probes showed as murky would be the reckless class. The next
 session: the restore-layer investigation (who serves what after the staged rollback,
 end to end) → then the codegen hooks on a understood layer.
+
+## THE RESTORE-LAYER INVESTIGATION (2026-12-03, the maintainer ordered it — the verdict inside)
+
+**THE ARCHITECTURE MODEL (the code walk + the S1–S5 battery, both arms):**
+- The wrapper registry is **PER-TRANSACTION** (`XdStorageDefaultReferenceProvider.references`
+  keyed by the transaction id): every load = `cloneAndWrap` = a FRESH clone + a tx-scoped
+  wrapper. The caller's mutations (the setters AND the collection-getter bypass) land on
+  **the tx's own clone** — `record.object` is never aliased by the domain callers in the
+  current architecture.
+- The stage (`update`) archives `prevObject = record.object` (the pristine committed
+  instance) and stages the tx's clone content. A foreign tx's serving =
+  `resolveVisible → prevObject` — **the isolation holds by construction**; the staged
+  content is invisible to the other txs (S2 = 1).
+- The rollback heals via `object = prevObject` + the overlay discard. **The
+  prevSnapshot content restore (the :1039 fillObject) = VESTIGIAL for the domain path**:
+  no documented-flow shape distinguishes the arms.
+
+**THE BATTERY (the sequential txs only; the overlapping txs = the nested-transaction
+territory, task 12, closed as-is — my first battery used that shape and "hung" on the
+force-sweep, the driver's fault, not the engine's):**
+
+| shape | pre-swap (the reversed restore) | post-swap (the fix) |
+|---|---|---|
+| S1 the staged-bypass-rollback → the served view | 1 | 1 |
+| S4 the pure bypass (no stage) + rollback → the served view | 1 | 1 |
+| S5 the fresh session (the disk truth) | 1 | 1 |
+
+**THE VERDICTS:**
+1. **The 2.1.6 hotfix: NOT WARRANTED.** The probe-proven field-impact bar fails — no
+   serving-level shape distinguishes the arms; the isolation holds; the rollback heals.
+   The direction fix rides 2.2.0 (66bca64). The 2.1 line stays as-is.
+2. **The direction fix = correct-by-convention** (the code now matches its own
+   comment and the util's contract), observable impact = none found, risk = zero.
+3. **THE READSNAP DESIGN DISSOLVES INTO A REMOVAL:** prevSnapshot is vestigial for the
+   domain path — the eager clone at `newReadRecord` is a DEAD TAX (~+10.8% of the cold
+   load). The implementation is NOT the codegen hooks (the design note above is
+   superseded): it is the REMOVAL of the eager clone, keeping the cheap mark-path
+   fallbacks for the vestigial consumers (the identity-preservation cases). ~5 lines
+   + the gates.
