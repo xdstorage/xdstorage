@@ -1024,9 +1024,15 @@ public class XdStorageCacheRecord {
         // holders keep their references valid) and the mutations are reverted (the
         // prevObject-aliasing channel closed). No snapshot (the inserts/the infra) →
         // the legacy prevObject restore.
+        // READSNAP (docs/tasks/2.2.0/22, 2026-12-03): THE ARGUMENTS WERE REVERSED —
+        // fillObject's SECOND argument donates INTO the first (the strict-fill pin's
+        // convention), so the old call let the MUTATED CANONICAL overwrite the snapshot:
+        // the content restore was inert since it landed (the probe's red-before pin:
+        // XdStorageReadsnapBypassPinTest, 2/2 red on main). The canonical receives the
+        // snapshot's content now.
         if (this.prevSnapshot != null && this.object != null && this.prevSnapshot != this.object) {
             try {
-                io.github.xdstorage.utils.XdStorageObjectUtils.fillObject(this.prevSnapshot, this.object);
+                io.github.xdstorage.utils.XdStorageObjectUtils.fillObject(this.object, this.prevSnapshot);
             } catch (final Exception restoreFailure) {
                 log.warn("in-place rollback restore failed for record {} — falling back to the instance swap: {}",
                         id, restoreFailure.toString());
