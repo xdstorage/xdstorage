@@ -237,8 +237,9 @@ repeated on the outermost line, where a log shows it.
   durable location of the un-checkpointed id→fragment addressability between checkpoints —
   and live with the data they protect, not inside the derived-index directory)
   plus `.xdstorage.lock`, the format marker `.xdstorage.meta`, and — with
-  `atomicCommits(true)` — the cross-resource commit journal `tx-commit.yaml` at the folder root
-  (one append-only record per commit: the transaction's single point of no return; docs/tasks/2.2.0/50).
+  plus — the marker is ON by default — the cross-resource commit journal `tx-commit.yaml` at the
+  folder root (one append-only record per commit: the transaction's single point of no return;
+  docs/tasks/2.2.0/50).
   Do not edit files while the storage is open.
 - On open, legacy `data/XdStorageBTree/` and `data/XdStorageBTreeNode/` directories are
   **moved** into `indexes/` (one-time, loud INFO); new storages create the layout directly. This
