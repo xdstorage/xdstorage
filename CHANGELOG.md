@@ -2,6 +2,17 @@
 
 ### Fixed
 
+- **A failing entity accessor no longer silently half-fills a loaded entity** — the
+  reflective field accessors swallowed every failure (log-and-continue; the getter
+  answered null), so an entity class with a throwing setter/getter loaded as a
+  HALF-FILLED object during the graph fill (the read materialization and the rollback
+  restore). Inside the fill the accessor failures now PROPAGATE (the strict-fill flag,
+  scoped to the fill's subtree; the lenient paths keep the old contract). Pinned by
+  `XdStorageStrictFillLoudnessTest` ([02](docs/tasks/2.2.0/02-loud-failures-no-quiet-self-heals.md)).
+- **The search results' silent null-skips are now COUNTED** (`searchNullSkips` engine
+  counter) — a matched record whose object fetch answered null is the designed MVCC
+  invisibility, but the same null is what index damage produces; the counter gives the
+  operator the spike visibility ([02](docs/tasks/2.2.0/02-loud-failures-no-quiet-self-heals.md)).
 - **A reopened storage's multi-key index lookups returned only the first leaf's pairs**
   (the wrong-results class: after a storage REOPEN, `find`/`has`/FK and secondary-key
   lookups on a multi-key B+tree silently missed every pair beyond the tree's first leaf —
