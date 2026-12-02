@@ -133,7 +133,9 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
             final io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.Resolution resolution =
                     io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.resolveForIndexBase(
                             getFileName(), services.getNamingService() == null ? null
-                                    : services.getNamingService().getDataClassJournalDir(objectClInfo.getClazz()));
+                                    : services.getNamingService().toFileName(
+                                            services.getNamingService().getDataClassJournalDir(objectClInfo
+                                                    .getClazz()), objectClInfo.getClazz()));
             this.searchIndexJournalFile = resolution.file;
             this.supersededSearchIndexJournals = resolution.superseded;
         } else {
@@ -170,12 +172,20 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
     }
 
     /**
-     * The backing file name of this index resource (the resource id as a string).
+     * The backing file name of this index resource: the recorded id resolved against the
+     * OPEN folder (PORTREL — the anchor join / the legacy tail cut). The index file is
+     * named by the INDEXED class's directory — that class is the legacy cut boundary
+     * (the base {@code clInfo} here is the search-record class).
      *
      * @return the resource's file name
      */
     public String getFileName() {
-        return resourceId.toString();
+        // PORTREL: the anchor join / the legacy tail cut; the index file is named by the
+        // INDEXED class's directory — that class is the legacy cut boundary (the base
+        // clInfo here is the search-record class)
+        return io.github.xdstorage.resource.XdStorageResourceNamingService.resolveRecordedFileName(
+                services.getNamingService(), resourceId,
+                objectClInfo == null ? null : objectClInfo.getClazz());
     }
 
     /**
@@ -314,8 +324,9 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
                     final Path settleTarget = io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal
                             .dataJournalFileFor(getFileName(),
                                     services.getNamingService() == null ? null
-                                            : services.getNamingService().getDataClassJournalDir(objectClInfo
-                                                    .getClazz()));
+                                            : services.getNamingService().toFileName(
+                                                    services.getNamingService().getDataClassJournalDir(objectClInfo
+                                                            .getClazz()), objectClInfo.getClazz()));
                     final Path settled = settleTarget == null
                             ? io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal
                                     .searchIndexJournalSettleAfterReplay(searchIndexJournalFile,

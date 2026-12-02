@@ -216,12 +216,15 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
     }
 
     /**
-     * Returns the path of this resource's backing file.
+     * Returns the path of this resource's backing file: the recorded id resolved against
+     * the OPEN folder (PORTREL — the anchor join / the legacy tail cut).
      *
-     * @return the path of the backing file of this resource (the resource id as a string)
+     * @return the path of the backing file of this resource
      */
     public String getFileName() {
-        return resourceId.toString();
+        // PORTREL: the anchor join / the legacy tail cut
+        return XdStorageResourceNamingService.resolveRecordedFileName(services.getNamingService(), resourceId,
+                clInfo == null ? null : clInfo.getClazz());
     }
 
     private Collection<Object> readAsObjects() {

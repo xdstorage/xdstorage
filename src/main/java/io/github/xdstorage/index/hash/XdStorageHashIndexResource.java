@@ -16,6 +16,7 @@ import io.github.xdstorage.observing.XdStorageObserverService;
 import io.github.xdstorage.resource.XdStorageAbstractResourcesManager;
 import io.github.xdstorage.resource.IXdStorageJournalCheckpoint;
 import io.github.xdstorage.resource.XdStorageObjectChange;
+import io.github.xdstorage.resource.XdStorageResourceNamingService;
 import io.github.xdstorage.serialization.IXdStorageIOFactory;
 import io.github.xdstorage.serialization.IXdStorageObjectsReader;
 import io.github.xdstorage.serialization.IXdStorageObjectsWriter;
@@ -110,7 +111,8 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
         final io.github.xdstorage.XdStorageConfig storageConfig = services.getStorageConfig();
         this.indexJournal = storageConfig != null && storageConfig.isIndexJournalWrites() && !isReferences;
         this.dataClassJournalDir = services.getNamingService() == null ? null
-                : services.getNamingService().getDataClassJournalDir(clInfo.getClazz());
+                : services.getNamingService().toFileName(
+                        services.getNamingService().getDataClassJournalDir(clInfo.getClazz()), clInfo.getClazz());
         if (indexJournal) {
             final io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.Resolution resolution =
                     io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.resolveForIndexBase(
@@ -154,7 +156,8 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
         final io.github.xdstorage.XdStorageConfig storageConfig = services.getStorageConfig();
         this.indexJournal = storageConfig != null && storageConfig.isIndexJournalWrites() && !isReferences;
         this.dataClassJournalDir = services.getNamingService() == null ? null
-                : services.getNamingService().getDataClassJournalDir(clInfo.getClazz());
+                : services.getNamingService().toFileName(
+                        services.getNamingService().getDataClassJournalDir(clInfo.getClazz()), clInfo.getClazz());
         if (indexJournal) {
             final io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.Resolution resolution =
                     io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.resolveForIndexBase(
@@ -226,7 +229,9 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
      *         string)
      */
     public String getFileName() {
-        return resourceId.toString();
+        // PORTREL: the anchor join / the legacy tail cut
+        return XdStorageResourceNamingService.resolveRecordedFileName(services.getNamingService(), resourceId,
+                clInfo == null ? null : clInfo.getClazz());
     }
 
     private Collection<Object> readAsObjects() {

@@ -125,6 +125,32 @@ public abstract class XdStorageAbstractResource implements IXdStorageResourceObj
         return resourceId;
     }
 
+    /**
+     * PORTREL (docs/tasks/2.2.0/52): resolves this resource's recorded id to the backing
+     * file path inside the OPEN folder — a fresh storage-relative id joins the open
+     * folder's anchor; a legacy value (a prefix an earlier era recorded verbatim) is cut
+     * at its last known {@code <root>/<Class>} boundary and re-anchored. The boundary
+     * class comes from the resource's {@code clInfo}.
+     *
+     * @return the backing file path string
+     */
+    protected String resolveFileName() {
+        return resolveFileName(clInfo == null ? null : clInfo.getClazz());
+    }
+
+    /**
+     * PORTREL: as {@link #resolveFileName()} with an explicit boundary class (for the
+     * resources whose file is named by another class's directory, e.g. the FK file under
+     * the parent class's index dir).
+     *
+     * @param boundaryClass the class naming the legacy cut boundary; may be {@code null}
+     * @return the backing file path string
+     */
+    protected String resolveFileName(final Class<?> boundaryClass) {
+        return XdStorageResourceNamingService.resolveRecordedFileName(services.getNamingService(), resourceId,
+                boundaryClass);
+    }
+
     @Override
     public Class<?> getObjectsClass() {
         return clInfo.getClazz();
