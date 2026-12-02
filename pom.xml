@@ -321,14 +321,11 @@
                     <configLocation>checkstyle.xml</configLocation>
                     <includeTestSourceDirectory>true</includeTestSourceDirectory>
                     <consoleOutput>true</consoleOutput>
-                    <!-- 2.2.0/34 phase-1 policy (the maintainer's call): the gate
-                         REPORTS as warnings and never reds the build. The flip to
-                         fail-fast (severity=error + failOnViolation=true) is a
-                         separate one-line decision recorded in the task file —
-                         the tree stands at 0 violations today, so the flip is
-                         safe whenever the maintainer wants the enforcement on. -->
-                    <failOnViolation>false</failOnViolation>
-                    <violationSeverity>warning</violationSeverity>
+                    <!-- 2.2.0/34 phase-2 flip (lane-B 2026-12-02, prepared): the gate
+                         ENFORCES — the tree stands at 0 violations, so the flip reds
+                         only the NEW violations. The revert = this one hunk. -->
+                    <failOnViolation>true</failOnViolation>
+                    <violationSeverity>error</violationSeverity>
                 </configuration>
                 <executions>
                     <execution>
