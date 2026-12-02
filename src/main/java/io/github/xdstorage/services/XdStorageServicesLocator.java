@@ -110,6 +110,10 @@ public class XdStorageServicesLocator {
                                       final FilesFormat format, final XdStorageConfig config) {
         // конфиг обязателен ДО создания коллабораторов: ioFactory/кэши читают его при конструировании
         this.storageConfig = config == null ? XdStorageConfig.defaults() : config;
+        // task 24 (JOURNALAPPEND): the append caches are per-storage — a storage open must
+        // not inherit a primed state from a previous storage on the same (possibly wiped)
+        // path; the clear only costs one stat per journal file at its first append
+        io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.resetAppendCaches();
         this.metrics = new XdStorageMetrics();
         this.storage = storage;
         this.executor = Executors.newFixedThreadPool(storageConfig.getWorkerPoolSize(),
