@@ -558,6 +558,20 @@ public final class XdStorageYamlCommitJournal {
         APPEND_STATE.remove(file);
     }
 
+    /**
+     * Clears the process-wide append caches. Every storage OPEN calls this: the caches
+     * must never outlive the storage that primed them — a folder wiped between two
+     * storages on the same path would make a primed state lie (the found-by-the-gate
+     * XmlDataStorageMultithreadsTest shape). The clear only costs re-priming (one stat
+     * per file at its first append of the new session); the per-commit savings are
+     * unaffected.
+     */
+    public static void resetAppendCaches() {
+        APPEND_STATE.clear();
+        MKDIRS_DONE.clear();
+        LOCK_IDENTITIES.clear();
+    }
+
     /** mkdirs once per parent directory — the append path's only directory work. */
     static void ensureJournalDirOnce(final Path file) {
         final Path parent = file.getParent();
@@ -593,6 +607,15 @@ public final class XdStorageYamlCommitJournal {
                 } catch (final java.nio.file.FileAlreadyExistsException raced) {
                     // a concurrent creator won; within the process the append lock
                     // makes this path single-threaded per file anyway
+                } catch (final java.nio.file.NoSuchFileException dirGone) {
+                    // the parent directory disappeared since the mkdirs-once (a folder
+                    // wiped between two storages on the same path): redo the directory
+                    // work and retry the creation once
+                    if (file.getParent() != null) {
+                        MKDIRS_DONE.remove(file.getParent());
+                    }
+                    ensureJournalDirOnce(file);
+                    Files.createFile(file);
                 }
                 state[0] = file.toFile().length();
             }
@@ -992,7 +1015,23 @@ public final class XdStorageYamlCommitJournal {
             }
             Long serial = null;
             String transaction = null;
-            for (final String field : trailer.split("\\s+")) {
+            // task 25 (PARSEALLOC): the whitespace field split hand-rolled — split("\\s+")
+            // compiled a Pattern per batch trailer on the replay path
+            int fieldStart = 0;
+            final int len = trailer.length();
+            while (fieldStart < len) {
+                while (fieldStart < len && Character.isWhitespace(trailer.charAt(fieldStart))) {
+                    fieldStart++;
+                }
+                if (fieldStart >= len) {
+                    break;
+                }
+                int fieldEnd = fieldStart;
+                while (fieldEnd < len && !Character.isWhitespace(trailer.charAt(fieldEnd))) {
+                    fieldEnd++;
+                }
+                final String field = trailer.substring(fieldStart, fieldEnd);
+                fieldStart = fieldEnd;
                 final int equals = field.indexOf('=');
                 if (equals <= 0) {
                     continue;
@@ -1018,7 +1057,17 @@ public final class XdStorageYamlCommitJournal {
         if (transactionId == null || transactionId.isEmpty()) {
             return "serial=" + maxSerial;
         }
-        final boolean plain = transactionId.matches("[A-Za-z0-9._-]+");
+        // task 25 (PARSEALLOC): the plain-id class check hand-rolled — matches() compiled
+        // a Pattern per appended batch
+        boolean plain = !transactionId.isEmpty();
+        for (int i = 0; i < transactionId.length(); i++) {
+            final char c = transactionId.charAt(i);
+            if (!(c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c >= '0' && c <= '9'
+                    || c == '.' || c == '_' || c == '-')) {
+                plain = false;
+                break;
+            }
+        }
         return "serial=" + maxSerial + " tx=" + (plain ? transactionId
                 : XdStorageYamlScalar.singleQuoted(transactionId));
     }
