@@ -480,6 +480,48 @@ torn-journal recovery, JMH vs the refreshed 2026-11-21 baseline, fresh-clone +
     hardening (the purge-pool race, the collapse-null tolerance, the FacadeStress FCW
     retry) rode main only — the storm tests' green bar is the 2.2.0 estate's.
 
+27. **LANE-A — THE ENGINE CRITICAL CHAIN (2026-11-29 → 12-01, `feature/2.2.0-lane-a`,
+    merged `1fcf256`):** the top-3-by-time executed in one lane. **26 CONTENTIONPROBE
+    done** — the park-vs-conflict matrix t=10..100 × uniform/hot90 ON the Condition
+    core: every park sub-ms (over-10-ms = 0 in all 8 cells), conflicts = the designed
+    FCW response, throughput scales 5.2× (527k → 2724k ops/30s), p99 2–8 ms →
+    **task 01's step 2 (the RRWL/StampedLock swap) REJECTED WITH EVIDENCE** and task 01
+    closed (step 1's Condition rewrite stands; the pain the migration targeted is gone).
+    **05 W-4d steps 1–3 landed** behind `cacheRecordsCap` (default 0 = off): the LRU
+    skeleton, the disk-anchored reload (the reloadInProgress guard — the property found
+    the re-trim defect: fillCache's eviction re-trimmed the restored view), the retention
+    contract (the last release drops the contour); **step 4 (the N50K probe) decided the
+    default: stays 0** (61c5315) — the flag ships for data-heavy consumers. **STORMFIX**
+    (5ee90c5): the TargetedDeleteStress PR red was the TEST'S own check-then-act race
+    (ConcurrentLinkedDeque + pollFirst; the FLAKY row's never-verified
+    retry-budget hypothesis DISPROVEN and rewritten) + the 3 delete/update retry loops
+    → the R-54 deadline+backoff (the faster Condition wake-ups burned attempt budgets).
+    **STORMFIX-2** (9674ec7): the second PR red cracked by the RUNNER EMULATION
+    (`taskset -c 0,1` + the verify phase, red in ≤6 runs) — **MY FKWRITE REGRESSION**:
+    the keyed multi-descent had lost the R-38 chain prewarm; on a REOPENED multi-tree
+    the next-stabs were read as an empty leaf and the find returned only the first
+    leaf's pairs (4 of 51) — the stab materialization restored it (pinned by
+    XdStorageBTreeReopenedMultiFindTest); the probe-proven consequence: **v2.1.4 carried
+    the defect → 2.1.5** (item 26's sibling hotfix). **The maintainer's bar set
+    2026-11-29: stress tests must be GREEN — the FLAKY band no longer suffices.**
+    Gates: 1844→1846/0f/0e/7sk ×3; 12-consecutive-green streak on the 2-core pin.
+
+28. **LANE-B — THE HYGIENE LANE (2026-12-02, `feature/2.2.0-lane-b`, landed on main
+    through `0f8ce54`):** **02 done** (the inventory re-based on HEAD: 10 already-loud
+    sites credited to 06/36/40/51/SERFIX; the strict-fill loudness + the search
+    null-skip counter landed), **42 done** (claim 1 disproven — the loud parse failure
+    exists; 2 confirmed: one pinned, one spun), **43 done** (the structured verify
+    report already existed; the [VERIFY] debug prints remain the exposed surface),
+    **44 done** (30 sites swept), **45 done** (the fsync ~95× canonical spread; the
+    lock javadoc = the code's 100 ms; the GUIDE 3 s remnants cleaned), **39
+    re-measured** (the POINT search fixed by FKWRITE — 351k ops/s at N50k; **the RANGE
+    positioning still scans from firstLeaf — the open remainder**), **34 phase 2a**
+    (the exec-bit sweep, 177 files) **+ phase 2b** (the fail-fast flip — and the
+    HALF-FLIP completion d1456f6: the Checker severity had stayed warning, the gate a
+    no-op; the deliberate-violation probe caught it, 31 blind-window violations swept;
+    the gate now enforces). PMD/SpotBugs = the recorded candidates. Line-C decisions:
+    12 closed as-is, 52 scheduled to the 2.2.0 tail (this item's neighbor below).
+
 1. **B1 / FP-4 / F-3 thaw — W-4 IMPLEMENTATION → index journaling + disk-anchored scans +
    record-cache eviction.** Removes the heap ≈ DB ceiling and the index-write amplification;
    the ≥10× write acceptance target lives here. The project's own rule holds: mandatory design
