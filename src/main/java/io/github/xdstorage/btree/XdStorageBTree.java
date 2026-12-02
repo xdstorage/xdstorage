@@ -28,11 +28,14 @@ import java.util.concurrent.atomic.AtomicLong;
  * and the first leaf. Leaves form an ordered chain over next-level pointers — the backbone
  * of the horizontal scans {@code read}/{@code readRange}. A tree is either UNIQUE
  * ({@code multiple == false}, one record per key — the primary id-address index) or MULTI
- * ({@code multiple == true}, duplicates allowed — a search index); for MULTI trees the
- * engine deliberately forbids vertical descents on reads (R-46: splits may reorder duplicate
- * keys across left/right branches), so scans traverse the whole leaf chain from
- * {@code firstLeaf}, and {@code readRange} (FP-1a) recovers sub-linear behavior through
- * early termination once the ordered chain passes the upper bound.
+ * ({@code multiple == true}, duplicates allowed — a search index); every POINT search is
+ * served by the KEYED DESCENT (the first separator >= key lands at the leftmost subtree
+ * that can hold the key — the sorted-chain walk collects the ==key range and stops at
+ * the first greater key, O(log + d); docs/tasks/2.2.0/21 — the former R-46 whole-chain
+ * MULTI ban lifted by the FKWRITE profile re-attribution). The RANGE reads
+ * ({@code readRange}, FP-1a) still POSITION from {@code firstLeaf} (the early
+ * termination at the upper bound makes the upper-bounded ranges sub-linear; the
+ * lower-bound positioning via the keyed descent = the task-39 follow-up).
  *
  * <p>Thread safety: every operation serializes on the tree-level read/write lock; mutations
  * additionally hold write locks along the rebalanced node path under a bounded
@@ -1469,11 +1472,19 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
     }
 
     /**
-     * Searches the records stored under the key. On a unique tree this is a single vertical
-     * descent; on a MULTI tree the whole leaf chain is scanned (no vertical descents — R-46).
+     * Searches the records stored under the key. Every tree — unique and MULTI alike —
+     * is served by the KEYED DESCENT (the first separator >= key lands at the leftmost
+     * subtree that can hold the key; the sorted-chain walk collects the ==key range and
+     * stops at the first greater key — O(log + d); docs/tasks/2.2.0/21). The former
+     * R-46 MULTI ban (the whole-chain scan, "splits reorder duplicates across
+     * branches") was lifted when the FKWRITE profile re-attributed the scan cost: the
+     * leftmost-subtree landing is sound under ANY split/borrow placement (the
+     * duplicates left of an ==separator are unreachable by the strict rule — the
+     * MultipleSplitStress pin), and the chain walk from the landing covers the rest.
      * The search retries under a time budget derived from the transaction timeout with
-     * exponential backoff and fails loudly when the budget expires under sustained write
-     * pressure. The tree read lock is released by the descent itself (lock coupling).
+     * exponential backoff and fails loudly when the budget expires under sustained
+     * write pressure. The tree read latch release-on-unwind is enforced by the
+     * LKLEAK delta guard at the entry.
      *
      * @param key         the key to look up
      * @param storage     the storage facade used to lazily load stub nodes
