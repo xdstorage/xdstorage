@@ -160,6 +160,29 @@
 
 ### Changed
 
+- **The journal append path stops paying per-commit metadata syscalls (JOURNALAPPEND,
+  [24](docs/tasks/2.2.0/24-journal-append-syscalls.md))** — the append-path file state
+  (existence + size) is tracked in memory (keyed per path, cleared at every storage
+  open), `mkdirs` runs once per directory, and the append-lock identity is
+  canonicalized once per path instead of per append (the hidden multiplier — a realpath
+  syscall per commit — the PROFILE ledger attributed to its `_lxstat` share). The
+  crash semantics are untouched: the journal file is created and appended exactly as
+  before, and the durable fsync gating is unchanged; a journal deleted from under a
+  live storage (outside the single-writer contract) now fails the commit LOUDLY
+  instead of being silently recreated. Measured (one machine, one session, asprof
+  ctimer, write_heavy N=5k): ops +59.2% (298,234 → 474,874), CPU per op −43%, the
+  metadata-syscall profile share 30.7% → 0.8%.
+- **The YAML scalar machinery stops compiling regexes per scalar (PARSEALLOC,
+  [25](docs/tasks/2.2.0/25-parse-allocation-reduction.md))** — the tokenizer's quoted-
+  scalar unquote compiled a `Pattern` per scalar (`replaceAll("''", "'")`), the per-line
+  trim chain allocated the line twice, and the journal trailers compiled a `Pattern`
+  per batch. The literal replace, index-bound trims (the exact `String.trim`
+  semantics) and the hand-rolled trailer split change nothing in the format — the
+  written bytes are identical, all golden scalar pins green. Measured (same protocol,
+  scan_cold N=5k): the cold-scan rounds +61% (246 → 397); the regex leaves gone from
+  the profile (284 samples → 0), `StringLatin1.trim` 140 → 0. The remaining cold-load
+  cost is GC-dominated — the binary-format work (FP-9, task 33, GO) stays the next
+  layer.
 - **Storage-relative recorded paths (PORTREL, [52](docs/tasks/2.2.0/52-portrel-storage-relative-paths.md))** —
   the engine no longer records the open-time folder spelling. The id-index values and the
   search record ids are storage-relative tails (`data/<Class>/…`), resolved against the
