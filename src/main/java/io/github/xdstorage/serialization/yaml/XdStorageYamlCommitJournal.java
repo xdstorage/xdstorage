@@ -11,7 +11,6 @@ import io.github.xdstorage.services.XdStorageServicesLocator;
 
 import java.io.BufferedReader;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.nio.file.Files;
@@ -261,11 +260,13 @@ public final class XdStorageYamlCommitJournal {
             java.nio.file.Files.move(replayedFile, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             log.info("journal migrated into the journal directory: {} -> {}", replayedFile, target);
         }
+        appendStateInvalidate(target);   // task 24: the moved file's state re-primes
         for (final Path stale : superseded) {
             if (stale.equals(replayedFile)) {
                 continue;   // the replay source itself — already moved above
             }
             java.nio.file.Files.delete(stale);
+            appendStateInvalidate(stale);
             log.warn("superseded journal naming removed for {}: {} ({} wins)",
                     baseFileName, stale, replayedFile);
         }
@@ -296,11 +297,13 @@ public final class XdStorageYamlCommitJournal {
             java.nio.file.Files.move(replayedFile, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             log.info("journal migrated to the data journal dir: {} -> {}", replayedFile, target);
         }
+        appendStateInvalidate(target);   // task 24: the moved file's state re-primes
         for (final Path stale : superseded) {
             if (stale.equals(replayedFile)) {
                 continue;
             }
             java.nio.file.Files.delete(stale);
+            appendStateInvalidate(stale);
             log.warn("superseded journal naming removed for {}: {} ({} wins)", target, stale, target);
         }
         return target;
@@ -365,11 +368,13 @@ public final class XdStorageYamlCommitJournal {
             java.nio.file.Files.move(replayedFile, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             log.info("search-index journal migrated to same dir: {} -> {}", replayedFile, target);
         }
+        appendStateInvalidate(target);   // task 24: the moved file's state re-primes
         for (final Path stale : superseded) {
             if (stale.equals(replayedFile)) {
                 continue;
             }
             java.nio.file.Files.delete(stale);
+            appendStateInvalidate(stale);
             log.warn("superseded search-index journal naming removed for {}: {} ({} wins)",
                     baseFileName, stale, replayedFile);
         }
@@ -508,13 +513,94 @@ public final class XdStorageYamlCommitJournal {
         return appendLockFor(file);
     }
 
+    /** task 24: the lock identities cached per Path — the canonicalization (realpath) is
+     * the one-time cost, not a per-append syscall. The identity is still the canonical
+     * string; a mid-session parent rename (an out-of-contract external change) would
+     * leave a spelling-stale identity — the same degradation class as the state cache's. */
+    private static final java.util.concurrent.ConcurrentHashMap<Path, Object> LOCK_IDENTITIES =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
     private static Object appendLockFor(final Path file) {
-        try {
-            return file.toFile().getCanonicalFile().getPath().intern();
-        } catch (final IOException e) {
-            return file.toAbsolutePath().toString().intern();
+        return LOCK_IDENTITIES.computeIfAbsent(file, f -> {
+            try {
+                return f.toFile().getCanonicalFile().getPath().intern();
+            } catch (final IOException e) {
+                return f.toAbsolutePath().toString().intern();
+            }
+        });
+    }
+
+    // ============ task 24 (JOURNALAPPEND): the append-path file-state cache ============
+    // The append path must not stat the file system per commit (the PROFILE ledger:
+    // ~30% of write_heavy was parent.exists() + the size probes + the marker's
+    // exists/notExists). The state is keyed by the Path OBJECT — Path equality/hash are
+    // lexical, no file-system work. size < 0 = absent or unknown: the next append primes
+    // (ONE stat) or creates, mkdirs once per directory. The cache tracks only what OUR
+    // OWN operations did (append/reset/settle/compact); an external modification is
+    // outside the single-writer contract — the primed append opens WITHOUT the create
+    // option, so a file deleted from under the live storage fails THERE, loudly
+    // (NoSuchFileException), never a silent recreate, and the state stays primed so
+    // every later append refuses too until the storage reopens.
+
+    static final java.util.concurrent.ConcurrentHashMap<Path, long[]> APPEND_STATE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    static final java.util.concurrent.ConcurrentHashMap<Path, Boolean> MKDIRS_DONE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The file's append state: {@code long[]{size}}; {@code size < 0} = absent/unknown. */
+    static long[] appendStateOf(final Path file) {
+        return APPEND_STATE.computeIfAbsent(file, f -> new long[]{-1L});
+    }
+
+    /** Drops the tracked state — a reset/settle/compact removed or moved the file. */
+    static void appendStateInvalidate(final Path file) {
+        APPEND_STATE.remove(file);
+    }
+
+    /** mkdirs once per parent directory — the append path's only directory work. */
+    static void ensureJournalDirOnce(final Path file) {
+        final Path parent = file.getParent();
+        if (parent == null) {
+            return;
+        }
+        if (MKDIRS_DONE.putIfAbsent(parent, Boolean.TRUE) == null) {
+            final File dir = parent.toFile();
+            if (!dir.exists()) {
+                dir.mkdirs();
+            }
         }
     }
+
+    /**
+     * Opens the journal for an append. Unknown/absent state: mkdirs-once, then
+     * create-or-prime (one stat), then the open. Known-exists state: the straight
+     * WRITE+APPEND open with NO create option — the externally-deleted file refuses here.
+     *
+     * @param file the journal file
+     * @return the open append channel (caller closes)
+     * @throws IOException when the file cannot be opened or was removed externally
+     */
+    static java.nio.channels.FileChannel openAppend(final Path file) throws IOException {
+        final long[] state = appendStateOf(file);
+        if (state[0] < 0) {
+            ensureJournalDirOnce(file);
+            if (Files.exists(file)) {
+                state[0] = file.toFile().length();
+            } else {
+                try {
+                    Files.createFile(file);
+                } catch (final java.nio.file.FileAlreadyExistsException raced) {
+                    // a concurrent creator won; within the process the append lock
+                    // makes this path single-threaded per file anyway
+                }
+                state[0] = file.toFile().length();
+            }
+        }
+        return java.nio.channels.FileChannel.open(file,
+                java.nio.file.StandardOpenOption.WRITE, java.nio.file.StandardOpenOption.APPEND);
+    }
+    // ========================= end of task 24 state cache =========================
 
     /** One locked append: records, the batch trailer and the trailing sentinel — O(delta) bytes. */
     private static void append(final Path file, final List<Record> records, final String transactionId,
@@ -553,16 +639,15 @@ public final class XdStorageYamlCommitJournal {
         final Object appendLock = appendLockFor(file);
         // сериализация выше — вне лока; под локом только системный аппенд
         synchronized (appendLock) {
-            final File parent = file.getParent() != null ? file.getParent().toFile() : null;
-            if (parent != null && !parent.exists()) {
-                parent.mkdirs();
-            }
-            try (FileOutputStream fos = new FileOutputStream(file.toFile(), true)) {   // true = append
-                fos.write(bytes);
+            // task 24: the open primes or creates once, then appends with NO metadata work;
+            // the no-create open keeps the externally-deleted file a LOUD refusal
+            try (java.nio.channels.FileChannel channel = openAppend(file)) {
+                channel.write(java.nio.ByteBuffer.wrap(bytes));
                 if (durable) {
-                    fos.getFD().sync();   // S-2 parity: the journal is the durability point when it holds the commit
+                    channel.force(true);   // S-2 parity: fd.sync() ≡ force(true)
                 }
             }
+            appendStateOf(file)[0] += bytes.length;
         }
     }
 
@@ -990,15 +1075,22 @@ public final class XdStorageYamlCommitJournal {
      */
     public static void reset(final Path file) throws IOException {
         Files.deleteIfExists(file);
+        appendStateInvalidate(file);   // task 24: the next append re-primes/creates
     }
 
     /**
-     * Current size of the journal file in bytes — the checkpoint threshold metric.
+     * Current size of the journal file in bytes — the checkpoint threshold metric. The
+     * tracked state answers when primed (task 24: no stat on the per-commit path); the
+     * real file system answers otherwise (the read side, the open-time guard).
      *
      * @param file the journal file to measure
      * @return the file size in bytes, or {@code 0} when the journal does not exist
      */
     public static long sizeOf(final Path file) {
+        final long[] state = APPEND_STATE.get(file);
+        if (state != null && state[0] >= 0) {
+            return state[0];
+        }
         return Files.exists(file) ? file.toFile().length() : 0L;
     }
 }
