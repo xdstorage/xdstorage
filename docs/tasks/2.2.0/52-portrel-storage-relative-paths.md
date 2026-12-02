@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][PORTREL] Storage-relative persisted paths: stop recording the open-time folder spelling, re-anchor at open"
 labels: [2.2.0-train, P2, engine, storage]
-status: open (2026-12-02: SCHEDULED to the 2.2.0 TAIL by the maintainer — after the 05/50 lines settle, before the RC; overrides the 2.3.0 recommendation; the design note delivered the same day — implementation awaits the maintainer's word)
+status: done (2026-12-02: the design round delivered + the maintainer's implementation word the same day — «Делаем; ленивая миграция; relocate оставим»; the implementation landed on feature/2.2.0-portrel: 219dc1b the core, 97d3ffc the verify scan + the compat matrix, the docs pass; the gates below)
 ---
 
 ## Summary
@@ -230,3 +230,57 @@ follow-up AFTER the compat window (not 2.2.0).
    unmigrated state visible) vs a one-shot rewrite at the first open of a legacy folder?
 3. **`FilesCopy`** — keep `relocate` for legacy sources as described (recommended) vs
    strip the prefix plumbing already in 2.2.0?
+
+## STATUS (2026-12-02, closed the same day the design was approved)
+
+The maintainer approved the note with the two sub-calls: LAZY migration (the
+recommended), `FilesCopy.relocate` KEPT for the legacy sources. Landed on
+`feature/2.2.0-portrel`:
+
+- **219dc1b — the core.** `XdStorageRecordedPaths` (the pure tail-cut functions);
+  the naming service returns tails (the five id methods, forward slashes, no
+  prefix); the one-time anchor (`toAbsolutePath().normalize()`, no IO) computed in
+  the naming service at open; `toFileName(resourceId, cl)` on the naming-service
+  interface; the resolution switched at the five `getFileName()` sites (the data
+  resource via the abstract `resolveFileName` helper; the index/FK/search
+  resources — standalone classes — via the static
+  `resolveRecordedFileName` with their own boundary classes); the hash/search
+  journal-dir wraps. **Pins red-before proven on main: 4 red / 2 green → 6 green**
+  (`XdStorageRecordedPathsContractTest`: A1 the copy-without-original null, A2 the
+  copy writes THE ORIGINAL's file, B the CWD-move child-process pin, C the parent
+  rename, the same-spelling guard, D the backupTo keeper).
+  **THE DE-VACUUM FIND:** the power-loss matrix `tornBaseIntactJournalInterplay`
+  cell passed on the pre-PORTREL tree only VACUOUSLY — its while-open copy
+  redirected reads AND the journal replay into the live original
+  (`StorageFolderCopy` is a raw walk; task-19's vacuous-pass class again). Exposed
+  for real, the torn-base-over-intact-journal recovery NEVER existed: `prepare`
+  threw on the base read before the replay. Fixed: the base failure is tolerated
+  when journaling is on; the replay restores; the loud refusal is re-thrown (the
+  cause chained, the corrupt-escape naming preserved) when the journal carries
+  nothing recoverable. `findRegisteredResource` matches the tail form.
+- **97d3ffc — the verify scan + the compat matrix.** `verify()` scans the
+  recorded-value carriers (the id-index file, `indexes/**`, the id-index journal):
+  the unmigrated legacy spelling = the `RECORDED PREFIX` warning; a prefix that
+  exists on disk outside the folder = the `REDIRECT SHAPE` finding — the state a
+  redirect copy NEVER showed (it verified clean). The golden fixtures
+  (`XdStoragePortrelCompatMatrixTest`): the three legacy spellings built by the
+  inverse relocate, opened under the relocation scenarios — all read through the
+  tail cut; the disk-form pin: a new folder records tails only, no prefix ever.
+- **The docs pass** — EMBEDDING (the copy story flips: `cp -r` of a closed folder
+  stands on its own; the backupTo contract restated; the compat table's ≤2.1.x
+  row), the backupTo/FilesCopy javadocs, CHANGELOG [Unreleased] §Changed.
+
+**Decisions held:** lazy migration only (no one-shot rewrite — verify() warnings
+make the unmigrated state visible); `relocate` kept for the legacy sources (a
+natural no-op for new-format folders); the marker unchanged (additive at the
+string level); the recorded-string carriers stayed exactly C1 (id-index) + C2
+(search) — the structure records, the commit journal, the FK trees, the journals,
+`.xdstorage.meta` and the lock verified NOT carriers at the design round.
+
+**Gates:** the full suite on the tree with the core: 1871/0f/0e/7sk BUILD SUCCESS;
+the final ×3 (docs included) recorded in the commit journal below.
+
+**Follow-ups (not this task):** the recorded-prefix scan covers the YAML carriers;
+the search-index journals are scanned at their next base checkpoint (the base
+files carry the values); `FilesCopy.recordedPrefix` plumbing strip = after the
+compat window.
