@@ -3,6 +3,8 @@ package io.github.xdstorage.utils;
 import io.github.xdstorage.code.IXdStorageUnmodifiableWrapper;
 import io.github.xdstorage.object.XdStorageIdentifiableObject;
 import io.github.xdstorage.object.XdStorageObjectConverter;
+import io.github.xdstorage.exceptions.XdStorageRuntimeException;
+import io.github.xdstorage.utils.XdStorageCloningContext;
 import java.lang.reflect.Field;
 import java.util.Date;
 import java.util.Map;
@@ -91,10 +93,21 @@ public final class XdStorageMvccGraphCloner {
 
         // Регистрируем базовую перевязку ссылок в контекст
         visited.put(object, reference);
+        // LOUDFAILURES (docs/tasks/2.2.0/02): fill = the materialization of a READ result
+        // and the rollback restore — the previous blanket swallow left a HALF-FILLED
+        // entity returned silently (the quiet-wrong-result class). STRICT: the field
+        // accessors propagate their failures (XdStorageCloningContext.isStrictFill),
+        // and the whole-fill failure wraps loudly — the read fails, it does not return
+        // half-data.
+        XdStorageCloningContext.setStrictFill(true);
         try {
             XdStoragePojoCloner.clonePojo(reference, object, visited);
-        } catch (Exception ignored) {
+        } catch (final Exception fillFailure) {
+            throw new XdStorageRuntimeException("graph fill of " + object.getClass().getName()
+                    + " failed mid-fill (the entity state is partial — the read must fail loudly)",
+                    fillFailure);
         } finally {
+            XdStorageCloningContext.clearStrictFill();
             if (isRootCall) XdStorageCloningContext.clear();
         }
     }

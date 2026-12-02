@@ -1,5 +1,7 @@
 package io.github.xdstorage.utils;
 
+import io.github.xdstorage.exceptions.XdStorageRuntimeException;
+import io.github.xdstorage.utils.XdStorageCloningContext;
 import org.slf4j.LoggerFactory;
 import org.slf4j.Logger;
 import io.github.xdstorage.annotations.XdStorageObjectFieldProperties;
@@ -116,6 +118,14 @@ public class XdStorageObjectField {
         try {
             setter.invoke(obj, value);
         } catch (final IllegalAccessException | IllegalArgumentException | InvocationTargetException e) {
+            // LOUDFAILURES (docs/tasks/2.2.0/02): inside a STRICT graph fill (the read
+            // materialization, the rollback restore) a failing setter is the
+            // quiet-wrong-result class — PROPAGATE; the log-and-continue stays for the
+            // lenient paths (the legacy best-effort copies)
+            if (XdStorageCloningContext.isStrictFill()) {
+                throw new XdStorageRuntimeException("cannot set property " + getName()
+                        + (obj != null ? " of " + obj.getClass() : ""), e);
+            }
             log.error("cannot set property {}{}", getName(), obj != null ? " of " + obj.getClass() : " for null object",
                     e);
         }
@@ -134,6 +144,15 @@ public class XdStorageObjectField {
         try {
             return (T) getter.invoke(obj, new Object[]{});
         } catch (final IllegalAccessException | IllegalArgumentException | InvocationTargetException e) {
+            // LOUDFAILURES (docs/tasks/2.2.0/02): inside a STRICT graph fill (the read
+            // materialization, the rollback restore) a failing getter answered with null
+            // would OVERWRITE the target's existing value with null — the
+            // quiet-wrong-result class: PROPAGATE; the log-and-continue stays for the
+            // lenient paths
+            if (XdStorageCloningContext.isStrictFill()) {
+                throw new XdStorageRuntimeException("cannot read property " + getName()
+                        + (obj != null ? " of " + obj.getClass() : ""), e);
+            }
             log.error("cannot get property {}{}", getName(), obj != null ? " of " + obj.getClass() :
                     " from null object", e);
         }

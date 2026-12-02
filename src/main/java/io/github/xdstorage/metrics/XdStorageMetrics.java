@@ -41,6 +41,10 @@ public class XdStorageMetrics {
     public static final String LOCK_WAITS_OVER_1S = "lockWaitsOver1s";
     /** JVM-wide: find-retry budgets exhausted under contention. */
     public static final String FIND_RETRY_BUDGET_EXHAUSTIONS = "findRetryBudgetExhaustions";
+    /** LOUDFAILURES (docs/tasks/2.2.0/02): the search results silently skipping a matched
+     * record whose object fetch answered null (the MVCC-invisibility overload — the same
+     * null the index damage produces; a spike = the index-damage smell). */
+    public static final String SEARCH_NULL_SKIPS = "searchNullSkips";
 
     private static final XdStorageMetrics ENGINE_EVENTS = new XdStorageMetrics();
 
