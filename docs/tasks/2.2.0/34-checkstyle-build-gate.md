@@ -112,3 +112,18 @@ checkstyle-report upload.
   critique motivating the machine enforcement)
 - The javadoc campaign (2.1.0, task 28): the ratchet + the gate mechanics precedent
 - Task 43 VERIFYAPI — clears the 11 existing stderr sites (the regex ban's prerequisite)
+
+
+## PROGRESS (2026-12-02, lane-B): phase 2
+
+- (а) **The exec-bit sweep LANDED** (85c7e43): 177 files 100755 -> 100644 (the
+  filesystem chmod AND the index — the first attempt died on this: the update-index
+  --chmod alone was reverted by the next add re-reading the filesystem modes); only 6
+  the legitimately-executable scripts (*.sh/*.py) keep the exec. Zero content change.
+- (б) **The fail-fast flip PREPARED on the branch** (d9c3b7d, NOT in the main merge
+  without the maintainer's explicit word): failOnViolation=true +
+  violationSeverity=error; the tree stands at 0 violations so the flip reds only the
+  new ones; the revert = one hunk.
+- (в) **PMD/SpotBugs** — recorded as the candidates for the post-2.2.0 hygiene pass
+  (the checkstyle covers the style; PMD adds the data-flow rules; SpotBugs adds the
+  bug patterns — each needs its own rules-tuning round before the gate enforcement).
