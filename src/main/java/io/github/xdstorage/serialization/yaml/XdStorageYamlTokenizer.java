@@ -98,7 +98,9 @@ public class XdStorageYamlTokenizer {
         String line;
         while ((line = reader.readLine()) != null) {
             // 1. Мгновенно отсекаем пустые строки и комментарии СУБД
-            final String trimmed = line.trim();
+            // (task 25 PARSEALLOC: trimOnce — the String.trim result with no copy when the
+            // line is already clean; this branch is the rare comment/sentinel path)
+            final String trimmed = trimOnce(line);
             if (trimmed.isEmpty()) {
                 continue;
             }
@@ -127,38 +129,85 @@ public class XdStorageYamlTokenizer {
                 level++;
             }
 
-            // 3. Срезаем отступы за один проход
-            String cleanLine = line.substring(level).trim();
+            // 3-5 (task 25 PARSEALLOC): the trimmed window over the RAW line — no cleanLine
+            // copy, no per-fragment trim copies; the bounds are scanned once and the key /
+            // value substrings cut straight from the line. The semantics are the previous
+            // chain's exactly (String.trim's <= ' ' bounds; the FIRST colon from the left;
+            // the "- " marker by its space character).
+            int start = level;
+            int end = line.length();
+            while (start < end && line.charAt(start) <= ' ') {
+                start++;
+            }
+            while (end > start && line.charAt(end - 1) <= ' ') {
+                end--;
+            }
 
             // 4. Детектируем и вырезаем маркер элемента коллекции "- "
-            boolean isListItem = false;
-            if (cleanLine.startsWith("- ")) {
-                isListItem = true;
-                cleanLine = cleanLine.substring(2).trim();
+            boolean isListItem = start + 1 < end && line.charAt(start) == '-' && line.charAt(start + 1) == ' ';
+            if (isListItem) {
+                start += 2;
+                while (start < end && line.charAt(start) <= ' ') {
+                    start++;
+                }
             }
 
             // 5. Разрезаем чистую строку по первому символу двоеточия ':'
-            int colonIdx = cleanLine.indexOf(':');
-            String key = cleanLine;
+            int colonIdx = -1;
+            for (int i = start; i < end; i++) {
+                if (line.charAt(i) == ':') {
+                    colonIdx = i;
+                    break;
+                }
+            }
+            String key;
             String value = null;
 
             if (colonIdx != -1) {
-                key = cleanLine.substring(0, colonIdx).trim();
-                String rawValue = cleanLine.substring(colonIdx + 1).trim();
+                key = trimmedRange(line, start, colonIdx);
+                String rawValue = trimmedRange(line, colonIdx + 1, end);
                 if (!rawValue.isEmpty()) {
                     value = parseRawValue(rawValue);
                 }
             } else {
                 // Если двоеточия нет, это может быть плоский скалярный элемент коллекции (например, "- null")
                 if (isListItem) {
-                    value = parseRawValue(cleanLine);
-                    key = value == null ? cleanLine : null;
+                    final String scalar = line.substring(start, end);
+                    value = parseRawValue(scalar);
+                    key = value == null ? scalar : null;
+                } else {
+                    key = line.substring(start, end);
                 }
             }
 
             return new YamlLineToken(level, key, value, isListItem);
         }
         return null; // Конец файла (EOF)
+    }
+
+    /** The same result {@code s.trim()} returns, without the copy when already clean. */
+    private static String trimOnce(final String s) {
+        int start = 0;
+        int end = s.length();
+        while (start < end && s.charAt(start) <= ' ') {
+            start++;
+        }
+        while (end > start && s.charAt(end - 1) <= ' ') {
+            end--;
+        }
+        return start == 0 && end == s.length() ? s : s.substring(start, end);
+    }
+
+    /** {@code s.substring(from, to).trim()} with the bounds computed first — at most one
+     * allocation, none reused when the range is already clean (the hot per-line path). */
+    private static String trimmedRange(final String line, int from, int to) {
+        while (from < to && line.charAt(from) <= ' ') {
+            from++;
+        }
+        while (to > from && line.charAt(to - 1) <= ' ') {
+            to--;
+        }
+        return line.substring(from, to);
     }
 
     /** The sentinel pseudo-token; {@code trailer} is the batch trailer before it, when there is one. */
@@ -247,9 +296,11 @@ public class XdStorageYamlTokenizer {
             return XdStorageYamlScalar.unescapeDoubleQuoted(rawValue.substring(1, rawValue.length() - 1));
         }
         // Распаковка одинарных кавычек по твоему алгоритму без прикрас
+        // (task 25 PARSEALLOC: the literal replace — replaceAll compiled a Pattern PER
+        // SCALAR here; the results are identical for this metachar-free pattern)
         if (rawValue.startsWith("'") && rawValue.endsWith("'") && rawValue.length() >= 2) {
             String content = rawValue.substring(1, rawValue.length() - 1);
-            return content.replaceAll("''", "'");
+            return content.replace("''", "'");
         }
         return rawValue;
     }
