@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][VERIFYAPI] verify() prints diagnostics to System.err unconditionally (11 sites incl. tools/Compact): the structured report"
 labels: [2.2.0-train, P2, engine, tech-debt]
-status: open
+status: done (2026-12-02: the structured XdStorageVerifyReport EXISTED (the VerifyReport/FileReport/verdict/findings/notes — the scope item 1's "verify the current signature" answered: done long since); the residual = the 7 [VERIFY] debug-trace System.err prints in the library walk -> slf4j DEBUG; the Compact/main prints = the legitimate CLI output, kept; the pin: the verify-family gate green)
 ---
 
 ## Summary
@@ -54,3 +54,22 @@ Estimate: ~1 session.
 - Task 34 CHECKSTYLE (the regex ban this task unblocks)
 - Task 16 tools-cli (the report's consumer)
 - Task 19 recovery-recipe-automation (the other consumer)
+
+
+## PROGRESS (2026-12-02, lane-B): CLOSED — the report existed, the residual was the debug traces
+
+**Scope item 1 answered:** verify() HAS the structured result since long —
+`XdStorageProvider.verify(folder)` -> `XdStorageVerifyReport` (the verdict, the
+per-file `FileReport` rows with the kind/state/entries/bytes/notes, the findings, the
+counts; COMMITMARK already extended it with the `commit-journal` kind). The callers
+(the tests, the backup walkthrough, the SRE recipes) consume it programmatically
+TODAY.
+
+**The residual (implemented):** the 7 unconditional `System.err.println("[VERIFY]…")`
+debug-trace prints inside `XdStorageFolderVerifier`'s walk (the leftover of the
+COMMITMARK/OSPATH debugging) — converted to `log.debug` (slf4j, the configured level;
+a library does not own the application's stderr). The Compact.java's stderr/stdout =
+the CLI main's legitimate console output — KEPT (not a library print).
+
+**The gate:** the verify family (the Layout200Upgrade, the BackupRestore walkthrough,
+the CommitMarker atomicity, the doc-contract) 16/0f/0e green on the converted walk.
