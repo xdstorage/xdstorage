@@ -230,12 +230,17 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
     }
 
     /**
-     * Returns the path of this resource's backing file.
+     * Returns the path of this resource's backing file: the recorded id resolved against
+     * the OPEN folder (PORTREL). The FK file is named by the PARENT class's index dir —
+     * that class is the legacy cut boundary.
      *
-     * @return the path of the backing file of this resource (the resource id as a string)
+     * @return the path of the backing file of this resource
      */
     public String getFileName() {
-        return resourceId.toString();
+        // PORTREL: the FK file is named by the PARENT class's index dir — that class is
+        // the legacy cut boundary
+        return XdStorageResourceNamingService.resolveRecordedFileName(services.getNamingService(), resourceId,
+                clParentInfo == null ? null : clParentInfo.getClazz());
     }
 
     /**

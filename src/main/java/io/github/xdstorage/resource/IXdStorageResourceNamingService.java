@@ -4,10 +4,16 @@ import io.github.xdstorage.XdStoragePolicy;
 import io.github.xdstorage.exceptions.XdStorageException;
 
 /**
- * Maps engine entities to their on-disk resource names: the relative file path of the data
- * resource holding an entity's records (policy-dependent — class-shared fragments or one file
- * per object), of an index's resource, and of the class's structure record. Implementations
- * must be stateless and thread-safe. Engine-internal — not part of the public API.
+ * Maps engine entities to their on-disk resource names: the STORAGE-RELATIVE path of the
+ * data resource holding an entity's records (policy-dependent — class-shared fragments or
+ * one file per object), of an index's resource, and of the class's structure record
+ * (PORTREL, docs/tasks/2.2.0/52: the ids carry no folder prefix — {@code data/…},
+ * {@code indexes/…}, {@code structure/…}, forward slashes; recorded values therefore
+ * never embed the open-time folder spelling). Resolution to a real file goes through
+ * {@link #toFileName(Object, Class)}: the implementation joins its one-time absolute
+ * anchor of the open folder, re-anchoring any legacy-prefixed value by its tail.
+ * Implementations must be stateless and thread-safe. Engine-internal — not part of the
+ * public API.
  */
 public interface IXdStorageResourceNamingService {
 
@@ -74,4 +80,28 @@ public interface IXdStorageResourceNamingService {
      * @return the data journal directory path string for the class
      */
     Object getDataClassJournalDir(Class<?> cl);
+
+    /**
+     * The open folder's resolution anchor (PORTREL): absolute, CWD-independent, computed
+     * once at open. Every file resolution joins this anchor to a storage-relative id.
+     *
+     * @return the anchor path string
+     */
+    String getStorageAnchor();
+
+    /**
+     * Resolves a resource id to the backing file's path inside the OPEN folder (PORTREL):
+     * a storage-relative id joins the anchor directly; a legacy value (a prefix ever
+     * recorded — an absolute path, a CWD-anchored spelling, a backupTo-rewritten copy
+     * path) is cut at its last known {@code <root>/<Class>} boundary and re-anchored —
+     * the prefix is discarded untrusted. An unrecognized spelling is returned verbatim
+     * (the legacy literal behavior).
+     *
+     * @param resourceId the recorded id — a fresh storage-relative tail or a legacy string
+     * @param cl         the class the resource belongs to (names the boundary for the
+     *                   legacy cut); may be {@code null} for the engine resources whose
+     *                   ids are always freshly derived
+     * @return the backing file path string
+     */
+    String toFileName(Object resourceId, Class<?> cl);
 }

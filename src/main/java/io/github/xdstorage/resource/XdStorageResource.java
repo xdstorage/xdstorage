@@ -250,12 +250,15 @@ public class XdStorageResource extends XdStorageAbstractResource implements IXdS
     }
 
     /**
-     * The path of this resource's backing file (the resource id rendered as a string).
+     * The path of this resource's backing file: the recorded id resolved against the
+     * OPEN folder (PORTREL — the storage-relative id joins the anchor; a legacy-prefixed
+     * id is re-anchored by its tail, so a copied or moved folder never redirects into
+     * another location).
      *
      * @return the backing file path
      */
     public String getFileName() {
-        return resourceId.toString();
+        return resolveFileName();
     }
 
     private Collection<Object> readAsObjects() throws XdStorageException {
@@ -369,14 +372,41 @@ public class XdStorageResource extends XdStorageAbstractResource implements IXdS
                 return;
             }
 
-            Collection<Object> objects = readAsObjects();
+            Collection<Object> objects;
+            boolean baseUnreadable = false;
+            XdStorageException baseFailure = null;
+            try {
+                objects = readAsObjects();
+            } catch (final XdStorageException failure) {
+                if (!journalWrites) {
+                    throw failure;   // no journal to recover from — the loud refusal stands
+                }
+                // PORTREL de-vacuum (the power-loss matrix tornBaseIntactJournalInterplay
+                // cell, 2026-12-02): a torn base refuses to serve its partial content (the
+                // LAYOUTMIG loud policy), but an intact commit journal is the durable
+                // committed state — the replay below restores it. The refusal is re-thrown
+                // when the journal turns out to carry nothing recoverable. The cell passed
+                // on the pre-PORTREL tree only VACUOUSLY: the while-open copy redirected
+                // its reads (and its journal replay) into the live original folder.
+                log.warn("resource {} base file is unreadable ({}); recovering from the commit journal",
+                        getFileName(), failure.getMessage());
+                baseUnreadable = true;
+                baseFailure = failure;
+                objects = null;
+            }
             log.debug("resource {} prepared from disk: {} objects", getFileName(), objects != null ? objects.size() :
                     0);
-            if (objects != null)
+            if (objects != null) {
                 cache.fillCache(objects);
+            }
 
             if (journalWrites) {
-                replayCommitJournal();
+                final int recovered = replayCommitJournal();
+                if (baseUnreadable && recovered == 0) {
+                    throw new XdStorageException("invalid state of database: resource " + resourceId
+                            + " has an unreadable base file and its commit journal carries no recoverable records",
+                            baseFailure);
+                }
             }
             postPrepare(transaction);
             manager.updateCounter(getObjectsClass(), this);
@@ -403,8 +433,14 @@ public class XdStorageResource extends XdStorageAbstractResource implements IXdS
         return committed == null ? null : committed::contains;
     }
 
-    /** W-1: восстановление закоммиченного состояния из журнала поверх базы (идемпотентно, last writer wins). */
-    private void replayCommitJournal() throws XdStorageException {
+    /**
+     * W-1: восстановление закоммиченного состояния из журнала поверх базы (идемпотентно,
+     * last writer wins).
+     *
+     * @return the number of applied records (upserts + deletes) — the torn-base recovery
+     *         gate (PORTREL): zero means the journal carried nothing to recover
+     */
+    private int replayCommitJournal() throws XdStorageException {
         try {
             final io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.Replay replay =
                     io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.readForReplay(
@@ -444,6 +480,7 @@ public class XdStorageResource extends XdStorageAbstractResource implements IXdS
             journalFile = io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.settleAfterReplay(
                     journalFile, supersededJournals, getFileName());
             supersededJournals = java.util.Collections.emptyList();
+            return replay.upserts.size() + replay.deletes.size();
         } catch (final Throwable e) {
             throw new XdStorageException("invalid state of database: commit journal of resource " + resourceId +
                     " cannot be replayed", e);

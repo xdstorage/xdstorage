@@ -589,8 +589,11 @@ public abstract class XdStorageAbstractResourcesManager {
         for (final java.util.Map.Entry<Object, IXdStorageResourceObject<?>> entry : resources.entrySet()) {
             final Object id = entry.getKey();
             // the DATA resource only (its path spells data/<Class>/... — the id-index
-            // resource lives under indexes/ and is a different cache class)
-            if (id instanceof String && ((String) id).contains("/data/" + suffix + "/")) {
+            // resource lives under indexes/ and is a different cache class). PORTREL: the
+            // recorded ids are STORAGE-RELATIVE tails now — the slash-prefixed match stays
+            // for the legacy verbatim spellings.
+            if (id instanceof String && (((String) id).startsWith("data/" + suffix + "/")
+                    || ((String) id).contains("/data/" + suffix + "/"))) {
                 return entry.getValue();
             }
         }
