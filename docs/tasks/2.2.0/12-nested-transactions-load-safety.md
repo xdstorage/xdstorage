@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][NESTED] Nested transactions: load-safety rework (OPTIONAL) — the isolation stress test returns to the gate"
 labels: [2.2.0-train, P2, engine, bug]
-status: open (one gap closed, the design note written; the end-of-task decision — lift NOT RECOMMENDED or deprecate — is the maintainer's)
+status: done (2026-12-02: the gap closed — the cross-thread abandon sweep; the end-of-task decision recorded: the API stays AS IS — NOT RECOMMENDED in GUIDE/EMBEDDING, no deprecation, no lift — the maintainer's word)
 ---
 
 ## Summary
@@ -126,3 +126,9 @@ Changing flat-transaction semantics; the facade load investigation (task 13 of t
 - `59ff544` (2026-11-21) — the commit that put both stress classes back into every suite
 - [EMBEDDING.md](../../EMBEDDING.md) § Transactions and threads (the nested-transaction rules)
 - [FLAKY.md](../../FLAKY.md) § Excluded by decision (the corrected record)
+
+## DECISION (2026-12-02, the maintainer): the API stays AS IS
+
+The lift is rejected by the design note (this file's tail); the deprecation option was
+considered and declined: the feature keeps its NOT RECOMMENDED status in GUIDE/EMBEDDING
+(and the sweep guard from the 2026-11-28 fix), the API surface stays clean. Task closed.

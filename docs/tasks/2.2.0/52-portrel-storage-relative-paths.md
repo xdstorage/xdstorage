@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][PORTREL] Storage-relative persisted paths: stop recording the open-time folder spelling, re-anchor at open"
 labels: [2.2.0-train, P2, engine, storage]
-status: open
+status: open (2026-12-02: SCHEDULED to the 2.2.0 TAIL by the maintainer — after the 05/50 lines settle, before the RC; overrides the 2.3.0 recommendation)
 ---
 
 ## Summary
