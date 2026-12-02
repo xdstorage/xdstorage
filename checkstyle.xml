@@ -12,9 +12,12 @@
      length) join through the task-34 phase-2 round, never by warning drift. -->
 <module name="Checker">
     <property name="charset" value="UTF-8"/>
-    <!-- Phase-1: warnings only — the build never reds on style (the maintainer's
-         call; the fail-fast flip is recorded in the task 34 file). -->
-    <property name="severity" value="warning"/>
+    <!-- Phase-2 (2.2.0/34): the gate ENFORCES. The Checker-level severity must be
+         ERROR for the pom's failOnViolation/violationSeverity=error to see the
+         violations — the phase-2 flip commit set the pom half and the config
+         kept warning, which made the whole gate a no-op (found by the deliberate-
+         violation probe on 2026-12-02; the revert = this line + the pom hunk). -->
+    <property name="severity" value="error"/>
     <property name="fileExtensions" value="java"/>
 
     <!-- 4 spaces instead of a tab character — anywhere in the file. -->

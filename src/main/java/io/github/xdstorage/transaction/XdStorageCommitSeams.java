@@ -75,7 +75,8 @@ public final class XdStorageCommitSeams {
     public static void fire(final Point point, final XdStorageTransaction transaction, final String resourceId) {
         final Consumer<Event> observer = hook;
         if (observer != null && transaction != null) {
-            observer.accept(new Event(point, transaction.getTransactionId(), transaction.getCommitSerial(), resourceId));
+            observer.accept(new Event(point, transaction.getTransactionId(), transaction.getCommitSerial(),
+                    resourceId));
         }
     }
 }

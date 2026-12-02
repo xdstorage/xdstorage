@@ -794,7 +794,8 @@ public class XdStorageTransaction implements IXdStorageTransaction {
                 try {
                     io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal.appendCommitMarker(
                             io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal.commitJournalFile(
-                                    commitServices.getStorageFolder() == null ? "." : commitServices.getStorageFolder()),
+                                    commitServices.getStorageFolder() == null ? "." : commitServices
+                                            .getStorageFolder()),
                             getCommitSerial(), transactionId,
                             commitServices.getStorageConfig().isDurableWrites());
                     // D1 (the soak-found defect): register in the LIVE committed set — the

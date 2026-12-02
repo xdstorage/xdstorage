@@ -1,7 +1,6 @@
 package io.github.xdstorage.performance;
 
 import io.github.xdstorage.IXdFileStorage;
-import io.github.xdstorage.IXdStorage;
 import io.github.xdstorage.IXdStoragePredicate;
 import io.github.xdstorage.XdStorageConfig;
 import io.github.xdstorage.XdStorageProvider;
@@ -98,7 +97,8 @@ public final class XdStorageW4dN50kProbe {
         for (int w = 0; w < scanMs.length; w++) {
             final IXdStorageTransaction stx = storage.beginTransaction(TX_TIMEOUT);
             final long start = System.nanoTime();
-            final int size = storage.load(BinFeasEntity.class, (IXdStoragePredicate<BinFeasEntity>) o -> true, stx).size();
+            final int size = storage.load(BinFeasEntity.class, (IXdStoragePredicate<BinFeasEntity>) o -> true, stx)
+                    .size();
             scanMs[w] = (System.nanoTime() - start) / 1_000_000L;
             storage.commitTransaction(stx);
             if (size != n) {

@@ -215,7 +215,8 @@ public class XdStorageReadWriteLock {
                 }
                 final long remainingNanos = timeout - elapsed;
                 if (remainingNanos > 0) {
-                    stateReleased.await(Math.min(remainingNanos, 50_000_000L), java.util.concurrent.TimeUnit.NANOSECONDS);
+                    stateReleased.await(Math.min(remainingNanos, 50_000_000L), java.util.concurrent.TimeUnit
+                            .NANOSECONDS);
                 }
             }
         } finally {
@@ -264,7 +265,8 @@ public class XdStorageReadWriteLock {
                 }
                 final long remainingNanos = timeout - elapsed;
                 if (remainingNanos > 0) {
-                    stateReleased.await(Math.min(remainingNanos, 50_000_000L), java.util.concurrent.TimeUnit.NANOSECONDS);
+                    stateReleased.await(Math.min(remainingNanos, 50_000_000L), java.util.concurrent.TimeUnit
+                            .NANOSECONDS);
                 }
             }
         } finally {

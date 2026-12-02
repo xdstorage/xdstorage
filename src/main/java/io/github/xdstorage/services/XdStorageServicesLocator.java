@@ -183,7 +183,8 @@ public class XdStorageServicesLocator {
      *         the open-time recovery view)
      * @throws XdStorageException when the commit journal exists but cannot be read
      */
-    public synchronized java.util.Set<String> getCommittedTransactionIds() throws io.github.xdstorage.exceptions.XdStorageException {
+    public synchronized java.util.Set<String> getCommittedTransactionIds() throws io.github.xdstorage.exceptions
+            .XdStorageException {
         if (commitJournalPresent) {
             // the journal exists: the LIVE set (the open-time read + the commit appends);
             // null here cannot happen (the absent-journal first use lands below)
@@ -209,7 +210,8 @@ public class XdStorageServicesLocator {
                 io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal.createEmpty(journal);
                 commitJournalPresent = true;
                 committedTransactionIds = new java.util.HashSet<>();
-                System.out.println("[COMMITMARK] commit journal created (empty) at " + journal);
+                org.slf4j.LoggerFactory.getLogger(XdStorageServicesLocator.class)
+                        .info("[COMMITMARK] commit journal created (empty) at {}", journal);
                 return committedTransactionIds;
             } catch (final java.io.IOException createFailure) {
                 // the create failure (a read-only folder?) = the legacy semantics: apply
@@ -235,7 +237,8 @@ public class XdStorageServicesLocator {
             } catch (final java.io.IOException compactionFailure) {
                 // compaction is an optimization — its failure never blocks the open
                 org.slf4j.LoggerFactory.getLogger(XdStorageServicesLocator.class)
-                        .warn("commit journal compaction failed (the journal keeps its entries): {}", compactionFailure.getMessage());
+                        .warn("commit journal compaction failed (the journal keeps its entries): {}", compactionFailure
+                                .getMessage());
             }
         }
         committedTransactionIds = read;
@@ -271,7 +274,8 @@ public class XdStorageServicesLocator {
      * compaction by reporting none). The open-time read already has the file in the page
      * cache — the cheapest compaction point.
      */
-    private void compactCommitJournal(final java.nio.file.Path journal, final java.util.Set<String> committed) throws java.io.IOException {
+    private void compactCommitJournal(final java.nio.file.Path journal, final java.util.Set<String> committed) throws
+            java.io.IOException {
         long lowest = Long.MAX_VALUE;
         // the whole folder: data/, structure/ and indexes/ journals all hold batches whose
         // serials the retention boundary must respect (the structure counter journal too)

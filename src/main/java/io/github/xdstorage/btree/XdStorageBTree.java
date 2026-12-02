@@ -1268,7 +1268,8 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
                 if (System.nanoTime() - budgetDeadlineNanos >= 0) {
                     log.warn("B+Tree rebalance retry budget exhausted for targeted delete of key {} in tree {} "
                             + "(operation failed loudly)", key, id);
-                    throw new XdStorageException("retry budget exhausted by targeted delete of key " + key + " from " + id);
+                    throw new XdStorageException("retry budget exhausted by targeted delete of key " + key + " from " +
+                            id);
                 }
 
                 // R-42/R-54: the exponential backoff — without the pause the re-trying
@@ -1604,9 +1605,11 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
                 // ретраев (попытечный бюджет умел ронять УСПЕШНУЮ попытку №201).
                 if (retryFind.get()) {
                     if (System.nanoTime() - findDeadlineNanos >= 0) {
-                        io.github.xdstorage.metrics.XdStorageMetrics.engineEvents().increment(io.github.xdstorage.metrics
+                        io.github.xdstorage.metrics.XdStorageMetrics.engineEvents().increment(io.github.xdstorage
+                                .metrics
                                 .XdStorageMetrics.FIND_RETRY_BUDGET_EXHAUSTIONS);
-                        log.warn("B+Tree find retry budget exhausted after {} ms for key {} in tree {} — sustained write " +
+                        log.warn("B+Tree find retry budget exhausted after {} ms for key {} in tree {} — sustained " +
+                                "write " +
                                 "pressure (operation failed loudly)",
                                 findBudgetMs, key, id);
                         throw new XdStorageException("find retry budget exhausted by search of idgeneration " + key

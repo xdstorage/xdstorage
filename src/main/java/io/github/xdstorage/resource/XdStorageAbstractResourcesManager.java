@@ -580,7 +580,8 @@ public abstract class XdStorageAbstractResourcesManager {
      * @param clInfo the entity class info
      * @return the registered resource object, or {@code null}
      */
-    public IXdStorageResourceObject<?> findRegisteredResource(final io.github.xdstorage.utils.XdStorageClassInfo clInfo) {
+    public IXdStorageResourceObject<?> findRegisteredResource(final io.github.xdstorage.utils.XdStorageClassInfo clInfo)
+            {
         if (clInfo == null) {
             return null;
         }

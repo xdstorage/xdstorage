@@ -1,7 +1,6 @@
 package io.github.xdstorage.btree;
 
 import io.github.xdstorage.IXdFileStorage;
-import io.github.xdstorage.IXdStorage;
 import io.github.xdstorage.XdStorageProvider;
 import io.github.xdstorage.serialization.FilesFormat;
 import io.github.xdstorage.transaction.IXdStorageTransaction;

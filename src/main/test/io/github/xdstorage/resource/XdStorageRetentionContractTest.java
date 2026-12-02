@@ -55,7 +55,8 @@ public class XdStorageRetentionContractTest {
         final io.github.xdstorage.utils.XdStorageClassInfo clInfo =
                 io.github.xdstorage.utils.XdStorageObjectUtils.getClassInfo(RetentionEntity.class);
         final io.github.xdstorage.resource.XdStorageAbstractResourcesManager manager =
-                (io.github.xdstorage.resource.XdStorageAbstractResourcesManager) ((io.github.xdstorage.transaction.XdStorageTransactionManager)
+                (io.github.xdstorage.resource.XdStorageAbstractResourcesManager) ((io.github.xdstorage.transaction
+                        .XdStorageTransactionManager)
                         storage.getTransactionManager()).getServices().getResourcesManager();
         final io.github.xdstorage.resource.IXdStorageResourceObject<?> resourceObject =
                 manager.findRegisteredResource(clInfo);

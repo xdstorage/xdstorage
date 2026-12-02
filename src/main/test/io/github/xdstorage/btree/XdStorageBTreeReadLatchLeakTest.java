@@ -41,14 +41,16 @@ public class XdStorageBTreeReadLatchLeakTest extends AbstractBTreeIntegrationTes
         assertTrue(firstLeaf.getKeys().size() != firstLeaf.getObjects().size(), "corruption in place");
     }
 
-    /** The tree must stay writable from a SECOND thread (the leaked latch is per-thread — the same thread passes via lone-reader upgrade). */
+    /** The tree must stay writable from a SECOND thread (the leaked latch is per-thread — the same thread passes via
+     * lone-reader upgrade). */
     private void assertWritableFromAnotherThread(final String context) throws InterruptedException {
         final CountDownLatch go = new CountDownLatch(1);
         final AtomicReference<Exception> writerResult = new AtomicReference<>();
         final Thread writer = new Thread(() -> {
             try {
                 go.await(2, TimeUnit.SECONDS);
-                final XdStorageTransaction tx = new XdStorageTransaction(null, "THREAD_WRITER", null, 2000L, "TX_WRITER") {
+                final XdStorageTransaction tx = new XdStorageTransaction(null, "THREAD_WRITER", null, 2000L,
+                        "TX_WRITER") {
                     @Override public void startCriticalSection(boolean r) { }
                     @Override public void finishCriticalSection() { }
                 };
@@ -64,7 +66,8 @@ public class XdStorageBTreeReadLatchLeakTest extends AbstractBTreeIntegrationTes
             fail(context + ": the writer thread is STUCK (the tree read latch is leaked)");
         }
         if (writerResult.get() != null) {
-            fail(context + ": the tree is NOT writable after the caught walk exception: " + writerResult.get().getMessage());
+            fail(context + ": the tree is NOT writable after the caught walk exception: " + writerResult.get()
+                    .getMessage());
         }
     }
 
