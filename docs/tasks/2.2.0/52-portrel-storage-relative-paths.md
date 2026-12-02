@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][PORTREL] Storage-relative persisted paths: stop recording the open-time folder spelling, re-anchor at open"
 labels: [2.2.0-train, P2, engine, storage]
-status: open (2026-12-02: SCHEDULED to the 2.2.0 TAIL by the maintainer — after the 05/50 lines settle, before the RC; overrides the 2.3.0 recommendation)
+status: open (2026-12-02: SCHEDULED to the 2.2.0 TAIL by the maintainer — after the 05/50 lines settle, before the RC; overrides the 2.3.0 recommendation; the design note delivered the same day — implementation awaits the maintainer's word)
 ---
 
 ## Summary
@@ -79,3 +79,154 @@ Estimate: ~2–3 sessions (design round + the re-anchor + the compat/tests).
 - docs/analysis/COMMIT_ATOMICITY_DESIGN.md §3 (the recovery coupling)
 - docs/tasks/2.2.0/04 (OSPATH — the adjacent OS-sensitivity audit; this task owns the
   RECORDING form, not the separator/lock semantics)
+
+## Design note (2026-12-02, the design round — implementation gated on the maintainer's word)
+
+Code-verified on `feature/2.2.0-portrel` @ main `178c4d9`. The line numbers are evidence
+anchors, not API.
+
+### 1. The persisted-path inventory
+
+Recorded-string CARRIERS — the strings that reach disk and outlive the session:
+
+| # | Site | What is recorded | Written when | Read when | Breaks on move (today) |
+|---|---|---|---|---|---|
+| C1 | The id-index trees, BOTH backends: BTree `XdStorageBTreeIndexResource:765` (`tree.insert(objectId, resource.getResourceId())`), Hash `XdStorageHashIndexRecord.resourceId` | the data-resource path string = the verbatim open-time folder spelling + the tail | every save (the id→fragment insert); the values ride the tree's base files AND its journals (the tree itself is a persisted object) | EVERY load/update/delete by id: the value → `XdStorageResourcesManager.createResource` → `XdStorageResource.getFileName()` (`resourceId.toString()`) → `new File(...)` | the File resolves into the ORIGINAL folder (a copy redirects; two writers) or nowhere (a moved folder / a moved CWD) → the lookups miss |
+| C2 | The search index records — `XdStorageSearchIndexRecord.resourceId`, set at `XdStorageSearchManager.setIdentifyableInformation` | the same data-resource path string | at index time | the search read path (`lockResource(object.getResourceId())` → the same manager → the same File) | the same redirect/miss class |
+
+NOT carriers — each verified against the code, so the redirect panic must not spread:
+
+| Site | What is actually stored |
+|---|---|
+| Structure records (`XdStorageClassStructure`) | type (FQCN), policy, fields, indexes — no paths |
+| The tx-commit journal (`XdStorageTxCommitJournal.appendCommitMarker`) | `serial` + transaction id only |
+| FK trees (`XdStorageForeignKeyResource`) | parent/child ids only |
+| Per-resource data journals (`XdStorageYamlCommitJournal` record = serial/op/id/object) | the record payload; the resource path is implied by the journal file's own location, re-derived at open |
+| `.xdstorage.meta` (`XdStorageFormatMeta`) | formatVersion / format / storage NAME / libraryVersion / createdAt — no paths; there is NO folder-uuid identity file |
+| The lock file (`XdStorageFolderLock`) | holder pid + opened date |
+| The engine's own resource naming (`XdStorageResourceNamingService` — all 5 methods) | re-derived at EVERY open from the naming service — always consistent, never stale (this is why index/structure resources never redirect) |
+
+The naming service is the SINGLE generation choke point: every method concatenates
+`folder + "/" + tail` with `folder` = the open-time spelling verbatim
+(`XdStorageServicesLocator:117`). The stale strings enter the world only through C1/C2,
+both seeded from naming-service outputs.
+
+### 2. The design: storage-relative recording + the anchor + the tail-cut re-anchor
+
+**D1 — the new recorded form.** The naming service stops embedding the folder: the five
+methods return the STORAGE-RELATIVE TAIL only — `data/<Class>/…`, `indexes/<Class>/…`,
+`structure/<Class>…`, `data/<Class>/journal` — forward slashes ALWAYS (legacy values were
+also built with `/`, so the tail grammar is uniform across eras). The tails become the
+id-index values (C1) and the search record ids (C2) automatically — both are seeded from
+naming-service outputs, no carrier-site edits needed on the write side.
+
+**D2 — the anchor.** Computed ONCE at open in `XdStorageServicesLocator` (next to the
+existing `new XdStorageResourceNamingService(folder, …)`): the open folder spelling →
+`toAbsolutePath().normalize()` — absolute, CWD-independent, no IO, symlinks preserved as
+spelled (the user's spelling keeps working; toRealPath is deliberately NOT used — its IO
+cost buys nothing because the design never string-compares the recorded prefix against
+the anchor, which also makes Windows case-insensitivity a non-issue: the OS resolves the
+final File, we only join strings).
+
+**D3 — the tail-cut re-anchor (the compat heart).** The recorded string becomes a file
+ONLY at `XdStorageResource.getFileName()` (C1 and C2 both funnel through it — the search
+path locks/reads via the same manager). That one method gains the normalizer:
+
+- NEW form: the value starts with `data/`, `indexes/` or `structure/` → join `anchor + "/" + value`. Fast path, no scan.
+- LEGACY form (any of the three): locate the LAST occurrence of `<root>/<ExpectedClass>/`
+  for the resource's own class and root (`data/<Class>/`, `indexes/<Class>/`,
+  `structure/<Class>.`) — the EXPECTED class is always known at the read site — cut
+  everything before it, join the anchor. The prefix (absolute, `./db`, a backupTo-rewritten
+  copy path, whatever) is discarded WITHOUT being trusted or compared. One rule covers all
+  three legacy spellings and any future verbatim spelling. The first legacy cut on a
+  resource logs INFO once (the house read-compat loudness).
+
+The quoting is transparent: the normalizer sees the DECODED string after the YAML/XML
+reader parses (post-quote, post-entity) — no text rewriting anywhere on the read path.
+
+**D4 — the recorded-tail write boundary.** The other naming-service consumers that do
+file IO (the journal dir, the structure/index resource files) resolve through the same
+anchor join. The engine's resource-identity maps (the tx resource sets, the
+acquisition-order tie-break at `XdStorageTransaction:690` sorts by
+`String.valueOf(resourceId)`) keep working unchanged — any consistent total order
+satisfies the convoy fix; tails are consistent within a session.
+
+### 3. The compat matrix
+
+Three legacy spellings × four open scenarios, with D3 in place. "Reads" = resolves to the
+in-folder file via the tail cut; "migrates" = the next write of that record persists the
+new tail form (lazy, D5); nothing loudly refuses — refusals stay the downgrade-marker
+gate's job, untouched.
+
+| recorded \ opened | same folder | a `cp -r` COPY | after a CWD move | after a parent rename |
+|---|---|---|---|---|
+| absolute `/old/abs/db/data/…` | reads (tail cut) | **reads IN THE COPY — the redirect dies at the read layer** | reads | reads |
+| CWD-relative `./db/data/…` | reads | reads | reads | reads |
+| backupTo-rewritten `<copy>/data/…` | reads (already own prefix) | reads | reads | reads |
+| NEW tail `data/…` | reads | reads | reads | reads |
+
+Migration visibility, not migration silence: `verify()` reports every unmigrated legacy
+spelling as a WARNING (§5); the INFO log names the first cut per resource.
+
+### 4. The index-tree decision: re-anchor on read, NOT rebuild at open
+
+- **Rebuild at open** (scan the tree, rewrite every foreign-anchored value): an O(N)
+  write pass on the first open after the upgrade — at N50k that is a full id-index
+  rewrite per migrated folder against the measured scan/reload economics (the 05 step-4
+  numbers: a full base re-parse is the ×10–20 class of cost). Every open pays a check;
+  a big folder pays a big write. REJECTED.
+- **Re-anchor on read (CHOSEN)**: the tail cut is a string op at the existing choke
+  point — nanoseconds per lookup, zero open cost, zero write amplification. Migration is
+  LAZY (the JRNLNAME settle discipline): a value is rewritten to the tail form when its
+  record is next written; a tree is fully rewritten when the tree is next checkpointed
+  with changes. Unmigrated values keep working through D3 forever — the compat chain
+  never expires.
+- **Optional accelerator (the user's call, §7):** a one-shot rewrite pass at the first
+  open of a legacy folder (or an explicit CLI/compact hook) for deployments that want
+  verify() clean immediately. Default: lazy-only.
+
+### 5. The verify() story
+
+Today the verifier is structural/tokenizer-level and never resolves a recorded value —
+**a redirect copy verifies CLEAN** (a gap this task closes). PORTREL adds a value-level
+scan of the id-index/search record values (the verifier already reads these files at
+tokenizer level):
+
+- new-form value, the tail exists in-folder → OK;
+- legacy value, the tail exists in-folder → WARNING "legacy path spelling (migrates on
+  the record's next write)";
+- any value whose tail does NOT exist in-folder → the existing missing-file finding,
+  annotated with the redirect shape when the recorded prefix exists on disk outside the
+  folder ("the record resolves outside this folder — the copy-redirect shape");
+
+### 6. The delta plan (sessions)
+
+1. **This session** — the design round (this note), the branch, the STOP-POINT.
+2. **Session 2 (~1.5–2 sess)** — pins red-before FIRST on today's main: (A) the `cp -r`
+   copy redirect (the 2026-11-29 probe as a deterministic test — the copy's writes land
+   in the ORIGINAL); (B) the relative open + the CWD move + reopen → the lookups miss;
+   (C) the legacy golden folder (absolute spellings) survives the parent rename (red
+   today, the compat cell); (D) the backupTo copy stays self-contained (green today —
+   the pin GUARDS the property through the change). Then D1–D4 (the anchor, the tails,
+   the tail-cut normalizer, the INFO) → the pins green → the full gate ×3.
+3. **Session 3 (~1 sess)** — the verify() value scan + the compat-matrix tests (the
+   three golden legacy fixtures: absolute / CWD-relative / backupTo-rewritten, each
+   opened under all four scenarios that matter) + the `FilesCopy.relocate` disposition +
+   EMBEDDING/GUIDE (the copy story flips: `cp -r` becomes SAFE, the "backupTo only"
+   mitigation rewritten) + CHANGELOG [Unreleased] §Changed (the recorded-form change
+   disclosed) + the doc-contract green.
+
+`FilesCopy` disposition: `relocate` stays for the LEGACY sources (a copy of a 2.x folder
+still rewrites its recorded prefixes so the on-disk strings do not name the original);
+for new-format folders nothing matches → a natural no-op → `copyStorage` becomes a plain
+tree copy + the lock-file skip. Removing the `recordedPrefix` plumbing entirely is a
+follow-up AFTER the compat window (not 2.2.0).
+
+### 7. The questions to the maintainer (the STOP-POINT)
+
+1. **The implementation word** — proceed per this note (D1–D4, re-anchor on read, lazy
+   migration)?
+2. **The migration accelerator** — lazy-only (recommended; verify() warnings make the
+   unmigrated state visible) vs a one-shot rewrite at the first open of a legacy folder?
+3. **`FilesCopy`** — keep `relocate` for legacy sources as described (recommended) vs
+   strip the prefix plumbing already in 2.2.0?
