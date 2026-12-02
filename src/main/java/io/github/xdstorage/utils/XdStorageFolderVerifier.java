@@ -53,6 +53,17 @@ public final class XdStorageFolderVerifier {
     private static final String INDEX_DIR = "indexes";
     private static final String STRUCTURE_DIR = "structure";
 
+    /**
+     * PORTREL (docs/tasks/2.2.0/52): a quoted scalar carrying a FOLDER-PREFIXED recorded
+     * spelling — the legacy shape (an absolute path, a CWD-anchored {@code ./db} spelling,
+     * a backupTo-rewritten prefix). The storage-relative form has no prefix, so the prefix
+     * between the opening quote and the root dir names a legacy value. YAML files only
+     * (the verifier's scope); the doubled-apostrophe prefix case is not matched — folder
+     * spellings do not carry apostrophes.
+     */
+    private static final java.util.regex.Pattern LEGACY_RECORDED_PREFIX =
+            java.util.regex.Pattern.compile("'[^'\"\n]+/(data|indexes|structure)/[A-Za-z0-9_$]+/");
+
     private XdStorageFolderVerifier() {
     }
 
@@ -214,6 +225,53 @@ public final class XdStorageFolderVerifier {
             }
             if (state == State.MISSING_SENTINEL && !journal && legacyFolder) {
                 notes.add("legacy v1 file without an EOF sentinel (opens with acceptMissingEofSentinel)");
+            }
+
+            // PORTREL: the recorded-spelling scan — the id-index file, everything under
+            // indexes/ and the id-index journal are where the recorded resource ids live.
+            // An unmigrated legacy spelling WARNs (it resolves via the tail cut at open and
+            // migrates on the record's next write); a prefix that exists on disk OUTSIDE
+            // this folder is named as the copy-redirect shape.
+            final boolean recordedValueCarrier = relative.startsWith(INDEX_DIR + "/")
+                    || relative.endsWith("/index.yaml") || relative.equals("index.yaml")
+                    || name.equals("index" + XdStorageYamlCommitJournal.JOURNAL_SUFFIX);
+            if (recordedValueCarrier) {
+                try {
+                    final java.util.regex.Matcher matcher = LEGACY_RECORDED_PREFIX
+                            .matcher(new String(Files.readAllBytes(path), java.nio.charset.StandardCharsets.UTF_8));
+                    int legacyCount = 0;
+                    String redirectPrefix = null;
+                    while (matcher.find()) {
+                        legacyCount++;
+                        if (redirectPrefix == null) {
+                            final String matched = matcher.group();
+                            final String prefix = matched.substring(1, matched.lastIndexOf("/" + matcher.group(1)
+                                    + "/"));
+                            if (Files.exists(java.nio.file.Paths.get(prefix))
+                                    && !folderPath.startsWith(prefix)) {
+                                redirectPrefix = prefix;
+                            }
+                        }
+                    }
+                    if (legacyCount > 0) {
+                        findings.add("RECORDED PREFIX (legacy spelling): " + relative + " carries " + legacyCount
+                                + " unmigrated recorded path(s) — they resolve via the tail cut at open and"
+                                + " migrate to the storage-relative form on the record's next write");
+                        warnings = true;
+                        notes.add(legacyCount + " legacy recorded spelling(s) (PORTREL read-compat)");
+                        if (redirectPrefix != null) {
+                            findings.add("REDIRECT SHAPE: " + relative + "'s recorded prefix '" + redirectPrefix
+                                    + "' exists on disk OUTSIDE this folder — the pre-PORTREL copy-redirect"
+                                    + " shape; the values still resolve here (the tail cut), but migrate them"
+                                    + " (a record write or a backupTo copy) to drop the foreign prefix");
+                            notes.add("the recorded prefix names another folder (the redirect shape)");
+                        }
+                    }
+                } catch (final IOException scanFailure) {
+                    // the spelling scan is advisory — the structural verdict above stands
+                    log.debug("[VERIFY] the recorded-spelling scan skipped for " + relative + ": "
+                            + scanFailure.getMessage());
+                }
             }
             files.add(new FileReport(relative, kind, state, parsed.entries, parsed.bytes, legacyNaming, notes));
 
