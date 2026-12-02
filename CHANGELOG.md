@@ -160,6 +160,19 @@
 
 ### Changed
 
+- **Storage-relative recorded paths (PORTREL, [52](docs/tasks/2.2.0/52-portrel-storage-relative-paths.md))** —
+  the engine no longer records the open-time folder spelling. The id-index values and the
+  search record ids are storage-relative tails (`data/<Class>/…`), resolved against the
+  folder actually opened (a one-time absolute anchor computed at open). A folder copied by
+  hand (`cp -r` while closed) now stands on its own — it can no longer redirect its
+  reads/writes into the original (the two-writers hazard is gone by construction); a
+  relative-opened folder survives a working-directory change; folders move and rename
+  freely; a container volume's copy opens on the host. Legacy folders (2.0.0–2.1.x recorded
+  spellings: absolute, CWD-relative, backupTo-rewritten) open and read through the same
+  tail cut, and each value migrates lazily to the storage-relative form on that record's
+  next write; `verify()` names the unmigrated legacy spellings (`RECORDED PREFIX`) and the
+  copy-redirect shape (`REDIRECT SHAPE`) as warnings. The format marker is unchanged — the
+  change is additive at the string level, no version bump.
 - **The B+tree lock waiters wake on release instead of polling** ([01](docs/tasks/2.2.0/01-consistency-core-standard-primitives.md),
   the consistency-core step 1): `XdStorageReadWriteLock`'s blocking acquisitions waited in
   15 ms sleep-poll loops (a waiter re-tried every 15 ms; the average acquisition under

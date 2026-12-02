@@ -13,15 +13,18 @@ import java.util.stream.Stream;
 /**
  * The copy behind {@code IXdFileStorage.backupTo} (FP-5, docs/tasks/2.2.0/15).
  *
- * <p><b>Why a plain copy is not a backup.</b> The id index stores, for every record, the
- * PATH of the file that holds it — the path as the storage's folder was given, verbatim:
- * absolute for a folder opened by its absolute path, working-directory-relative for a
- * relative one (EMBEDDING § Upgrade from 2.0.0, limitation 1). A copy of the folder
- * therefore still points INTO THE ORIGINAL: opened where the original is gone, it answers
- * {@code null} for records that sit in its own {@code data/} directory; opened next to a
- * living original, it answers with the original's current files. {@link #copyStorage}
- * copies the tree and rewrites that prefix, in every file of the copy, to the copy's own
- * path — so the copy stands on its own.</p>
+ * <p>Since PORTREL (docs/tasks/2.2.0/52) the recorded resource ids are STORAGE-RELATIVE —
+ * they resolve against the folder actually opened — so a folder copied by plain file
+ * operations (while closed) stands on its own by construction, and {@link #copyStorage}
+ * is a plain tree copy for such folders (the prefix rewrite finds nothing to match).</p>
+ *
+ * <p>For a folder written by an earlier version the recorded values still carry the
+ * open-time folder spelling verbatim — absolute, CWD-relative or a previously rewritten
+ * prefix. 2.2.0 reads those through the tail cut (they resolve into whichever folder is
+ * opened), but the on-disk strings would keep NAMING the original — that is what
+ * {@link #copyStorage}'s rewrite is for now: a backup copy of a legacy folder gets its
+ * recorded prefixes rewritten to the copy's own path, so the legacy strings never point
+ * elsewhere and {@code verify()} stays clean of the {@code RECORDED PREFIX} warnings.</p>
  *
  * <p>Engine-internal — not part of the public API.</p>
  */

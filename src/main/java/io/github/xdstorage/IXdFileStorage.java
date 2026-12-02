@@ -235,11 +235,12 @@ public interface IXdFileStorage extends IXdStorage {
      * directory that opens as a storage of its own — under any name, anywhere — and holds
      * what was committed when the copy was taken.
      *
-     * <p><b>The copy is self-contained.</b> A storage folder names its own files by path
-     * (the id index points at the file of every record), so a folder copied by hand still
-     * reads the ORIGINAL's files. {@code backupTo} rewrites those paths to the copy's own
-     * location: the copy answers the same queries whether or not the original still exists.
-     * It passes {@link XdStorageProvider#verify(java.nio.file.Path)}.
+     * <p><b>The copy is self-contained.</b> Since PORTREL (2.2.0) the recorded resource
+     * ids are storage-relative and resolve wherever the copy stands, so even a folder
+     * copied by hand (closed) opens as itself. {@code backupTo} additionally rewrites the
+     * recorded prefixes inside a folder written by an earlier version, so its legacy
+     * values do not name the original: the copy answers the same queries whether or not
+     * the original still exists. It passes {@link XdStorageProvider#verify(java.nio.file.Path)}.
      *
      * <p><b>The contract is a quiesced copy.</b> The call shuts this storage down — its
      * shutdown checkpoint moves every committed change into the base files — and then

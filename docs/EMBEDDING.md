@@ -388,12 +388,17 @@ plain file operations, open the copy** under a new storage name. Every read answ
 copy: object counts, load-by-id, indexed EQUALS and range queries across all storage policies
 (the executable proof: `XdStorageBackupRestoreWalkthroughTest` in the reliability suite).
 
-- **A copy made by hand is tied to the original's PATH.** The id index names the file of
-  every record by the path the storage's folder was opened with. Restoring a copy to the SAME
-  path is a full restore. Opening a copy at ANOTHER path while the original still exists reads
-  the ORIGINAL's files; with the original gone, it answers `null` for records that sit in its
-  own `data/`. (The executable proof above restores next to the original — which is why it
-  passes.) For a copy that stands anywhere, use `backupTo` below.
+- **A copy made by hand stands on its own (2.2.0, PORTREL).** The recorded resource ids are
+  STORAGE-RELATIVE (`data/<Class>/…`) and resolve against the folder actually opened — so a
+  plain `cp -r` of a CLOSED folder restores anywhere: the same path, another path, another
+  machine, a container volume to a host directory. A copy can no longer redirect its reads
+  or writes into the original (the two-writers hazard is gone by construction). Folders
+  written by 2.1.x and earlier recorded the open-time spelling verbatim (an absolute path,
+  or a CWD-anchored relative one); 2.2.0 reads those through the same tail cut — the copy
+  resolves into its OWN files, never the original's — and migrates each value to the
+  storage-relative form on that record's next write; `verify()` names the unmigrated ones
+  as `RECORDED PREFIX` warnings until then. (The relocation pins:
+  `XdStorageRecordedPathsContractTest` + `XdStoragePortrelCompatMatrixTest`.)
 - The `.xdstorage.lock` FILE travels with the backup and is harmless — a clean `shutdown()`
   releases the OS file lock; the copy re-acquires its own. (A stale lock file from an unclean
   shutdown is equally harmless — also pinned by the test.) What must NOT be copied is an
@@ -418,8 +423,11 @@ copy: object counts, load-by-id, indexed EQUALS and range queries across all sto
   ```
 
   **The contract.** The call closes the source — its shutdown checkpoint puts every committed
-  change into the base files — then copies the folder, without the lock file, and rewrites the
-  record paths inside the copy to the copy's own location. So the copy answers the same
+  change into the base files — then copies the folder, without the lock file. A 2.2.0-format
+  folder needs no rewriting (its recorded ids are storage-relative and resolve wherever the
+  copy stands); a folder written by an earlier version gets its recorded prefixes rewritten
+  to the copy's own location, so its legacy values do not name the original. So the copy
+  answers the same
   queries whether or not the original exists, and passes `XdStorageProvider.verify`. Reopen
   the source to keep working. The destination must be a new or an empty directory outside the
   storage folder; one the call created is removed again if the copy fails. A write in flight
@@ -551,6 +559,7 @@ The format generation is recorded per storage folder in `.xdstorage.meta`
 | a **newer** library (marker `formatVersion` > 3) | loud `XdStorageRuntimeException` before any engine state is built — upgrade the library |
 | fresh/empty folder | marker `formatVersion=3` written at open |
 | a folder with `tx-commit.yaml` (written with `atomicCommits(true)`) | opens normally; without the flag the file is ignored and the prepared batches replay as committed (the pre-marker behavior, no worse); with the flag on, recovery honors the marker ([50](tasks/2.2.0/50-commit-marker-cross-resource-atomicity.md)) |
+| a folder written by ≤ 2.1.x (recorded path spellings: absolute, CWD-relative, backupTo-rewritten) | opens normally ([52](tasks/2.2.0/52-portrel-storage-relative-paths.md)): the recorded values resolve through the tail-cut re-anchor against the folder actually opened and migrate to the storage-relative form on the record's next write; `verify()` names the unmigrated ones (`RECORDED PREFIX`) and the copy-redirect shape (`REDIRECT SHAPE`) as warnings; the marker is unchanged — no version bump, the change is additive at the string level |
 
 **Strings with line breaks (2.2.0).** A string that contains a line break is stored in a
 line-safe form — double quotes with the escapes `\n`, `\r`, `\"`, `\\` — instead of the
