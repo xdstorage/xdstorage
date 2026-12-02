@@ -85,7 +85,8 @@ public final class XdStorageConfig {
 
     /** Answers whether commits fsync.
      *
-     * @return whether commits fsync (power-loss safe, measured ~8x write cost). Default {@code false} */
+     * @return whether commits fsync (power-loss safe, measured ~95x write cost on the
+     *         canonical shape — docs/BENCHMARKS.md; the FS/shape dependent). Default {@code false} */
     public boolean isDurableWrites() {
         return durableWrites;
     }
@@ -249,7 +250,8 @@ public final class XdStorageConfig {
         private boolean enableForeignKeys = true;
 
         /** Fsync the resource file before the atomic rename and the parent directory after it (power-loss safe;
-         * measured ~8x write cost).
+         * measured ~95x write cost on the canonical shape — docs/BENCHMARKS.md; the
+         * FS/shape dependent).
          *
          * @param value {@code true} to enable
          * @return this builder, for call chaining

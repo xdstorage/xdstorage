@@ -261,7 +261,7 @@ The direction: **XdStorage for agent state management.** Not a replacement for a
 | Test suite size | 959 tests | CHANGELOG § [2.0.0] |
 | Test coverage (track T) | structure 8%→54%; trigger 73%→88%; index 100% | CHANGELOG § [2.1.0] Track T |
 | Heap per object | ~1.4–2.0 KB | EMBEDDING.md § After a power loss |
-| Write cost `durableWrites=true` | ~8× (47 vs 367 ops/s) | BENCHMARKS.md § Canonical |
+| Write cost `durableWrites=true` | ~95× (≈80 vs ≈8,000 ops/s on the canonical shape; the early 2.0 measurement said ~8× on a smaller batch shape) | BENCHMARKS.md § Canonical / DECISION-GUIDE |
 | First public release | 2026-10-21 | CHANGELOG § [2.0.0] |
 | Production references | 0 | N/A |
 | On-disk format generations | v1 (1.x), v2 (2.0+) | CHANGELOG § On-disk format generations |

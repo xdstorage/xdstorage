@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][DOCSDRIFT] The factual drift: the fsync cost 8× vs 95× across docs; the lock timeout 5 s (javadoc) vs 100 ms (code); the GUIDE still says the 3 s default"
 labels: [2.2.0-train, P2, docs, tech-debt]
-status: open
+status: done (2026-12-02, lane-B: all three drifts resolved — the fsync ~95× canonical spread everywhere with the shape naming; the lock javadoc 100 ms (the docs describe the code, the 5 s intent question recorded for the maintainer); the GUIDE 3 s remnants cleaned)
 ---
 
 ## Summary
@@ -59,3 +59,22 @@ Estimate: ~1 session.
   GUIDE.md:372 + the study section
 - Task 31 visibility-budget (the 15 s interim whose docs trail this task mops)
 - Task 01 consistency-core (the lock-default behavior owner)
+
+
+## PROGRESS (2026-12-02, lane-B): DONE
+
+1. **The fsync cost**: the canonical ~95× (≈80 vs ≈8,000 ops/s on the canonical shape,
+   BENCHMARKS/DECISION-GUIDE) spread everywhere: the Config javadoc ×2 (the :82/:208
+   sites) and PRODUCT_REVIEW:264 aligned (the ~8× = the stale 2.0-era batch-shape
+   measurement — named as such in the table). DECISION-GUIDE/EMBEDDING were already
+   canonical.
+2. **The lock acquisition default**: the javadoc "5 s" ×2 corrected to the code's
+   100 ms (the docs describe the code). THE INTENT QUESTION RECORDED: whether the
+   no-transaction lock wait SHOULD be longer (the 100 ms punishes the no-tx callers
+   under the transient contention) — the maintainer's decision; the behavior NOT
+   changed in lane-B.
+3. **The GUIDE "3 s"**: the quickstart comment line → 15 s; the performance-study
+   section reframed (the default 15 s since 2.1.2, the batch-write advice updated).
+   The grep: no "3 s default"/"default timeout: 3" remnants in GUIDE/EMBEDDING/
+   DECISION-GUIDE.
+The gate: the doc-contract test 4/4 green on the drift fixes.
