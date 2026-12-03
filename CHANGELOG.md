@@ -255,6 +255,21 @@
 ## [Unreleased] — the 2.2.0 train
 
 ### Added
+- **The agent adoption walkthrough is runnable end-to-end** (AGELIFE,
+  [57](docs/tasks/2.2.0/57-agent-lifecycle-it.md)) — one fail-fast script
+  (`scripts/agent-lifecycle.sh`, VOL=small|large) that walks the whole path: build
+  everything from source → author the entities → create the storage → write a
+  1,440-record nested universe → generate the wrappers → drive all the CLI commands
+  through the shaded jar → the adverse checks (a REAL shape change regenerates the
+  stale wrapper; the trust gate's three postures incl. the loud named refusal of an
+  injected `com.attacker.Evil`). Nothing downloads from Central — the build-from-source
+  proof is part of the scenario. The walkthrough surfaced two engine findings
+  (disposition pending, documented in the task file): the strict posture over-refuses
+  the folder's own nested-entity spellings (the declaration via
+  `addTrustedClasses` is the designed workaround), and verify reports COMMIT JOURNAL
+  TORN on a reopened healthy folder (the open-time compaction empties `tx-commit.yaml`
+  to the designed `createEmpty` shape the sentinel check does not accept).
+
 - **The tools artifacts ship on Maven Central alongside the library** — the operations
   CLI (`io.github.xdstorage:xdstorage-tools`, a self-contained shaded `java -jar`) and
   the build-time wrapper generator (`io.github.xdstorage:xdstorage-codegen-maven-plugin`);

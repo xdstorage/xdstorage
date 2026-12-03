@@ -781,3 +781,38 @@ the uniform contract; disclosed in the CHANGELOG).
 
 The agent library surface (`XdAgentStore.inspect/recipe/toJson`) ships in the main jar —
 see GUIDE § XdStorage as an agent memory store.
+
+### The agent adoption walkthrough (the runnable story)
+
+The whole adoption path a fresh agent walks — **clone → build everything from source →
+author the entities → create the storage → write → generate the wrappers → drive the
+CLI → the adverse checks** — is one fail-fast script with an assertion after every step:
+
+    bash scripts/agent-lifecycle.sh          # VOL=small (1,440 moons); VOL=large for ×10
+
+The fixture it drives (3 entities — `XdGalaxy` → `XdPlanet` → `XdMoon`, nested
+collections with `@XdStorageAutoSave`, the long composition strings exercising the
+line-safe scalar form) lives in `scripts/agent-lifecycle/`; the app is one source file
+(`UniverseWriter.java`). Nothing is downloaded from Central: the script installs the
+engine from the working tree, builds the shaded CLI jar from the module, and compiles
+the entities against the result — the build-from-source proof is part of the scenario.
+
+What each phase proves (every step asserts, the script dies loudly on the first miss):
+
+| phase | the seam it walks |
+|---|---|
+| 0 | `mvn install` + the shaded jar builds; `--help` lists all 9 subcommands |
+| 1 | the agent's entities compile against the installed engine alone |
+| 2 | write 3×40×12 records; the reopen reads every entity back field-equal |
+| 3 | GenerateWrappers from the CLI path; the manifest exists; the reopen serves through the wrapper path |
+| 4 | verify / inspect --json / export-json / recipe / backup (the copy reopens and counts) / schema-diff — all through the one shaded jar |
+| 5a | a REAL entity shape change regenerates the stale wrapper (the SHAPE-digest fingerprint: a mere recompile stays «already current») |
+| 5b | the trust gate's three postures: the bare strict open refuses the undeclared nested classes loudly (naming them); the app declaring its own classes first serves; an injected `com.attacker.Evil` spelling refuses, named |
+
+Two findings the walkthrough surfaced (2026-12-04, disposition pending — see
+docs/tasks/2.2.0/57): the strict posture over-refuses the folder's own nested-entity
+spellings (the trust set = the directory names + the structure stems — the declaration
+via `addTrustedClasses` is the designed workaround), and verify reports COMMIT JOURNAL
+TORN on a folder whose open-time compaction emptied `tx-commit.yaml` (the designed
+`createEmpty` shape the sentinel check does not accept). Until they are dispositioned,
+an agent driving verify on a healthy reopened folder sees exit 1 with that one warning.
