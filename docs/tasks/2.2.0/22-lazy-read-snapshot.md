@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][READSNAP] Lazy read-snapshot capture — pay the task-40 alias-safety cost only on the first mutation"
 labels: [2.2.0-train, P2, engine, performance, codegen]
-status: in-progress (2026-12-03: the probe GO (scan_cold 50k +10.8%, the fork (а)); the design note + the probe committed (09a547d); the restore-direction defect found and fixed + the serving pins (66bca64); the codegen implementation DELIBERATELY PAUSED — the restore-layer investigation first (the findings in the tail))
+status: done (2026-12-03: the probe GO (scan_cold 50k +10.8%); the restore-direction defect found and fixed (66bca64); the investigation proved the snapshot vestigial (6d279aa) — the implementation = the REMOVAL of the eager clone (ba7534e), NOT the codegen hooks (superseded); the gates 1880/0f/0e/7sk ×3; the honest win band +3..+11% on the cold load)
 ---
 
 ## Summary
@@ -188,3 +188,28 @@ force-sweep, the driver's fault, not the engine's):**
    superseded): it is the REMOVAL of the eager clone, keeping the cheap mark-path
    fallbacks for the vestigial consumers (the identity-preservation cases). ~5 lines
    + the gates.
+
+## CLOSED: THE REMOVAL LANDED (2026-12-03, ba7534e — the maintainer's word «Делай»)
+
+The implementation = the REMOVAL (as the investigation prescribed), not the codegen
+hooks (the superseded design note above stays for the record):
+
+- `newReadRecord` — the whole prevSnapshot block removed (the domain clone, the infra
+  passthrough, the non-clonable fallback; the infra rollback takes the same else-branch
+  as before — the behavior unchanged);
+- the read-registration `captureSnapshotIfNeeded()` call removed from the resource
+  cache (otherwise the tax would move there);
+- KEPT: the mark-path fallbacks (the staged flows still populate the snapshot; the
+  restore, direction-fixed in 66bca64, serves them).
+
+**Measured (R-C, the same machine/protocol):** scan_cold 5k = 370 rounds (the eager
+346/346; the probe skip 369/367) = **+7%**; scan_cold 50k = 38 (the eager 37, the skip
+41; the 50k noise band ±5%) — the honest win band **+3..+11%**. The warm reads
+unchanged (the probe control). **Gate: 1880/0f/0e/7sk ×3** (MassFill survivors=0 ×3,
+the stresses green, the resolver/reopen suites, DOCSLINT — inside); the bypass pins
+(the serving contract) green.
+
+**The docs:** CHANGELOG [Unreleased] §Changed (the removal + the honest numbers), the
+train README row closed. The follow-ups: the vestigial `captureSnapshotIfNeeded` API
+hook + the mark fallbacks stay (cheap, the restore consumer); the BENCHMARKS rows are
+not touched (scan_cold is not a JMH row; the numbers live here + CHANGELOG).
