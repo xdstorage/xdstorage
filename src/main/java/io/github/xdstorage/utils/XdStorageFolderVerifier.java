@@ -188,8 +188,21 @@ public final class XdStorageFolderVerifier {
                         entries;
                 try {
                     entries = io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal.readEntries(path);
-                    final boolean sentinelTerminated = endsWithSentinel(path);
-                    if (!sentinelTerminated) {
+                    // AGELIFE-57 FINDING #2 (docs/tasks/2.2.0/57): the CONTENTLESS journal is
+                    // the DESIGNED retained-nothing state — the createEmpty marker form, and
+                    // the form the open-time compaction leaves after a clean shutdown folded
+                    // every resource journal (nothing retains a serial). The recovery reads
+                    // it as no markers, and nothing is prepared — healthy. A journal with
+                    // ANY content whose last block lacks the EOF sentinel stays torn (the
+                    // interrupted-marker semantics stand).
+                    final String lastLine = lastNonBlankLine(path);
+                    State commitState = State.OK;
+                    if (lastLine == null) {
+                        commitNotes.add("the retained-nothing form: the journal is empty (nothing"
+                                + " committed, or the open-time compaction dropped every marker after"
+                                + " a clean shutdown) — the recovery reads it as no markers");
+                    } else if (!lastLine.equals(XdStorageYamlTokenizer.EOF_SENTINEL_LINE)) {
+                        commitState = State.TORN_TAIL;
                         commitNotes.add("torn tail: the last commit block has no EOF sentinel — the marker "
                                 + "append was interrupted; that transaction never reached its point of no "
                                 + "return and its prepared batches are skipped at recovery");
@@ -197,8 +210,7 @@ public final class XdStorageFolderVerifier {
                                 + "block — the interrupted marker is discarded at recovery");
                         warnings = true;
                     }
-                    files.add(new FileReport(relative, "commit-journal",
-                            sentinelTerminated ? State.OK : State.TORN_TAIL, entries.size(),
+                    files.add(new FileReport(relative, "commit-journal", commitState, entries.size(),
                             Files.size(path), false, commitNotes));
                 } catch (final IOException commitReadFailure) {
                     findings.add("COMMIT JOURNAL UNREADABLE: " + relative + " (" + commitReadFailure.getMessage()
@@ -531,7 +543,16 @@ public final class XdStorageFolderVerifier {
     }
 
     /** Whether the file's last non-empty line is the EOF sentinel (the torn-tail check for the commit journal). */
-    private static boolean endsWithSentinel(final Path path) throws IOException {
+    /**
+     * The file's last non-blank line (trimmed), or {@code null} when the file carries no
+     * content at all (0 bytes / whitespace only) — the empty-form distinction of the
+     * AGELIFE-57 finding #2 fix.
+     *
+     * @param path the file to read
+     * @return the last non-blank trimmed line, or {@code null} when contentless
+     * @throws IOException when the file cannot be read
+     */
+    private static String lastNonBlankLine(final Path path) throws IOException {
         String last = null;
         try (BufferedReader reader = new BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(
                 path.toFile()), java.nio.charset.StandardCharsets.UTF_8), 1 << 16)) {
@@ -542,7 +563,7 @@ public final class XdStorageFolderVerifier {
                 }
             }
         }
-        return last != null && last.equals(XdStorageYamlTokenizer.EOF_SENTINEL_LINE);
+        return last;
     }
 
     private static String kindOf(final String relative, final String name, final boolean journal) {
