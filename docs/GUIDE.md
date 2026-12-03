@@ -880,6 +880,40 @@ compare, and the tool says so instead of listing every class as new. And the str
 then stores is what the comparison sees: fields with their types, the search indexes, the
 storage policy.
 
+## XdStorage as an agent memory store
+
+The file-is-the-interface story, first-class since 2.2.0: an AI agent's working memory,
+tool history and conversation state live in a storage folder that is YAML-readable,
+agent-parseable and git-committable. ACID, MVCC and the constraint machinery sit
+underneath; the readable surface sits on top:
+
+- **The readable format is already the product**: the records are YAML files
+  (`data/<Class>/<Class>-<id>.yaml`), the format marker is 6 lines of properties, a
+  `diff` of two folder snapshots is a meaningful review artifact. Since PORTREL
+  (2.2.0/52) a plain `cp -r` of a closed folder is a self-contained copy — commit it,
+  move it, inspect it anywhere.
+- **The read-only agent surface** (`io.github.xdstorage.agent.XdAgentStore`, 2.2.0/18):
+  `inspect(folder)` — the per-class record/index counts, the format marker and the
+  findings, WITHOUT opening the engine (no locks, no writes; a live folder is
+  best-effort — prefer a closed folder or a snapshot copy). `toJson/fromJson` — the
+  dependency-free JSON form of the query/load results over the simple-type model (the
+  JSON shape is pinned by golden fixtures — a change is a release event).
+- **The trust boundary** (2.2.0/37): the read-only inspection instantiates NOTHING
+  (an agent can survey an attacker-crafted folder and get findings, not code
+  execution); the engine's OPEN path resolves the folder's own declared classes only —
+  a foreign class name refuses loudly, naming the class; the deliberate
+  foreign-folder reads opt out via `allowForeignClasses(true)`.
+- **The operations CLI** (`xdstorage-tools`, 2.2.0/16): `verify` / `inspect` /
+  `export-json` / `backup` / `recipe` — agent-parseable (`--json`) and
+  pipeline-scriptable (the exit codes 0/1/2).
+- **The recovery recipe** (2.2.0/19): `recipe <folder>` turns every verify finding into
+  the concrete steps (what happened → what to do), the backup-first step included.
+
+The honest boundaries (unchanged from the product review): NOT a vector store, not an
+embedding database, no SQL layer — the criteria engine is the query surface; an MCP
+server and a network protocol are out of scope (the agents run the engine in-process or
+use the CLI).
+
 ## Operability: verify, backups, and after a power loss
 
 - **`XdStorageProvider.verify(folder)`** — a read-only integrity walk over a storage folder,

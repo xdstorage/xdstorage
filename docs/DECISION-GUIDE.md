@@ -103,7 +103,11 @@ quiet machine, generated tables). The point is the *gaps*, not the digits.
 **Concretely good fits:** desktop/rich-client apps, IDE plugins and developer tools,
 edge/IoT gateways, k8s operators' local state, microservice-local domain stores below the
 SQL line, build/CI tooling state, test fixtures and golden-data sets (readable diffs!),
-embedded configuration/feature-flag stores with queries and triggers.
+embedded configuration/feature-flag stores with queries and triggers, **AI-agent memory
+and state stores** (the readable YAML records are the agent-parseable surface; the
+read-only inspection + the trust boundary + the recovery recipe ship as
+`XdAgentStore`/`xdstorage-tools` since 2.2.0 — NOT a vector store: no embeddings, the
+criteria engine is the query surface).
 
 ## Do not choose XdStorage (yet) when
 
