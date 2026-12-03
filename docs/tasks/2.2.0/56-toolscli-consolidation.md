@@ -1,0 +1,83 @@
+---
+title: "[2.2.0][TOOLSCLI] One CLI entry point: every console tool becomes an XdToolsCli subcommand — the uniform contract, the main-jar slim-down"
+labels: [2.2.0-train, P2, platform, chore]
+status: open (2026-12-03: filed from the maintainer's tools review — «хаотически разбросано, агенту некомфортно»; the review found 6 main-classes in 3 locations with divergent exit semantics)
+---
+
+## Summary
+
+The console-tool surface is organized chaos: **six main-classes across three
+locations** — XdToolsCli (the agent-designed subcommand router in
+`tools/xdstorage-tools`: verify/inspect/export-json/backup/recipe, --json, exits
+0/1/2) versus FOUR single-purpose mains in the MAIN jar (XdStorageSchemaDiff,
+XdStorageMigrate, GenerateWrappers, Compact), plus the dev-only FixtureGenerator and
+the codegen maven-plugin module. Each piece is internally fine; the composition is
+not: **no discovery** (XdToolsCli's help knows nothing of the other four), **divergent
+exit semantics** (`exit 1` = «wrong call» in GenerateWrappers/Compact but «actionable
+findings» in XdToolsCli/SchemaDiff/Migrate), **three classpath recipes** (the tools
+module needs its own jar + the engine; the main-jar tools need `<jar + deps>`, and
+SchemaDiff sometimes also the application's classes), **half-parseable output** (--json
+in half the surface).
+
+## Why
+
+- The AI-agent direction (the maintainer, 2026-12-03): agents thrive on ONE entry
+  point with subcommands, a uniform machine-readable contract and predictable exit
+  codes — the git/docker shape. Today an agent must memorize 5 class names, 3
+  classpath recipes and 3 exit-semantics dialects.
+- The main jar currently SHIPS the four console tools (Compact prints to System.err
+  under a suppression) — console I/O in the library jar is exactly what the
+  System.out/err ban keeps out; the tools belong in the standalone tools module (the
+  task-16/agent-line precedent).
+
+## Scope
+
+1. **The contract spec first** (a table in this task, then the pins): the uniform
+   exit codes — 0 = success/no-work; 1 = actionable findings/differences/dry-run
+   work; 2 = usage error; 3 = storage/generation failure; --json for every
+   subcommand with structured output. Per-subcommand mapping recorded (compact and
+   generate-wrappers get REMAPPED: their «1 = usage» becomes 2; disclosed).
+2. **The moves**: `migrate`, `schema-diff`, `compact`, `generate-wrappers` become
+   XdToolsCli subcommands in `tools/xdstorage-tools`; the four classes LEAVE the main
+   jar (disclosed §Changed — the dev-facing entry points change; the engine code they
+   call stays). SchemaDiff/Migrate keep their testable `run(args, out, err)` shape.
+   Verify the codegen maven-plugin calls the GENERATOR internals, not the
+   GenerateWrappers main-class.
+3. **The main-jar slim-down**: EMBEDDING/GUIDE/BENCHMARKS invocations updated
+   (GenerateWrappers ×2, SchemaDiff ×3, Migrate ×1 — the docs pass); the
+   suppressions.xml Compact entry cleaned (the file left the jar).
+4. **The shaded jar** (the recorded agent-line follow-up, closes here): the shade
+   plugin in `tools/xdstorage-tools`, Main-Class = XdToolsCli — `java -jar
+   xdstorage-tools.jar <cmd>` works end-to-end (the agent's one command; the
+   dependency set respects the enforcer bans — no log4j bindings shaded in).
+5. **The pins**: per-subcommand exit-code + --json shape tests; the `--help` catalog
+   lists every subcommand; the EMBEDDING § Tooling rewritten to the one-entry story.
+6. FixtureGenerator (dev-only) and the maven plugin stay as they are.
+
+## Out of scope
+
+The recover `--execute` (the recorded follow-up); the module extraction into a
+separate repository; any new tool functionality (this task reorganizes, adds nothing);
+the plugin's publishing.
+
+## Acceptance criteria
+
+- [ ] `XdToolsCli --help` = the full catalog (9 subcommands).
+- [ ] The uniform exit contract pinned per subcommand (the test matrix).
+- [ ] --json green on every structured subcommand (the golden shapes).
+- [ ] The main jar carries zero console tools (grep-proof; the suppressions cleaned).
+- [ ] `java -jar xdstorage-tools.jar verify <folder>` works end-to-end.
+- [ ] The docs pass (EMBEDDING § Tooling rewritten; GUIDE/BENCHMARKS invocations).
+- [ ] The full suite ×3 (the Maven lines) + doc-contract green.
+
+Estimate: ~1–2 sessions.
+
+## References
+
+- The tools review (2026-12-03, the maintainer's «хаотически разбросано» concern):
+  the inventory table and the exit-semantics divergence are recorded in the session
+  report.
+- Task 16 tools-cli (done — this task COMPLETES it: one entry point was 16's own
+  acceptance), task 18 (the agent surface — the --json contract's origin), task 08
+  (GenerateWrappers' origin).
+- The shaded jar = the recorded agent-line follow-up.
