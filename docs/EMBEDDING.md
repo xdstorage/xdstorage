@@ -188,7 +188,7 @@ the repository: `mvn install -DskipTests` in the root, then
 ### Other build tools — the command line
 
 ```bash
-java -cp <xdstorage.jar and its dependencies> io.github.xdstorage.tools.GenerateWrappers \
+java -jar xdstorage-tools-2.2.0.jar generate-wrappers \
      --release 8 --output <classes directory> <classes directory> <the engine's jar and every jar that holds entities>
 ```
 
@@ -660,7 +660,7 @@ find ./data/db -name '*.json' -exec bash -c 'mv "$1" "${1%.json}.xml"' _ {} \;
 
 then open with `FilesFormat.XML`. (For YAML-era folders there is nothing to rename.) Both
 steps — this rename at any depth, and the EOF sentinel for YAML-era files — are what
-`XdStorageMigrate --script builtin:v1-to-v2` does (§ Schema migration).
+`XdToolsCli migrate --script builtin:v1-to-v2` does (§ Schema migration).
 
 ### Schema migration — the `schema-diff` and `migrate` tools (task 17)
 
@@ -671,14 +671,14 @@ verdict as the exit status.
 
 ```bash
 # two folders:
-java -cp <xdstorage.jar> io.github.xdstorage.tools.XdStorageSchemaDiff ./old-db ./new-db
+java -jar xdstorage-tools-2.2.0.jar schema-diff ./old-db ./new-db
 
 # a folder against the live classes (the classes must be on the tool's classpath):
-java -cp <xdstorage.jar:the application's classes> io.github.xdstorage.tools.XdStorageSchemaDiff ./my-db \
+java -jar xdstorage-tools-2.2.0.jar schema-diff ./my-db \
     --against-classes com.example.Order com.example.Customer
 
 # JSON for pipelines:
-java -cp <xdstorage.jar> io.github.xdstorage.tools.XdStorageSchemaDiff ./old-db ./new-db --json
+java -jar xdstorage-tools-2.2.0.jar schema-diff ./old-db ./new-db --json
 ```
 
 **What a folder stores — and what it does not.** The engine keeps no schema apart from its
@@ -701,8 +701,8 @@ cannot be read — missing, unreadable, or XML-format (YAML folders only).
 #### `migrate` — bring a 1.x folder to the form this library opens by default
 
 ```bash
-java -cp <xdstorage.jar> io.github.xdstorage.tools.XdStorageMigrate ./my-db --dry-run
-java -cp <xdstorage.jar> io.github.xdstorage.tools.XdStorageMigrate ./my-db [--script builtin:v1-to-v2]
+java -jar xdstorage-tools-2.2.0.jar migrate ./my-db --dry-run
+java -jar xdstorage-tools-2.2.0.jar migrate ./my-db [--script builtin:v1-to-v2]
 ```
 
 The only script, `builtin:v1-to-v2`, works on the folder's files; no entity class is needed
@@ -748,23 +748,33 @@ the application (`executeStructureUpdate`, GUIDE § Structure updates).
 
 
 
-## Tooling (2.2.0)
+## Tooling (2.2.0, the consolidated CLI)
 
-The operations CLI ships as `tools/xdstorage-tools` (a standalone module — built against
+The operations CLI ships as **one shaded jar** (`tools/xdstorage-tools` — built against
 the installed engine: `mvn install -DskipTests` at the root, `mvn package` in the module):
 
-    java -cp xdstorage-tools-2.2.0.jar:xdstorage-2.2.0.jar:… \
-      io.github.xdstorage.tools.XdToolsCli <command> [args] [--json]
+    java -jar xdstorage-tools-2.2.0.jar <command> [args] [--json]
 
-The subcommands: `verify <folder>` (the integrity walk; the exit codes 0 = clean,
-1 = findings, 2 = usage error), `inspect <folder>` (the read-only survey — no locks, no
-writes; prefer a closed folder or a snapshot copy), `export-json <folder> <out>` (the
-survey as a JSON file), `backup <src> <dest>` (the quiesced self-contained copy), and
-`recipe <folder>` (the recovery recipe: every verify finding mapped to the concrete
-steps — the plan, not the execution). `--json` = the agent-parseable form. The agent
-library surface (`XdAgentStore.inspect/recipe/toJson`) ships in the main jar — see
-GUIDE § XdStorage as an agent memory store.
+**The 9 subcommands** (the uniform exit contract: 0 = success/no work, 1 = actionable
+findings, 2 = usage error, 3 = storage/generation failure):
 
-The trust boundary (2.2.0/37): opening a folder resolves its OWN declared classes only;
-a foreign class name refuses loudly naming the class. The deliberate foreign-folder
-reads: `XdStorageConfig.builder().allowForeignClasses(true)`.
+| command | args | what it does |
+|---|---|---|
+| `verify <folder>` | the folder | the read-only integrity walk (S-1, journals, counts, litter) |
+| `inspect <folder>` | the folder | the read-only survey: per-class counts, findings — no locks, no writes |
+| `export-json <folder> <out>` | the folder, the out file | the survey as a JSON file |
+| `backup <src> <dest>` | the src, the dest | the quiesced self-contained copy |
+| `recipe <folder>` | the folder | the recovery recipe for the detected state |
+| `migrate <folder> [flags]` | the folder | the migration recipe (dry-run first) |
+| `schema-diff <a> <b>` | two folders | the two-folder schema comparison |
+| `compact <folder> [name]` | the folder | force-checkpoint every journal |
+| `generate-wrappers [flags]` | the build flags | the build-time wrapper generation (the FP-3 path) |
+
+`--json` on `verify`/`inspect`/`recipe`/`schema-diff` = the machine-readable output for
+pipelines and agents. The legacy standalone main-classes
+(`XdStorageMigrate`/`XdStorageSchemaDiff`/`GenerateWrappers`/`Compact`) left the main
+jar — their entry points are now `XdToolsCli` subcommands (the exit codes remapped to
+the uniform contract; disclosed in the CHANGELOG).
+
+The agent library surface (`XdAgentStore.inspect/recipe/toJson`) ships in the main jar —
+see GUIDE § XdStorage as an agent memory store.

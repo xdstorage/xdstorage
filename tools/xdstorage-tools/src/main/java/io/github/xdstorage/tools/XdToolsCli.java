@@ -26,7 +26,7 @@ import java.util.Map;
  */
 public final class XdToolsCli {
 
-    private XdToolsCli() {
+    XdToolsCli() {
     }
 
     /** The testable entry: returns the exit code (0/1/2). */
@@ -190,5 +190,10 @@ public final class XdToolsCli {
         System.err.println("  export-json <folder> <out> the inspection as a JSON file");
         System.err.println("  backup <src> <dest>        the quiesced self-contained copy");
         System.err.println("  recipe <folder>            the recovery recipe for the detected state");
+        System.err.println("  migrate <folder> [flags]   the migration recipe"
+                + " (dry-run first; 0 done / 1 work / 3 failure)");
+        System.err.println("  schema-diff <a> <b> [--json]  the two-folder comparison (0 = same, 1 = differ);");
+        System.err.println("  compact <folder> [name]    force-checkpoint every journal (0 = done, 3 = failed)");
+        System.err.println("  generate-wrappers [flags]  the build-time wrapper generation (the FP-3 path)");
     }
 }
