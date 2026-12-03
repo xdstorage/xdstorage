@@ -245,10 +245,77 @@ public final class XdStorageClassMetadataRegistry {
             }
 
             classesInfo.put(cl, newInfo);
+            // TRUSTBDY/AGELIFE-57 (docs/tasks/2.2.0/57): the application NAMED this class
+            // through the public API — it vouches for its own object graph. The entity
+            // types REACHABLE through the persisted fields become trusted (the
+            // named-closure trust): a folder's own nested entities used to refuse the
+            // strict posture because their spellings entered neither the data-directory
+            // names (the top-level classes only) nor the structure stems. The hook sits
+            // INSIDE the metadata build, which the resource construction fetches BEFORE
+            // any base parse — the closure is trusted by the time a record's nested
+            // spelling resolves.
+            registerNamedClosure(cl);
             latestByName.put(cl.getName(), cl);
             return newInfo;
         } finally {
             REGISTRY_LOCK.unlock();
+        }
+    }
+
+    /**
+     * TRUSTBDY/AGELIFE-57: the NAMED-CLOSURE trust. Collects every entity type reachable
+     * from the named class through its persisted fields (the collection and map element
+     * types included; the {@code @XdStorageParentObject} back-links make the graph mutual
+     * and terminate on the visited set) and adds the names to the trust union. The walk
+     * scans the FIELD DECLARATIONS only — nothing is instantiated, and a shape the
+     * scanner cannot read contributes nothing.
+     *
+     * @param root the class the application named through the public API
+     */
+    private static void registerNamedClosure(final Class<?> root) {
+        final java.util.Set<String> names = new java.util.HashSet<>();
+        collectNamedClosure(root, new java.util.HashSet<Class<?>>(), names);
+        addTrustedClasses(names);
+    }
+
+    /**
+     * The closure walk: the class itself plus everything its persisted fields reference.
+     * Skips the non-entity shapes (the primitives, the arrays, the enums, the JDK and
+     * engine-owned packages, the simple spellings) — trusting them changes nothing (they
+     * resolve anyway) and only pollutes the union.
+     *
+     * @param cl      the class being visited
+     * @param visited the cycle guard (the classes already walked)
+     * @param out     the collected trust names
+     */
+    private static void collectNamedClosure(final Class<?> cl, final java.util.Set<Class<?>> visited,
+                                            final java.util.Set<String> out) {
+        if (cl == null || cl.isPrimitive() || cl.isArray() || cl.isEnum() || !visited.add(cl)) {
+            return;
+        }
+        final String name = cl.getName();
+        if (name.startsWith("java.") || name.startsWith("javax.") || name.startsWith("jdk.")
+                || name.startsWith("sun.") || name.startsWith("io.github.xdstorage.")
+                || SIMPLE_SPELLINGS.contains(name)
+                || SIMPLE_SPELLINGS.contains(name.substring(name.lastIndexOf('.') + 1))) {
+            return;
+        }
+        out.add(name);
+        final Map<String, XdStorageObjectField> fields;
+        try {
+            fields = XdStorageReflectionFieldScanner.scanFields(cl);
+        } catch (final Throwable scanFailure) {
+            // a non-entity shape in the graph — nothing to collect from it
+            return;
+        }
+        for (final XdStorageObjectField field : fields.values()) {
+            final XdStorageObjectFieldInfo info = field.getFieldInfo();
+            if (info == null) {
+                continue;
+            }
+            collectNamedClosure(info.getClazz(), visited, out);
+            collectNamedClosure(info.getValueClass(), visited, out);
+            collectNamedClosure(info.getMapKeyClass(), visited, out);
         }
     }
 
