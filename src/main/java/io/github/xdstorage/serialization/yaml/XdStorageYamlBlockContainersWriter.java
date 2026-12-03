@@ -118,6 +118,11 @@ public class XdStorageYamlBlockContainersWriter {
         emitter.writeKey("class");
         emitter.writeScalar("'" + cl.getName() + "'");
 
+        // CANYAML (docs/tasks/2.2.0/53): the canonical form wraps the cells in an
+        // `items:` block — a sequence at the SAME indent as the sibling `class:` key is
+        // invalid YAML (the standard parsers reject it). The reader reads both forms.
+        emitter.openBlock("items");
+
         // R-43 (YAML): снимок под монитором коллекции — итерация по живой LinkedList/ArrayList
         // ноды Б+Дерева рвалась ConcurrentModificationException, когда write-out сериализует
         // ноду, чей guard-tryLock не взялся (нода занята мутатором). Зеркало правила
@@ -156,6 +161,7 @@ public class XdStorageYamlBlockContainersWriter {
             }
             emitter.closeBlock(); // Закрываем "- item"
         }
+        emitter.closeBlock(); // Закрываем "items" (CANYAML)
         emitter.closeBlock(); // Закрываем "collection"
     }
 
@@ -182,6 +188,9 @@ public class XdStorageYamlBlockContainersWriter {
         emitter.openBlock("array");
         emitter.writeKey("class");
         emitter.writeScalar("'" + arrayClass.getComponentType().getName() + "'");
+
+        // CANYAML: the cells under the `items:` block (see writeCollectionInline)
+        emitter.openBlock("items");
 
         final int length = java.lang.reflect.Array.getLength(array);
         for (int i = 0; i < length; ++i) {
@@ -212,6 +221,7 @@ public class XdStorageYamlBlockContainersWriter {
             }
             emitter.closeBlock(); // Закрываем "- item"
         }
+        emitter.closeBlock(); // Закрываем "items" (CANYAML)
         emitter.closeBlock(); // Закрываем "array"
     }
 
@@ -262,6 +272,9 @@ public class XdStorageYamlBlockContainersWriter {
         emitter.writeKey("class");
         emitter.writeScalar("'" + cl.getName() + "'");
 
+        // CANYAML: the cells under the `entries:` block (see writeCollectionInline)
+        emitter.openBlock("entries");
+
         // R-43 (YAML): снимок под монитором карты (см. зеркальный комментарий в writeCollectionInline).
         final Map.Entry<?, ?>[] snapshotEntries;
         synchronized (map) {
@@ -278,6 +291,7 @@ public class XdStorageYamlBlockContainersWriter {
 
             emitter.closeBlock(); // Закрываем "- entry"
         }
+        emitter.closeBlock(); // Закрываем "entries" (CANYAML)
         emitter.closeBlock(); // Закрываем "map"
     }
 

@@ -5,16 +5,21 @@ import java.io.Writer;
 
 /**
  * The write-side counterpart of {@link XdStorageYamlTokenizer}: a tiny state machine
- * over a character stream that emits the engine's tab-indented YAML. It tracks the
- * current nesting level and prints exactly one tab per level after every line break, so
+ * over a character stream that emits the engine's canonical YAML (CANYAML,
+ * docs/tasks/2.2.0/53). It tracks the current nesting level and prints the SPACE
+ * indent — two spaces per level, the canonical width — after every line break, so
  * callers can interleave {@code writeKey}/{@code writeScalar}/{@code openBlock}/
- * {@code closeBlock} without ever formatting indentation themselves. Every resource
- * file and journal append in the YAML path is produced through this emitter, always
- * terminated by the S-1 EOF sentinel ({@link #writeEofSentinel()}).
+ * {@code closeBlock} without ever formatting indentation themselves. The line endings
+ * are LF (the canonical form; the ≤2.1.x folders carry CRLF and read as-is — the
+ * reader is line-ending-agnostic). Every resource file and journal append in the YAML
+ * path is produced through this emitter, always terminated by the S-1 EOF sentinel
+ * ({@link #writeEofSentinel()}).
  *
  * <p>Thread-safety: an instance is confined to the writer that created it and is not
  * safe for concurrent use. Engine-internal — not part of the public API.</p>
  */
+
+/** CANYAML: the canonical space-indent width (two spaces per nesting level). */
 public class XdStorageYamlEmitter {
     private final Writer writer;
     private int currentLevel = 0;
@@ -30,23 +35,23 @@ public class XdStorageYamlEmitter {
     }
 
     /**
-     * Пишет системный перенос строки \r\n и выставляет флаг ожидания отступов.
+     * Пишет канонический перенос строки LF и выставляет флаг ожидания отступов.
      *
      * @throws IOException when the underlying writer fails
      */
     public void newLine() throws IOException {
-        writer.append("\r\n");
+        writer.append('\n');
         isNewLine = true;
     }
 
     /**
      * Внутренний fail-safe метод. Если взведен флаг новой строки,
-     * нарезает ровно currentLevel символов '\t' и сбрасывает флаг.
+     * печатает currentLevel канонических отступов (два пробела на ярус) и сбрасывает флаг.
      */
     private void indent() throws IOException {
         if (isNewLine) {
             for (int i = 0; i < currentLevel; i++) {
-                writer.append('\t');
+                writer.append("  ");
             }
             isNewLine = false;
         }
@@ -77,7 +82,7 @@ public class XdStorageYamlEmitter {
 
     /**
      * Открывает новый структурный блок (object:, collection: и т.д.),
-     * печатает его имя и увеличивает внутренний уровень табуляции на 1.
+     * печатает его имя и увеличивает внутренний уровень отступа на 1.
      *
      * @param blockName the block key to print (without the trailing colon)
      * @throws IOException when the underlying writer fails
@@ -90,7 +95,7 @@ public class XdStorageYamlEmitter {
     }
 
     /**
-     * Закрывает структурный блок, fail-safe уменьшая уровень табуляции на 1.
+     * Закрывает структурный блок, fail-safe уменьшая уровень отступа на 1.
      */
     public void closeBlock() {
         if (currentLevel > 0) {
@@ -119,10 +124,10 @@ public class XdStorageYamlEmitter {
      * @throws IOException when the underlying writer fails
      */
     public void writeEofSentinel(final String trailer) throws IOException {
-        writer.append("\r\n");
+        writer.append('\n');
         if (trailer != null && !trailer.isEmpty()) {
-            writer.append(XdStorageYamlTokenizer.TRAILER_PREFIX).append(trailer).append("\r\n");
+            writer.append(XdStorageYamlTokenizer.TRAILER_PREFIX).append(trailer).append('\n');
         }
-        writer.append(XdStorageYamlTokenizer.EOF_SENTINEL_LINE).append("\r\n");
+        writer.append(XdStorageYamlTokenizer.EOF_SENTINEL_LINE).append('\n');
     }
 }

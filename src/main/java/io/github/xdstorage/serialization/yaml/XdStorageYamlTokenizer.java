@@ -49,6 +49,20 @@ public class XdStorageYamlTokenizer {
     /** The trailer line read last, when nothing but blank and comment lines followed it. */
     private String pendingTrailer = null;
 
+    // ============ CANYAML (docs/tasks/2.2.0/53): the indent style, per FILE ============
+    // A file is ONE style: TAB (the ≤2.1.x legacy) or SPACE (the canonical 2.2.0+, the
+    // width detected from the file's first indented line — the engine writes two, a
+    // standard agent toolchain writes its own uniform width). A later line of the other
+    // style, or a non-multiple width, refuses LOUDLY naming the line number — guessing
+    // the ambiguity is unsound (the misnesting would corrupt the structure silently).
+    private static final int STYLE_UNDETECTED = 0;
+    private static final int STYLE_TAB = 1;
+    private static final int STYLE_SPACE = 2;
+
+    private int indentStyle = STYLE_UNDETECTED;
+    private int spaceIndentWidth = 2;
+    private int lineNumber = 0;
+
     /**
      * Creates the tokenizer over the given stream, wrapping a non-buffered reader into a
      * {@code BufferedReader} for line reads.
@@ -122,23 +136,61 @@ public class XdStorageYamlTokenizer {
             }
             pendingTrailer = null;   // a content line ends the trailer's reach
 
-            // 2. МOЛНИЕНОСНЫЙ ПОДСЧЁТ ВЛОЖЕННОСТИ:
-            // Считаем количество префиксных '\t' в начале физической строки
-            int level = 0;
-            while (level < line.length() && line.charAt(level) == '\t') {
-                level++;
+            // 2-3. CANYAML (docs/tasks/2.2.0/53): THE INDENT — the style detected from the
+            // file's first indented line; the level computed per the style. A tab prefix
+            // after a space-detected file (or vice versa), a tab+space mix on one line, or
+            // a non-multiple space width refuses LOUDLY with the line number (the
+            // ambiguity is unsound to guess — the misnesting would corrupt the structure
+            // silently). The key/value bounds logic below is the task-25 form unchanged.
+            lineNumber++;
+            int tabs = 0;
+            while (tabs < line.length() && line.charAt(tabs) == '\t') {
+                tabs++;
             }
-
-            // 3-5 (task 25 PARSEALLOC): the trimmed window over the RAW line — no cleanLine
-            // copy, no per-fragment trim copies; the bounds are scanned once and the key /
-            // value substrings cut straight from the line. The semantics are the previous
-            // chain's exactly (String.trim's <= ' ' bounds; the FIRST colon from the left;
-            // the "- " marker by its space character).
-            int start = level;
+            int spaces = 0;
+            while (tabs + spaces < line.length() && line.charAt(tabs + spaces) == ' ') {
+                spaces++;
+            }
+            if (tabs > 0 && spaces > 0) {
+                throw new io.github.xdstorage.exceptions.XdStorageIOException("MIXED INDENT: the line "
+                        + lineNumber + " indents with BOTH a tab and spaces — the file must be one style"
+                        + " throughout (the canonical form is spaces; the legacy form is tabs)");
+            }
+            final int level;
+            int start;
+            if (tabs > 0) {
+                if (indentStyle == STYLE_SPACE) {
+                    throw new io.github.xdstorage.exceptions.XdStorageIOException("MIXED INDENT: the line "
+                            + lineNumber + " indents with a TAB while the file's first indented line used"
+                            + " SPACES — the file must be one style throughout");
+                }
+                if (indentStyle == STYLE_UNDETECTED) {
+                    indentStyle = STYLE_TAB;
+                }
+                level = tabs;
+                start = tabs + spaces;
+            } else if (spaces > 0) {
+                if (indentStyle == STYLE_TAB) {
+                    throw new io.github.xdstorage.exceptions.XdStorageIOException("MIXED INDENT: the line "
+                            + lineNumber + " indents with SPACES while the file's first indented line used"
+                            + " TABS — the file must be one style throughout");
+                }
+                if (indentStyle == STYLE_UNDETECTED) {
+                    indentStyle = STYLE_SPACE;
+                    spaceIndentWidth = spaces;
+                }
+                if (spaces % spaceIndentWidth != 0) {
+                    throw new io.github.xdstorage.exceptions.XdStorageIOException("MIXED INDENT: the line "
+                            + lineNumber + " indents with " + spaces + " spaces — not a multiple of the"
+                            + " file's indent width " + spaceIndentWidth);
+                }
+                level = spaces / spaceIndentWidth;
+                start = spaces;
+            } else {
+                level = 0;
+                start = 0;
+            }
             int end = line.length();
-            while (start < end && line.charAt(start) <= ' ') {
-                start++;
-            }
             while (end > start && line.charAt(end - 1) <= ' ') {
                 end--;
             }
