@@ -69,10 +69,13 @@ public final class XdStorageClassMetadataRegistry {
 
     private static volatile boolean foreignClassesAllowed = false;
 
-    /** TRUSTBDY: the OPENED FOLDER's declared classes — the structure-record stems
-     * (structure/&lt;Class&gt;.yaml), matched as the exact name or the FQCN suffix. Set at
-     * every storage open; the JVM-level, last-open-wins (documented). */
-    private static volatile java.util.Set<String> trustedClasses = java.util.Collections.emptySet();
+    /** TRUSTBDY: the trusted class names — the opened folder's declared names (the
+     * simple directory/stem spellings) in UNION with the exact FQCNs of the types those
+     * classes embed (see {@link #trustEmbeddedTypesOf}). Fed at every storage open and at
+     * the first resolution of every application class; read lock-free by {@link #isTrusted}.
+     * A concurrent set: the additions are atomic, so two first-reads in different threads
+     * cannot lose each other's names (the copy-on-write union they replaced could). */
+    private static final java.util.Set<String> trustedClasses = ConcurrentHashMap.newKeySet();
 
     /** TRUSTBDY: adds the folder-scoped trusted class names (the data/indexes directory
      * names + the structure stems) to the UNION of every opened folder's set. Called at
@@ -84,9 +87,7 @@ public final class XdStorageClassMetadataRegistry {
         if (names == null || names.isEmpty()) {
             return;
         }
-        final java.util.Set<String> union = new java.util.HashSet<>(trustedClasses);
-        union.addAll(names);
-        trustedClasses = union;
+        trustedClasses.addAll(names);
     }
 
     /** TRUSTBDY: allows the reader to instantiate classes this application never
@@ -146,6 +147,11 @@ public final class XdStorageClassMetadataRegistry {
         return trustedClasses.contains(simple);
     }
 
+    /** TRUSTBDY: the application classes whose embedded-type closure is complete. The
+     * marker is set AFTER the walk, so a reader that passed the double-checked gate below
+     * never sees a half-built closure. */
+    private static final java.util.Set<Class<?>> EMBEDDED_TYPES_WALKED = ConcurrentHashMap.newKeySet();
+
     /**
      * TRUSTBDY: resolves an ENTITY class named by a DATA FILE — the opened folder's
      * declared classes (the structure records) + the engine-owned + the simple
@@ -154,24 +160,124 @@ public final class XdStorageClassMetadataRegistry {
      * (the registry of every introspected class falls through to the loaders) and
      * passes ANY classpath-present name.
      *
+     * <p>The types the resolved APPLICATION class embeds join the trust set with it
+     * ({@link #trustEmbeddedTypesOf}): a value object and an enum never own a
+     * {@code data/} directory, so the directory walk alone made the folder an application
+     * just wrote refuse to reopen.</p>
+     *
      * @param name the fully-qualified class name from the data file
      * @return the resolved {@link Class}
      * @throws ClassNotFoundException when nothing under the name is loadable
-     * @throws io.github.xdstorage.exceptions.XdStorageRuntimeException when the name is
-     *         not trusted and the allowance is off — the loud trust-boundary refusal
+     * @throws io.github.xdstorage.exceptions.XdStorageRuntimeException when the name
+     *         is not trusted and the allowance is off — the loud trust-boundary refusal
      */
     public static Class<?> resolveTrusted(final String name) throws ClassNotFoundException {
-        if (foreignClassesAllowed || isTrusted(name) || isEngineOwned(name)
-                || isPrimitiveOrSimpleSpelling(name)) {
-            return resolveOrThrow(name);
+        if (!(foreignClassesAllowed || isTrusted(name) || isEngineOwned(name)
+                || isPrimitiveOrSimpleSpelling(name))) {
+            throw new io.github.xdstorage.exceptions.XdStorageRuntimeException("TRUST BOUNDARY: the data file"
+                    + " references the class '" + name + "' which is NOT declared in this storage —"
+                    + " opening a folder created by another application would instantiate attacker-named"
+                    + " classes. Register/open the owning application's storage first, or explicitly allow"
+                    + " foreign classes (XdStorageClassMetadataRegistry.setForeignClassesAllowed(true) / the"
+                    + " allowForeignClasses config) if you own this folder.");
         }
-        throw new io.github.xdstorage.exceptions.XdStorageRuntimeException("TRUST BOUNDARY: the data file"
-                + " references the class '" + name + "' which is NOT declared in this storage —"
-                + " opening a folder created by another application would instantiate attacker-named"
-                + " classes. Register/open the owning application's storage first, or explicitly allow"
-                + " foreign classes (XdStorageClassMetadataRegistry.setForeignClassesAllowed(true) / the"
-                + " allowForeignClasses config) if you own this folder.");
+        final Class<?> cl = resolveOrThrow(name);
+        trustEmbeddedTypesOf(cl);
+        return cl;
     }
+
+    /**
+     * TRUSTBDY: the types an application class EMBEDS are trusted with it — the closure
+     * of its instance fields' declared types, generics included: the field class itself
+     * (a value object, an enum), the element/value/key classes of a collection or a map
+     * field at any nesting depth, the array component. THE SOURCE is the class's OWN
+     * metadata, i.e. the application's code resolved through its class loader — never a
+     * name read from the data file. The attacker gains nothing: every type here is a
+     * type the application's own entity declares, reachable only through a class that
+     * already passed the gate.
+     *
+     * <p>The names join as EXACT FQCNs (no simple-name suffix match). Not covered: a
+     * runtime SUBTYPE of the declared field type (a field declared as {@code Object}, an
+     * interface or an abstract class) — its name is not in the closure and still needs
+     * the foreign-classes allowance.</p>
+     *
+     * <p>The walk is plain reflection over the class hierarchy: no registration, no
+     * introspection of the embedded classes by the registry — only their names are
+     * needed. Under {@link #REGISTRY_LOCK} so that the closure of one class is complete
+     * before another thread passes the marker.</p>
+     *
+     * @param cl the class the gate just resolved
+     */
+    private static void trustEmbeddedTypesOf(final Class<?> cl) {
+        if (!isApplicationClass(cl) || EMBEDDED_TYPES_WALKED.contains(cl)) {
+            return;   // the JDK value types, the engine's own classes, the completed walks: lock-free
+        }
+        REGISTRY_LOCK.lock();
+        try {
+            if (EMBEDDED_TYPES_WALKED.contains(cl)) {
+                return;   // completed by another thread while this one waited for the lock
+            }
+            // the class's own exact name joins first: a self-referencing or a parent/child
+            // field then stops on the repeated name, and every class is walked once
+            trustedClasses.add(cl.getName());
+            for (Class<?> c = cl; c != null && c != Object.class; c = c.getSuperclass()) {
+                for (final Field field : c.getDeclaredFields()) {
+                    if (!Modifier.isStatic(field.getModifiers())) {
+                        trustGenericType(field.getGenericType());
+                    }
+                }
+            }
+            EMBEDDED_TYPES_WALKED.add(cl);   // AFTER the closure: see the field comment
+        } finally {
+            REGISTRY_LOCK.unlock();
+        }
+    }
+
+    /** TRUSTBDY: every class a field's declared generic type names — {@code Class},
+     * {@code ParameterizedType} arguments at any depth, generic array components,
+     * wildcard bounds. */
+    private static void trustGenericType(final Type type) {
+        if (type instanceof Class) {
+            trustEmbeddedType((Class<?>) type);
+        } else if (type instanceof ParameterizedType) {
+            final ParameterizedType parameterized = (ParameterizedType) type;
+            trustGenericType(parameterized.getRawType());
+            for (final Type argument : parameterized.getActualTypeArguments()) {
+                trustGenericType(argument);
+            }
+        } else if (type instanceof GenericArrayType) {
+            trustGenericType(((GenericArrayType) type).getGenericComponentType());
+        } else if (type instanceof WildcardType) {
+            final WildcardType wildcard = (WildcardType) type;
+            for (final Type bound : wildcard.getUpperBounds()) {
+                trustGenericType(bound);
+            }
+            for (final Type bound : wildcard.getLowerBounds()) {
+                trustGenericType(bound);
+            }
+        }
+    }
+
+    private static void trustEmbeddedType(final Class<?> type) {
+        if (!isApplicationClass(type)) {
+            return;
+        }
+        // the name is added BEFORE the recursion: a concurrent reader of the same record
+        // finds it the moment this thread has reached it. The first insertion alone
+        // recurses — a diamond or a parent/child cycle stops on the repeated name.
+        if (trustedClasses.add(type.getName())) {
+            trustEmbeddedTypesOf(type);
+        }
+    }
+
+    /** TRUSTBDY: an APPLICATION class — neither the engine's own nor a JDK value or
+     * container type; the only kind whose embedded types are walked. */
+    private static boolean isApplicationClass(final Class<?> cl) {
+        final String name = cl.getName();
+        return !cl.isPrimitive() && !cl.isArray() && !isEngineOwned(name) && !isPrimitiveOrSimpleSpelling(name)
+                && !name.startsWith("java.") && !name.startsWith("javax.") && !name.startsWith("jdk.");
+    }
+
     // ========================= end of TRUSTBDY gate =========================
 
     /**
