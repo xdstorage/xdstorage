@@ -160,6 +160,20 @@
 
 ### Changed
 
+- **The on-disk records are canonical YAML (CANYAML,
+  [53](docs/tasks/2.2.0/53-canonical-yaml-indent.md))** — the one fatal deviation from
+  the standard YAML is gone: the writer now emits **space indentation (two per level)**
+  and **LF line endings**, so every 2.2.0 folder reads directly in python-yaml, yq, the
+  IDE plugins and every AI-agent toolchain (the acceptance: a new-format folder passes
+  `yaml.safe_load` file-by-file). The collection/map/array cells moved under explicit
+  `items:`/`entries:` blocks — the second deviation the standard parsers rejected (the
+  cells previously sat at the same indent as their sibling `class:` key). The ≤2.1.x
+  folders (the tab indentation, CRLF) read as-is through the tolerant tokenizer — the
+  style and the width are detected per file, a mixed-indent file refuses loudly naming
+  the line — and migrate lazily to the canonical form on the rewrite (the PORTREL
+  pattern); `verify()` names the unmigrated files (`TAB-INDENTED FILE`). The measured
+  cost of the readability: the cold-load throughput −10..12% (the indent bytes through
+  the parse — the task-25 wins intact; the regex/trim leaves stay gone).
 - **The read-time snapshot removed — read-only transactions stop paying the alias-safety
   clone tax (READSNAP, [22](docs/tasks/2.2.0/22-lazy-read-snapshot.md))** — every cold
   record materialization cloned the record as a pre-transaction rollback snapshot; the

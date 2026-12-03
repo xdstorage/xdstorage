@@ -546,6 +546,18 @@ and an upgrade.
 Adding a simple type is an engine change (`XdStorageObjectUtils.isSimpleType` and
 `XdStorageDefaultSimpleTypeHelper`); applications cannot register one.
 
+### The canonical YAML form (2.2.0, CANYAML)
+
+The records the engine writes are **canonical YAML**: `key: value` mappings, `- `
+sequences, single-quoted scalars, **space indentation (two per level)** and LF line
+endings. Every standard YAML tool reads a 2.2.0 folder as-is: python-yaml, yq, the IDE
+plugins — pinned by the standard-parser acceptance. The ≤2.1.x folders carry the legacy
+tab indentation and CRLF; they **read as-is** (the tolerant tokenizer detects the file's
+style), `verify()` names the unmigrated files (`TAB-INDENTED FILE`), and each file
+migrates to the canonical form on its next rewrite (the lazy PORTREL-style migration).
+A file must be ONE style throughout: a mixed-indent file refuses loudly naming the line
+(an agent hand-edit that mixes the styles is the error, not something to guess).
+
 ### On-disk format compatibility
 
 The format generation is recorded per storage folder in `.xdstorage.meta`
