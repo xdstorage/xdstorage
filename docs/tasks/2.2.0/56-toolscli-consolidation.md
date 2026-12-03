@@ -81,3 +81,26 @@ Estimate: ~1–2 sessions.
   acceptance), task 18 (the agent surface — the --json contract's origin), task 08
   (GenerateWrappers' origin).
 - The shaded jar = the recorded agent-line follow-up.
+
+## THE CONTRACT TABLE (ШАГ 1, 2026-12-03 — pinned BEFORE any code; the 9 subcommands of XdToolsCli)
+
+The uniform exit contract: **0 = success/no work; 1 = actionable findings/differences/
+dry-run work; 2 = usage error; 3 = storage/generation failure.** `--json` on every
+subcommand with structured output. The storage name conventions: `tools-<cmd>-<nano>`
+(the unique-per-run rule).
+
+| # | subcommand | args | exit 0 | exit 1 | exit 2 | exit 3 | --json |
+|---|---|---|---|---|---|---|---|
+| 1 | `verify <folder>` | the folder | clean | findings (the list printed) | — | — | yes (the report) |
+| 2 | `inspect <folder>` | the folder | clean | findings | — | — | yes (the survey) |
+| 3 | `export-json <folder> <out>` | the folder, the out file | written | — | usage | — | — (the file IS json) |
+| 4 | `backup <src> <dest>` | the src, the dest | copied | — | usage | the copy failure | no (the line output) |
+| 5 | `recipe <folder>` | the folder | clean (no steps) | the steps exist | — | — | yes (the steps) |
+| 6 | `migrate <folder> [--dry-run] …` | the folder, the flags | done (no work) | dry-run found work | usage | the storage failure | — (the plan: --json the follow-up) |
+| 7 | `schema-diff <a> <b> [--json]` | two folders | no differences | differences | usage | the comparison failure | yes (the diff, existing) |
+| 8 | `compact <folder> [name]` | the folder, the name | checkpointed | — | usage (REMAP from 1) | the storage failure (REMAP from 2) | — |
+| 9 | `generate-wrappers <outdir> …` | the out dir, the sources | generated | — | usage (REMAP from 1) | the generation failure (REMAP from 2) | — |
+
+**THE REMAPS (disclosed §Changed):** compact 1→2 (the usage), 2→3 (the failure);
+generate-wrappers 1→2 (the usage), 2→3 (the failure). The legacy standalone main-classes
+are REMOVED from the main jar — the documented invocation becomes `XdToolsCli <cmd>`.
