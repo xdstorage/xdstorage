@@ -807,12 +807,12 @@ What each phase proves (every step asserts, the script dies loudly on the first 
 | 3 | GenerateWrappers from the CLI path; the manifest exists; the reopen serves through the wrapper path |
 | 4 | verify / inspect --json / export-json / recipe / backup (the copy reopens and counts) / schema-diff — all through the one shaded jar |
 | 5a | a REAL entity shape change regenerates the stale wrapper (the SHAPE-digest fingerprint: a mere recompile stays «already current») |
-| 5b | the trust gate's three postures: the bare strict open refuses the undeclared nested classes loudly (naming them); the app declaring its own classes first serves; an injected `com.attacker.Evil` spelling refuses, named |
+| 5b | the trust gate's postures: the bare strict open serves the app's own nested folder (the named-closure trust); the declaration flow still works; an injected `com.attacker.Evil` spelling refuses, named |
 
-Two findings the walkthrough surfaced (2026-12-04, disposition pending — see
-docs/tasks/2.2.0/57): the strict posture over-refuses the folder's own nested-entity
-spellings (the trust set = the directory names + the structure stems — the declaration
-via `addTrustedClasses` is the designed workaround), and verify reports COMMIT JOURNAL
-TORN on a folder whose open-time compaction emptied `tx-commit.yaml` (the designed
-`createEmpty` shape the sentinel check does not accept). Until they are dispositioned,
-an agent driving verify on a healthy reopened folder sees exit 1 with that one warning.
+Two defects the walkthrough surfaced on 2026-12-04 are FIXED in 2.2.0 (see
+docs/tasks/2.2.0/57): the strict posture over-refused the folder's own nested-entity
+spellings (the trust set missed them — now the NAMED class's closure is trusted at
+the metadata build), and verify reported COMMIT JOURNAL TORN on a healthy reopened
+folder (the empty `tx-commit.yaml` — the designed retained-nothing form the sentinel
+check did not accept). The script's asserts are strict now: a verify warning on the
+healthy folder, or a strict-read refusal of the app's own classes, is a regression.

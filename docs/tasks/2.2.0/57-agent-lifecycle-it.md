@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][AGELIFE] The agent-lifecycle local integration test: an agent builds the tools from source, authors a universe schema, fills the storage, generates the wrappers and drives the CLI"
 labels: [2.2.0-train, P2, testing, docs]
-status: done (2026-12-04: the script green end-to-end VOL=small + VOL=large, both adverse checks REAL; TWO engine findings filed below — the fix decision = the maintainer's)
+status: done (2026-12-04: the script green end-to-end VOL=small + VOL=large with the TIGHTENED asserts; the two engine findings FIXED same-day by the maintainer's word — the red-before pins → the fixes → the gates; a THIRD finding filed below — the self-typed codegen, disposition pending)
 ---
 
 ## Summary
@@ -132,66 +132,91 @@ cross-process questions (09/20).
 
 ## THE TWO FINDINGS (the IT did its job — the seams the piece tests cannot see)
 
-### FINDING #1 — the trust gate over-refuses the folder's OWN nested entities (TRUSTBDY)
+BOTH FIXED 2026-12-04 by the maintainer's word («Делаем… качественно и без
+промежуточных шагов» — the 2.2.0 agent-ready bar): the red-before pins → the fixes →
+the green pins → the gate ×3 → the AGELIFE script re-run with the TIGHTENED asserts
+(verify = exit 0 strict; the bare strict read serves).
 
-The strict posture (the DEFAULT — no `allowForeignClasses`) from a fresh JVM refuses
+### FINDING #1 — the trust gate over-refuses the folder's OWN nested entities (TRUSTBDY) — FIXED
+
+The strict posture (the DEFAULT — no `allowForeignClasses`) from a fresh JVM refused
 `entities.XdPlanet` — a class the folder's own data files declare (the
 `class: 'entities.XdPlanet'` spellings inside `data/XdGalaxy/*.yaml`). THE MECHANICS:
 the trust set = the `data/`+`indexes/` DIRECTORY NAMES (the top-level classes only)
-plus the structure-record stems; the nested-entity spellings enter neither. The base
-parse hits `resolveTrusted` on the first nested item, the parse collapses, and the
-engine wraps it as «unreadable base file … the commit journal carries no recoverable
-records» with the TRUST BOUNDARY refusal buried as the cause (the full chain surfaced
-by the AGELIFE repro, 2026-12-04). Flat-entity folders serve fine; the introspection
-does NOT feed the trust set (the single `addTrustedClasses` call site =
-ServicesLocator's open walk).
+plus the structure-record stems; the nested-entity spellings entered neither. The base
+parse hit `resolveTrusted` on the first nested item, the parse collapsed, and the
+engine wrapped it as «unreadable base file … the commit journal carries no recoverable
+records» with the TRUST BOUNDARY refusal buried as the cause.
 
-THE DESIGNED WORKAROUND (verified in the script's phase 5b): the app DECLARES its own
-classes first — `XdStorageClassMetadataRegistry.addTrustedClasses({entities.XdGalaxy,
-entities.XdPlanet, entities.XdMoon})` — then the strict open serves the clean folder
-and still refuses the injected `com.attacker.Evil` loudly, naming it.
+THE FIX (the named-closure trust): when the application NAMES a class through the
+public API, the class and the entity types REACHABLE through its persisted fields
+(the collection/map element types included; the `@XdStorageParentObject` back-links
+make the graph mutual and terminate on the visited set) become trusted — the app
+vouches for its own object graph. The hook sits INSIDE the metadata build
+(`XdStorageClassMetadataRegistry.getClassInfo`), which the resource construction
+fetches BEFORE any base parse — the closure is trusted by the time a record's nested
+spelling resolves (the order proven by construction: `createResource(resourceId,
+clInfo)`). Pinned by `XdStorageTrustBoundaryNestedGraphPinTest` ×3 (the strict serve
+without the declaration — red-before 2026-12-04; the gate STAYS: the injected
+`com.attacker.Evil` still refuses, named; the mutual graph walks cycle-safe), plus
+the existing `XdStorageTrustBoundaryPinTest` ×2 stay green (the gate unweakened).
+The declaration flow (`addTrustedClasses`) remains the documented path for the
+shapes the static closure cannot see (the polymorphic subtrees: the records carrying
+a SUBCLASS spelling the named class's fields never mention — declare it, or the
+foreign allowance).
 
-THE OPEN QUESTION for the maintainer: the documented model says «the trust set = the
-opened folder's DECLARED classes» — the data files declare the nested spellings, so
-per the spec the strict read should serve without the manual declaration. Candidate
-fixes: (a) the load-path registration of the NAMED class's hierarchy before the base
-parse (`s.load(XdGalaxy.class)` introspects into XdPlanet/XdMoon anyway); (b) the
-open-time collection of the `class:` spellings (a full-fragment walk at open — the
-cost needs measuring); (c) the documented v1 semantics stay, the declaration = the
-designed flow (the refusal message already names it). DISPOSITION PENDING.
+### FINDING #2 — verify reports COMMIT JOURNAL TORN on a healthy folder (COMMITMARK) — FIXED
 
-### FINDING #2 — verify reports COMMIT JOURNAL TORN on a healthy folder (COMMITMARK)
-
-Every folder REOPENED after a clean shutdown verifies WARNINGS (exit 1) with
+Every folder REOPENED after a clean shutdown verified WARNINGS (exit 1) with
 «COMMIT JOURNAL TORN: tx-commit.yaml ends in an unterminated commit block». THE
-MECHANICS: the write session appends the markers (the sentinel-terminated blocks);
-the clean shutdown folds the per-resource journals away; the NEXT open's
-`compactCommitJournal` finds no resource journal retaining any serial → drops EVERY
-entry → rewrites tx-commit.yaml to **0 bytes** — the DESIGNED `createEmpty` shape
-(«the marker-era storage»; the recovery reads it fine: no markers = nothing to
-replay, and nothing is prepared — the batches folded with the journals). The
-verifier's `endsWithSentinel` does not accept the empty form → the TORN finding.
-The CONTRACT pin test never trips it because it verifies the closed folder WITHOUT
-a reopen (no compaction yet). THE NORMAL AGENT WORKFLOW (write session → read
-session → verify) hits it every time — the automation sees «not clean» on a healthy
-folder. Candidate fix: the verifier special-cases the empty commit journal (0 bytes
-= the retained-nothing state, OK) — or the compaction writes the sentinel-terminated
-empty form. DISPOSITION PENDING.
+MECHANICS: the write session appended the markers (the sentinel-terminated blocks);
+the clean shutdown folded the per-resource journals away; the NEXT open's
+`compactCommitJournal` — firing LAZILY at the first resource USE (the bare open +
+shutdown does NOT compact — pinned by the probe) — found no resource journal
+retaining any serial → dropped EVERY entry → rewrote tx-commit.yaml to **0 bytes** —
+the DESIGNED `createEmpty` shape. The verifier's sentinel check did not accept the
+empty form.
+
+THE FIX: the verifier distinguishes the CONTENTLESS journal (the retained-nothing
+state — nothing committed, or the compaction dropped everything after a clean
+shutdown; the recovery reads it as no markers) from a journal WITH content whose
+last block lacks the sentinel (the interrupted-marker semantics — STILL torn). The
+`endsWithSentinel` helper became `lastNonBlankLine` (the last non-blank line, null
+when contentless). The compaction contract is KEPT unchanged (the file still lands
+at 0 bytes — pinned). Pinned by `XdStorageCommitJournalEmptyVerifyPinTest` ×2 (the
+reopened folder verifies OK — red-before 2026-12-04; the forms: 0-byte and blank =
+OK, the unterminated block = torn).
+
+### FINDING #3 (NEW, found by the pins' red run) — the self-typed AutoSave collection breaks the on-demand codegen
+
+Writing an entity whose `@XdStorageAutoSave` collection carries the entity's OWN type
+(`TbNestedNode { List<TbNestedNode> children }`) fails LOUDLY at the write:
+`XdStorageWrapperGenerationException: the wrapper source for java.util.ArrayList was
+generated but did not compile` — the on-demand wrapper generator recursed into the
+self-typed field and emitted a wrapper for the RAW `java.util.ArrayList` (the
+generic `E` unresolved — the generated source cannot compile). The write-path defect
+is UNRELATED to the trust closure (the pin was re-pointed at the supported mutual
+shape — the `@XdStorageParentObject` back-link — which saves and serves fine).
+DISPOSITION PENDING (the loud failure names the class and the file — no silent
+corruption; the candidate fix = the codegen's recursion needs the visited set / the
+element-type binding).
 
 ## The deviations from the plan (the honest ledger)
 
-- Phase 4's verify = exit 1, not the planned exit 0 — FINDING #2 above; the script
-  asserts the current reality with the finding's name in the pass message.
+- Phase 4's verify = exit 0 STRICT after the finding-#2 fix (the false TORN
+  warning is gone; a warning here is now a regression — the assert was flipped from
+  the «accept 1» of the interim state).
 - Phase 4's recipe/backup/schema-diff asserts use `|| true` capture — the CLI
-  findings-exit (1) is legal on this folder (FINDING #2's warning); the REAL asserts
-  follow (the backup reopens and counts; the schema-diff compares).
+  findings-exit (1) is legal in general; the REAL asserts follow (the backup
+  reopens and counts; the schema-diff compares).
 - Phase 5's stale-wrapper check: `touch` cannot flip the SHAPE-digest fingerprint —
-  the check now makes a REAL shape change (a new public getter) in a SCRATCH copy
+  the check makes a REAL shape change (a new public getter) in a SCRATCH copy
   (the repo fixture stays untouched; the script re-runs) and asserts «1 entity
   rewritten».
-- Phase 5's trust gate: the plan's single «drop an unknown-class record» check grew
-  into the three-posture shape (the bare strict over-refusal = FINDING #1 pinned;
-  the declared strict serves; the injected foreign class refuses loudly, naming it).
+- Phase 5's trust gate: the three-posture shape AFTER the finding-#1 fix — the bare
+  strict posture SERVES the app's own nested folder (the named-closure trust; the
+  red-before 2026-12-04 refused naming entities.XdPlanet), the declaration flow
+  still works (idempotent), the injected foreign class refuses loudly, naming it.
   The injected spelling = `com.attacker.Evil` replacing `entities.XdGalaxy` (the
   plan's `io.github.xdstorage.entities.XdGalaxy` spelling matched nothing — the
   agent's own package is `entities`).
@@ -208,8 +233,19 @@ empty form. DISPOSITION PENDING.
   findings-exit (1) — every findings-capable CLI call captured with
   `VAR=$(... || true)` or `|| VAR=$?`; the phase-5a recompile needs the scratch
   classes on `-cp` (the sibling XdMoon resolves from the classes, not the sources).
+- THE STALE-SHADE TRAP: `mvn -f tools/pom.xml package` without `clean` silently kept
+  a STALE shaded jar — the shade plugin's incremental check misses a DEPENDENCY
+  content change (the engine reinstalled fresh; the jar kept the Nov-22 classes).
+  The script now runs `clean package` and carries no `| tail -1` pipes (a pipe hides
+  the build's exit code from `set -e` — the install failure would have gone
+  unnoticed).
+- The pins' own trap: the trust fixtures MUST live outside the
+  `io.github.xdstorage.*` package prefix — inside it every class is engine-owned
+  (always resolvable) and the gate never fires (the first pin draft was vacuous for
+  exactly this reason; the fixtures moved to `tbfixtures`).
 - The volume: VOL=small (3×40×12 = 1,440 moons) and VOL=large (6×80×20 = 9,600
-  moons) both green end-to-end, including the backup reopen and the schema-diff.
+  moons) both green end-to-end after the fixes, including the backup reopen and the
+  schema-diff.
 
 ## References
 

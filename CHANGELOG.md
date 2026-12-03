@@ -254,6 +254,30 @@
 
 ## [Unreleased] — the 2.2.0 train
 
+### Fixed
+- **The trust gate no longer refuses a folder's own NESTED entities** (AGELIFE-57
+  finding #1, [57](docs/tasks/2.2.0/57-agent-lifecycle-it.md)) — the strict posture
+  (the default) trusted only the `data/`+`indexes/` directory names (the top-level
+  classes) and the structure-record stems, so a fresh-JVM read of a nested graph
+  (a parent with `@XdStorageAutoSave` children) refused its own classes with a
+  TRUST BOUNDARY error buried as the «unreadable base file» cause. Now the classes
+  the application NAMES through the public API vouch for their own object graph: the
+  entity types reachable through their persisted fields are trusted at the metadata
+  build (cycle-safe on the `@XdStorageParentObject` back-links). Pinned by
+  `XdStorageTrustBoundaryNestedGraphPinTest` (red-before). The gate stands: a foreign
+  name still refuses, named; the declaration/allowance flows stay for the polymorphic
+  subtrees and the genuinely foreign folders.
+- **verify no longer reports COMMIT JOURNAL TORN on a healthy reopened folder**
+  (AGELIFE-57 finding #2, [57](docs/tasks/2.2.0/57-agent-lifecycle-it.md)) — after a
+  clean shutdown the open-time compaction drops every commit marker (nothing retains
+  a serial) and rewrites `tx-commit.yaml` to the designed EMPTY form; the verifier's
+  sentinel check treated the contentless journal as a torn tail, so the normal
+  write → read → verify cycle verified WARNINGS every time. The verifier now
+  distinguishes the retained-nothing form (OK) from a journal with content whose
+  last block lacks the EOF sentinel (still torn — the interrupted-marker semantics
+  stand). The compaction contract is unchanged. Pinned by
+  `XdStorageCommitJournalEmptyVerifyPinTest` (red-before).
+
 ### Added
 - **The agent adoption walkthrough is runnable end-to-end** (AGELIFE,
   [57](docs/tasks/2.2.0/57-agent-lifecycle-it.md)) — one fail-fast script
@@ -261,14 +285,14 @@
   everything from source → author the entities → create the storage → write a
   1,440-record nested universe → generate the wrappers → drive all the CLI commands
   through the shaded jar → the adverse checks (a REAL shape change regenerates the
-  stale wrapper; the trust gate's three postures incl. the loud named refusal of an
+  stale wrapper; the trust gate's postures incl. the loud named refusal of an
   injected `com.attacker.Evil`). Nothing downloads from Central — the build-from-source
-  proof is part of the scenario. The walkthrough surfaced two engine findings
-  (disposition pending, documented in the task file): the strict posture over-refuses
-  the folder's own nested-entity spellings (the declaration via
-  `addTrustedClasses` is the designed workaround), and verify reports COMMIT JOURNAL
-  TORN on a reopened healthy folder (the open-time compaction empties `tx-commit.yaml`
-  to the designed `createEmpty` shape the sentinel check does not accept).
+  proof is part of the scenario. The walkthrough surfaced two engine defects — both
+  FIXED in this train (see §Fixed above); its asserts are strict (a verify warning on
+  the healthy folder, or a strict-read refusal of the app's own classes, is a
+  regression). A third finding is filed with the disposition pending: the self-typed
+  `@XdStorageAutoSave` collection breaks the on-demand wrapper generation (the loud
+  write failure; see the task file).
 
 - **The tools artifacts ship on Maven Central alongside the library** — the operations
   CLI (`io.github.xdstorage:xdstorage-tools`, a self-contained shaded `java -jar`) and

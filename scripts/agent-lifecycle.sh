@@ -37,11 +37,13 @@ cd "$ROOT"
 # ============================================================================
 echo ""
 echo "── PHASE 0: mvn install -DskipTests (the engine 2.2.0 → the local repo)"
-mvn install -DskipTests -q 2>&1 | tail -1 || fail "the engine install failed"
+mvn install -DskipTests -q || fail "the engine install failed"
 pass "the engine installed into the local repository"
 
 echo "── PHASE 0b: the shaded tools jar"
-mvn -q -f tools/xdstorage-tools/pom.xml package 2>&1 | tail -1 || fail "the tools build failed"
+# clean: the shade plugin's incremental check misses a DEPENDENCY content change and
+# silently keeps a stale shaded jar (the trap this script hit on 2026-12-04)
+mvn -q -f tools/xdstorage-tools/pom.xml clean package || fail "the tools build failed"
 SHADED_JAR="tools/xdstorage-tools/target/xdstorage-tools-2.2.0.jar"
 [ -f "$SHADED_JAR" ] || fail "the shaded jar missing: $SHADED_JAR"
 pass "the shaded tools jar built"
@@ -129,16 +131,12 @@ pass "the reopen-with-wrappers: the lazy getter path exercised"
 echo ""
 echo "── PHASE 4: the CLI"
 
-# verify: the reopened folder carries the KNOWN verify false positive — the open-time
-# compaction drops every marker (the clean shutdown folded the resource journals away)
-# and rewrites tx-commit.yaml to 0 bytes, the DESIGNED createEmpty shape; the verifier's
-# sentinel check does not accept the empty form and reports COMMIT JOURNAL TORN. THE
-# FINDING #2 (docs/tasks/2.2.0/57): healthy folder, exit 1. The assert accepts it.
+# verify: CLEAN (exit 0). The AGELIFE-57 finding #2 (the empty commit journal reported
+# as COMMIT JOURNAL TORN) is FIXED — the verifier accepts the designed retained-nothing
+# form; the assert is strict: a warning here is a regression.
 echo "  [CLI] verify..."; VERIFY_EXIT=0; java -jar "$SHADED_JAR" verify "$UNIVERSE_DB" > /dev/null 2>/dev/null || VERIFY_EXIT=$?
-    if [ "$VERIFY_EXIT" -ne 0 ] && [ "$VERIFY_EXIT" -ne 1 ]; then
-        fail "verify exit = $VERIFY_EXIT on the agent folder (expected 0 or 1)"
-    fi
-    pass "verify: exit $VERIFY_EXIT (the empty-marker false positive = FINDING #2, documented)"
+    [ "$VERIFY_EXIT" -eq 0 ] || fail "verify exit = $VERIFY_EXIT on the agent folder (expected 0 — the folder is healthy; the finding-#2 false positive was fixed)"
+    pass "verify: exit 0 (the empty-marker false positive fixed — the strict assert)"
 # inspect --json: parseable
 echo "  [CLI] inspect --json..."; INSPECT_JSON=$(java -jar "$SHADED_JAR" inspect "$UNIVERSE_DB" --json 2>/dev/null || true)
 echo "$INSPECT_JSON" | python3 -c "import sys,json; json.load(sys.stdin)" \
@@ -207,26 +205,23 @@ echo "$REGEN_OUTPUT" | grep -q "1 entity class(es) written" \
 pass "the stale wrapper regenerated on the real shape change (1 entity rewritten)"
 
 echo "── PHASE 5b: the trust gate"
-# (1) THE CURRENT CONTRACT: the bare strict posture (no allowance, no declaration)
-# over-refuses the folder's OWN nested entities — their spellings enter neither the
-# data-dir names (the top-level classes only) nor the structure stems. The refusal is
-# loud and names the class. THE FINDING is documented in docs/tasks/2.2.0/57 (the
-# engine-side fix = the maintainer's call); the designed workaround = the declaration.
+# (1) THE NAMED-CLOSURE TRUST (the AGELIFE-57 finding #1, FIXED): the app names
+# XdGalaxy — the closure (XdGalaxy/XdPlanet/XdMoon) becomes trusted — the bare strict
+# posture (no allowance, no declaration) serves the app's own nested folder. Red-before
+# 2026-12-04: this read refused TRUST BOUNDARY naming entities.XdPlanet.
 STRICT_OUTPUT=$(java -cp "$SCRATCH/agent-classes:$ENGINE_JAR_PATH:$ENGINE_DEPS" \
-    UniverseWriter read-strict "$BACKUP_DIR" "$NG" "$NP" "$NM" 2>&1) && STRICT_RC=0 || STRICT_RC=$?
-[ "$STRICT_RC" -ne 0 ] || fail "the bare strict open SERVED the nested folder (expected the over-refusal)"
-echo "$STRICT_OUTPUT" | grep -q "TRUST BOUNDARY" \
-    || fail "no TRUST BOUNDARY refusal (rc=$STRICT_RC): $STRICT_OUTPUT"
-echo "$STRICT_OUTPUT" | grep -q "entities.XdPlanet" \
-    || fail "the over-refusal does not name the app's own nested class: $STRICT_OUTPUT"
-pass "the bare strict posture over-refuses the app's own nested entities (the loud named refusal; THE FINDING)"
-# (2) THE DESIGNED STRICT FLOW: the app DECLARES its classes first — the clean backup serves
+    UniverseWriter read-strict "$BACKUP_DIR" "$NG" "$NP" "$NM" 2>&1) \
+    || fail "the bare strict open refused the app's own nested folder (the named-closure trust is broken): $STRICT_OUTPUT"
+echo "$STRICT_OUTPUT" | grep -q "all counts match" \
+    || fail "the bare strict read incomplete: $STRICT_OUTPUT"
+pass "the bare strict posture serves the app's own nested classes (the named-closure trust, fixed)"
+# (2) THE DECLARATION FLOW STILL WORKS: the app declares its classes first — the same serve
 DECLARED_OUTPUT=$(java -cp "$SCRATCH/agent-classes:$ENGINE_JAR_PATH:$ENGINE_DEPS" \
     UniverseWriter read-strict-declared "$BACKUP_DIR" "$NG" "$NP" "$NM" 2>&1) \
     || fail "the declared strict open refused the clean backup: $DECLARED_OUTPUT"
 echo "$DECLARED_OUTPUT" | grep -q "all counts match" \
     || fail "the declared strict read incomplete: $DECLARED_OUTPUT"
-pass "the declared strict posture serves the app's own classes (the designed flow)"
+pass "the declared strict posture serves too (the idempotent declaration flow)"
 # (3) THE REFUSAL HALF: inject an attacker spelling into a data fragment (the class:
 # spellings carry the app's own package 'entities'), the strict open refuses LOUDLY
 INJECTED=""
