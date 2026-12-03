@@ -112,3 +112,34 @@ the open refuses LOUDLY naming the truncation — the CURRENT contract pinned as
 red-before for the future rebuild; (2) THE ASYMMETRY pin: the data resource reads fine
 while the index refuses (the data survives, the index does not — the task's core
 statement, pinned).
+
+## THE PINS + THE REFINED MATRIX (2026-12-03, the pins session — XdStorageIndexRecoveryGapPinTest 3/3)
+
+**THE CRAFT CORRECTIONS (the shapes are subtler than the filing):**
+1. **The while-open copy = the JOURNALS-ONLY artifact** — the index BASE is not written
+   before the checkpoint (the W1 test itself asserts it for the data file; the index
+   side mirrors it). The while-open copy carries `data/<Class>/journal/index-journal.yaml`
+   — **and the pre-existing journal replay ALREADY restores the index from it** (the
+   pin: the journals-only copy serves both records — green on the main tree too). THE
+   while-open power-loss shape is COVERED — the filing's headline scenario was already
+   safe.
+2. **THE REAL GAP = the checkpointed torn base + the checkpoint-emptied journal**: the
+   clean shutdown checkpoints (the bases written, the journals emptied) — then ANY
+   corruption of the index base (the partial copy, the disk fault, the hand edit) has
+   NOTHING to replay: the boundary cut parses as an EMPTY tree (the records VANISH
+   silently — the quiet wrong-result class!), the mid-sentinel cut refuses loudly.
+   The rebuild-from-data (the fragment-files-are-the-truth design above) is the fix —
+   **the default change (the refusal → the rebuild) = the maintainer's word, per the
+   house rule.**
+3. BenchmarkEntity = **the HASH index** (the default index type; the W4a journal) —
+   the earlier "the btree = the no-journal rebuild case" framing corrected: the hash
+   and the btree id-indexes both need the rebuild for the checkpointed-torn cell.
+
+**THE PINS (XdStorageIndexRecoveryGapPinTest 3/3):** the journals-only replay guard
+(both records serve — never degrade); the checkpointed mid-sentinel torn base = the
+loud refusal (the current contract, the red-before for the rebuild); the boundary cut =
+the data fragments carry both records (the rebuild source exists — the asymmetry data).
+
+**THE FLAKY ROW**: stays open until the rebuild lands (the boundary-cut quiet vanish =
+the silent wrong-result class the rebuild closes; the mid-sentinel loud = the current
+contract).
