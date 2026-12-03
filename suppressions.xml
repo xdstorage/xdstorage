@@ -10,6 +10,9 @@
          the console tools (Compact/Migrate/SchemaDiff/GenerateWrappers) left the main jar — their suppressions are
          gone; the console print decision lives in the tools module.) -->
     <suppress checks="RegexpSingleline" files="[\\/]XdStorageFolderVerifier\.java$"/>
+    <!-- FP-3 (2.2.0/08 + 56): GenerateWrappers STAYS in the main jar (the JRE runtime
+         flow spawns it by classpath). The stdout line = the build tool's feedback. -->
+    <suppress checks="RegexpSingleline" files="[\\/]GenerateWrappers\.java$"/>
     <!-- The print bans protect the SHIPPED library only: test diagnostics
          (System.out in the suites) are the test corpus's own reporting style,
          not part of the artifact. -->

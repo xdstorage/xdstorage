@@ -69,7 +69,9 @@ public final class XdToolsCli {
                     // TOOLSCLI: the uniform contract (2 = usage, 3 = the storage failure)
                     return io.github.xdstorage.tools.Compact.run(positional.toArray(new String[0]));
                 case "generate-wrappers":
-                    // the uniform contract (2 = usage, 3 = the generation failure)
+                    // TOOLSCLI SCOPE AMENDMENT: GenerateWrappers stays in the main jar
+                    // (the JRE runtime flow spawns it by classpath); the delegation
+                    // works via the engine dependency
                     return io.github.xdstorage.tools.GenerateWrappers.run(positional.toArray(new String[0]));
                 default:
                     System.err.println("unknown command: " + command);
