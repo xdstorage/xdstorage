@@ -900,7 +900,8 @@ underneath; the readable surface sits on top:
   JSON shape is pinned by golden fixtures — a change is a release event).
 - **The trust boundary** (2.2.0/37): the read-only inspection instantiates NOTHING
   (an agent can survey an attacker-crafted folder and get findings, not code
-  execution); the engine's OPEN path resolves the folder's own declared classes only —
+  execution); the engine's OPEN path resolves the folder's own declared classes and
+  the types they embed (value objects, enums, collection and map element classes) —
   a foreign class name refuses loudly, naming the class; the deliberate
   foreign-folder reads opt out via `allowForeignClasses(true)`.
 - **The operations CLI** (`xdstorage-tools`, 2.2.0/16): `verify` / `inspect` /

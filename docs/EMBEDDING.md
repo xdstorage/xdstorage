@@ -765,6 +765,8 @@ steps — the plan, not the execution). `--json` = the agent-parseable form. The
 library surface (`XdAgentStore.inspect/recipe/toJson`) ships in the main jar — see
 GUIDE § XdStorage as an agent memory store.
 
-The trust boundary (2.2.0/37): opening a folder resolves its OWN declared classes only;
-a foreign class name refuses loudly naming the class. The deliberate foreign-folder
+The trust boundary (2.2.0/37): opening a folder resolves its OWN declared classes and
+the types they embed (value objects, enums, collection and map element classes); a foreign
+class name refuses loudly naming the class (the refusal is the message of the checked
+exception, `XdStorageTrustBoundaryException` its cause). The deliberate foreign-folder
 reads: `XdStorageConfig.builder().allowForeignClasses(true)`.
