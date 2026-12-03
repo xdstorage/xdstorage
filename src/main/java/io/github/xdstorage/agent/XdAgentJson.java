@@ -145,7 +145,15 @@ public final class XdAgentJson {
         out.append('{');
         boolean first = true;
         final XdStorageClassInfo clInfo = XdStorageClassMetadataRegistry.getClassInfo(entity.getClass());
-        for (final Map.Entry<String, XdStorageObjectField> field : clInfo.getFields().entrySet()) {
+        // THE CANONICAL ORDER: the fields SORTED by name. The reflection field order is
+        // JVM-dependent (the Windows leg failed the golden pin on the reordered fields);
+        // the JSON objects are unordered by spec — the sorted form is this writer's
+        // canonical choice, byte-stable across the platforms (the stable git diffs are
+        // part of the agent-store story).
+        final java.util.List<Map.Entry<String, XdStorageObjectField>> sorted =
+                new java.util.ArrayList<>(clInfo.getFields().entrySet());
+        sorted.sort((a, b) -> a.getKey().compareTo(b.getKey()));
+        for (final Map.Entry<String, XdStorageObjectField> field : sorted) {
             final Object fieldValue;
             try {
                 fieldValue = field.getValue().get(entity);
