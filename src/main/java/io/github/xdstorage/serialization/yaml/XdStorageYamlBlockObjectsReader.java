@@ -55,7 +55,7 @@ public class XdStorageYamlBlockObjectsReader {
         }
 
         token = tokenizer.nextToken();
-        final Class<?> cl = XdStorageClassMetadataRegistry.resolveOrThrow(token.value);
+        final Class<?> cl = XdStorageClassMetadataRegistry.resolveTrusted(token.value);
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
 
         Map<String, XdStorageObjectField> props = propertiesCache.get(cl);
@@ -141,7 +141,7 @@ public class XdStorageYamlBlockObjectsReader {
         if (rawScalarValue != null) {
             if (fieldTypeName != null) {
                 Class<?> targetType = XdStorageClassMetadataRegistry
-                        .resolveOrThrow(normalizePrimitiveName(fieldTypeName));
+                        .resolveTrusted(normalizePrimitiveName(fieldTypeName));
                 if (targetType == Object.class) targetType = String.class;
                 finalValue = simpleTypeHelper.simpleTypeFromString(targetType, rawScalarValue);
             } else {
@@ -236,7 +236,7 @@ public class XdStorageYamlBlockObjectsReader {
                     .XdStorageIOException("a reference block without a class key cannot be resolved (corrupt block)");
         }
 
-        final Class<?> entityClass = XdStorageClassMetadataRegistry.resolveOrThrow(className);
+        final Class<?> entityClass = XdStorageClassMetadataRegistry.resolveTrusted(className);
         final Object result = entityClass.getDeclaredConstructor().newInstance();
 
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(entityClass);
@@ -281,7 +281,7 @@ public class XdStorageYamlBlockObjectsReader {
     public static Object readObjectData(final XdStorageYamlTokenizer tokenizer, final int parentLevel, final
             IXdStorageSimpleTypeHelper simpleTypeHelper) throws Exception {
         YamlLineToken token = tokenizer.nextToken();
-        final Class<?> cl = XdStorageClassMetadataRegistry.resolveOrThrow(token.value);
+        final Class<?> cl = XdStorageClassMetadataRegistry.resolveTrusted(token.value);
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
         final XdStorageObjectIdField idField = clInfo.getIdField();
 
@@ -336,7 +336,7 @@ public class XdStorageYamlBlockObjectsReader {
                     if (rawScalar != null) {
                         if (fTypeName != null) {
                             Class<?> targetType = XdStorageClassMetadataRegistry
-                                    .resolveOrThrow(normalizePrimitiveName(fTypeName));
+                                    .resolveTrusted(normalizePrimitiveName(fTypeName));
                             if (targetType == Object.class) targetType = String.class;
                             finalValue = simpleTypeHelper.simpleTypeFromString(targetType, rawScalar);
                         } else {

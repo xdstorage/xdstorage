@@ -276,7 +276,7 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
             return null;
         }
 
-        final Class<?> cl = Class.forName(className);
+        final Class<?> cl = io.github.xdstorage.utils.XdStorageClassMetadataRegistry.resolveTrusted(className);
         if (value != null) {
             xmlReader.nextTag();
             return simpleTypeHelper.simpleTypeFromString(cl, value);
@@ -339,7 +339,7 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
 
         Class<?> componentType;
         if ((componentType = getPrimitiveType(className)) == null) {
-            componentType = Class.forName(className);
+            componentType = io.github.xdstorage.utils.XdStorageClassMetadataRegistry.resolveTrusted(className);
         }
         final Object array = Array.newInstance(componentType, Integer.parseInt(length));
 
@@ -457,7 +457,7 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
             }
         }
 
-        final Class<?> cl = Class.forName(className);
+        final Class<?> cl = io.github.xdstorage.utils.XdStorageClassMetadataRegistry.resolveTrusted(className);
         final Method m = cl.getMethod("valueOf", String.class);
         return m.invoke(cl, value);
     }
@@ -478,7 +478,7 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
             }
         }
 
-        final Class<?> cl = Class.forName(className);
+        final Class<?> cl = io.github.xdstorage.utils.XdStorageClassMetadataRegistry.resolveTrusted(className);
         final Method m = cl.getMethod("valueOf", String.class);
         return m.invoke(cl, value);
     }
@@ -498,7 +498,7 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
             }
         }
 
-        Class<?> cl = Class.forName(className);
+        Class<?> cl = io.github.xdstorage.utils.XdStorageClassMetadataRegistry.resolveTrusted(className);
         Collection<Object> collection;
         try {
             collection = (Collection<Object>) cl.getDeclaredConstructor().newInstance();
@@ -551,7 +551,7 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
             }
         }
 
-        Class<?> cl = Class.forName(className);
+        Class<?> cl = io.github.xdstorage.utils.XdStorageClassMetadataRegistry.resolveTrusted(className);
         Map<Object, Object> map;
         try {
             map = (Map<Object, Object>) cl.getDeclaredConstructor().newInstance();
@@ -626,12 +626,14 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
             }
         }
 
-        final Object result = Class.forName(className).getDeclaredConstructor().newInstance();
-        final Class<?> idClass = Class.forName(classObjectId);
+        final Class<?> entityCl = io.github.xdstorage.utils.XdStorageClassMetadataRegistry
+                .resolveTrusted(className);
+        final Object result = entityCl.getDeclaredConstructor().newInstance();
+        final Class<?> idClass = io.github.xdstorage.utils.XdStorageClassMetadataRegistry.resolveTrusted(classObjectId);
         Object objectId = null;
 
         if (idClass == Class.class) {
-            objectId = Class.forName(idValue);
+            objectId = io.github.xdstorage.utils.XdStorageClassMetadataRegistry.resolveTrusted(idValue);
         } else if (idValue == null) {
             boolean stop = false;
             while (xmlReader.hasNext()) {
@@ -675,11 +677,11 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
             }
         }
 
-        final Class<?> idClass = Class.forName(classObjectId);
+        final Class<?> idClass = io.github.xdstorage.utils.XdStorageClassMetadataRegistry.resolveTrusted(classObjectId);
         Object objectId = null;
 
         if (idClass == Class.class) {
-            objectId = Class.forName(idValue);
+            objectId = io.github.xdstorage.utils.XdStorageClassMetadataRegistry.resolveTrusted(idValue);
         } else if (idValue == null) {
             boolean stop = false;
             while (xmlReader.hasNext()) {
@@ -698,7 +700,9 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
             objectId = simpleTypeHelper.simpleTypeFromString(idClass, idValue);
         }
 
-        final Object result = Class.forName(className).getDeclaredConstructor().newInstance();
+        final Class<?> entityCl = io.github.xdstorage.utils.XdStorageClassMetadataRegistry
+                .resolveTrusted(className);
+        final Object result = entityCl.getDeclaredConstructor().newInstance();
         field.set(result, objectId);
         return result;
     }
@@ -750,7 +754,7 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
             return null;
         }
 
-        final Class<?> cl = Class.forName(className);
+        final Class<?> cl = io.github.xdstorage.utils.XdStorageClassMetadataRegistry.resolveTrusted(className);
         if (value != null) {
             xmlReader.nextTag();
             return simpleTypeHelper.simpleTypeFromString(cl, value);
@@ -821,7 +825,7 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
 
         Class<?> componentType;
         if ((componentType = getPrimitiveType(className)) == null) {
-            componentType = Class.forName(className);
+            componentType = io.github.xdstorage.utils.XdStorageClassMetadataRegistry.resolveTrusted(className);
         }
         final Object array = Array.newInstance(componentType, Integer.parseInt(length));
 
@@ -873,7 +877,7 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
             }
         }
 
-        Class<?> cl = Class.forName(className);
+        Class<?> cl = io.github.xdstorage.utils.XdStorageClassMetadataRegistry.resolveTrusted(className);
         Collection<Object> collection;
         try {
             collection = (Collection<Object>) cl.getDeclaredConstructor().newInstance();
@@ -925,7 +929,7 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
             }
         }
 
-        Class<?> cl = Class.forName(className);
+        Class<?> cl = io.github.xdstorage.utils.XdStorageClassMetadataRegistry.resolveTrusted(className);
         Map<Object, Object> map;
         try {
             map = (Map<Object, Object>) cl.getDeclaredConstructor().newInstance();
@@ -1000,12 +1004,12 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
             }
         }
 
-        final Class<?> idClass = Class.forName(classObjectId);
+        final Class<?> idClass = io.github.xdstorage.utils.XdStorageClassMetadataRegistry.resolveTrusted(classObjectId);
         final Constructor<?> constructor = idClass.getConstructor(new Class<?>[]{String.class});
         final Object objectId = constructor.newInstance(new Object[]{idValue});
 
         final XdStorageIdentifiableObject result = new XdStorageIdentifiableObject();
-        result.setType(Class.forName(className));
+        result.setType(io.github.xdstorage.utils.XdStorageClassMetadataRegistry.resolveTrusted(className));
         result.setId(objectId);
 
         return result;
