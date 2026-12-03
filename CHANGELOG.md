@@ -160,6 +160,18 @@
 
 ### Changed
 
+- **The read-time snapshot removed — read-only transactions stop paying the alias-safety
+  clone tax (READSNAP, [22](docs/tasks/2.2.0/22-lazy-read-snapshot.md))** — every cold
+  record materialization cloned the record as a pre-transaction rollback snapshot; the
+  restore-layer investigation proved the snapshot vestigial for the domain path (the
+  wrapper registry is per-transaction — the callers never mutate the canonical; the
+  foreign serving reads the pristine `prevObject`; the rollback heals via the staged-
+  clone discard), so the clone was dead weight. Removed from the read path entirely;
+  the snapshot still populates at the mark for the staged flows (whose rollback restore
+  — also fixed this train: the content-restore arguments were reversed and inert since
+  2.1.0 — now copies in the right direction). Measured (one machine, one session, the
+  canonical cold-load shapes): scan_cold +7% at N=5k, +3..11% at N=50k; the warm reads
+  unchanged.
 - **The journal append path stops paying per-commit metadata syscalls (JOURNALAPPEND,
   [24](docs/tasks/2.2.0/24-journal-append-syscalls.md))** — the append-path file state
   (existence + size) is tracked in memory (keyed per path, cleared at every storage
