@@ -22,18 +22,20 @@ public class Compact {
     }
 
     /**
-     * CLI entry point: opens the storage, force-checkpoints every journal and shuts down.
-     * Exits with status 1 on a usage error and 2 on a storage failure.
+     * TOOLSCLI (docs/tasks/2.2.0/56): the testable command body with the UNIFORM exit
+     * contract (0 = checkpointed; 2 = usage; 3 = the storage failure — the remap from
+     * the legacy 1/2 disclosed in the CHANGELOG).
      *
      * @param args {@code <folder> [name]} — the storage folder to compact and the
      *             optional storage name (default {@code "compact"})
+     * @return the uniform exit code
      */
-    public static void main(String[] args) {
+    public static int run(String[] args) {
         if (args.length < 1 || args.length > 2) {
-            System.err.println("Usage: java -cp xdstorage.jar io.github.xdstorage.tools.Compact <folder> [name]");
+            System.err.println("Usage: XdToolsCli compact <folder> [name]");
             System.err.println("  folder  — the storage folder to compact");
             System.err.println("  name    — storage name (default: \"compact\")");
-            System.exit(1);
+            return 2;
         }
 
         final String folder = args[0];
@@ -48,9 +50,15 @@ public class Compact {
             } finally {
                 storage.shutdown();
             }
+            return 0;
         } catch (Exception e) {
             System.err.println("compact: failed for folder '" + folder + "': " + e.getMessage());
-            System.exit(2);
+            return 3;
         }
+    }
+
+    /** The standalone compatibility entry (the remapped codes via {@link #run}). */
+    public static void main(String[] args) {
+        System.exit(run(args));
     }
 }

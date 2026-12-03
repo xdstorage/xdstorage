@@ -57,6 +57,20 @@ public final class XdToolsCli {
                     return backup(positional);
                 case "recipe":
                     return recipe(positional, json);
+                case "migrate":
+                    // TOOLSCLI (docs/tasks/2.2.0/56): the migration recipe — the native
+                    // exit contract (0 done / 1 dry-run work / 2 usage / 3 failure)
+                    return XdStorageMigrate.run(positional.toArray(new String[0]), System.out, System.err);
+                case "schema-diff":
+                    // the native exit contract (0 no differences / 1 differences /
+                    // 2 usage / 3 failure); --json handled inside
+                    return XdStorageSchemaDiff.run(positional.toArray(new String[0]), System.out, System.err);
+                case "compact":
+                    // TOOLSCLI: the uniform contract (2 = usage, 3 = the storage failure)
+                    return io.github.xdstorage.tools.Compact.run(positional.toArray(new String[0]));
+                case "generate-wrappers":
+                    // the uniform contract (2 = usage, 3 = the generation failure)
+                    return io.github.xdstorage.tools.GenerateWrappers.run(positional.toArray(new String[0]));
                 default:
                     System.err.println("unknown command: " + command);
                     usage();

@@ -36,11 +36,14 @@ public final class GenerateWrappers {
     }
 
     /**
-     * CLI entry point. Exits with status 1 on a usage error and 2 when the generation fails.
+     * TOOLSCLI (docs/tasks/2.2.0/56): the testable command body with the UNIFORM exit
+     * contract (0 = generated; 2 = usage; 3 = the generation failure — the remap from
+     * the legacy 1/2 disclosed in the CHANGELOG).
      *
      * @param args {@code [--output <dir>] [--release <n>] [--classpath <path>] <root>...}
+     * @return the uniform exit code
      */
-    public static void main(final String[] args) {
+    public static int run(final String[] args) {
         final List<Path> roots = new ArrayList<>();
         final List<Path> classpath = new ArrayList<>();
         Path output = null;
@@ -64,18 +67,18 @@ public final class GenerateWrappers {
                     default:
                         if (args[i].startsWith("--")) {
                             usage("unknown option " + args[i]);
-                            return;
+                            return 2;
                         }
                         roots.add(Paths.get(args[i]));
                 }
             }
         } catch (final ArrayIndexOutOfBoundsException optionWithoutValue) {
             usage("an option is missing its value");
-            return;
+            return 2;
         }
         if (roots.isEmpty()) {
             usage("no root to scan is given");
-            return;
+            return 2;
         }
         if (classpath.isEmpty()) {
             // the JVM's own classpath already carries the engine's dependencies — the engine
@@ -95,20 +98,26 @@ public final class GenerateWrappers {
                     + " already current, " + result.wrappers.size() + " wrapper class(es) into " + target);
         } catch (final Exception failure) {
             System.err.println("xdstorage-codegen: wrapper generation failed — " + failure.getMessage());
-            System.exit(2);
+            return 3;
         }
+        return 0;
+    }
+
+    /** The standalone compatibility entry (the remapped codes via {@link #run}). */
+    public static void main(final String[] args) {
+        System.exit(run(args));
     }
 
     private static void usage(final String problem) {
         System.err.println("xdstorage-codegen: " + problem);
         System.err.println("Usage: java -cp <xdstorage.jar and its dependencies> "
-                + "io.github.xdstorage.tools.GenerateWrappers [--output <dir>] [--release <n>] "
+                + "io.github.xdstorage.tools.XdToolsCli generate-wrappers [--output <dir>] [--release <n>] "
                 + "[--classpath <path>] <root>...");
         System.err.println("  root         — a directory or jar to scan for entity classes (the application's "
                 + "classes, its dependencies, the engine)");
         System.err.println("  --output     — where the wrappers and their manifest go (default: the first root)");
         System.err.println("  --release    — the Java release to compile for (8, 11, 17, ...; default: the JDK's)");
         System.err.println("  --classpath  — what the wrappers must link against and what need not be scanned");
-        System.exit(1);
+        // TOOLSCLI: the caller maps the usage to the uniform code 2 — no exit here
     }
 }
