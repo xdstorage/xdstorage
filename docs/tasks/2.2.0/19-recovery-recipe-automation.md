@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][RECAUTO] Recovery recipe automation: verify() outputs the recipe, the tools CLI gains recover"
 labels: [2.2.0-train, P2, engine, feature]
-status: open
+status: done (2026-12-03, the agent line: 475ae82 — recipe <folder> over XdStorageVerifyReport: every finding family mapped to the steps; the CLI subcommand; the --execute automation = the documented follow-up per the scope cut)
 status: open
 ---
 
@@ -52,3 +52,17 @@ Estimate: ~1–2 sessions.
 - docs/analysis/DURABILITY_IMPLEMENTATION_PLAN.md § P2-1 (the steps)
 - docs/analysis/CONSISTENCY_IMPLEMENTATION_PLAN.md § P2-1 (the same item, cross-listed)
 - Task 26 (verify core), task 16 (the tools CLI), task 23 (the EMBEDDING recipe)
+
+## STATUS (2026-12-03, closed with the scope cut)
+
+The recipe OUTPUT shipped (XdAgentStore.recipe + the CLI `recipe`): every verify finding
+family → the concrete steps (TRUNCATED/UNREADABLE → restore-or-rebuild; JOURNAL TORN →
+the designed lost-tail, no action; ORPHANED JOURNAL → the replay, no action; COMMIT
+JOURNAL TORN → the skipped-whole transaction; RECORDED PREFIX → the tail-cut + the
+migration note; REDIRECT SHAPE → the migration path; STALE TMP → the sweep; IN USE →
+inspect a closed folder), the step 0 = the backup warning (the copy is self-contained
+since PORTREL). EMBEDDING § Tooling references the tool. **THE SCOPE CUT: the
+`recover --execute` safe-subset automation = the follow-up** — the execution touches the
+machinery task 23 rejected automating inside the engine; the recipe-as-plan is the
+honest 2.2.0 increment. The pin: the damaged copy produces the concrete steps; the
+legacy-spelling copy produces the migration step (XdStorageAgentSurfacePinTest).

@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][AGENT] Agent-integration surface: the agent memory store positioning, JSON output, read-only inspection"
 labels: [2.2.0-train, P2, engine, docs, feature]
-status: open
+status: done (2026-12-03, the agent line: the layout (a) per the design round 1262232 — the facade package io.github.xdstorage.agent + the tools CLI module; the surface landed 475ae82 + ba7534e-era gates; the pins 6/6; the docs landed)
 ---
 
 ## Summary
@@ -176,3 +176,18 @@ the honest 2.2.0 increment; EMBEDDING's prose steps gain the tool mapping).
   honest §3.3 boundaries: not a vector store, not SQL), DECISION-GUIDE's good-fits row,
   the landing line, EMBEDDING § Tooling, CHANGELOG §Added, the train rows 18/16/37/19,
   the MASTER-PLAN item.
+
+## STATUS (2026-12-03, closed)
+
+The layout round (1262232) → the maintainer's word → the implementation. The surface:
+`XdAgentStore.inspect/recipe/toJson/fromJson` + `XdAgentJson` (the dependency-free
+writer/reader; the golden SHAPE pinned by the exact fixture string) — in the main jar,
+`io.github.xdstorage.agent`. The pins (XdStorageAgentSurfacePinTest 6/6): the
+no-file-touched inspection (the tree fingerprint before/after — byte-identical), the
+per-class counts, the golden shape, the round-trip, the recipe on the damaged copy,
+the legacy-migration naming. The docs: GUIDE § XdStorage as an agent memory store (the
+honest boundaries: not a vector store), DECISION-GUIDE the good-fits row, EMBEDDING
+§ Tooling, the landing line. THE POSITIONING DECISIONS recorded in the design round:
+09 server-mode and 20 cross-process — NOT answered by this surface (the in-process +
+CLI usage); FP-9 coexists (the readable agent surface now, the binary perf store
+later).
