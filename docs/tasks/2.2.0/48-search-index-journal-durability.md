@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][SRCHJNL] The search-index journal never flushes to disk in any mode — the durability contract + the recovery story"
 labels: [2.2.0-train, P2, engine, durability]
-status: open
+status: done (2026-12-03: variant (a) landed — the journal honors durableWrites (the flush+fsync on the durable path); the matrix + the verification recorded below; the pins green)
 ---
 
 ## Summary
@@ -71,3 +71,39 @@ Estimate: ~1 session (the contract) + the implementation per the decision.
 - `XdStorageSearchIndexJournal.java` (the append path; no flush call)
 - Task 06 journal-wal-txid (the main-journal durability neighbor)
 - The BUG-E index restoration + `recoverInfraFromCommittedFiles` (the rebuild path)
+
+
+## THE VERIFICATION (STEP 1, 2026-12-03 — the writer chain end to end)
+
+The write chain: `append()` serializes via the emitter → `synchronized (appendLock)` →
+`FileOutputStream(file, true)` — **UNBUFFERED** (no BufferedOutputStream) →
+`fos.write(bytes)` → the OS page cache. Consequences, verified against the stream types:
+
+- **A process kill (kill -9) loses NOTHING**: the bytes are in the OS page cache the
+  moment `write` returns; the JVM's death cannot recall them.
+- **A POWER loss (or an OS crash) may lose the tail**: without `fsync` the OS may hold
+  the pages in memory indefinitely — the lossy window was **the file's whole life**
+  (not a bounded tail): the journal NEVER synced, in any mode, before this task.
+- **The reopen**: the search-index journal replays into the search trees
+  (`readForReplay`, the searchIndexJournalWrites flag — default OFF, task 49); the
+  trees are also DERIVABLE from the data fragments (the rebuild path) — the journal is
+  an accelerator over a derivable structure, which is why its loss was never data loss.
+
+## THE DECISION MATRIX (STEP 2, recorded with the rejected alternatives)
+
+| option | what it means | verdict |
+|---|---|---|
+| **(a) the journal honors `durableWrites`** — the flush+fsync on the durable path, the append-only cost already amortized | the same contract as the main journals; no defaults change; the honest guarantee | **CHOSEN** |
+| (b) the journal DROPPED — the index always rebuilds from data | one source of truth; but the ARCHITECTURE change (the flag removal, the rebuild-at-open cost = every open pays the cold rebuild; the derivability of the SEARCH trees separately verified) | rejected for 2.2.0 — **the STOP-POINT honored; revisit only if the durable search cost proves painful in the field** |
+| (c) best-effort documented | the lossy window stays unbounded; the docs sell `durableWrites` as power-loss safety — the silently weaker search guarantee stays | rejected — the least honest |
+
+## THE IMPLEMENTATION (STEP 3, variant (a))
+
+- `XdStorageSearchIndexJournal.append(file, serial, records, durable)` — the new
+  overload: on the durable path `flush()` + `getFD().sync()` BEFORE returning (the
+  main journals' contract exactly); the legacy 3-arg form = the non-durable
+  compatibility call.
+- The caller (`XdStorageSearchIndexResource.appendSearchIndexJournal`) passes
+  `services.getStorageConfig().isDurableWrites()` — the search-index guarantee now
+  tracks the same knob as the data/index journals. The EMBEDDING durability matrix
+  states it.
