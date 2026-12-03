@@ -74,10 +74,19 @@ public final class XdStorageClassMetadataRegistry {
      * every storage open; the JVM-level, last-open-wins (documented). */
     private static volatile java.util.Set<String> trustedClasses = java.util.Collections.emptySet();
 
-    /** TRUSTBDY: sets the folder-scoped trusted class names (the structure stems + the
-     * FQCNs). Called at the storage open. */
-    public static void setTrustedClasses(final java.util.Set<String> names) {
-        trustedClasses = names == null ? java.util.Collections.emptySet() : names;
+    /** TRUSTBDY: adds the folder-scoped trusted class names (the data/indexes directory
+     * names + the structure stems) to the UNION of every opened folder's set. Called at
+     * the storage open. The union semantics: a JVM hosting several storages trusts what
+     * ANY of them declared — the boundary still holds where it matters (a fresh JVM
+     * opening the attacker folder first has an empty union: the refusal). The
+     * last-open-wins design was tried and failed the multi-storage concurrency estate. */
+    public static void addTrustedClasses(final java.util.Set<String> names) {
+        if (names == null || names.isEmpty()) {
+            return;
+        }
+        final java.util.Set<String> union = new java.util.HashSet<>(trustedClasses);
+        union.addAll(names);
+        trustedClasses = union;
     }
 
     /** TRUSTBDY: allows the reader to instantiate classes this application never
@@ -111,7 +120,14 @@ public final class XdStorageClassMetadataRegistry {
             "Character", "java.lang.Character",
             "Object", "java.lang.Object",
             "Class", "java.lang.Class",
-            "UUID", "java.util.UUID"));
+            "UUID", "java.util.UUID",
+            "java.util.Date", "java.math.BigDecimal", "java.math.BigInteger",
+            "ArrayList", "java.util.ArrayList", "LinkedList", "java.util.LinkedList",
+            "HashMap", "java.util.HashMap", "LinkedHashMap", "java.util.LinkedHashMap",
+            "HashSet", "java.util.HashSet", "LinkedHashSet", "java.util.LinkedHashSet",
+            "TreeSet", "java.util.TreeSet", "TreeMap", "java.util.TreeMap",
+            "Vector", "java.util.Vector", "Stack", "java.util.Stack",
+            "ArrayDeque", "java.util.ArrayDeque", "PriorityQueue", "java.util.PriorityQueue"));
 
     /** TRUSTBDY: the engine-owned classes (the library's own — loadable by definition,
      * the attacker gains nothing naming them). */

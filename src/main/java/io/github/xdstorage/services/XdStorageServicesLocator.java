@@ -143,11 +143,10 @@ public class XdStorageServicesLocator {
                     }
                 }
             }
-            io.github.xdstorage.utils.XdStorageClassMetadataRegistry.setTrustedClasses(trusted);
+            io.github.xdstorage.utils.XdStorageClassMetadataRegistry.addTrustedClasses(trusted);
         } catch (final RuntimeException structureWalkFailure) {
-            // the walk cannot fail meaningfully (the dir listings) — an empty trust set
-            io.github.xdstorage.utils.XdStorageClassMetadataRegistry
-                    .setTrustedClasses(java.util.Collections.emptySet());
+            // the walk cannot fail meaningfully (the dir listings); the union semantics
+            // make the empty walk a no-op — nothing to add
         }
         // task 24 (JOURNALAPPEND): the append caches are per-storage — a storage open must
         // not inherit a primed state from a previous storage on the same (possibly wiped)
