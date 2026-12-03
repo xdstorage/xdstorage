@@ -141,30 +141,17 @@ public class XdStorageCacheRecord {
         final XdStorageCacheRecord record = new XdStorageCacheRecord(cache);
         record.id = field.get(object);
         record.object = object;
-        // W4-DESIGN / task 40: чистый до-транзакционный снапшот — СЕЙЧАС, до передачи
-        // инстанса вызывающему (его in-place мутации через wrapper write-through
-        // алиасятся с record.object). Для инфраструктуры materializeForCache проходит
-        // по идентичности — снапшот не клонирует дерево/узлы (их откат — fresh-parse).
-        // ПРОСТОЙ копировщик (не materializeForCache/unwrapAndClone): последний
-        // задействует reference-provider и падает "reference cannot be null" на
-        // null-id вложенных ссылках (deferred-ID поток: ребенок с несохраненным
-        // родителем). Plain-копия полей — достаточна для rollback-снапшота.
-        // ИНФРАСТРУКТУРА (btree-деревья/узлы): pass-through по идентичности — клон ноды
-        // на каждый read-record создавал CPU-взрыв на материализациях (BTreeStress:
-        // фантомы 334 → 27705 через расширение race-окна) и ломал алиасинг живого
-        // канонического графа (их откат — fresh-parse). ДОМЕН: простой копировщик.
-        if (object != null && object.getClass().getName().contains("io.github.xdstorage.btree")) {
-            record.prevSnapshot = object;
-        } else if (object != null && canPlainClone(object.getClass())) {
-            try {
-                final Object cloned = io.github.xdstorage.utils.XdStorageObjectUtils.cloneObject(object);
-                record.prevSnapshot = cloned != null ? cloned : object;
-            } catch (final Exception snapshotFailure) {
-                record.prevSnapshot = object;
-            }
-        } else if (object != null) {
-            record.prevSnapshot = object; // the non-clonable (the nested/ctor-less): the aliased fallback
-        }
+        // READSNAP (docs/tasks/2.2.0/22, 2026-12-03): the READ-TIME SNAPSHOT REMOVED.
+        // The restore-layer investigation proved prevSnapshot VESTIGIAL for the domain
+        // path: the wrapper registry is per-transaction (every load hands the caller a
+        // fresh clone — the mutations never alias record.object), the foreign serving
+        // reads prevObject (the pristine instance archived at the mark), and the
+        // rollback heals via object = prevObject + the overlay discard. No
+        // documented-flow shape distinguishes a populated snapshot from an empty one
+        // (the battery S1/S4/S5, both arms identical). The eager clone was a dead tax:
+        // the cold load ~+10.8% (the probe, scan_cold 50k). The snapshot still populates
+        // at the MARK (markUpdate/markDelete capture the fallback for the staged flows —
+        // the restore consumer, direction-fixed in 66bca64, keeps working for them).
         record.newObject = null;
         record.transaction = null;
         record.change = XdStorageCacheChange.read;

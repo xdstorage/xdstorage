@@ -1102,12 +1102,14 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
 
                 if (object != null) {
                     if (!readObjects.containsKey(id) || record.isChangedByTransaction(transaction)) {
-                        // W4-DESIGN / task 40: the pre-tx snapshot captured at the READ
-                        // registration — BEFORE the instance reaches the caller (whose
-                        // in-place mutations alias with the canonical). The mark-time
-                        // fallback then restores the TRUE pre-tx content, not the
-                        // already-mutated state (the task-40 channel closed at the read).
-                        record.captureSnapshotIfNeeded();
+                        // READSNAP (docs/tasks/2.2.0/22): the read-time capture call REMOVED
+                        // with the eager newReadRecord clone — the restore-layer
+                        // investigation proved the snapshot vestigial for the domain path
+                        // (the per-transaction wrapper clones; the foreign serving reads
+                        // prevObject). The snapshot populates at the MARK only (the
+                        // markUpdate/markDelete fallbacks — the staged-rollback consumer).
+                        // The task-40 aliasing channel this call once closed does not
+                        // exist in the per-transaction-clone architecture.
                         Object cloned = cloner.cloneAndWrap(object, services.getStorage(), transaction);
                         final XdStorageCacheObjectChange oc = new XdStorageCacheObjectChange(cloned,
                                 XdStorageCacheChange.read, System.nanoTime());
