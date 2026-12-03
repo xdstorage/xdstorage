@@ -35,6 +35,14 @@ public final class XdToolsCli {
             usage();
             return 2;
         }
+        // TOOLSCLI (task 56's publication round): `--help`/`-h`/`help` = the catalog of
+        // every subcommand, exit 0 — the FIRST thing an agent runs on an unfamiliar
+        // tool; it must succeed, not fall into the unknown-command path.
+        final String first = args[0];
+        if ("--help".equals(first) || "-h".equals(first) || "help".equals(first)) {
+            usage();
+            return 0;
+        }
         final String command = args[0];
         boolean json = false;
         final List<String> positional = new ArrayList<>();

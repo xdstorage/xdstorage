@@ -255,6 +255,12 @@
 ## [Unreleased] — the 2.2.0 train
 
 ### Added
+- **The tools artifacts ship on Maven Central alongside the library** — the operations
+  CLI (`io.github.xdstorage:xdstorage-tools`, a self-contained shaded `java -jar`) and
+  the build-time wrapper generator (`io.github.xdstorage:xdstorage-codegen-maven-plugin`);
+  the release pipeline builds, signs and deploys both from the standalone `tools/` modules,
+  the tag sanity check covers their versions, and the CI gate builds/tests them on every
+  push.
 
 - **The search-index journal durability contract (SRCHJNL,
   [48](docs/tasks/2.2.0/48-search-index-journal-durability.md))** — the search-index

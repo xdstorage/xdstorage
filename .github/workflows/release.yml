@@ -37,14 +37,18 @@ jobs:
           echo "JMH table rows: $ROWS"
           if [ "$ROWS" -lt 9 ]; then echo "EXPECTED 9 benchmark rows, got $ROWS — refusing to release"; exit 1; fi
 
-      - name: Version sanity (pom version must equal the tag)
+      - name: Version sanity (pom version must equal the tag — the root AND the tools modules)
         run: |
           TAG="${GITHUB_REF_NAME#v}"
           POM_VERSION=$(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)
-          echo "tag=$TAG pom=$POM_VERSION"
-          if [ "$TAG" != "$POM_VERSION" ]; then
-            echo "TAG $TAG != POM VERSION $POM_VERSION — bump the pom (and CHANGELOG) before tagging"; exit 1;
-          fi
+          CODEGEN_VERSION=$(mvn -q help:evaluate -f tools/xdstorage-codegen-maven-plugin -Dexpression=project.version -DforceStdout)
+          TOOLS_VERSION=$(mvn -q help:evaluate -f tools/xdstorage-tools -Dexpression=project.version -DforceStdout)
+          echo "tag=$TAG root=$POM_VERSION codegen=$CODEGEN_VERSION tools=$TOOLS_VERSION"
+          FAIL=""
+          [ "$TAG" != "$POM_VERSION" ] && { echo "TAG != ROOT POM — bump the pom (and CHANGELOG) before tagging"; FAIL=1; }
+          [ "$TAG" != "$CODEGEN_VERSION" ] && { echo "TAG != CODEGEN PLUGIN VERSION — bump tools/xdstorage-codegen-maven-plugin"; FAIL=1; }
+          [ "$TAG" != "$TOOLS_VERSION" ] && { echo "TAG != TOOLS CLI VERSION — bump tools/xdstorage-tools"; FAIL=1; }
+          [ -n "$FAIL" ] && exit 1
 
       # L-3: runs BEFORE the deploy step — a jar that somehow carries a backend or a binding
       # fails the pipeline here, not after publication to Maven Central.
@@ -88,6 +92,9 @@ jobs:
       # One Maven invocation: build → NON-STRESS suite (release profile excludes
       # *StressTest + XmlDataStorageMultithreadsTest) → sign → deploy. The BUILD SUCCESS
       # verdict comes from Maven's own line — never from a piped grep's exit code (R-52).
+      # `deploy` runs the lifecycle THROUGH install, so the signed engine lands in the
+      # local repository too — the two tools modules below resolve it from there (2.2.0
+      # is not yet on Central at this point in the run).
       - name: Build, test (non-stress), sign and deploy
         run: |
           set -o pipefail
@@ -100,6 +107,30 @@ jobs:
           grep -E "Tests run: [0-9]+, Failures" /tmp/mvn-release.log | tail -1
           if [ "$MAVEN_OK" -ne 1 ]; then echo "release build failed — see archived logs"; tail -100 /tmp/mvn-release.log; exit 1; fi
           grep -q "BUILD SUCCESS" /tmp/mvn-release.log || { echo "BUILD FAILURE detected"; exit 1; }
+        env:
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+
+      # The standalone tools modules (task 08's codegen plugin + task 16/56's CLI):
+      # signed, sources+javadoc attached, published to Central through their own
+      # `release` profiles (the Central Portal, server id "central"). They resolve the
+      # engine from the LOCAL repository (the root deploy above ran install in the
+      # same lifecycle). Each module = its own Central upload; a module failure fails
+      # the pipeline BEFORE the GitHub Release is cut.
+      - name: Deploy the codegen maven plugin (Central Portal)
+        run: |
+          set -o pipefail
+          mvn -f tools/xdstorage-codegen-maven-plugin clean deploy -Prelease -Dgpg.passphrase="$GPG_PASSPHRASE" > /tmp/mvn-codegen.log 2>&1
+          grep -E "BUILD (SUCCESS|FAILURE)" /tmp/mvn-codegen.log
+          grep -q "BUILD SUCCESS" /tmp/mvn-codegen.log || { echo "codegen plugin deploy failed"; tail -100 /tmp/mvn-codegen.log; exit 1; }
+        env:
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+
+      - name: Deploy the tools CLI (Central Portal, the shaded jar)
+        run: |
+          set -o pipefail
+          mvn -f tools/xdstorage-tools clean deploy -Prelease -Dgpg.passphrase="$GPG_PASSPHRASE" > /tmp/mvn-tools.log 2>&1
+          grep -E "BUILD (SUCCESS|FAILURE)" /tmp/mvn-tools.log
+          grep -q "BUILD SUCCESS" /tmp/mvn-tools.log || { echo "tools CLI deploy failed"; tail -100 /tmp/mvn-tools.log; exit 1; }
         env:
           GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
 
@@ -118,6 +149,7 @@ jobs:
           body_path: /tmp/release-notes.md
           files: |
             target/xdstorage-*.jar
+            tools/xdstorage-tools/target/xdstorage-tools-*.jar
           fail_on_unmatched_files: true
 
       - name: Archive release logs (always)

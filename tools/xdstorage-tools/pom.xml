@@ -24,13 +24,45 @@
     <name>XdStorage Tools CLI</name>
     <description>The operations CLI over the XdStorage agent surface: verify / inspect /
         export-json / backup / recipe — agent-parseable (--json) and pipeline-scriptable
-        (the exit codes 0/1/2)</description>
+        (the exit codes 0/1/2). The deployed jar is SHADED (self-contained: the engine and
+        the runtime deps are embedded) — run it with `java -jar`, do NOT use it as a
+        dependency (the embedded classes would clash with the engine on one classpath).</description>
     <url>https://github.com/xdstorage/xdstorage</url>
+
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <id>ewgeny</id>
+            <name>Evgeny Korolev</name>
+            <email>e-korolev@rambler.ru</email>
+            <roles>
+                <role>architect</role>
+                <role>developer</role>
+                <role>maintainer</role>
+            </roles>
+        </developer>
+    </developers>
+
+    <scm>
+        <url>https://github.com/xdstorage/xdstorage</url>
+        <connection>scm:git:https://github.com/xdstorage/xdstorage.git</connection>
+        <developerConnection>scm:git:git@github.com:xdstorage/xdstorage.git</developerConnection>
+        <tag>HEAD</tag>
+    </scm>
 
     <properties>
         <maven.compiler.source>8</maven.compiler.source>
         <maven.compiler.target>8</maven.compiler.target>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <project.build.outputTimestamp>2026-12-02T06:00:00Z</project.build.outputTimestamp>
     </properties>
 
     <dependencies>
@@ -109,4 +141,75 @@
             </plugin>
         </plugins>
     </build>
+
+    <!-- L-3/PUB (task 56's publication round): the release plumbing — the Central
+         Portal deploy (server id "central", the same token the workflow writes),
+         the sources jar, the javadoc jar and the GPG signing: the four things Central
+         validates. The javadoc gate here is usage-level (doclint=none): the strict
+         missing/syntax gate stays the MAIN artifact's bar (the module's javadoc is
+         the CLI's usage reference, not an API contract). -->
+    <profiles>
+        <profile>
+            <id>release</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <version>3.3.1</version>
+                        <executions>
+                            <execution>
+                                <id>attach-sources</id>
+                                <goals><goal>jar-no-fork</goal></goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <version>3.11.2</version>
+                        <configuration>
+                            <doclint>none</doclint>
+                            <quiet>true</quiet>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>attach-javadocs</id>
+                                <goals><goal>jar</goal></goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.2.7</version>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals><goal>sign</goal></goals>
+                            </execution>
+                        </executions>
+                        <configuration>
+                            <gpgArguments>
+                                <arg>--pinentry-mode</arg>
+                                <arg>loopback</arg>
+                            </gpgArguments>
+                        </configuration>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.12.0</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>central</publishingServerId>
+                            <autoPublish>true</autoPublish>
+                            <waitUntil>published</waitUntil>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>

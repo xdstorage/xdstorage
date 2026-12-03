@@ -751,6 +751,9 @@ the application (`executeStructureUpdate`, GUIDE § Structure updates).
 ## Tooling (2.2.0, the consolidated CLI)
 
 The operations CLI ships as **one shaded jar** (`tools/xdstorage-tools` — built against
+the installed engine; **published to Maven Central since 2.2.0 as
+`io.github.xdstorage:xdstorage-tools`** — the self-contained `java -jar` download;
+use it as a COMMAND, not a dependency — the shaded jar embeds the engine's classes) — built against
 the installed engine: `mvn install -DskipTests` at the root, `mvn package` in the module):
 
     java -jar xdstorage-tools-2.2.0.jar <command> [args] [--json]
