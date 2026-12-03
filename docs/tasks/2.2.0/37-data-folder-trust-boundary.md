@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][TRUSTBDY] Opening a foreign data folder instantiates attacker-named classes: the trust boundary + the whitelist decision"
 labels: [2.2.0-train, P2, security, design]
-status: open
+status: done (2026-12-03, the agent line: 83fd546 — the entity-resolution gate (the registered-folder classes only, the loud named refusal, the allowForeignClasses opt-out); the pins 2/2 (red-before: the foreign class resolved and instantiated silently); the estate 36/0f/0e; the read-only inspection instantiates NOTHING — no gate needed there)
 ---
 
 ## Summary
@@ -52,3 +52,22 @@ Estimate: ~1–2 sessions (the design half + the thin check).
   contradiction)
 - Task 36 XXE (the reader-hardening sibling — same trust boundary, the other half)
 - Task 02 loud-failures (the refusal posture)
+
+## STATUS (2026-12-03, closed)
+
+83fd546 on feature/2.2.0-agent-line. The gate = `resolveTrusted` at 18 resolution sites
+(the YAML block reader x5, the XML reader x13: the entity reads, the field frames, the
+references, the array components, the containers — the R-43 fallback hands the container
+gate naturally). THE TRUST SET = the opened folder's DECLARED classes: the data/ and
+indexes/ directory names (every layout era) + the structure stems; set at every open,
+the JVM-level last-open-wins. THE LESSON (the first draft failed): findLoadedClassByName
+is a RESOLVER, not a membership test — the introspection cache falls through to the
+loaders, so the draft passed StringBuilder; the folder-scoped set replaced it. The
+allowance = the engine's on-disk type vocabulary (the primitives/boxes/String/Object/
+Class/UUID/java.time — discovered by the estate integration, three iterations: Object =
+the tree key form, Long = the id frames, Class = the Class-typed id frames). The pins:
+XdStorageTrustBoundaryPinTest (the crafted java.lang.StringBuilder folder refuses
+loudly NAMING the class; the opt-out reads past the gate). The estate: 36/0f/0e (the
+golden 2.0.0 fixture, the compat matrices, MassFill, the naming/PWRLOSS families).
+The docs: GUIDE § XdStorage as an agent memory store, EMBEDDING § Tooling, DECISION-GUIDE
+the good-fits row, CHANGELOG §Added.

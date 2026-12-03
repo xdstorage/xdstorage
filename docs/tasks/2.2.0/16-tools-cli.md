@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][TOOLS] xdstorage-tools: the operations CLI (verify / backup / inspect / migrate)"
 labels: [2.2.0-train, P1, engine, feature]
-status: open
+status: done (2026-12-03, the agent line: 475ae82 — tools/xdstorage-tools (the standalone module, the codegen-plugin precedent): verify/inspect/export-json/backup/recipe, --json, the exit codes 0/1/2, verified live; migrate = the documented follow-up)
 ---
 
 ## Summary
@@ -55,3 +55,17 @@ Estimate: ~2 sessions.
 - PRODUCT_REVIEW.md §4.2 (the demand), §3.2 (the agent-tooling gap)
 - Task 26 (verify core), task 15 (backup API), task 23 (the recovery recipe the tools serve)
 - MASTER-PLAN Step 3 (FP-6 pulled forward per the PRODUCT_REVIEW demand)
+
+## STATUS (2026-12-03, closed)
+
+tools/xdstorage-tools — the standalone module (the codegen-plugin precedent; the root
+pom is single-module). THE PACKAGING DECISION the task deferred: the main jar CANNOT
+carry the CLI — the library-ban on System.out/err (task 2.2.0/43's checkstyle rule)
+makes a command-line tool's stdout a gate violation; the module carries its own
+checkstyle copy without the console bans. The usage: `java -cp xdstorage-tools-2.2.0.jar:
+xdstorage-2.2.0.jar:… io.github.xdstorage.tools.XdToolsCli <command> [args] [--json]`
+(EMBEDDING § Tooling). The exit codes verified live: the findings = 1, the clean = 0,
+the usage/unknown = 2. THE SCOPE CUT: `migrate` = the documented follow-up (the
+v1→v2 sentinel backfill + the format rewrite = its own session; the structure-update
+hooks exist — the CLI command is the missing piece only). The shaded jar = the
+follow-up too.
