@@ -48,7 +48,7 @@ public final class XdStorageSearchIndexJournal {
     /**
      * Appends records to the journal file (creates parent directory). Each record
      * block is terminated by the S-1 EOF sentinel. Appended in file order.
-     * Uses {@link XdStorageYamlEmitter} for structured tab-indented YAML output.
+     * Uses {@link XdStorageYamlEmitter} for structured canonical YAML output.
      *
      * @param file         the journal file to append to (created with parent dir)
      * @param commitSerial the serial of the commit being journaled
@@ -57,6 +57,28 @@ public final class XdStorageSearchIndexJournal {
      */
     public static void append(final Path file, final long commitSerial,
                                final List<io.github.xdstorage.serialization.XdStorageSearchIndexJournalRecord> records)
+            throws IOException {
+        append(file, commitSerial, records, false);
+    }
+
+    /**
+     * SRCHJNL (docs/tasks/2.2.0/48): the durability contract of the search-index
+     * journal. The appended bytes go through the unbuffered
+     * {@link FileOutputStream} — they survive a PROCESS kill (the OS page cache holds
+     * them) but, without the sync, a POWER loss may lose the un-fsynced tail (the
+     * journal never synced before 2.2.0/48 — the lossy window was the file's whole
+     * life). With {@code durable=true} the append flushes and fsyncs BEFORE returning,
+     * exactly as the main journals honor {@code durableWrites}.
+     *
+     * @param file         the journal file to append to (created with parent dir)
+     * @param commitSerial the serial of the commit being journaled
+     * @param records      the records to append (in order)
+     * @param durable      {@code true} to fsync the append before returning
+     * @throws IOException when the file cannot be appended to
+     */
+    public static void append(final Path file, final long commitSerial,
+                               final List<io.github.xdstorage.serialization.XdStorageSearchIndexJournalRecord> records,
+                               final boolean durable)
             throws IOException {
         if (records.isEmpty()) {
             return;
@@ -88,6 +110,13 @@ public final class XdStorageSearchIndexJournal {
             }
             try (FileOutputStream fos = new FileOutputStream(file.toFile(), true)) {   // true = append
                 fos.write(out.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)); // task 51: pinned cross-OS
+                if (durable) {
+                    // SRCHJNL (docs/tasks/2.2.0/48): the durability contract — the main
+                    // journals honor durableWrites, this journal ignored it in every mode;
+                    // the flush+fsync lands the same guarantee here
+                    fos.flush();
+                    fos.getFD().sync();
+                }
             }
         }
     }
@@ -273,7 +302,13 @@ public final class XdStorageSearchIndexJournal {
                 if (trimmed.isEmpty()) continue;
                 // EOF sentinel
                 if (EOF_SENTINEL_LINE.equals(trimmed)) {
-                    return new Token(0, "xdstorage-eof", null, false);
+                    // SRCHJNL (docs/tasks/2.2.0/48): the sentinel token MUST carry
+                    // isSentinel=true — readForReplay flushes the pending batch on it.
+                    // The 4-arg ctor left the flag false: the replay was broken by
+                    // construction (0 records, always) — found by the 48 pins.
+                    final Token sentinel = new Token(0, "xdstorage-eof", null, false);
+                    sentinel.isSentinel = true;
+                    return sentinel;
                 }
                 // Skip comment lines
                 if (trimmed.startsWith("#")) continue;
