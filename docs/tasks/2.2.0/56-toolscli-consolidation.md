@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][TOOLSCLI] One CLI entry point: every console tool becomes an XdToolsCli subcommand — the uniform contract, the main-jar slim-down"
 labels: [2.2.0-train, P2, platform, chore]
-status: done (2026-12-03: the contract table pinned first; the 4 tools moved to the tools module (the native/mapped exit codes); the main jar grep-proof 0 mains; the shaded jar end-to-end with the 9-command --help; the gates recorded below)
+status: done (2026-12/03: the contract table → the moves → the slim-down → the shaded jar; GenerateWrappers stays in the main jar (the JRE flow scope amendment); the gates 1876/0f/0e/7sk ×3)
 ---
 
 ## Summary
@@ -120,3 +120,14 @@ recipe = the steps, --help = the 9-command catalog, noargs = 2).
 
 **Gates:** the main suite (the slimmed jar) + the tools module tests (the contract pins
 + the migrated migrate test) — the counts in the final gate log.
+
+
+## THE CLOSING GATES (2026-12/03)
+
+**The main suite: 1876/0f/0e/7sk ×3 BUILD SUCCESS** (the count dropped 22: the tools
+classes + their tests moved to the tools module; the stresses/doc-contract/properties
+inside). **The tools module: 29/0f/0e** (the migrated migrate test + the contract
+pins + the durability pins' entity copies). **The shaded jar end-to-end**: the --help
+catalog lists all 9 subcommands; `java -jar xdstorage-tools-2.2.0.jar verify
+<folder>` exit=1 on the genuinely damaged fill (the torn commit journal), --json
+parseable, noargs = 2. The generate-wrappers subcommand on the real folder = exit 0.
