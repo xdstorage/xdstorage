@@ -4,6 +4,7 @@ import io.github.xdstorage.BenchmarkEntity;
 import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.transaction.IXdStorageTransaction;
 import io.github.xdstorage.XdStorageProvider;
+import io.github.xdstorage.helpers.StorageFolderCopy;
 import io.github.xdstorage.serialization.FilesFormat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -50,14 +51,9 @@ public class XdStorageIndexRecoveryGapPinTest {
             storage.save(new BenchmarkEntity("j-1", "alpha"), tx);
             storage.save(new BenchmarkEntity("j-2", "beta"), tx);
             storage.commitTransaction(tx);
-            try (Stream<Path> walk = Files.walk(dir)) {
-                for (final Path file : walk.filter(Files::isRegularFile)
-                        .collect(java.util.stream.Collectors.toList())) {
-                    final Path into = copy.resolve(dir.relativize(file).toString());
-                    Files.createDirectories(into.getParent());
-                    Files.copy(file, into, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                }
-            }
+            // StorageFolderCopy (the house helper, the W1 precedent): the Windows-safe
+            // while-open copier — the raw Files.walk fails on the mandatory folder lock
+            StorageFolderCopy.copy(dir, copy);
         } finally {
             storage.shutdown();
         }
