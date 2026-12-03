@@ -66,3 +66,17 @@ since PORTREL). EMBEDDING § Tooling references the tool. **THE SCOPE CUT: the
 machinery task 23 rejected automating inside the engine; the recipe-as-plan is the
 honest 2.2.0 increment. The pin: the damaged copy produces the concrete steps; the
 legacy-spelling copy produces the migration step (XdStorageAgentSurfacePinTest).
+
+
+## THE FOLLOW-UP FINDING (2026-12-03, the CI-triage byproduct): the INDEX-resource torn-base recovery gap
+
+The W1 journal test's torn-tail shape (the while-open copy catching the id-index base
+mid-write) exposed: **the torn-base-over-journal recovery (READSNAP, 2.2.0/22) covers
+the DATA resources only — the INDEX resources' torn base refuses loudly by design
+today** (the S-1 posture; the index journals replay only over a readable base). A power
+loss at that moment = the folder's id-index unopenable until the manual
+restore/rebuild. The follow-up: the index-resource recovery in the same
+torn-base-over-journal pattern (the base failure tolerated, the index journal replays,
+the refusal re-thrown when the journal carries nothing), pinned by the W1 shape. The
+FLAKY.md row records the flake; the test premise is valid — the INDEX path needs the
+recovery.

@@ -377,3 +377,5 @@ the box with a second Maven build — and 10/10 isolated on `main`.
   the release workflow itself succeeded and 2.1.4 is verified on Central.
 - **Action:** none for the artifact. The push-leg stress policy stays the open
   decision (task 10/47). "Re-run failed jobs" on the run is expected green.
+
+| `XdStorageW1JournalTest.testTornTailDiscarded` | the while-open copy (the crash proxy) catches the ID-INDEX base file mid-write → the torn `indexes/<Class>/index.yaml` → the loud S-1 refusal at the reopen | the local env-sensitive: 4/4 red on this box (2026-12-03), **green on all 3 CI legs of the same PR**; the branch-independent (the clean main = red too) | R-1, R-50 | **THE RECOVERY-COVERAGE GAP FILED (the finding, not the flake fix): the torn-base-over-journal recovery (READSNAP, 2.2.0/22) covers the DATA resources only — the INDEX resources' torn base = the loud refusal by design today; the index-journal recovery = the follow-up task candidate (the task-23 matrix family)**. The test premise (the copy replays clean) is valid for the DATA path; the INDEX path needs the recovery or the test needs the scoped expectation. |
