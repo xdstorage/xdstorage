@@ -1,0 +1,177 @@
+package io.github.xdstorage.agent;
+
+import io.github.xdstorage.XdStorageProvider;
+import io.github.xdstorage.XdStorageVerifyReport;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * AGENT (docs/tasks/2.2.0/18): the agent-surface facade — the read-only memory-store
+ * entry points over the engine's public building blocks. THE HARD RULE honored: the
+ * core interfaces (IXdStorage / IXdFileStorage / XdStorageProvider) are untouched —
+ * this class COMPOSES them from its own namespace.
+ *
+ * <p><b>The read-only contract.</b> {@link #inspect} never opens the engine, never
+ * takes the folder lock, never writes: it is the verifier's lock-free tokenizer-level
+ * walk reshaped for agents. There are no write methods on this surface — an agent
+ * writes through the normal embedded open (the application's decision, gated by the
+ * trust boundary, docs/tasks/2.2.0/37). The torn-reads honesty: inspect a CLOSED
+ * folder or a snapshot copy — after PORTREL a plain {@code cp -r} copy is
+ * self-contained and safe to inspect anywhere; a live-folder inspection is best-effort
+ * (the torn files report as findings, never as exceptions thrown at the agent).</p>
+ */
+public final class XdAgentStore {
+
+    private XdAgentStore() {
+    }
+
+    /**
+     * The read-only folder inspection: the format marker, the overall verdict, the
+     * per-class record/index counts and the findings — WITHOUT opening the engine (no
+     * locks, no writes; the folder is byte-identical after — pinned).
+     *
+     * @param folder the storage folder to survey
+     * @return the inspection (JSON-serializable via {@link XdAgentJson#toJson})
+     */
+    public static Map<String, Object> inspect(final Path folder) {
+        final XdStorageVerifyReport report = XdStorageProvider.verify(folder);
+        final Map<String, Object> inspection = new LinkedHashMap<>();
+        inspection.put("folder", String.valueOf(folder));
+        inspection.put("verdict", String.valueOf(report.verdict));
+        if (report.formatVersion != null) {
+            inspection.put("formatVersion", report.formatVersion);
+        }
+        final List<Map<String, Object>> classes = new ArrayList<>();
+        final Map<String, long[]> counters = new LinkedHashMap<>();   // name -> [records, index entries]
+        for (final XdStorageVerifyReport.FileReport file : report.files) {
+            // the per-class aggregation: the file paths spell data/<Class>/... or
+            // indexes/<Class>/... regardless of the file kind (the base/index/journal rows)
+            final String name = file.path;
+            final int dataSlash = name.indexOf("data/");
+            final int indexSlash = name.indexOf("indexes/");
+            if (dataSlash >= 0) {
+                final String rest = name.substring(dataSlash + 5);
+                final int slash = rest.indexOf('/');
+                if (slash > 0) {
+                    final long[] c = counters.computeIfAbsent(rest.substring(0, slash), k -> new long[2]);
+                    c[0] += file.entries;
+                }
+            } else if (indexSlash >= 0) {
+                final String rest = name.substring(indexSlash + 8);
+                final int slash = rest.indexOf('/');
+                if (slash > 0) {
+                    final long[] c = counters.computeIfAbsent(rest.substring(0, slash), k -> new long[2]);
+                    c[1] += file.entries;
+                }
+            }
+        }
+        for (final Map.Entry<String, long[]> entry : counters.entrySet()) {
+            final Map<String, Object> row = new LinkedHashMap<>();
+            row.put("class", entry.getKey());
+            row.put("records", entry.getValue()[0]);
+            row.put("indexEntries", entry.getValue()[1]);
+            classes.add(row);
+        }
+        inspection.put("classes", classes);
+        inspection.put("findings", new ArrayList<>(report.findings));
+        return inspection;
+    }
+
+    /**
+     * The JSON export of the inspection (the agent-parseable form).
+     *
+     * @param folder the storage folder to survey
+     * @return the JSON text
+     */
+    public static String inspectJson(final Path folder) {
+        return XdAgentJson.toJson(inspect(folder));
+    }
+
+    /**
+     * The recovery recipe: every verify finding mapped to the concrete steps (the
+     * task-23 matrix classes). THE PLAN, not the execution — the destructive steps stay
+     * with the operator (the docs recipe).
+     *
+     * @param folder the storage folder to diagnose
+     * @return the ordered recipe steps (empty when verify is clean)
+     */
+    public static List<String> recipe(final Path folder) {
+        final XdStorageVerifyReport report = XdStorageProvider.verify(folder);
+        final List<String> recipe = new ArrayList<>();
+        recipe.add("0. Back up the folder first (a plain copy is safe and self-contained).");
+        for (final String finding : report.findings) {
+            recipe.addAll(stepsFor(finding));
+        }
+        if (recipe.size() == 1 && report.verdict == XdStorageVerifyReport.Verdict.OK) {
+            recipe.clear();   // nothing to do
+        }
+        return recipe;
+    }
+
+    private static List<String> stepsFor(final String finding) {
+        final List<String> steps = new ArrayList<>();
+        if (finding.startsWith("TRUNCATED") || finding.startsWith("UNREADABLE")) {
+            steps.add("The base file " + cut(finding) + " is torn: the open refuses it loudly."
+                    + " Restore from a backup, or rebuild the resource from its journal");
+        } else if (finding.startsWith("JOURNAL TORN")) {
+            steps.add("A journal tail is torn: the open replays the complete batches and discards"
+                    + " the tail (the designed lost-tail semantics) — no action required, or restore"
+                    + " from a backup if the lost commits matter");
+        } else if (finding.startsWith("ORPHANED JOURNAL")) {
+            steps.add("An orphaned journal: the open replays it (the crash-litter shape) — no action"
+                    + " required; verify after the next clean shutdown");
+        } else if (finding.startsWith("COMMIT JOURNAL TORN")) {
+            steps.add("The commit marker's own append was interrupted: that transaction never reached"
+                    + " its point of no return and is skipped whole at recovery — no action required");
+        } else if (finding.startsWith("RECORDED PREFIX")) {
+            steps.add("Legacy recorded path spellings: they resolve via the tail cut and migrate on"
+                    + " the record's next write — no action required, or run a backupTo copy to rewrite"
+                    + " them now");
+        } else if (finding.startsWith("REDIRECT SHAPE")) {
+            steps.add("A recorded prefix names ANOTHER folder: the values still resolve here, but"
+                    + " migrate them (a record write or a backupTo copy) to drop the foreign prefix");
+        } else if (finding.startsWith("STALE TMP")) {
+            steps.add("Stale .tmp litter: the next open sweeps it — no action required");
+        } else if (finding.startsWith("EMPTY FOLDER") || finding.startsWith("NO FORMAT MARKER")) {
+            steps.add("Not a storage folder (or a fresh one): check the path");
+        } else if (finding.startsWith("IN USE")) {
+            steps.add("The folder is LIVE (a storage holds the lock): the results are unreliable —"
+                    + " inspect a closed folder or a snapshot copy");
+        } else {
+            steps.add("Finding: " + cut(finding) + " — see EMBEDDING.md § After a power loss");
+        }
+        return steps;
+    }
+
+    private static String cut(final String finding) {
+        final int colon = finding.indexOf(':');
+        return colon > 0 ? finding.substring(0, colon) : finding;
+    }
+
+    /**
+     * The JSON export of a value (the query/load results, an entity) — the
+     * agent-parseable form. See {@link XdAgentJson#toJson}.
+     *
+     * @param value the value to export
+     * @return the JSON text
+     */
+    public static String toJson(final Object value) {
+        return XdAgentJson.toJson(value);
+    }
+
+    /**
+     * The JSON import into an entity instance.
+     *
+     * @param json  the JSON text of one entity
+     * @param clazz the entity class
+     * @param <T>   the entity type
+     * @return the filled instance
+     */
+    public static <T> T fromJson(final String json, final Class<T> clazz) {
+        return XdAgentJson.fromJson(json, clazz);
+    }
+}

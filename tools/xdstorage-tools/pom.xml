@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  TOOLS (docs/tasks/2.2.0/16): the operations CLI as a STANDALONE module (the
+  codegen-plugin precedent: the library's pom is a single-module jar project and Maven 3
+  refuses <modules> there; the library-ban on System.out/err keeps the CLI out of the
+  main jar — a command-line tool's stdout IS its contract).
+
+  Built against the installed engine:
+
+      (repository root)  mvn install -DskipTests      # the engine into the local repository
+      (here)             mvn package                  # the tools jar
+
+  Usage (see the class javadoc for the full command lines).
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>io.github.xdstorage</groupId>
+    <artifactId>xdstorage-tools</artifactId>
+    <version>2.2.0</version>
+    <packaging>jar</packaging>
+    <name>XdStorage Tools CLI</name>
+    <description>The operations CLI over the XdStorage agent surface: verify / inspect /
+        export-json / backup / recipe — agent-parseable (--json) and pipeline-scriptable
+        (the exit codes 0/1/2)</description>
+    <url>https://github.com/xdstorage/xdstorage</url>
+
+    <properties>
+        <maven.compiler.source>8</maven.compiler.source>
+        <maven.compiler.target>8</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>io.github.xdstorage</groupId>
+            <artifactId>xdstorage</artifactId>
+            <version>2.2.0</version>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+                <version>3.3.1</version>
+                <configuration>
+                    <configLocation>checkstyle-tools.xml</configLocation>
+                    <failOnViolation>true</failOnViolation>
+                    <violationSeverity>error</violationSeverity>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>checkstyle-gate</id>
+                        <phase>validate</phase>
+                        <goals><goal>check</goal></goals>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
