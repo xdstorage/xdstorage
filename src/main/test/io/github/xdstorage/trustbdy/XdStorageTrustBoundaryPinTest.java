@@ -81,6 +81,31 @@ public class XdStorageTrustBoundaryPinTest {
     }
 
     @Test
+    @DisplayName("отказ не замаскирован: вызывающий видит TRUST BOUNDARY сверху, а не damage-формулировку")
+    public void foreignClassInDataFile_TheRefusalIsNotMaskedAsDamage() throws Exception {
+        final Path db = craftForeignFolder();
+        final IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("tb-loud-" + System.nanoTime(),
+                db.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            final Exception failure = assertThrows(Exception.class,
+                    () -> storage.load(XdUniverse.class, "u-tb", tx));
+            // RED-BEFORE (2026-12-03, main 5a52efd): the top-level message was "resource ...
+            // has an unreadable base file and its commit journal carries no recoverable
+            // records" - the resource layer treated the security decision as a torn base,
+            // logged the "recovering from the commit journal" WARN and buried the refusal
+            // two causes deep, while verify() called the same folder OK.
+            final String top = String.valueOf(failure.getMessage());
+            assertTrue(top.contains("TRUST BOUNDARY") && top.contains("java.lang.StringBuilder"),
+                    "the refusal must be the message the caller sees: " + top);
+            assertTrue(!top.contains("unreadable base file") && !top.contains("error by reading resource"),
+                    "a security decision is not damage: no torn-base wording at the top: " + top);
+        } finally {
+            storage.shutdown();
+        }
+    }
+
+    @Test
     @DisplayName("opt-out: allowForeignClasses=true — та же папка читается (осознанный чужой-folder flow)")
     public void foreignClassesAllowed_TheSameFolderReadsWithoutTheRefusal() throws Exception {
         final Path db = craftForeignFolder();
