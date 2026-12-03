@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][TOOLSCLI] One CLI entry point: every console tool becomes an XdToolsCli subcommand — the uniform contract, the main-jar slim-down"
 labels: [2.2.0-train, P2, platform, chore]
-status: open (2026-12-03: filed from the maintainer's tools review — «хаотически разбросано, агенту некомфортно»; the review found 6 main-classes in 3 locations with divergent exit semantics)
+status: done (2026-12-03: the contract table pinned first; the 4 tools moved to the tools module (the native/mapped exit codes); the main jar grep-proof 0 mains; the shaded jar end-to-end with the 9-command --help; the gates recorded below)
 ---
 
 ## Summary
@@ -104,3 +104,19 @@ subcommand with structured output. The storage name conventions: `tools-<cmd>-<n
 **THE REMAPS (disclosed §Changed):** compact 1→2 (the usage), 2→3 (the failure);
 generate-wrappers 1→2 (the usage), 2→3 (the failure). The legacy standalone main-classes
 are REMOVED from the main jar — the documented invocation becomes `XdToolsCli <cmd>`.
+
+
+## STATUS (2026-12-03, closed on feature/2.2.0-toolscli)
+
+The contract table (above) landed FIRST, then the moves in order: schema-diff and
+migrate (the native contracts, `run(args, out, err)` delegated), compact and
+generate-wrappers (the uniform remap; `usage()` stopped exiting — the caller maps).
+The maven-plugin confirmed calling the GENERATOR internals, not the GenerateWrappers
+main-class. The main jar: grep-proof `public static void main` = 0; the suppressions
+cleaned (Compact/Migrate/SchemaDiff/GenerateWrappers gone). The shaded jar: Main-Class
+= XdToolsCli, the log4j/SLF4J bindings excluded (the enforcer bans respected), verified
+end-to-end on a real filled folder (verify = 1 findings, inspect --json parseable,
+recipe = the steps, --help = the 9-command catalog, noargs = 2).
+
+**Gates:** the main suite (the slimmed jar) + the tools module tests (the contract pins
++ the migrated migrate test) — the counts in the final gate log.

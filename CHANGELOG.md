@@ -160,6 +160,17 @@
 
 ### Changed
 
+- **Every console tool became an XdToolsCli subcommand (TOOLSCLI,
+  [56](docs/tasks/2.2.0/56-toolscli-consolidation.md))** — the four main-jar console
+  classes (`XdStorageSchemaDiff`, `XdStorageMigrate`, `GenerateWrappers`, `Compact`)
+  moved into the `xdstorage-tools` module as subcommands of the ONE entry point
+  (`XdToolsCli`), with the uniform exit contract: 0 = success/no work, 1 = actionable
+  findings, 2 = usage error, 3 = storage/generation failure (the legacy standalone
+  codes remapped: compact/generate-wrappers 1→2 and 2→3; disclosed). The main jar no
+  longer ships any main-class (`public static void main` = 0 across the library
+  sources) and drops the Compact checkstyle suppression. The shaded
+  `xdstorage-tools-2.2.0.jar` runs end-to-end: `java -jar xdstorage-tools-2.2.0.jar
+  verify <folder> [--json]` — no classpath recipe needed.
 - **The on-disk records are canonical YAML (CANYAML,
   [53](docs/tasks/2.2.0/53-canonical-yaml-indent.md))** — the one fatal deviation from
   the standard YAML is gone: the writer now emits **space indentation (two per level)**
