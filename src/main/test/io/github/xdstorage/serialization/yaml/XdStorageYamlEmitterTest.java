@@ -55,25 +55,25 @@ public class XdStorageYamlEmitterTest {
         emitter.closeBlock(); // - object
         emitter.closeBlock(); // objects
 
-        // Ожидаем идеальный стандартный YAML новой мета-модели на табуляциях с одинарными кавычками
+        // CANYAML: ожидаем канонический YAML — пробелы (2 на ярус), LF, одинарные кавычки
         String expectedYaml =
-                "objects:\r\n" +
-                        "\t- object:\r\n" +
-                        "\t\tclass: 'io.github.xdstorage.entities.XdGalaxy'\r\n" +
-                        "\t\tfields:\r\n" +
-                        "\t\t\t- field:\r\n" +
-                        "\t\t\t\tname: 'id'\r\n" +
-                        "\t\t\t\ttype: 'java.lang.String'\r\n" +
-                        "\t\t\t\tvalue: 'galaxy-001'\r\n" +
-                        "\t\t\t- field:\r\n" +
-                        "\t\t\t\tname: 'hole'\r\n" +
-                        "\t\t\t\ttype: 'io.github.xdstorage.entities.XdBlackHole'\r\n" +
-                        "\t\t\t\tvalue:\r\n" +
-                        "\t\t\t\t\tobject:\r\n" +
-                        "\t\t\t\t\t\tclass: 'io.github.xdstorage.entities.XdBlackHole'\r\n";
+                "objects:\n" +
+                        "  - object:\n" +
+                        "    class: 'io.github.xdstorage.entities.XdGalaxy'\n" +
+                        "    fields:\n" +
+                        "      - field:\n" +
+                        "        name: 'id'\n" +
+                        "        type: 'java.lang.String'\n" +
+                        "        value: 'galaxy-001'\n" +
+                        "      - field:\n" +
+                        "        name: 'hole'\n" +
+                        "        type: 'io.github.xdstorage.entities.XdBlackHole'\n" +
+                        "        value:\n" +
+                        "          object:\n" +
+                        "            class: 'io.github.xdstorage.entities.XdBlackHole'\n";
 
         assertEquals(expectedYaml, stringWriter.toString(),
-                "🚨 Конечный автомат нарушил контракт отступов новой мета-модели!");
+                "🚨 Конечный автомат нарушил контракт канонических отступов (CANYAML)!");
     }
 
     @Test
@@ -88,6 +88,6 @@ public class XdStorageYamlEmitterTest {
         emitter.writeKey("rootKey");
         emitter.writeScalar("100");
 
-        assertEquals("rootKey: 100\r\n", stringWriter.toString());
+        assertEquals("rootKey: 100\n", stringWriter.toString());
     }
 }
