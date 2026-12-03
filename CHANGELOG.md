@@ -245,6 +245,23 @@
 
 ### Added
 
+- **The search-index journal durability contract (SRCHJNL,
+  [48](docs/tasks/2.2.0/48-search-index-journal-durability.md))** — the search-index
+  journal never synced in any mode (the lossy window = the file's whole life); it now
+  honors `durableWrites` like the main journals (the flush+fsync on the durable path;
+  the measured price ≈ 5.5 ms per append on the explicit opt-in shape; the defaults
+  unchanged). **THE LATENT DEFECT FOUND AND FIXED**: the journal's sentinel token was
+  built with `isSentinel=false` — the recovery replay returned 0 records BY
+  CONSTRUCTION since the journal landed (found by the durability pins).
+- **The INDEX-resource recovery findings (IDXREC,
+  [55](docs/tasks/2.2.0/55-index-resource-recovery.md))** — the recovery matrix
+  recorded: the while-open power-loss shape (the journals-only copy) was ALREADY
+  covered by the index-journal replay (the regression guard pinned); **THE REAL GAP =
+  the checkpointed torn index base + the checkpoint-emptied journal** — the boundary
+  corruption parses as a silent EMPTY index (the records vanish without a refusal),
+  the mid-sentinel corruption refuses loudly. The rebuild-from-data closes both — the
+  default change (the refusal → the rebuild) awaits the maintainer's word (the design:
+  the fragment-files-are-the-truth; the pins pin the current contract as red-before).
 - **The agent memory-store surface (`XdAgentStore` + `xdstorage-tools`**
   ([18](docs/tasks/2.2.0/18-agent-integration-surface.md),
   [16](docs/tasks/2.2.0/16-tools-cli.md)) — the read-only folder inspection
