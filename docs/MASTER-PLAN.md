@@ -581,6 +581,29 @@ an embedder) — the frozen-items inventory exists precisely to prevent speculat
 
 ---
 
+## 2.29 AGENT LINE (2.2.0, landed 2026-12/03) — tasks 18 + 16 + 37 + 19
+
+The maintainer's positioning word (2026-12-03): XdStorage as the memory/state store for
+AI agents — the readable YAML records, git-committable, the agent surface as a SEPARATE
+unit (the core interfaces IXdStorage/IXdFileStorage/Provider DO NOT GROW — the hard
+rule). Landed on feature/2.2.0-agent-line: the layout round (the facade package
+io.github.xdstorage.agent + the tools CLI module; the module extraction = the documented
+2.3.0 path), the trust boundary on the open path (37: the folder's declared classes
+only, the loud named refusal, the allowForeignClasses opt-out; the read-only inspection
+instantiates NOTHING), the read-only inspection (the no-file-touched pin), the
+dependency-free JSON (the golden shape pinned), the recovery recipe (the plan, not the
+execution — the --execute = the follow-up), the tools CLI module
+(tools/xdstorage-tools — the System.out/err library ban keeps the CLI out of the main
+jar; the codegen-plugin precedent). The docs: GUIDE § XdStorage as an agent memory
+store, DECISION-GUIDE the good-fits row, EMBEDDING § Tooling, CHANGELOG §Added.
+THE POSITIONING DECISIONS: 09 server-mode and 20 cross-process — NOT answered by the
+agent surface (the in-process + CLI usage; the network protocol out of scope);
+FP-9 coexists (the readable agent surface now, the binary perf store = the 2.3.0+
+design round). The agent-line follow-ups recorded: the CLI migrate subcommand, the
+shaded tools jar, the recover --execute automation, the module extraction.
+
+---
+
 ## 3. Sequencing summary
 
 | Order | Work | Effort | Unlocks | Release |

@@ -223,7 +223,10 @@ javadoc warning. Guide contents:
   story](docs/GUIDE.md#the-readable-on-disk-story-fixtures-review-and-machine-readable-storage)
   (fixtures, review, AI agents) · [Structure updates (schema
   migration)](docs/GUIDE.md#structure-updates-schema-migration).
-- [Operability: verify, backups, and after a power loss](docs/GUIDE.md#operability-verify-backups-and-after-a-power-loss).
+- [Operability: verify, backups, and after a power loss](docs/GUIDE.md#operability-verify-backups-and-after-a-power-loss)
+  · [XdStorage as an agent memory store](docs/GUIDE.md#xdstorage-as-an-agent-memory-store) —
+  the readable records, the read-only inspection, the trust boundary and the recovery
+  recipe, with the operations CLI (`xdstorage-tools`).
 - [Concurrency model and internals](docs/GUIDE.md#concurrency-model-and-internals) ·
   [Performance](docs/GUIDE.md#performance) — the measured cost model and the tuning recommendations.
 - [EMBEDDING.md](docs/EMBEDDING.md) — the operational contract: threads, statics, codegen, lifecycle,

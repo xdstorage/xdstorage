@@ -231,6 +231,32 @@
 
 ### Added
 
+- **The agent memory-store surface (`XdAgentStore` + `xdstorage-tools`**
+  ([18](docs/tasks/2.2.0/18-agent-integration-surface.md),
+  [16](docs/tasks/2.2.0/16-tools-cli.md)) — the read-only folder inspection
+  (`inspect`: the per-class counts, the format marker, the findings — no engine open,
+  no locks, no writes; the folder stays byte-identical), the dependency-free JSON
+  form (`toJson/fromJson`; the shape pinned by the golden fixtures), the recovery
+  recipe (`recipe`: every verify finding mapped to the concrete steps), and the
+  operations CLI (`xdstorage-tools`: verify/inspect/export-json/backup/recipe,
+  `--json`, the exit codes 0/1/2). The positioning: XdStorage as the memory/state
+  store for AI agents — the readable YAML records, git-committable (a plain `cp -r`
+  copy is self-contained since 2.2.0), the honest boundaries (not a vector store, no
+  SQL). The core interfaces (IXdStorage / IXdFileStorage) are untouched — the agent
+  surface composes the public entries from its own namespace
+  (`io.github.xdstorage.agent` + `tools/xdstorage-tools`).
+- **The trust boundary on the open path**
+  ([37](docs/tasks/2.2.0/37-data-folder-trust-boundary.md)) — the entity resolution
+  resolves the OPENED FOLDER's declared classes only; a foreign class name in a data
+  file refuses LOUDLY, naming the class (previously: any classpath-present class was
+  instantiated silently — the external evaluation's finding). The escape hatch for the
+  deliberate foreign-folder reads: `XdStorageConfig.builder().allowForeignClasses(true)`.
+  The read-only agent inspection instantiates nothing and needs no gate.
+- **The recovery recipe automation**
+  ([19](docs/tasks/2.2.0/19-recovery-recipe-automation.md)) — `recipe <folder>` maps
+  every verify finding to the concrete recovery steps (the task-23 matrix classes;
+  the backup-first step). The destructive `--execute` automation = the documented
+  follow-up.
 - **`cacheRecordsCap`: the record-cache eviction skeleton** ([05](docs/tasks/2.2.0/05-w4d-memory-train.md),
   W-4d step 1) — a per-data-resource cap over the record cache; the default 0 = no
   eviction (today's behavior). The eviction samples the least-recently-accessed records

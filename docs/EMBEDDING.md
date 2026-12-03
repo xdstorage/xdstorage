@@ -726,3 +726,25 @@ the application (`executeStructureUpdate`, GUIDE § Structure updates).
   a release that regresses a benchmark scenario >25% vs the recorded baseline is called out
   in its release notes.
 
+
+
+## Tooling (2.2.0)
+
+The operations CLI ships as `tools/xdstorage-tools` (a standalone module — built against
+the installed engine: `mvn install -DskipTests` at the root, `mvn package` in the module):
+
+    java -cp xdstorage-tools-2.2.0.jar:xdstorage-2.2.0.jar:… \
+      io.github.xdstorage.tools.XdToolsCli <command> [args] [--json]
+
+The subcommands: `verify <folder>` (the integrity walk; the exit codes 0 = clean,
+1 = findings, 2 = usage error), `inspect <folder>` (the read-only survey — no locks, no
+writes; prefer a closed folder or a snapshot copy), `export-json <folder> <out>` (the
+survey as a JSON file), `backup <src> <dest>` (the quiesced self-contained copy), and
+`recipe <folder>` (the recovery recipe: every verify finding mapped to the concrete
+steps — the plan, not the execution). `--json` = the agent-parseable form. The agent
+library surface (`XdAgentStore.inspect/recipe/toJson`) ships in the main jar — see
+GUIDE § XdStorage as an agent memory store.
+
+The trust boundary (2.2.0/37): opening a folder resolves its OWN declared classes only;
+a foreign class name refuses loudly naming the class. The deliberate foreign-folder
+reads: `XdStorageConfig.builder().allowForeignClasses(true)`.
