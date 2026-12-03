@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][COMMITMARK] Cross-resource commit marker: a crash during a commit leaves the transaction all-or-nothing"
 labels: [2.2.0-train, P0, engine, durability]
-status: implemented (2026-11-28, the flag default OFF per the soak-then-flip protocol; the flip = the maintainer's call after the nightly soak)
+status: implemented (2026-12-03: the flip ON on main (41b61f8); THE SOAK: 2 flipped nightlies green (#242 on 41b61f8 12-01, #270 on b068c86 12-03 — the schedule runs verified via the Actions API) + every merged-main push CI green (#277/#278, 1888 tests); the Dec-2 nightly did NOT fire (the schedule gap, no red); the closure = the maintainer's word per the protocol)
 ---
 
 ## Summary
