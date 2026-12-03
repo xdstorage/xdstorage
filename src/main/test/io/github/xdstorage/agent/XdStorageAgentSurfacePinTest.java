@@ -102,13 +102,16 @@ public class XdStorageAgentSurfacePinTest {
         final BinFeasEntity e = new BinFeasEntity("golden-1", 7);
         e.setName("golden");
         final String json = XdAgentJson.toJson(e);
-        // THE GOLDEN SHAPE (a change here is a release event): the registry field order,
-        // the integral numbers without the decimal point, the collection form
-        final String expected = "{\"quantity\":7,\"amountB\":203,\"amountA\":119,\"name\":\"golden\","
-                + "\"active\":false,\"comment\":\"comment payload for seed 7 — moderately long text to carry bytes\","
-                + "\"id\":\"golden-1\",\"region\":\"region-7\",\"category\":\"cat-7\","
-                + "\"tags\":[\"t0\",\"t7\",\"t7\"],\"ratio\":5.25}";
-        assertEquals(expected, json, "THE GOLDEN SHAPE");
+        // THE GOLDEN SHAPE (a change here is a release event): the fields SORTED by name
+        // (the canonical deterministic order — the reflection field order is
+        // JVM-dependent; the Windows leg failed the insertion-order pin), the integral
+        // numbers without the decimal point, the collection form
+        final String expected = "{\"active\":false,\"amountA\":119,\"amountB\":203,"
+                + "\"category\":\"cat-7\","
+                + "\"comment\":\"comment payload for seed 7 — moderately long text to carry bytes\","
+                + "\"id\":\"golden-1\",\"name\":\"golden\",\"quantity\":7,\"ratio\":5.25,"
+                + "\"region\":\"region-7\",\"tags\":[\"t0\",\"t7\",\"t7\"]}";
+        assertEquals(expected, json, "THE GOLDEN SHAPE (the sorted canonical order)");
     }
 
     @Test
