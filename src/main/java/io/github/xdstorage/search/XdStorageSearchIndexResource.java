@@ -791,8 +791,12 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
                         java.util.Collections.singletonList(
                                 new io.github.xdstorage.serialization.XdStorageSearchIndexJournalRecord(
                                         -1, getFileName(), op.name(), key, objectId));
+                // SRCHJNL (docs/tasks/2.2.0/48): the journal honors durableWrites like
+                // the main journals — the search-index guarantee stated in the EMBEDDING
+                // durability matrix
                 io.github.xdstorage.serialization.search.XdStorageSearchIndexJournal.append(
-                        searchIndexJournalFile, -1, records);
+                        searchIndexJournalFile, -1, records,
+                        services.getStorageConfig().isDurableWrites());
             } finally {
                 journalLock.unlock();
             }

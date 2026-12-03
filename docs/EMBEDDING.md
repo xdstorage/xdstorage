@@ -276,6 +276,14 @@ repeated on the outermost line, where a log shows it.
   `<!DOCTYPE>` in an XML-format folder is refused loudly (the external-entity hardening,
   docs/tasks/2.2.0/36); what a foreign folder may do is designed in docs/tasks/2.2.0/37.
 
+- **The search-index journal** (2.2.0/48, the flag `searchIndexJournalWrites`, default
+  off) honors `durableWrites` the same way: with both flags on, every search-index
+  journal append fsyncs before the commit returns (the measured price ≈ 5.5 ms per
+  append). Without `durableWrites` the journal is OS-cache best-effort: a process kill
+  keeps the appended bytes; a power loss may lose the un-fsynced tail. The search trees
+  are derivable from the data records (the rebuild path), so a journal loss is never
+  data loss — the journal is an accelerator over a derivable structure.
+
 ### Cascade save, foreign keys, and transactions
 
 `@XdStorageAutoSave` on a parent's child field cascades an upsert of the annotated children

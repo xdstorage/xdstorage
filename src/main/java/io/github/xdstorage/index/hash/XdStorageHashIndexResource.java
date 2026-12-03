@@ -353,7 +353,28 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
                 return;
             }
 
-            Collection<Object> objects = readAsObjects();
+            // IDXREC (docs/tasks/2.2.0/55): THE TORN-BASE-OVER-JOURNAL RECOVERY — the
+            // READSNAP generalization to the INDEX resources (the W1 shape: the while-open
+            // copy catches the id-index base mid-checkpoint). A torn base refuses to serve
+            // its partial content, but the intact index journal is the durable carrier
+            // (JRNLDATA) — the replay below restores the tree cells. The loud refusal is
+            // re-thrown (the cause chained) when the journal carries nothing recoverable,
+            // and when this resource has no journal at all.
+            Collection<Object> objects;
+            boolean indexBaseUnreadable = false;
+            RuntimeException indexBaseFailure = null;
+            try {
+                objects = readAsObjects();
+            } catch (final RuntimeException baseReadFailure) {
+                if (!indexJournal || indexJournalFile == null) {
+                    throw baseReadFailure;   // no journal to recover from — the loud refusal stands
+                }
+                log.warn("index resource {} base file is unreadable ({}); recovering from the index journal",
+                        getFileName(), baseReadFailure.getMessage());
+                indexBaseUnreadable = true;
+                indexBaseFailure = baseReadFailure;
+                objects = null;
+            }
 
             if (objects != null) {
                 // BUG-C (docs/tasks/2.2.0/03): the YAML round-trip does not know the ENTITY's
@@ -369,7 +390,12 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
                 }
                 cache.fillCache(objects);
             }
-            replayIndexJournal();
+            final int recovered = replayIndexJournal();
+            if (indexBaseUnreadable && recovered == 0) {
+                throw new XdStorageException("invalid state of database: index resource " + resourceId
+                        + " has an unreadable base file and its index journal carries no recoverable"
+                        + " records", indexBaseFailure);
+            }
             postPrepare(transaction);
 
             prepared.set(true);
@@ -500,9 +526,9 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
         return committed == null ? null : committed::contains;
     }
 
-    private void replayIndexJournal() throws XdStorageException {
+    private int replayIndexJournal() throws XdStorageException {
         if (indexJournalFile == null || yamlJournalFactory == null) {
-            return;
+            return 0;
         }
         try {
             final io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.Replay replay =
@@ -525,6 +551,7 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
             for (final Object id : replay.deletes) {
                 cache.applyCommittedJournalDelete(id);
             }
+            final int applied = replay.upserts.size() + replay.deletes.size();
             if (!replay.upserts.isEmpty() || !replay.deletes.isEmpty()) {
                 log.debug("index resource {} replayed commit journal: {} batch(es), {} upsert(s), {} delete(s), " +
                         "up to serial {}, {} discarded tail record(s) (serials {}..{}, {} compensation)",
@@ -546,6 +573,7 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
                     : io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.settleAfterReplay(
                             indexJournalFile, supersededIndexJournals, settleTarget);
             supersededIndexJournals = java.util.Collections.emptyList();
+            return applied;
         } catch (final Throwable e) {
             throw new XdStorageException("invalid state of database: commit journal of index resource " + resourceId +
                     " cannot be replayed", e);

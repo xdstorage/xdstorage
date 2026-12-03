@@ -67,3 +67,79 @@ Estimate: ~1–2 sessions.
 - Task 22 READSNAP (the data-side recovery machinery to generalize).
 - Task 19 recovery-recipe (the consumer of the automated case).
 - The task-23 matrix family (the recovery scenarios).
+
+## THE DESIGN NOTE (2026-12-03 — the investigation corrected the premise; the rebuild = the maintainer's word)
+
+### THE PREMISE CORRECTION (the verification first)
+
+**The REAL power loss cannot tear the index base.** The index bases write through
+`XdStorageAtomicFile.writeReplacing` — the temp file + the ATOMIC rename: a power loss
+leaves the OLD complete base or the NEW complete base; the partial temp is `.tmp` litter
+(the next open sweeps it). THE W1 SHAPE (the while-open copy catching
+`indexes/<Class>/index.yaml` mid-write) is the ARTIFICIAL artifact — the copy walks the
+folder during the write window and snapshots a non-atomic half-file. The real
+power-loss flow is already safe for the index bases.
+
+**What the torn index base IS then:** the corrupted-by-other-means state (the hand-made
+copies — the W1/golden-fixture family, the agent workflows copying live folders against
+the documented contract, the partial restores). The recovery's value = the SELF-SERVICE
+story (the agent/app repairs without the manual recipe) — still real, but the urgency
+reframed: not "the power loss breaks the folder" but "the broken copy is repairable".
+
+### THE RECOVERY MATRIX
+
+| torn base × journal state | outcome |
+|---|---|
+| btree id-index torn + NO journal (the full-rewrite resource — the W1 shape, BenchmarkEntity = the default BTree) | **THE REBUILD from the data fragments**: walk `data/<Class>/*.yaml`, each record's id + its fragment file = the tree pairs (THE FRAGMENT FILES ARE THE TRUTH — no packing re-derivation needed: the records live where they live); the torn base + the node files deleted; the fresh tree inserted per record |
+| hash id-index torn + the W4a journal intact | **THE JOURNAL REPLAY** (the READSNAP pattern — the hash resource HAS the journal; the base failure tolerated, the replay restores, the refusal re-thrown when the journal carries nothing) |
+| search tree torn + the search journal intact (the flag on) | the journal replay (the same pattern; the search trees are derivable from the data records regardless) |
+| nothing recoverable | the loud refusal stays (the task-06 posture; the recipe points at the restore) |
+
+### THE IMPLEMENTATION PLAN (the next session, after the maintainer's word)
+
+The rebuild-on-open CHANGES THE DEFAULT (the loud refusal → the rebuild) — per the
+house rule that default change = the maintainer's word, so this session lands the
+design + the pins pinning the CURRENT contract (the red-before preserved), and the
+implementation follows the word. The rebuild mechanics: the fragment-files-are-the-truth
+walk (the insight above removes the packing re-derivation complexity the estimate
+feared); the tree-internals surgery (the fresh head + the leaf construction vs the
+public-insert path) = the risk register item — the public-insert path preferred.
+
+### THE PINS LANDED THIS SESSION (the current contract, red-before for the future flip)
+
+`XdStorageIndexRecoveryGapPinTest`: (1) the W1 shape (the truncated id-index base) →
+the open refuses LOUDLY naming the truncation — the CURRENT contract pinned as the
+red-before for the future rebuild; (2) THE ASYMMETRY pin: the data resource reads fine
+while the index refuses (the data survives, the index does not — the task's core
+statement, pinned).
+
+## THE PINS + THE REFINED MATRIX (2026-12-03, the pins session — XdStorageIndexRecoveryGapPinTest 3/3)
+
+**THE CRAFT CORRECTIONS (the shapes are subtler than the filing):**
+1. **The while-open copy = the JOURNALS-ONLY artifact** — the index BASE is not written
+   before the checkpoint (the W1 test itself asserts it for the data file; the index
+   side mirrors it). The while-open copy carries `data/<Class>/journal/index-journal.yaml`
+   — **and the pre-existing journal replay ALREADY restores the index from it** (the
+   pin: the journals-only copy serves both records — green on the main tree too). THE
+   while-open power-loss shape is COVERED — the filing's headline scenario was already
+   safe.
+2. **THE REAL GAP = the checkpointed torn base + the checkpoint-emptied journal**: the
+   clean shutdown checkpoints (the bases written, the journals emptied) — then ANY
+   corruption of the index base (the partial copy, the disk fault, the hand edit) has
+   NOTHING to replay: the boundary cut parses as an EMPTY tree (the records VANISH
+   silently — the quiet wrong-result class!), the mid-sentinel cut refuses loudly.
+   The rebuild-from-data (the fragment-files-are-the-truth design above) is the fix —
+   **the default change (the refusal → the rebuild) = the maintainer's word, per the
+   house rule.**
+3. BenchmarkEntity = **the HASH index** (the default index type; the W4a journal) —
+   the earlier "the btree = the no-journal rebuild case" framing corrected: the hash
+   and the btree id-indexes both need the rebuild for the checkpointed-torn cell.
+
+**THE PINS (XdStorageIndexRecoveryGapPinTest 3/3):** the journals-only replay guard
+(both records serve — never degrade); the checkpointed mid-sentinel torn base = the
+loud refusal (the current contract, the red-before for the rebuild); the boundary cut =
+the data fragments carry both records (the rebuild source exists — the asymmetry data).
+
+**THE FLAKY ROW**: stays open until the rebuild lands (the boundary-cut quiet vanish =
+the silent wrong-result class the rebuild closes; the mid-sentinel loud = the current
+contract).
