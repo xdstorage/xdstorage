@@ -36,6 +36,8 @@ public final class XdStorageConfig {
     private final boolean durableWrites;
     private final boolean acceptMissingEofSentinel;
     private final boolean daemonWorkerThreads;
+
+    private final boolean allowForeignClasses;
     private final boolean registerShutdownHook;
     private final int workerPoolSize;
     private final long defaultTransactionTimeoutMillis;
@@ -55,6 +57,7 @@ public final class XdStorageConfig {
         this.durableWrites = builder.durableWrites;
         this.acceptMissingEofSentinel = builder.acceptMissingEofSentinel;
         this.daemonWorkerThreads = builder.daemonWorkerThreads;
+        this.allowForeignClasses = builder.allowForeignClasses;
         this.registerShutdownHook = builder.registerShutdownHook;
         this.workerPoolSize = builder.workerPoolSize;
         this.defaultTransactionTimeoutMillis = builder.defaultTransactionTimeoutMillis;
@@ -105,6 +108,15 @@ public final class XdStorageConfig {
       * Default {@code false} */
     public boolean isDaemonWorkerThreads() {
         return daemonWorkerThreads;
+    }
+
+    /** TRUSTBDY (docs/tasks/2.2.0/37): whether the readers may instantiate classes this
+     * application never registered (the deliberate foreign-folder reads; the default
+     * {@code false} = the registered classes only, the loud trust-boundary refusal).
+     * The flag applies at the storage open (the JVM-level registry setting; the last
+     * open wins). */
+    public boolean isAllowForeignClasses() {
+        return allowForeignClasses;
     }
 
     /** Answers whether a JVM-exit hook is registered.
@@ -227,6 +239,7 @@ public final class XdStorageConfig {
         private boolean durableWrites = false;
         private boolean acceptMissingEofSentinel = false;
         private boolean daemonWorkerThreads = false;
+        private boolean allowForeignClasses = false;
         private boolean registerShutdownHook = false;
         private int workerPoolSize = 15;
         private long defaultTransactionTimeoutMillis = 15 * 1000L;
@@ -279,6 +292,13 @@ public final class XdStorageConfig {
          */
         public Builder daemonWorkerThreads(final boolean value) {
             this.daemonWorkerThreads = value;
+            return this;
+        }
+
+        /** TRUSTBDY (docs/tasks/2.2.0/37): the foreign-classes allowance — the escape
+         * hatch for the deliberate foreign-folder reads (the default {@code false}). */
+        public Builder allowForeignClasses(final boolean value) {
+            this.allowForeignClasses = value;
             return this;
         }
 

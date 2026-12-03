@@ -1,0 +1,115 @@
+package io.github.xdstorage.trustbdy;
+
+import io.github.xdstorage.IXdFileStorage;
+import io.github.xdstorage.XdStorageProvider;
+import io.github.xdstorage.entities.XdUniverse;
+import io.github.xdstorage.serialization.FilesFormat;
+import io.github.xdstorage.transaction.IXdStorageTransaction;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * TRUSTBDY (docs/tasks/2.2.0/37): THE TRUST-BOUNDARY PINS. Class names are read FROM
+ * the data files and instantiated reflectively — opening a folder created by another
+ * application instantiates attacker-named classes. The gate: the entity resolution
+ * resolves the REGISTERED classes only (the loud refusal naming the class, the task-02
+ * posture); the escape hatch = the allowForeignClasses config / the registry flag.
+ *
+ * <p>Red-before proven 2026-12-03: on the pre-gate tree the crafted folder RESOLVED and
+ * INSTANTIATED the foreign class silently (no trust refusal — the read proceeded into
+ * the field walk and failed deep with an unrelated error, or read a foreign-typed
+ * object); no refusal named the class.</p>
+ */
+@DisplayName("TRUSTBDY: незарегистрированный класс из файла данных = громкий отказ с именем")
+public class XdStorageTrustBoundaryPinTest {
+
+    @TempDir
+    Path folder;
+
+    /** Crafts a storage whose record's CLASS token names a class that EXISTS on the
+     * classpath but is NEVER registered as an entity (java.lang.StringBuilder — the
+     * public no-arg ctor, harmless, not a simple type). */
+    private Path craftForeignFolder() throws Exception {
+        final Path db = folder.resolve("db");
+        IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("tb-craft-" + System.nanoTime(),
+                db.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            final XdUniverse universe = new XdUniverse();
+            universe.setId("u-tb");
+            storage.save(universe, tx);
+            storage.commitTransaction(tx);
+        } finally {
+            storage.shutdown();
+        }
+        // THE INJECTION: the fragment's class token -> the foreign class
+        final Path fragment = db.resolve("data").resolve("XdUniverse").resolve("XdUniverse-u-tb.yaml");
+        final String original = new String(Files.readAllBytes(fragment), StandardCharsets.UTF_8);
+        final String injected = original.replace("io.github.xdstorage.entities.XdUniverse",
+                "java.lang.StringBuilder");
+        Files.write(fragment, injected.getBytes(StandardCharsets.UTF_8));
+        return db;
+    }
+
+    @Test
+    @DisplayName("чужой класс в файле: открытие = громкий отказ, называющий класс (red-before: читался молча)")
+    public void foreignClassInDataFile_TheOpenRefusesLoudly_NamingTheClass() throws Exception {
+        final Path db = craftForeignFolder();
+        final IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("tb-open-" + System.nanoTime(),
+                db.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            final Exception failure = assertThrows(Exception.class,
+                    () -> storage.load(XdUniverse.class, "u-tb", tx),
+                    "the unregistered foreign class must refuse the read");
+            final String message = String.valueOf(failure.getMessage()) + stackOf(failure);
+            assertTrue(message.contains("TRUST BOUNDARY"),
+                    "the refusal must name the trust boundary: " + message);
+            assertTrue(message.contains("java.lang.StringBuilder"),
+                    "the refusal must NAME the offending class: " + message);
+        } finally {
+            storage.shutdown();
+        }
+    }
+
+    @Test
+    @DisplayName("opt-out: allowForeignClasses=true — та же папка читается (осознанный чужой-folder flow)")
+    public void foreignClassesAllowed_TheSameFolderReadsWithoutTheRefusal() throws Exception {
+        final Path db = craftForeignFolder();
+        final IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("tb-opt-" + System.nanoTime(),
+                db.toString(), 128, FilesFormat.YAML,
+                io.github.xdstorage.XdStorageConfig.builder().allowForeignClasses(true).build());
+        try {
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            // the read proceeds PAST the trust gate (what happens next is the foreign
+            // class's own field-walk behavior — not our contract); the assertion = no
+            // TRUST BOUNDARY refusal fired
+            try {
+                storage.load(XdUniverse.class, "u-tb", tx);
+            } catch (final Exception readFailure) {
+                final String message = String.valueOf(readFailure.getMessage()) + stackOf(readFailure);
+                assertTrue(!message.contains("TRUST BOUNDARY"),
+                        "the opt-out must suppress the trust refusal (the read failed on its"
+                                + " own merits instead): " + message);
+            }
+        } finally {
+            storage.shutdown();
+        }
+    }
+
+    private static String stackOf(final Throwable t) {
+        final StringBuilder out = new StringBuilder();
+        for (Throwable c = t; c != null; c = c.getCause()) {
+            out.append(" | ").append(c.getMessage());
+        }
+        return out.toString();
+    }
+}

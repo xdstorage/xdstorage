@@ -57,6 +57,107 @@ public final class XdStorageClassMetadataRegistry {
         return Class.forName(name);
     }
 
+    // ============ TRUSTBDY (docs/tasks/2.2.0/37): the entity-resolution gate ============
+    // Class names are read FROM the data files and instantiated reflectively — opening a
+    // folder created by another application instantiates attacker-named classes (the
+    // external evaluation 2026-11-23 §3.3.9; the README's git-friendly positioning made
+    // the boundary load-bearing). The gate: the ENTITY-class resolution resolves the
+    // REGISTERED classes only; an unregistered name refuses LOUDLY, naming the class
+    // (the task-02 posture). The escape hatch: setForeignClassesAllowed / the
+    // allowForeignClasses config (applied at open) for the deliberate foreign-folder
+    // reads. The JVM-level flag semantics: the last storage open wins (documented).
+
+    private static volatile boolean foreignClassesAllowed = false;
+
+    /** TRUSTBDY: the OPENED FOLDER's declared classes — the structure-record stems
+     * (structure/&lt;Class&gt;.yaml), matched as the exact name or the FQCN suffix. Set at
+     * every storage open; the JVM-level, last-open-wins (documented). */
+    private static volatile java.util.Set<String> trustedClasses = java.util.Collections.emptySet();
+
+    /** TRUSTBDY: sets the folder-scoped trusted class names (the structure stems + the
+     * FQCNs). Called at the storage open. */
+    public static void setTrustedClasses(final java.util.Set<String> names) {
+        trustedClasses = names == null ? java.util.Collections.emptySet() : names;
+    }
+
+    /** TRUSTBDY: allows the reader to instantiate classes this application never
+     * registered (the deliberate foreign-folder reads; default {@code false}). */
+    public static void setForeignClassesAllowed(final boolean allowed) {
+        foreignClassesAllowed = allowed;
+    }
+
+    /** TRUSTBDY: the current foreign-classes allowance. */
+    public static boolean isForeignClassesAllowed() {
+        return foreignClassesAllowed;
+    }
+
+    /** The JDK value-type spellings the field frames carry — resolvable without the
+     * registration (they are values, not entity code): the primitives, their boxes,
+     * String, Object (the tree key form), UUID, java.time. */
+    private static boolean isPrimitiveOrSimpleSpelling(final String name) {
+        return SIMPLE_SPELLINGS.contains(name) || name.startsWith("java.time.");
+    }
+
+    private static final java.util.Set<String> SIMPLE_SPELLINGS = new java.util.HashSet<>(java.util.Arrays.asList(
+            "String", "java.lang.String",
+            "int", "long", "double", "float", "boolean", "short", "byte", "char",
+            "Integer", "java.lang.Integer",
+            "Long", "java.lang.Long",
+            "Double", "java.lang.Double",
+            "Float", "java.lang.Float",
+            "Boolean", "java.lang.Boolean",
+            "Short", "java.lang.Short",
+            "Byte", "java.lang.Byte",
+            "Character", "java.lang.Character",
+            "Object", "java.lang.Object",
+            "Class", "java.lang.Class",
+            "UUID", "java.util.UUID"));
+
+    /** TRUSTBDY: the engine-owned classes (the library's own — loadable by definition,
+     * the attacker gains nothing naming them). */
+    private static boolean isEngineOwned(final String name) {
+        return name.startsWith("io.github.xdstorage.");
+    }
+
+    private static boolean isTrusted(final String name) {
+        if (trustedClasses.contains(name)) {
+            return true;
+        }
+        // the structure stems are the SIMPLE names — the FQCN suffix match (the
+        // same-package-collision over-allowance = the documented v1 limitation)
+        final int lastDot = name.lastIndexOf('.');
+        final String simple = lastDot < 0 ? name : name.substring(lastDot + 1);
+        return trustedClasses.contains(simple);
+    }
+
+    /**
+     * TRUSTBDY: resolves an ENTITY class named by a DATA FILE — the opened folder's
+     * declared classes (the structure records) + the engine-owned + the simple
+     * spellings, unless the foreign-classes allowance is on. NOTE:
+     * {@code findLoadedClassByName} is deliberately NOT a trust test — it is a resolver
+     * (the registry of every introspected class falls through to the loaders) and
+     * passes ANY classpath-present name.
+     *
+     * @param name the fully-qualified class name from the data file
+     * @return the resolved {@link Class}
+     * @throws ClassNotFoundException when nothing under the name is loadable
+     * @throws io.github.xdstorage.exceptions.XdStorageRuntimeException when the name is
+     *         not trusted and the allowance is off — the loud trust-boundary refusal
+     */
+    public static Class<?> resolveTrusted(final String name) throws ClassNotFoundException {
+        if (foreignClassesAllowed || isTrusted(name) || isEngineOwned(name)
+                || isPrimitiveOrSimpleSpelling(name)) {
+            return resolveOrThrow(name);
+        }
+        throw new io.github.xdstorage.exceptions.XdStorageRuntimeException("TRUST BOUNDARY: the data file"
+                + " references the class '" + name + "' which is NOT declared in this storage —"
+                + " opening a folder created by another application would instantiate attacker-named"
+                + " classes. Register/open the owning application's storage first, or explicitly allow"
+                + " foreign classes (XdStorageClassMetadataRegistry.setForeignClassesAllowed(true) / the"
+                + " allowForeignClasses config) if you own this folder.");
+    }
+    // ========================= end of TRUSTBDY gate =========================
+
     /**
      * Best-effort resolver: the registry first, then TCCL, then the caller's loader.
      *

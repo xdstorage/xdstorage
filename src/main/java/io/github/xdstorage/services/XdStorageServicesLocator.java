@@ -110,6 +110,45 @@ public class XdStorageServicesLocator {
                                       final FilesFormat format, final XdStorageConfig config) {
         // конфиг обязателен ДО создания коллабораторов: ioFactory/кэши читают его при конструировании
         this.storageConfig = config == null ? XdStorageConfig.defaults() : config;
+        // TRUSTBDY (docs/tasks/2.2.0/37): the trust gate applies at open — the registry's
+        // foreign-classes allowance follows the opening storage's config (the JVM-level
+        // flag; the last open wins — the documented semantics) AND the trust set = the
+        // opened folder's declared classes (the structure-record stems)
+        io.github.xdstorage.utils.XdStorageClassMetadataRegistry
+                .setForeignClassesAllowed(storageConfig.isAllowForeignClasses());
+        try {
+            // THE DECLARED-CLASS SOURCES: the data/<Class>/ and indexes/<Class>/ directory
+            // names (every stored class owns them in every layout era) + the structure
+            // record stems. The structure RECORDS alone are not reliable — a while-open
+            // 2.0.0 artifact carries structure journals only (the golden fixture shape).
+            final java.util.Set<String> trusted = new java.util.HashSet<>();
+            for (final String dirName : new String[]{"data", "indexes"}) {
+                final java.io.File dir = new java.io.File(folder, dirName);
+                final java.io.File[] entries = dir.listFiles();
+                if (entries != null) {
+                    for (final java.io.File entry : entries) {
+                        if (entry.isDirectory()) {
+                            trusted.add(entry.getName());
+                        }
+                    }
+                }
+            }
+            final java.io.File structureDir = new java.io.File(folder, "structure");
+            final java.io.File[] structureEntries = structureDir.listFiles();
+            if (structureEntries != null) {
+                for (final java.io.File entry : structureEntries) {
+                    final String name = entry.getName();
+                    if (name.endsWith(".yaml")) {
+                        trusted.add(name.substring(0, name.length() - ".yaml".length()));
+                    }
+                }
+            }
+            io.github.xdstorage.utils.XdStorageClassMetadataRegistry.setTrustedClasses(trusted);
+        } catch (final RuntimeException structureWalkFailure) {
+            // the walk cannot fail meaningfully (the dir listings) — an empty trust set
+            io.github.xdstorage.utils.XdStorageClassMetadataRegistry
+                    .setTrustedClasses(java.util.Collections.emptySet());
+        }
         // task 24 (JOURNALAPPEND): the append caches are per-storage — a storage open must
         // not inherit a primed state from a previous storage on the same (possibly wiped)
         // path; the clear only costs one stat per journal file at its first append
