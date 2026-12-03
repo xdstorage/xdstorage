@@ -168,13 +168,13 @@ public final class XdStorageClassMetadataRegistry {
      * @param name the fully-qualified class name from the data file
      * @return the resolved {@link Class}
      * @throws ClassNotFoundException when nothing under the name is loadable
-     * @throws io.github.xdstorage.exceptions.XdStorageRuntimeException when the name
+     * @throws io.github.xdstorage.exceptions.XdStorageTrustBoundaryException when the name
      *         is not trusted and the allowance is off — the loud trust-boundary refusal
      */
     public static Class<?> resolveTrusted(final String name) throws ClassNotFoundException {
         if (!(foreignClassesAllowed || isTrusted(name) || isEngineOwned(name)
                 || isPrimitiveOrSimpleSpelling(name))) {
-            throw new io.github.xdstorage.exceptions.XdStorageRuntimeException("TRUST BOUNDARY: the data file"
+            throw new io.github.xdstorage.exceptions.XdStorageTrustBoundaryException("TRUST BOUNDARY: the data file"
                     + " references the class '" + name + "' which is NOT declared in this storage —"
                     + " opening a folder created by another application would instantiate attacker-named"
                     + " classes. Register/open the owning application's storage first, or explicitly allow"
@@ -278,6 +278,24 @@ public final class XdStorageClassMetadataRegistry {
                 && !name.startsWith("java.") && !name.startsWith("javax.") && !name.startsWith("jdk.");
     }
 
+    /**
+     * TRUSTBDY: the trust refusal inside a failure's cause chain — the signal for the
+     * layer that hands the security decision to the caller without the damage wording.
+     *
+     * @param failure the failure (its causes are walked to a bounded depth)
+     * @return the refusal, or {@code null} when the chain carries none
+     */
+    public static io.github.xdstorage.exceptions.XdStorageTrustBoundaryException trustRefusalIn(
+            final Throwable failure) {
+        int depth = 0;
+        for (Throwable cause = failure; cause != null && depth < 32; cause = cause.getCause()) {
+            if (cause instanceof io.github.xdstorage.exceptions.XdStorageTrustBoundaryException) {
+                return (io.github.xdstorage.exceptions.XdStorageTrustBoundaryException) cause;
+            }
+            depth++;
+        }
+        return null;
+    }
     // ========================= end of TRUSTBDY gate =========================
 
     /**

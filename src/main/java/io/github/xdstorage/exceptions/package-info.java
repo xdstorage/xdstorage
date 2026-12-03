@@ -9,5 +9,10 @@
  * <p>{@link io.github.xdstorage.exceptions.XdStorageReferenceInvisibleException} extends
  * the checked exception but means something softer: a reference invisible in the
  * reader's MVCC snapshot — normal concurrent behavior, not damage.
+ *
+ * <p>{@link io.github.xdstorage.exceptions.XdStorageTrustBoundaryException} extends the
+ * unchecked one and means a security decision: a data file named a class this
+ * application did not declare (docs/tasks/2.2.0/37). The caller meets it as the cause of
+ * the checked exception whose top-level message is the refusal.
  */
 package io.github.xdstorage.exceptions;
