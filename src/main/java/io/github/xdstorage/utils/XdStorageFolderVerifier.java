@@ -161,6 +161,7 @@ public final class XdStorageFolderVerifier {
         final boolean legacyFolder = meta == null
                 || (formatVersion != null && formatVersion.trim().startsWith("1"));
         boolean sawContentFile = false;
+        final java.util.Set<String> tabIndentWarned = new java.util.HashSet<>();
 
         for (final Path path : contentFiles) {
             final String relative = relative(folder, path);
@@ -271,6 +272,33 @@ public final class XdStorageFolderVerifier {
                     // the spelling scan is advisory — the structural verdict above stands
                     log.debug("[VERIFY] the recorded-spelling scan skipped for " + relative + ": "
                             + scanFailure.getMessage());
+                }
+            }
+            // CANYAML (docs/tasks/2.2.0/53): the legacy tab indentation = the unmigrated
+            // marker — the standard YAML tooling (python-yaml, yq, the IDEs) rejects the
+            // tab-indented files. The file migrates to the canonical space form on its
+            // next rewrite; until then it reads fine (the tolerant tokenizer).
+            if (!tabIndentWarned.contains(relative)) {
+                try {
+                    boolean tabbed = false;
+                    for (final String line : Files.readAllLines(path, java.nio.charset.StandardCharsets.UTF_8)) {
+                        if (line.startsWith("\t")) {
+                            tabbed = true;
+                            break;
+                        }
+                    }
+                    if (tabbed) {
+                        findings.add("TAB-INDENTED FILE: " + relative + " uses the legacy tab indentation —"
+                                + " standard YAML tooling rejects it; it reads fine (the tolerant tokenizer)"
+                                + " and migrates to the canonical space form on the next rewrite");
+                        warnings = true;
+                        notes.add("the legacy tab indentation (CANYAML read-compat)");
+                        tabIndentWarned.add(relative);
+                    }
+                } catch (final IOException tabScanFailure) {
+                    // the advisory scan — the structural verdict above stands
+                    log.debug("[VERIFY] the tab-indent scan skipped for " + relative + ": "
+                            + tabScanFailure.getMessage());
                 }
             }
             files.add(new FileReport(relative, kind, state, parsed.entries, parsed.bytes, legacyNaming, notes));

@@ -91,9 +91,19 @@ public class XdStorageYamlBlockContainersReader {
             collection = new java.util.LinkedList<>();
         }
 
+        // CANYAML (docs/tasks/2.2.0/53): the canonical form wraps the cells in an
+        // `items:` block; the legacy form holds them at the collection level. The
+        // tolerant reader accepts both.
+        int cellLevel = parentLevel;
+        YamlLineToken itemsToken = tokenizer.peekToken();
+        if (itemsToken != null && "items".equals(itemsToken.key)) {
+            tokenizer.nextToken();
+            cellLevel = itemsToken.level;
+        }
+
         YamlLineToken token;
         while ((token = tokenizer.peekToken()) != null) {
-            if (token.level <= parentLevel) break;
+            if (token.level <= cellLevel) break;
 
             if (token.isListItem && "item".equals(token.key)) {
                 token = tokenizer.nextToken(); // Потребляем токен '- item:'
@@ -139,9 +149,17 @@ public class XdStorageYamlBlockContainersReader {
         }
         final List<Object> items = new ArrayList<>();
 
+        // CANYAML: the items: block tolerance (see readCollection)
+        int cellLevel = parentLevel;
+        YamlLineToken itemsToken = tokenizer.peekToken();
+        if (itemsToken != null && "items".equals(itemsToken.key)) {
+            tokenizer.nextToken();
+            cellLevel = itemsToken.level;
+        }
+
         YamlLineToken token;
         while ((token = tokenizer.peekToken()) != null) {
-            if (token.level <= parentLevel) break;
+            if (token.level <= cellLevel) break;
 
             if (token.isListItem && "item".equals(token.key)) {
                 token = tokenizer.nextToken(); // Потребляем '- item:'
@@ -189,9 +207,17 @@ public class XdStorageYamlBlockContainersReader {
             map = new java.util.HashMap<>();
         }
 
+        // CANYAML (docs/tasks/2.2.0/53): the entries: block tolerance (see readCollection)
+        int cellLevel = parentLevel;
+        YamlLineToken entriesToken = tokenizer.peekToken();
+        if (entriesToken != null && "entries".equals(entriesToken.key)) {
+            tokenizer.nextToken();
+            cellLevel = entriesToken.level;
+        }
+
         YamlLineToken token;
         while ((token = tokenizer.peekToken()) != null) {
-            if (token.level <= parentLevel) break;
+            if (token.level <= cellLevel) break;
 
             if (token.isListItem && "entry".equals(token.key)) {
                 token = tokenizer.nextToken(); // Потребляем токен '- entry:'

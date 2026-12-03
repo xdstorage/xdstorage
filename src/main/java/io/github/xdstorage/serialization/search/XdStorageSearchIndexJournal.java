@@ -222,6 +222,10 @@ public final class XdStorageSearchIndexJournal {
      * Same logic as {@code XdStorageYamlTokenizer}. */
     static final class Tokenizer {
 
+        /** CANYAML: this file's space-indent width, detected from its first indented
+         * line (the canonical engine form is 2). */
+        private int spaceWidth = 2;
+
         /** A single YAML token produced by this tokenizer. */
         static final class Token {
             final int level;
@@ -276,7 +280,18 @@ public final class XdStorageSearchIndexJournal {
 
                 // Count tab nesting
                 int level = 0;
+                // CANYAML (docs/tasks/2.2.0/53): the tolerant indent — the tabs (the
+                // legacy) and the space width detected from this file's first indented
+                // line (the canonical); the level = the leading whitespace / the width.
                 while (level < line.length() && line.charAt(level) == '\t') level++;
+                int sp = level;
+                while (sp < line.length() && line.charAt(sp) == ' ') sp++;
+                if (level == 0 && sp > 0) {
+                    spaceWidth = sp;   // this file's first indented line sets the width
+                }
+                if (sp > 0) {
+                    level = sp / Math.max(1, spaceWidth);
+                }
                 String cleanLine = line.substring(level).trim();
 
                 // List item detection
