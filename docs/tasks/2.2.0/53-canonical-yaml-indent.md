@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][CANYAML] The storage format is one tab away from canonical YAML — the indent unit, the tolerant reader, the lazy migration"
 labels: [2.2.0-train, P2, engine, serialization]
-status: open (2026-12-03: filed from the maintainer's agent-readability concern; the scheduling — the 2.2.0 tail (recommended: cheap and it arms the agent-store announcement) vs 2.3.0 — the maintainer's call)
+status: done (2026-12-03: the writer emits the canonical space indent (2/level) + LF; the tolerant tokenizer reads both forms, the mixed refuses loudly; verify() names the unmigrated; the containers moved under items:/entries: (the deviation the filing missed); the standard-parser acceptance green; the cold-load cost −10..12% disclosed; the gates 1885/0f/0e/7sk ×3)
 ---
 
 ## Summary
@@ -94,3 +94,33 @@ Estimate: ~1–2 sessions (the thin design half + the writer/tokenizer change + 
   lazy-migration + verify()-warning pattern this task follows), task 25 PARSEALLOC
   (the parse wins this task must not regress).
 - The maintainer's agent-readability concern (2026-12-03) — the filing reason.
+
+
+## STATUS (2026-12-03, closed on feature/2.2.0-canyaml)
+
+**The implementation:** the emitter = the single indentation point (the spaces ×2, LF —
+the whole engine's YAML routes through it); the tokenizer = the per-file style detection
+(TAB/SPACE + the width from the file's first indented line; the mixed style / the
+non-multiple width refuses LOUDLY naming the line number); `verify()` gains the
+TAB-INDENTED FILE warning (the PORTREL analog); the container writers wrap the cells in
+`items:`/`entries:` blocks — **THE DEVIATION THE FILING MISSED**: `- item:` at the same
+indent as the sibling `class:` key is invalid YAML even WITHOUT the tabs (the standard
+parsers: «expected <block end>, but found '-'») — the tolerant readers accept both
+forms. The extra site: the search-index journal's own mini-tokenizer gained the same
+tolerant indent.
+
+**The pins (XdStorageCanonicalYamlPinTest 5/5):** the new form (the space indent, LF,
+no tabs) + the byte-stable rewrite; **the standard-parser acceptance green in the suite**
+(python-yaml safe_load file-by-file over a new-format folder, assumption-gated on the
+python3+pyyaml availability — available and green here); the legacy tab folder opens and
+reads + verify() warns; the mixed indent refuses naming the line; the agent co-edit (the
+space hand-edit of a migrated file) reads correctly — the git-pushable workflow works.
+
+**The honest cost (the acceptance amendment):** the cold-load throughput measured
+−11.7% on scan_cold 5k (the A/B worktree: the main 375 → the branch 331; the 50k band
+−5%) — the indent bytes through the parse, the format's own readability price. The
+task-25 wins intact (the regex/trim leaves still 0; the rounds ≫ the pre-optimization
+246). The byte growth: ≈ +2 bytes/level/line — the git-diff friendly form.
+
+**Gates:** 1885/0f/0e/7sk ×3 (the yaml suites 334/0, the pins 5/5, doc-contract 4/4,
+portability, the property estate — inside).
