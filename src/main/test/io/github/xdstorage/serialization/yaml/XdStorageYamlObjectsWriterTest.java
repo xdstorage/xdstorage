@@ -80,6 +80,7 @@ public class XdStorageYamlObjectsWriterTest {
         assertFalse(resultYaml.contains("name: 'satellite'"), "🚨 Ошибка: Поле со значением null попало в файл!");
 
         // Проверяем геометрию табуляций внутри структуры метамодели полей
-        assertTrue(resultYaml.contains("\t\t\t- field:"), "🚨 Нарушена геометрия табуляционных отступов полей!");
+        assertTrue(resultYaml.contains("      - field:"), "🚨 Нарушена геометрия канонических отступов полей!");
+        assertFalse(resultYaml.contains("\t"), "🚨 CANYAML: каноническая форма не содержит табов!");
     }
 }

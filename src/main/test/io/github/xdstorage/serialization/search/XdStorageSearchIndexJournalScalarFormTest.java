@@ -45,8 +45,9 @@ public class XdStorageSearchIndexJournalScalarFormTest {
         assertTrue(written.contains("key: \"first line\\nsecond line \\\"quoted\\\" \\\\ backslash\""),
                 "the line-safe form: " + written);
         assertTrue(written.contains("objectId: \"id\\n1\""), "the line-safe form: " + written);
-        assertEquals(8, written.split("\r\n", -1).length - 1,
-                "one physical line per scalar: six record lines + the blank line + the sentinel");
+        assertEquals(8, written.split("\n", -1).length - 1,
+                "one physical line per scalar: six record lines + the blank line + the sentinel"
+                        + " (CANYAML: LF endings)");
     }
 
     @Test
