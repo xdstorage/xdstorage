@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][UTF8COLD] The UTF-8 decode is the new dominant scan_cold leaf (45–58%) — the byte-level pre-scan before the charset decode"
 labels: [2.2.0-train, P2, engine, performance]
-status: open (2026-12-04: filed from the end-of-train LEDGER — after the 24/25 wins killed the syscalls and the regex/trim leaves, the decode share exploded relative; the 25-continuation)
+status: done-negative (2026-12-04: the A/B ANSWERED — mechanism (b) the whole-file bulk decode vs the StreamDecoder chunked read: **85 vs 84 rounds (5k), 8 vs 8 (50k) = NO WIN** (the run variance; the one-variable surgical A/B — the revert-restore protocol). THE VERDICT: the UTF-8 decode at 45–58% = the INTRINSIC FLOOR of the text format (the memory-bandwidth-bound charset pass; the 25 wins exposed it by eliminating the neighbors). The mechanism (a) byte-level pre-scan = the remaining candidate — its win = the GC-pressure play (the fewer line-Strings), NOT the decode elimination (the payload bytes decode regardless) — and costs the byte-level tokenizer rewrite = THE DESIGN ROUND, not a session patch. THE ELIMINATION = FP-9 alone. The pull-forward decision = the maintainer's (the 2.3.0 candidate assessment). The read-semantics border held: nothing changed, the suite untouched)
 ---
 
 ## Summary
@@ -70,3 +70,22 @@ Estimate: ~1 session.
   the same «the share exploded after the neighbors died» pattern), task 53 CANYAML
   (the disclosed −11.7% = the bytes this task claws back), FP-9 (the 2.3.0 elimination
   this task preempts for the text format).
+
+
+## THE A/B RESULT (2026-12-04, the session's probe)
+
+- The variant: `readAsObjects`' reader = the whole-file byte read + ONE
+  `new String(bytes, UTF_8)` + the StringReader (vs the StreamDecoder 8KB-chunk loop).
+- The measurement: the 27-driver's scan_cold rounds (the same box, the same protocol,
+  the one-variable surgical revert-restore):
+  - N=5k: **85 (before) vs 84 (after)**;
+  - N=50k: **8 vs 8**.
+- THE VERDICT: **no win** — the chunking overhead is negligible against the intrinsic
+  charset pass; the decode IS the read on the cold path.
+- The implication for the mechanisms: (b)/(c) eliminated by the measurement; (a) the
+  byte-level pre-scan does NOT eliminate the decode (the payload bytes decode
+  regardless — the structural bytes are a minority) — its only win = the allocation
+  cut (the structural lines keep byte form) = the GC-pressure play at the
+  byte-level-tokenizer rewrite cost = the design round, not a patch.
+- THE ELIMINATION PATH = FP-9 (the binary format) alone — this task's honest answer
+  documents the floor and hands the pull-forward decision to the maintainer.
