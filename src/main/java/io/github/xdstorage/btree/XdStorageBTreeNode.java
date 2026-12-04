@@ -794,9 +794,20 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
             try {
                 boolean isFound = false;
                 final List<XdStorageBTreeNode> currentChildren = current.getChildren();
+                // FKWRITE 21 (docs/tasks/2.2.0/21): THE ROUTER SCAN VIA THE ARRAYLIST
+                // SNAPSHOT — taken while THIS thread holds current's WRITE lock: the
+                // snapshot is consistent and stable (no mutation can interleave on a
+                // write-locked node — the trap 2 of the first attempt was the snapshot
+                // racing the prewarm interleave). The keys = the LinkedList up to
+                // ~1000 entries on the t=500 FK trees; the indexed get(i) per iteration
+                // = O(W²) per descent level (the fk-wall profile: LinkedList.node(int)
+                // = 63.8% of the fk_on cascadeSave CPU). The copy = O(N) via the
+                // iterator; the indexed access = O(1). The child load happens ONCE per
+                // level (after the loop) — its own O(i) is fine.
+                final List<Comparable> routerKeys = new ArrayList<>(current.getKeys());
 
-                for (int i = 0; i < current.getKeys().size(); ++i) {
-                    final int compareResult = compareMixedKeys(key, current.getKeys().get(i));
+                for (int i = 0; i < routerKeys.size(); ++i) {
+                    final int compareResult = compareMixedKeys(key, routerKeys.get(i));
                     if (compareResult < 0) {
                         // Ключ строго меньше разделителя — гарантированно уходим налево
                         child = current.loadChildOfThisNode(i, storage, transaction);
@@ -810,7 +821,8 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
                             // при вставке мы обязаны направить поток в ПРАВОЕ поддерево этого разделителя (индекс i +
                             // 1)!
                             // Выполняем fail-safe проверку границ коллекции детей.
-                            int targetIdx = (i + 1) < currentChildren.size() ? (i + 1) : (currentChildren.size() - 1);
+                            int targetIdx = (i + 1) < currentChildren.size() ? (i + 1)
+                                    : (currentChildren.size() - 1);
                             child = current.loadChildOfThisNode(targetIdx, storage, transaction);
                         }
                         isFound = true;
@@ -1320,9 +1332,20 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
             try {
                 boolean isFound = false;
                 final List<XdStorageBTreeNode> currentChildren = current.getChildren();
+                // FKWRITE 21 (docs/tasks/2.2.0/21): THE ROUTER SCAN VIA THE ARRAYLIST
+                // SNAPSHOT — taken while THIS thread holds current's WRITE lock: the
+                // snapshot is consistent and stable (no mutation can interleave on a
+                // write-locked node — the trap 2 of the first attempt was the snapshot
+                // racing the prewarm interleave). The keys = the LinkedList up to
+                // ~1000 entries on the t=500 FK trees; the indexed get(i) per iteration
+                // = O(W²) per descent level (the fk-wall profile: LinkedList.node(int)
+                // = 63.8% of the fk_on cascadeSave CPU). The copy = O(N) via the
+                // iterator; the indexed access = O(1). The child load happens ONCE per
+                // level (after the loop) — its own O(i) is fine.
+                final List<Comparable> routerKeys = new ArrayList<>(current.getKeys());
 
-                for (int i = 0; i < current.getKeys().size(); ++i) {
-                    final int compareResult = compareMixedKeys(key, current.getKeys().get(i));
+                for (int i = 0; i < routerKeys.size(); ++i) {
+                    final int compareResult = compareMixedKeys(key, routerKeys.get(i));
                     if (compareResult < 0) {
                         // Ключ строго меньше разделителя — уходим налево
                         child = current.loadChildOfThisNode(i, storage, transaction);
@@ -1925,9 +1948,20 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
             try {
                 boolean isFound = false;
                 final List<XdStorageBTreeNode> currentChildren = current.getChildren();
+                // FKWRITE 21 (docs/tasks/2.2.0/21): THE ROUTER SCAN VIA THE ARRAYLIST
+                // SNAPSHOT — taken while THIS thread holds current's WRITE lock: the
+                // snapshot is consistent and stable (no mutation can interleave on a
+                // write-locked node — the trap 2 of the first attempt was the snapshot
+                // racing the prewarm interleave). The keys = the LinkedList up to
+                // ~1000 entries on the t=500 FK trees; the indexed get(i) per iteration
+                // = O(W²) per descent level (the fk-wall profile: LinkedList.node(int)
+                // = 63.8% of the fk_on cascadeSave CPU). The copy = O(N) via the
+                // iterator; the indexed access = O(1). The child load happens ONCE per
+                // level (after the loop) — its own O(i) is fine.
+                final List<Comparable> routerKeys = new ArrayList<>(current.getKeys());
 
-                for (int i = 0; i < current.getKeys().size(); ++i) {
-                    final int compareResult = compareMixedKeys(key, current.getKeys().get(i));
+                for (int i = 0; i < routerKeys.size(); ++i) {
+                    final int compareResult = compareMixedKeys(key, routerKeys.get(i));
                     if (compareResult < 0) {
                         child = current.loadChildOfThisNode(i, storage, transaction);
                         isFound = true;
