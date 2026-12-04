@@ -409,6 +409,25 @@ public class XdStorageResource extends XdStorageAbstractResource implements IXdS
             log.debug("resource {} prepared from disk: {} objects", getFileName(), objects != null ? objects.size() :
                     0);
             if (objects != null) {
+                // TRUSTBDY2 (docs/tasks/2.2.0/61): the defense in depth — a parsed record
+                // whose class is not this resource's entity class is alien content (the
+                // forged/injected record that slipped any upstream tier): refuse it LOUDLY
+                // instead of poisoning the cache with a keyless record (the fill answered
+                // an NPE from a null cache key on exactly this shape). The
+                // foreign-classes allowance waives it: the deliberate foreign-folder reads
+                // answer for the alien content themselves (the documented opt-out
+                // semantics — the read proceeds into the foreign class's own behavior).
+                if (!io.github.xdstorage.utils.XdStorageClassMetadataRegistry.isForeignClassesAllowed()) {
+                    for (final Object object : objects) {
+                        if (object != null && object.getClass() != getObjectsClass()) {
+                        throw new io.github.xdstorage.exceptions.XdStorageTrustBoundaryException(
+                                "TRUST BOUNDARY: the resource " + resourceId + " holds a record of class '"
+                                        + object.getClass().getName() + "' which is NOT this resource's entity class '"
+                                        + getObjectsClass().getName() + "' — the record content does not match"
+                                        + " the folder's declaration.");
+                        }
+                    }
+                }
                 cache.fillCache(objects);
             }
 

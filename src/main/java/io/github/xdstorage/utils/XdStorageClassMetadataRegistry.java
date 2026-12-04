@@ -136,7 +136,9 @@ public final class XdStorageClassMetadataRegistry {
         return name.startsWith("io.github.xdstorage.");
     }
 
-    private static boolean isTrusted(final String name) {
+    private static boolean isTrusted(final String name, final Class<?> resolved) {
+        // the EXACT tier = the application's own voice (the closures, the explicit
+        // registration — the exact FQCNs): trust, no corroboration needed
         if (trustedClasses.contains(name)) {
             return true;
         }
@@ -144,7 +146,23 @@ public final class XdStorageClassMetadataRegistry {
         // same-package-collision over-allowance = the documented v1 limitation)
         final int lastDot = name.lastIndexOf('.');
         final String simple = lastDot < 0 ? name : name.substring(lastDot + 1);
-        return trustedClasses.contains(simple);
+        if (!trustedClasses.contains(simple)) {
+            return false;
+        }
+        // TRUSTBDY2 (docs/tasks/2.2.0/61, finding 2): the folder-supplied names (the
+        // data/indexes directory names, the structure stems) are CLAIMS, not an anchor —
+        // the folder can forge any directory (the empty data/StringBuilder/ used to
+        // whitelist java.lang.StringBuilder). A claim activates only when the JVM side
+        // corroborates the class: the engine INTROSPECTED it (the metadata registry —
+        // the class the application actually stores/loads) or a closure walk covered
+        // it. A class the application never used stays refused no matter what the
+        // folder's directories claim.
+        // TRUSTBDY2 (the hardening round): the CLOSURE MARKER only — the metadata
+        // introspection (classesInfo) is TOO WEAK an evidence: a read that passed via the
+        // foreign-classes allowance introspects the foreign class into the registry, and
+        // a later folder claim would then corroborate against it. The closure walks (the
+        // application NAMED the class — its graph walked) are the app-side voice.
+        return resolved != null && EMBEDDED_TYPES_WALKED.contains(resolved);
     }
 
     /** TRUSTBDY: the application classes whose embedded-type closure is complete. The
@@ -172,8 +190,35 @@ public final class XdStorageClassMetadataRegistry {
      *         is not trusted and the allowance is off — the loud trust-boundary refusal
      */
     public static Class<?> resolveTrusted(final String name) throws ClassNotFoundException {
-        if (!(foreignClassesAllowed || isTrusted(name) || isEngineOwned(name)
-                || isPrimitiveOrSimpleSpelling(name))) {
+        // TRUSTBDY2 (docs/tasks/2.2.0/61): RESOLVE FIRST, GATE SECOND. The resolve is a
+        // name→Class LOAD only (forName with initialize=false — no static initializers,
+        // no instantiation; the registry-first identity order preserved); everything
+        // that CONSTRUCTS happens in the readers AFTER this method returns. The resolve
+        // precedes the gate because two allowances are TYPE-based (finding 4: the JDK
+        // containers) or need the resolved class for the corroboration (finding 2: the
+        // folder claims activate against the app-side evidence).
+        final Class<?> cl;
+        try {
+            cl = resolveOrThrow(name);
+        } catch (final ClassNotFoundException unknown) {
+            // TRUSTBDY2: the name resolves to nothing on this JVM — the gate still
+            // decides (the claims/the registration are name-based). An unclaimed
+            // unknown = the trust refusal (an attacker-named class that does not even
+            // exist must not surface as damage); a claimed/allowed unknown = the honest
+            // unknown-class error.
+            if (!(foreignClassesAllowed || isTrusted(name, null) || isEngineOwned(name)
+                    || isPrimitiveOrSimpleSpelling(name))) {
+                throw new io.github.xdstorage.exceptions.XdStorageTrustBoundaryException("TRUST BOUNDARY: the data"
+                        + " file references the class '" + name + "' which is NOT declared in this storage —"
+                        + " opening a folder created by another application would instantiate attacker-named"
+                        + " classes. Register/open the owning application's storage first, or explicitly allow"
+                        + " foreign classes (XdStorageClassMetadataRegistry.setForeignClassesAllowed(true) / the"
+                        + " allowForeignClasses config) if you own this folder.");
+            }
+            throw unknown;
+        }
+        if (!(foreignClassesAllowed || isTrusted(name, cl) || isEngineOwned(name)
+                || isPrimitiveOrSimpleSpelling(name) || isJdkContainer(cl))) {
             throw new io.github.xdstorage.exceptions.XdStorageTrustBoundaryException("TRUST BOUNDARY: the data file"
                     + " references the class '" + name + "' which is NOT declared in this storage —"
                     + " opening a folder created by another application would instantiate attacker-named"
@@ -181,9 +226,29 @@ public final class XdStorageClassMetadataRegistry {
                     + " foreign classes (XdStorageClassMetadataRegistry.setForeignClassesAllowed(true) / the"
                     + " allowForeignClasses config) if you own this folder.");
         }
-        final Class<?> cl = resolveOrThrow(name);
         trustEmbeddedTypesOf(cl);
         return cl;
+    }
+
+    /**
+     * TRUSTBDY2 (docs/tasks/2.2.0/61, finding 4): the JDK CONTAINER allowance — by TYPE,
+     * not by a name list. A token resolving to a JDK {@code Collection}/{@code Map} is
+     * the storage's own container vocabulary: every format reads it (the XML's 12-name
+     * list refused {@code Collections$SingletonList} while YAML read it). The JDK
+     * non-containers (java.lang.StringBuilder and friends) stay gated.
+     *
+     * @param cl the resolved class, may be {@code null}
+     * @return {@code true} when the class is a JDK Collection/Map
+     */
+    private static boolean isJdkContainer(final Class<?> cl) {
+        if (cl == null) {
+            return false;
+        }
+        final String n = cl.getName();
+        if (!(n.startsWith("java.") || n.startsWith("javax."))) {
+            return false;
+        }
+        return java.util.Collection.class.isAssignableFrom(cl) || java.util.Map.class.isAssignableFrom(cl);
     }
 
     /**
@@ -400,6 +465,12 @@ public final class XdStorageClassMetadataRegistry {
         final java.util.Set<String> names = new java.util.HashSet<>();
         collectNamedClosure(root, new java.util.HashSet<Class<?>>(), names);
         addTrustedClasses(names);
+        // TRUSTBDY2: deliberately NOT marking EMBEDDED_TYPES_WALKED here — that marker
+        // means "the COMPLETE embedded closure (the value objects and the enums
+        // included) is trusted", and only the post-gate embedded-types walk owns it.
+        // This walk skips the enums by design and its names join the EXACT tier, which
+        // needs no marker. Marking here would short-circuit the complete walk (the
+        // pr-135 probe scenario: the enum behind the generics refused).
     }
 
     /**

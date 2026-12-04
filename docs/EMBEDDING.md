@@ -275,6 +275,25 @@ repeated on the outermost line, where a log shows it.
   your application wrote, or one whose author you trust. The XML reader processes no DTD: a
   `<!DOCTYPE>` in an XML-format folder is refused loudly (the external-entity hardening,
   docs/tasks/2.2.0/36); what a foreign folder may do is designed in docs/tasks/2.2.0/37.
+  The model after the 2.2.0/61 hardening (the gate covers the containers, the enums, the
+  array components and the typed item tokens — not only the record roots):
+  - **The STRONG tier (the exact FQCNs, the app's own voice):** the classes you NAME
+    through the public API plus their embedded closures (the collections, the maps, the
+    arrays, the value objects, the enums — walked from the application's own metadata,
+    never from a data file), and the classes registered explicitly via
+    `XdStorageConfig.builder().trustedClasses(...)` (the runtime subtypes behind an
+    `Object`/interface/abstract-declared field live in no closure — the registration is
+    their designed path).
+  - **The CLAIM tier (the folder-supplied names):** the `data/<Class>/` directory names
+    and the structure stems corroborate a spelling only when the JVM side walked the
+    class — a forged empty directory whitelists nothing, and a JDK class name can never
+    be corroborated.
+  - **The JDK containers by TYPE:** every `Collection`/`Map` the JDK ships reads in every
+    format (the 12-name vocabulary is gone — `Collections$SingletonList` behaves
+    identically in YAML and XML); the JDK non-containers stay gated.
+  - **The defense in depth:** a parsed record whose class is not its resource's entity
+    class refuses loudly (never a cache-poisoning null key); the refusal rides as the
+    typed `XdStorageTrustBoundaryException` (the unmasked posture, PR 135).
 
 - **The search-index journal** (2.2.0/48, the flag `searchIndexJournalWrites`, default
   off) honors `durableWrites` the same way: with both flags on, every search-index

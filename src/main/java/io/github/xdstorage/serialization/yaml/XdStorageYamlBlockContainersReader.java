@@ -54,7 +54,7 @@ public class XdStorageYamlBlockContainersReader {
 
         if (className == null || enumValue == null) return null;
 
-        final Class<?> cl = XdStorageClassMetadataRegistry.resolveOrThrow(className);
+        final Class<?> cl = XdStorageClassMetadataRegistry.resolveTrusted(className);
         final Method m = cl.getMethod("valueOf", String.class);
         return m.invoke(cl, enumValue);
     }
@@ -80,7 +80,7 @@ public class XdStorageYamlBlockContainersReader {
             return null;
         }
 
-        Class<?> cl = XdStorageClassMetadataRegistry.resolveOrThrow(classToken.value);
+        Class<?> cl = XdStorageClassMetadataRegistry.resolveTrusted(classToken.value);
         Collection<Object> collection;
         try {
             collection = (Collection<Object>) cl.getDeclaredConstructor().newInstance();
@@ -145,7 +145,7 @@ public class XdStorageYamlBlockContainersReader {
         if (primitive != null) {
             component = primitive;
         } else {
-            component = XdStorageClassMetadataRegistry.resolveOrThrow(normalizePrimitiveName(classToken.value));
+            component = XdStorageClassMetadataRegistry.resolveTrusted(normalizePrimitiveName(classToken.value));
         }
         final List<Object> items = new ArrayList<>();
 
@@ -198,7 +198,7 @@ public class XdStorageYamlBlockContainersReader {
             return null;
         }
 
-        Class<?> cl = XdStorageClassMetadataRegistry.resolveOrThrow(classToken.value);
+        Class<?> cl = XdStorageClassMetadataRegistry.resolveTrusted(classToken.value);
         Map<Object, Object> map;
         try {
             map = (Map<Object, Object>) cl.getDeclaredConstructor().newInstance();
@@ -295,7 +295,7 @@ public class XdStorageYamlBlockContainersReader {
         // a list element and a map value vanish, and a map KEY take its whole entry with it
         if (rawScalar != null) {
             if (typeName != null) {
-                Class<?> targetType = XdStorageClassMetadataRegistry.resolveOrThrow(normalizePrimitiveName(typeName));
+                Class<?> targetType = XdStorageClassMetadataRegistry.resolveTrusted(normalizePrimitiveName(typeName));
                 if (targetType == Object.class) targetType = String.class;
                 return simpleTypeHelper.simpleTypeFromString(targetType, rawScalar);
             }
