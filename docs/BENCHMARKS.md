@@ -434,7 +434,7 @@ one untimed warm-up pass per arm (the page cache is the only thing it warms).
 (697–732 ms over 5 runs — a whole extra JVM, 342 classes scanned on the compile classpath) and
 **0.17 s on an incremental build** (161–186 ms: all 13 entity classes already current, nothing
 written). `examples/quickstart/run-on-jre.sh` builds the same jar; the command-line generator
-(`io.github.xdstorage.tools.GenerateWrappers`) prints its own counts.
+(the `xdstorage-tools` `generate-wrappers` command) prints its own counts.
 
 **A trap found while measuring.** A wall-clock A/B alone would have put the javac cost on the
 first save — the process takes 245 ms longer either way. The phase probe (`main` → open →

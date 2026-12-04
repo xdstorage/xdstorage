@@ -188,7 +188,7 @@ the repository: `mvn install -DskipTests` in the root, then
 ### Other build tools — the command line
 
 ```bash
-java -cp <xdstorage.jar and its dependencies> io.github.xdstorage.tools.GenerateWrappers \
+java -jar xdstorage-tools-2.2.0.jar generate-wrappers \
      --release 8 --output <classes directory> <classes directory> <the engine's jar and every jar that holds entities>
 ```
 
@@ -330,7 +330,8 @@ back with its tail missing. The verified behavior matrix
 |---|---|---|
 | commit journal tail torn | **opens clean** (lost-tail WARN; records after the cut discarded by design) | none — recent commits since the cut are lost |
 | commit journal (`tx-commit.yaml`) tail torn | **opens clean** (the last unterminated commit block is discarded with a WARN — the transaction it named never reached its point of no return; its prepared batches are skipped) | none — that transaction is lost whole, not half applied |
-| index/tree metadata (`indexes/<Class>/index.yaml`, tree files) torn | **fails LOUDLY at open/use** (sentinel refusal) | reopen once with `XdStorageConfig.builder().acceptMissingEofSentinel(true)` and verify your objects; rebuild indexes if reads misbehave |
+| the ID-INDEX base (`indexes/<Class>/index.yaml`) torn | **opens REPAIRED** (2.2.0/55): the intact index journal replays; the emptied journal → the index REBUILDS from the data fragments (durable; a class with no records rebuilds to the healthy empty index) | none — self-service; the manual repair is gone |
+| a SEARCH tree torn (the B+tree node files, the two tree files per index) | fails loudly at open/use (the search trees are derivable from the data, but the tree rebuild = the filed follow-up; the search journal replay covers the while-open shapes) | the recipe: restore from a backup, or drop and recreate the index |
 | structure files/journals torn | opens clean (the same lost-tail semantics) | none |
 | redundant copies (the search tree holds entity copies) | a torn data journal is masked — reads keep working | none (do not rely on this: it is redundancy, not a guarantee) |
 
@@ -660,7 +661,7 @@ find ./data/db -name '*.json' -exec bash -c 'mv "$1" "${1%.json}.xml"' _ {} \;
 
 then open with `FilesFormat.XML`. (For YAML-era folders there is nothing to rename.) Both
 steps — this rename at any depth, and the EOF sentinel for YAML-era files — are what
-`XdStorageMigrate --script builtin:v1-to-v2` does (§ Schema migration).
+`XdToolsCli migrate --script builtin:v1-to-v2` does (§ Schema migration).
 
 ### Schema migration — the `schema-diff` and `migrate` tools (task 17)
 
@@ -671,14 +672,14 @@ verdict as the exit status.
 
 ```bash
 # two folders:
-java -cp <xdstorage.jar> io.github.xdstorage.tools.XdStorageSchemaDiff ./old-db ./new-db
+java -jar xdstorage-tools-2.2.0.jar schema-diff ./old-db ./new-db
 
 # a folder against the live classes (the classes must be on the tool's classpath):
-java -cp <xdstorage.jar:the application's classes> io.github.xdstorage.tools.XdStorageSchemaDiff ./my-db \
+java -jar xdstorage-tools-2.2.0.jar schema-diff ./my-db \
     --against-classes com.example.Order com.example.Customer
 
 # JSON for pipelines:
-java -cp <xdstorage.jar> io.github.xdstorage.tools.XdStorageSchemaDiff ./old-db ./new-db --json
+java -jar xdstorage-tools-2.2.0.jar schema-diff ./old-db ./new-db --json
 ```
 
 **What a folder stores — and what it does not.** The engine keeps no schema apart from its
@@ -701,8 +702,8 @@ cannot be read — missing, unreadable, or XML-format (YAML folders only).
 #### `migrate` — bring a 1.x folder to the form this library opens by default
 
 ```bash
-java -cp <xdstorage.jar> io.github.xdstorage.tools.XdStorageMigrate ./my-db --dry-run
-java -cp <xdstorage.jar> io.github.xdstorage.tools.XdStorageMigrate ./my-db [--script builtin:v1-to-v2]
+java -jar xdstorage-tools-2.2.0.jar migrate ./my-db --dry-run
+java -jar xdstorage-tools-2.2.0.jar migrate ./my-db [--script builtin:v1-to-v2]
 ```
 
 The only script, `builtin:v1-to-v2`, works on the folder's files; no entity class is needed
@@ -748,23 +749,71 @@ the application (`executeStructureUpdate`, GUIDE § Structure updates).
 
 
 
-## Tooling (2.2.0)
+## Tooling (2.2.0, the consolidated CLI)
 
-The operations CLI ships as `tools/xdstorage-tools` (a standalone module — built against
+The operations CLI ships as **one shaded jar** (`tools/xdstorage-tools` — built against
+the installed engine; **published to Maven Central since 2.2.0 as
+`io.github.xdstorage:xdstorage-tools`** — the self-contained `java -jar` download;
+use it as a COMMAND, not a dependency — the shaded jar embeds the engine's classes) — built against
 the installed engine: `mvn install -DskipTests` at the root, `mvn package` in the module):
 
-    java -cp xdstorage-tools-2.2.0.jar:xdstorage-2.2.0.jar:… \
-      io.github.xdstorage.tools.XdToolsCli <command> [args] [--json]
+    java -jar xdstorage-tools-2.2.0.jar <command> [args] [--json]
 
-The subcommands: `verify <folder>` (the integrity walk; the exit codes 0 = clean,
-1 = findings, 2 = usage error), `inspect <folder>` (the read-only survey — no locks, no
-writes; prefer a closed folder or a snapshot copy), `export-json <folder> <out>` (the
-survey as a JSON file), `backup <src> <dest>` (the quiesced self-contained copy), and
-`recipe <folder>` (the recovery recipe: every verify finding mapped to the concrete
-steps — the plan, not the execution). `--json` = the agent-parseable form. The agent
-library surface (`XdAgentStore.inspect/recipe/toJson`) ships in the main jar — see
-GUIDE § XdStorage as an agent memory store.
+**The 9 subcommands** (the uniform exit contract: 0 = success/no work, 1 = actionable
+findings, 2 = usage error, 3 = storage/generation failure):
 
-The trust boundary (2.2.0/37): opening a folder resolves its OWN declared classes only;
-a foreign class name refuses loudly naming the class. The deliberate foreign-folder
-reads: `XdStorageConfig.builder().allowForeignClasses(true)`.
+| command | args | what it does |
+|---|---|---|
+| `verify <folder>` | the folder | the read-only integrity walk (S-1, journals, counts, litter) |
+| `inspect <folder>` | the folder | the read-only survey: per-class counts, findings — no locks, no writes |
+| `export-json <folder> <out>` | the folder, the out file | the survey as a JSON file |
+| `backup <src> <dest>` | the src, the dest | the quiesced self-contained copy |
+| `recipe <folder>` | the folder | the recovery recipe for the detected state |
+| `migrate <folder> [flags]` | the folder | the migration recipe (dry-run first) |
+| `schema-diff <a> <b>` | two folders | the two-folder schema comparison |
+| `compact <folder> [name]` | the folder | force-checkpoint every journal |
+| `generate-wrappers [flags]` | the build flags | the build-time wrapper generation (the FP-3 path) |
+
+`--json` on `verify`/`inspect`/`recipe`/`schema-diff` = the machine-readable output for
+pipelines and agents. The legacy standalone main-classes
+(`XdStorageMigrate`/`XdStorageSchemaDiff`/`GenerateWrappers`/`Compact`) left the main
+jar — their entry points are now `XdToolsCli` subcommands (the exit codes remapped to
+the uniform contract; disclosed in the CHANGELOG).
+
+The agent library surface (`XdAgentStore.inspect/recipe/toJson`) ships in the main jar —
+see GUIDE § XdStorage as an agent memory store.
+
+### The agent adoption walkthrough (the runnable story)
+
+The whole adoption path a fresh agent walks — **clone → build everything from source →
+author the entities → create the storage → write → generate the wrappers → drive the
+CLI → the adverse checks** — is one fail-fast script with an assertion after every step:
+
+    bash scripts/agent-lifecycle.sh          # VOL=small (1,440 moons); VOL=large for ×10
+
+The fixture it drives (3 entities — `XdGalaxy` → `XdPlanet` → `XdMoon`, nested
+collections with `@XdStorageAutoSave`, the long composition strings exercising the
+line-safe scalar form) lives in `scripts/agent-lifecycle/`; the app is one source file
+(`UniverseWriter.java`). Nothing is downloaded from Central: the script installs the
+engine from the working tree, builds the shaded CLI jar from the module, and compiles
+the entities against the result — the build-from-source proof is part of the scenario.
+
+What each phase proves (every step asserts, the script dies loudly on the first miss):
+
+| phase | the seam it walks |
+|---|---|
+| 0 | `mvn install` + the shaded jar builds; `--help` lists all 9 subcommands |
+| 1 | the agent's entities compile against the installed engine alone |
+| 2 | write 3×40×12 records; the reopen reads every entity back field-equal |
+| 3 | GenerateWrappers from the CLI path; the manifest exists; the reopen serves through the wrapper path |
+| 4 | verify / inspect --json / export-json / recipe / backup (the copy reopens and counts) / schema-diff — all through the one shaded jar |
+| 5a | a REAL entity shape change regenerates the stale wrapper (the SHAPE-digest fingerprint: a mere recompile stays «already current») |
+| 5b | the trust gate's postures: the bare strict open serves the app's own nested folder (the named-closure trust); the declaration flow still works; an injected `com.attacker.Evil` spelling refuses, named |
+
+Two defects the walkthrough surfaced on 2026-12-04 are FIXED in 2.2.0 (see
+docs/tasks/2.2.0/57): the strict posture over-refused the folder's own nested-entity
+spellings (the trust set missed them — now the NAMED class's closure is trusted at
+the metadata build), and verify reported COMMIT JOURNAL TORN on a healthy reopened
+folder (the empty `tx-commit.yaml` — the designed retained-nothing form the sentinel
+check did not accept). The script's asserts are strict now: a verify warning on the
+healthy folder, or a strict-read refusal of the app's own classes, is a regression.

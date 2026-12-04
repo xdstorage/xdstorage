@@ -160,6 +160,17 @@
 
 ### Changed
 
+- **Every console tool became an XdToolsCli subcommand (TOOLSCLI,
+  [56](docs/tasks/2.2.0/56-toolscli-consolidation.md))** — the four main-jar console
+  classes (`XdStorageSchemaDiff`, `XdStorageMigrate`, `GenerateWrappers`, `Compact`)
+  moved into the `xdstorage-tools` module as subcommands of the ONE entry point
+  (`XdToolsCli`), with the uniform exit contract: 0 = success/no work, 1 = actionable
+  findings, 2 = usage error, 3 = storage/generation failure (the legacy standalone
+  codes remapped: compact/generate-wrappers 1→2 and 2→3; disclosed). The main jar no
+  longer ships any main-class (`public static void main` = 0 across the library
+  sources) and drops the Compact checkstyle suppression. The shaded
+  `xdstorage-tools-2.2.0.jar` runs end-to-end: `java -jar xdstorage-tools-2.2.0.jar
+  verify <folder> [--json]` — no classpath recipe needed.
 - **The on-disk records are canonical YAML (CANYAML,
   [53](docs/tasks/2.2.0/53-canonical-yaml-indent.md))** — the one fatal deviation from
   the standard YAML is gone: the writer now emits **space indentation (two per level)**
@@ -243,7 +254,65 @@
 
 ## [Unreleased] — the 2.2.0 train
 
+### Fixed
+- **The trust gate no longer refuses a folder's own NESTED entities** (AGELIFE-57
+  finding #1, [57](docs/tasks/2.2.0/57-agent-lifecycle-it.md)) — the strict posture
+  (the default) trusted only the `data/`+`indexes/` directory names (the top-level
+  classes) and the structure-record stems, so a fresh-JVM read of a nested graph
+  (a parent with `@XdStorageAutoSave` children) refused its own classes with a
+  TRUST BOUNDARY error buried as the «unreadable base file» cause. Now the classes
+  the application NAMES through the public API vouch for their own object graph: the
+  entity types reachable through their persisted fields are trusted at the metadata
+  build (cycle-safe on the `@XdStorageParentObject` back-links). Pinned by
+  `XdStorageTrustBoundaryNestedGraphPinTest` (red-before). The gate stands: a foreign
+  name still refuses, named; the declaration/allowance flows stay for the polymorphic
+  subtrees and the genuinely foreign folders.
+- **verify no longer reports COMMIT JOURNAL TORN on a healthy reopened folder**
+  (AGELIFE-57 finding #2, [57](docs/tasks/2.2.0/57-agent-lifecycle-it.md)) — after a
+  clean shutdown the open-time compaction drops every commit marker (nothing retains
+  a serial) and rewrites `tx-commit.yaml` to the designed EMPTY form; the verifier's
+  sentinel check treated the contentless journal as a torn tail, so the normal
+  write → read → verify cycle verified WARNINGS every time. The verifier now
+  distinguishes the retained-nothing form (OK) from a journal with content whose
+  last block lacks the EOF sentinel (still torn — the interrupted-marker semantics
+  stand). The compaction contract is unchanged. Pinned by
+  `XdStorageCommitJournalEmptyVerifyPinTest` (red-before).
+- **A self-typed `@XdStorageAutoSave` collection no longer breaks the save**
+  (AGELIFE-57 finding #3, [57](docs/tasks/2.2.0/57-agent-lifecycle-it.md)) — an
+  entity whose AutoSave collection carries its own type died at the save: the FK
+  engine's parent-reference lookup matched ANY field whose `valueClass` equals the
+  parent class, and for a container that is the ELEMENT type — the COLLECTION went
+  down the parent-reference path (the id-field read answered «object is not an
+  instance of declaring class»; the null-parent-id branch fed the raw ArrayList into
+  the observable-wrapper generation, which emitted the uncompilable generic source).
+  The fix: a parent reference is a DIRECT object reference — the filters skip the
+  collection/map/array shapes; the observable-wrapper entry refuses a container input
+  loudly (the defense in depth). The bug class is wider than the self-typed shape:
+  any child with a collection-of-parent field and no direct back-link hit it. Pinned
+  by `XdStorageSelfTypedCollectionSavePinTest` (red-before: the probe stack).
+
 ### Added
+- **The agent adoption walkthrough is runnable end-to-end** (AGELIFE,
+  [57](docs/tasks/2.2.0/57-agent-lifecycle-it.md)) — one fail-fast script
+  (`scripts/agent-lifecycle.sh`, VOL=small|large) that walks the whole path: build
+  everything from source → author the entities → create the storage → write a
+  1,440-record nested universe → generate the wrappers → drive all the CLI commands
+  through the shaded jar → the adverse checks (a REAL shape change regenerates the
+  stale wrapper; the trust gate's postures incl. the loud named refusal of an
+  injected `com.attacker.Evil`). Nothing downloads from Central — the build-from-source
+  proof is part of the scenario. The walkthrough surfaced two engine defects — both
+  FIXED in this train (see §Fixed above); its asserts are strict (a verify warning on
+  the healthy folder, or a strict-read refusal of the app's own classes, is a
+  regression). A third finding is filed with the disposition pending: the self-typed
+  `@XdStorageAutoSave` collection breaks the on-demand wrapper generation (the loud
+  write failure; see the task file).
+
+- **The tools artifacts ship on Maven Central alongside the library** — the operations
+  CLI (`io.github.xdstorage:xdstorage-tools`, a self-contained shaded `java -jar`) and
+  the build-time wrapper generator (`io.github.xdstorage:xdstorage-codegen-maven-plugin`);
+  the release pipeline builds, signs and deploys both from the standalone `tools/` modules,
+  the tag sanity check covers their versions, and the CI gate builds/tests them on every
+  push.
 
 - **The search-index journal durability contract (SRCHJNL,
   [48](docs/tasks/2.2.0/48-search-index-journal-durability.md))** — the search-index
@@ -259,9 +328,15 @@
   covered by the index-journal replay (the regression guard pinned); **THE REAL GAP =
   the checkpointed torn index base + the checkpoint-emptied journal** — the boundary
   corruption parses as a silent EMPTY index (the records vanish without a refusal),
-  the mid-sentinel corruption refuses loudly. The rebuild-from-data closes both — the
-  default change (the refusal → the rebuild) awaits the maintainer's word (the design:
-  the fragment-files-are-the-truth; the pins pin the current contract as red-before).
+  the mid-sentinel corruption refuses loudly. **THE REBUILD LANDED (2026-12-04, the
+  maintainer's word)**: the torn id-index base with nothing to replay now REBUILDS
+  from the data fragments (each fragment read through the engine's own data-resource
+  machinery — the data side's own recovery applies first; a destroyed data side
+  refuses loudly, cause-chained; the rebuilt entries journal like any index write —
+  durable across the reopen). A class that never held records rebuilds to the healthy
+  empty index (the old contract refused that cell loudly, wrongly). The search trees
+  stay the loud family (derivable, but the tree rebuild = the filed follow-up).
+  Pinned by `XdStorageIndexRecoveryGapPinTest` ×5 (red-before: the loud refusal).
 - **The agent memory-store surface (`XdAgentStore` + `xdstorage-tools`**
   ([18](docs/tasks/2.2.0/18-agent-integration-surface.md),
   [16](docs/tasks/2.2.0/16-tools-cli.md)) — the read-only folder inspection

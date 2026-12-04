@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][JRE] FP-3 pulled forward: AOT wrapper generation — run on a JRE, no JDK in the container"
 labels: [2.2.0-train, P0, engine, feature]
-status: done (build-time wrappers through a standalone Maven plugin + the command line; the loud startup refusal; the demo on a jlink image in a read-only sandbox. NOT done — the container image itself, the native-image leg, a Gradle plugin, the plugin's publishing)
+status: done (build-time wrappers through a standalone Maven plugin + the command line; the loud startup refusal; the demo on a jlink image in a read-only sandbox. the plugin's publishing DONE 2026-12-04 (the release pipeline builds and deploys both tools/ modules to Central through their own release profiles; the remaining NOT-done: the container image, the native-image leg, a Gradle plugin))
 ---
 
 ## Summary

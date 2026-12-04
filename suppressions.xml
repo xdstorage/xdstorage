@@ -5,21 +5,13 @@
 
 <suppressions>
     <!-- Task 2.2.0/43 VERIFYAPI owns the real fix (the structured verify()
-         report; the tool-vs-library print decision for Compact). Until it
-         lands, the existing stderr sites are exempt from the PRINT BANS only —
-         every other check applies to these files in full. -->
+         report). The stderr sites are exempt from the PRINT BANS only —
+         every other check applies to these files in full. (TOOLSCLI 2.2.0/56:
+         the console tools (Compact/Migrate/SchemaDiff/GenerateWrappers) left the main jar — their suppressions are
+         gone; the console print decision lives in the tools module.) -->
     <suppress checks="RegexpSingleline" files="[\\/]XdStorageFolderVerifier\.java$"/>
-    <suppress checks="RegexpSingleline" files="[\\/]Compact\.java$"/>
-    <!-- 2.2.0/17: the migration tools are TOOLS like Compact — their stdout is the
-         report, their exit status the verdict. PRINT BANS only; the tool-vs-library
-         print decision stays with task 43. -->
-    <suppress checks="RegexpSingleline" files="[\\/]XdStorageMigrate\.java$"/>
-    <suppress checks="RegexpSingleline" files="[\\/]XdStorageSchemaDiff\.java$"/>
-    <!-- FP-3 (2.2.0/08): the build-time wrapper generation is a TOOL like
-         Compact — its stdout line is the build tool's feedback, its exit
-         status is the build's. PRINT BANS only; the generator it drives
-         (XdStorageAotWrapperGenerator) logs through slf4j. The tool-vs-library
-         print decision stays with task 43. -->
+    <!-- FP-3 (2.2.0/08 + 56): GenerateWrappers STAYS in the main jar (the JRE runtime
+         flow spawns it by classpath). The stdout line = the build tool's feedback. -->
     <suppress checks="RegexpSingleline" files="[\\/]GenerateWrappers\.java$"/>
     <!-- The print bans protect the SHIPPED library only: test diagnostics
          (System.out in the suites) are the test corpus's own reporting style,

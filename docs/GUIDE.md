@@ -902,7 +902,14 @@ underneath; the readable surface sits on top:
   (an agent can survey an attacker-crafted folder and get findings, not code
   execution); the engine's OPEN path resolves the folder's own declared classes only —
   a foreign class name refuses loudly, naming the class; the deliberate
-  foreign-folder reads opt out via `allowForeignClasses(true)`.
+  foreign-folder reads opt out via `allowForeignClasses(true)`. Since the 2.2.0/57
+  fix, the classes you NAME through the public API vouch for their own object graph:
+  the entity types reachable through their persisted fields (the nested collections,
+  the `@XdStorageParentObject` back-links) are trusted too — a fresh-JVM strict read
+  of your own nested folder serves without any declaration. What still needs the
+  declaration (`XdStorageClassMetadataRegistry.addTrustedClasses`) or the allowance:
+  the polymorphic subtrees (a record carrying a SUBCLASS spelling your named fields
+  never mention) and the genuinely foreign folders.
 - **The operations CLI** (`xdstorage-tools`, 2.2.0/16): `verify` / `inspect` /
   `export-json` / `backup` / `recipe` — agent-parseable (`--json`) and
   pipeline-scriptable (the exit codes 0/1/2).

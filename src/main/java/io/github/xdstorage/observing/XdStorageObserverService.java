@@ -50,6 +50,18 @@ public class XdStorageObserverService {
      */
     public static IXdStorageIdObservableWrapper getObservableWrapper(final Object object) {
         final Class<?> cl = object.getClass();
+        // AGELIFE-57 finding #3 (docs/tasks/2.2.0/57): the observable wrapper wraps an
+        // ENTITY (the deferred-id notification) — a container instance here is always a
+        // caller defect (the FK parent-reference lookup used to feed one: the raw
+        // ArrayList wrapper was generated with the uncompilable generic source). Refuse
+        // the shape loudly at the entry instead of generating an uncompilable source.
+        if (cl.isArray() || java.util.Collection.class.isAssignableFrom(cl)
+                || java.util.Map.class.isAssignableFrom(cl)) {
+            throw new io.github.xdstorage.exceptions.XdStorageRuntimeException(
+                    "the id-observable wrapper applies to entity classes only — got the container "
+                            + cl.getName() + " (a parent-reference path handed a collection where an"
+                            + " entity was expected)");
+        }
 
         // Атомарно инициализируем потокобезопасный сегмент для конкретного доменного класса
         final Map<Object, IXdStorageIdObservableWrapper> clWrappers = wrappers.computeIfAbsent(cl,

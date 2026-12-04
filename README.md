@@ -226,7 +226,10 @@ javadoc warning. Guide contents:
 - [Operability: verify, backups, and after a power loss](docs/GUIDE.md#operability-verify-backups-and-after-a-power-loss)
   · [XdStorage as an agent memory store](docs/GUIDE.md#xdstorage-as-an-agent-memory-store) —
   the readable records, the read-only inspection, the trust boundary and the recovery
-  recipe, with the operations CLI (`xdstorage-tools`).
+  recipe, with the operations CLI (`xdstorage-tools`). The whole adoption path — build
+  from source → author the schema → write → generate the wrappers → drive the CLI — is
+  one runnable walkthrough: `bash scripts/agent-lifecycle.sh`
+  ([EMBEDDING § the agent adoption walkthrough](docs/EMBEDDING.md#the-agent-adoption-walkthrough-the-runnable-story)).
 - [Concurrency model and internals](docs/GUIDE.md#concurrency-model-and-internals) ·
   [Performance](docs/GUIDE.md#performance) — the measured cost model and the tuning recommendations.
 - [EMBEDDING.md](docs/EMBEDDING.md) — the operational contract: threads, statics, codegen, lifecycle,

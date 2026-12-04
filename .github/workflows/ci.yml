@@ -33,6 +33,19 @@ jobs:
             exit 1
           fi
           echo "jar logging check: CLEAN"
+      # The standalone tools modules (the codegen plugin + the operations CLI) build
+      # OUTSIDE the root reactor (the single-module-pom precedent) — without this step
+      # the CI never compiles or tests them, and the release pipeline discovers their
+      # breakage on release day. The engine installs into the local repo first (the
+      # modules resolve it from there).
+      - name: Tools modules — install the engine, build and test both
+        run: |
+          mvn install -DskipTests > /tmp/mvn-install.log 2>&1 || { tail -50 /tmp/mvn-install.log; exit 1; }
+          mvn -f tools/xdstorage-codegen-maven-plugin clean verify > /tmp/mvn-codegen.log 2>&1 || { tail -50 /tmp/mvn-codegen.log; exit 1; }
+          mvn -f tools/xdstorage-tools clean verify > /tmp/mvn-tools.log 2>&1 || { tail -50 /tmp/mvn-tools.log; exit 1; }
+          grep -q "BUILD SUCCESS" /tmp/mvn-codegen.log || { echo "codegen module FAILURE"; exit 1; }
+          grep -q "BUILD SUCCESS" /tmp/mvn-tools.log || { echo "tools module FAILURE"; exit 1; }
+          echo "tools modules: both BUILD SUCCESS"
       - name: Archive surefire reports (always)
         if: always()
         uses: actions/upload-artifact@v4

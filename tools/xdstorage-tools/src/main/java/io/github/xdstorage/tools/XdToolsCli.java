@@ -26,7 +26,7 @@ import java.util.Map;
  */
 public final class XdToolsCli {
 
-    private XdToolsCli() {
+    XdToolsCli() {
     }
 
     /** The testable entry: returns the exit code (0/1/2). */
@@ -34,6 +34,14 @@ public final class XdToolsCli {
         if (args.length < 1) {
             usage();
             return 2;
+        }
+        // TOOLSCLI (task 56's publication round): `--help`/`-h`/`help` = the catalog of
+        // every subcommand, exit 0 — the FIRST thing an agent runs on an unfamiliar
+        // tool; it must succeed, not fall into the unknown-command path.
+        final String first = args[0];
+        if ("--help".equals(first) || "-h".equals(first) || "help".equals(first)) {
+            usage();
+            return 0;
         }
         final String command = args[0];
         boolean json = false;
@@ -57,6 +65,22 @@ public final class XdToolsCli {
                     return backup(positional);
                 case "recipe":
                     return recipe(positional, json);
+                case "migrate":
+                    // TOOLSCLI (docs/tasks/2.2.0/56): the migration recipe — the native
+                    // exit contract (0 done / 1 dry-run work / 2 usage / 3 failure)
+                    return XdStorageMigrate.run(positional.toArray(new String[0]), System.out, System.err);
+                case "schema-diff":
+                    // the native exit contract (0 no differences / 1 differences /
+                    // 2 usage / 3 failure); --json handled inside
+                    return XdStorageSchemaDiff.run(positional.toArray(new String[0]), System.out, System.err);
+                case "compact":
+                    // TOOLSCLI: the uniform contract (2 = usage, 3 = the storage failure)
+                    return io.github.xdstorage.tools.Compact.run(positional.toArray(new String[0]));
+                case "generate-wrappers":
+                    // TOOLSCLI SCOPE AMENDMENT: GenerateWrappers stays in the main jar
+                    // (the JRE runtime flow spawns it by classpath); the delegation
+                    // works via the engine dependency
+                    return io.github.xdstorage.tools.GenerateWrappers.run(positional.toArray(new String[0]));
                 default:
                     System.err.println("unknown command: " + command);
                     usage();
@@ -176,5 +200,10 @@ public final class XdToolsCli {
         System.err.println("  export-json <folder> <out> the inspection as a JSON file");
         System.err.println("  backup <src> <dest>        the quiesced self-contained copy");
         System.err.println("  recipe <folder>            the recovery recipe for the detected state");
+        System.err.println("  migrate <folder> [flags]   the migration recipe"
+                + " (dry-run first; 0 done / 1 work / 3 failure)");
+        System.err.println("  schema-diff <a> <b> [--json]  the two-folder comparison (0 = same, 1 = differ);");
+        System.err.println("  compact <folder> [name]    force-checkpoint every journal (0 = done, 3 = failed)");
+        System.err.println("  generate-wrappers [flags]  the build-time wrapper generation (the FP-3 path)");
     }
 }
