@@ -292,6 +292,7 @@
   by `XdStorageSelfTypedCollectionSavePinTest` (red-before: the probe stack).
 
 ### Added
+- **The YAML emitter indent cache** (WRITEATTR, [64](docs/tasks/2.2.0/64-write-serialization-attribution.md)) — the emitter's per-level indent loop (`writer.append("  ")` per level per line) = 11.2% of the fk_on cascadeSave CPU (the write-path sub-leaf attribution: the stack-level exclusive decomposition of the 1310 samples). The cached per-level indent strings (the lazy-growing list) replace the loop with one append per line. **Measured: cascadeSave children=10 fk_on +58%** (111.4 → 176.3 ops/s); the yaml golden fixtures byte-stable. The scalar escape fast-path rides the same sitting (the scan-before-replace: the apostrophe-free strings concatenate directly — within the measured noise, kept for the pattern).
 - **A type-mismatched search no longer crashes with the NPE** (IDXPT 39 stream B,
   [39](docs/tasks/2.2.0/39-multi-index-point-search.md)) — a search criterion whose
   value type mismatches the stored index values (a numeric bound over a string field,
