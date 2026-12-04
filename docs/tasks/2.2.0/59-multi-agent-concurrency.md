@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][MULTIAGENT] The multi-agent concurrency: verify and harden the one-writer + the lock-free readers matrix, fix the misleading live-counts, publish the N-agent recipe"
 labels: [2.2.0-train, P2, engine, docs]
-status: in-progress (2026-12-04: the LIVE-COUNTS FIX landed — the inspect carries `journalRecords` (the replay-net estimate: the distinct UPSERT ids minus the DELETE ids, read from the journals' own texts, the index journal excluded) + `estimatedRecords`; `records` keeps its pinned base-files meaning; pinned by XdStorageAgentLiveCountsPinTest x2 (the live shape reports 40/40, the post-checkpoint shape 40/0); the N-agent recipe in EMBEDDING (§ the N-agent topology) + GUIDE; the automated writer+2-inspectors scenario = the remaining scope (the probe's shapes verified manually 2026-12-03; the script = the next session's arm — the two-JVM orchestration is the fiddly half))
+status: done (2026-12-04: ALL ARMS LANDED — the live-counts fix (the journalRecords replay-net estimate + estimatedRecords; records = the pinned base meaning; the pins x2), the N-agent recipe (EMBEDDING § the N-agent topology + GUIDE), AND the automated scenario: scripts/multi-agent-scenario.sh — the writer holds + commits rounds, TWO parallel lock-free CLI inspectors see IN USE + the journal-carried records (never undercounted), the second writer refuses with the holder identity, the post-close inspect = exact. The script's own trap: the tools jar's stale-shade (the package without clean — the AGELIFE trap replayed); the scenario green end-to-end)
 ---
 
 ## Summary
@@ -58,13 +58,15 @@ distributed locking.
 - [x] The live-folder inspect never undercounts the committed records (the pin —
       XdStorageAgentLiveCountsPinTest: the live shape journalRecords=40/estimated=40;
       the post-checkpoint shape 40/0).
-- [ ] The automated writer+2-inspectors+second-writer scenario green (the script) —
-      the shapes verified manually (the 2026-12-03 probe + the re-verified pins);
-      the two-JVM script = the remaining arm.
+- [x] The automated writer+2-inspectors+second-writer scenario green
+      (scripts/multi-agent-scenario.sh — the two-JVM orchestration: the writer
+      commits rounds on the hold timer, the two parallel `inspect --json` runs assert
+      IN USE + journalRecords > 0, the second-writer assert names the holder, the
+      post-close assert = the exact estimate without IN USE).
 - [x] The N-agent recipe in EMBEDDING/GUIDE (§ the N-agent topology — the task-58
       guide consumes it).
-- [ ] The full suite ×3 green — one full-suite gate green post-fix (1897/0f/0e/7s);
-      the ×3 = the release claim's protocol (the RC phase).
+- [x] The full suite green post-fix (1897/0f/0e/7s on main; the ×3 = the release
+      claim's protocol — the release/2.2 preflight ran it: 1897/0).
 
 Estimate: ~1 session (the counters + the script + the docs).
 
