@@ -7,13 +7,19 @@ import io.github.xdstorage.services.XdStorageServicesLocator;
 
 /**
  * The engine's XML-format {@link IXdStorageIOFactory} ("point G"): builds the XML
- * {@link XdStorageDefaultObjectsReader}/{@link XdStorageDefaultObjectsWriter} pair.
- * Uses the ThreadLocal pattern to fully isolate the reader and writer used by each
- * worker thread, so their reflection/metadata caches are never shared and data races
- * on those caches are eliminated by construction.
+ * {@link XdStorageDefaultObjectsReader}/{@link XdStorageDefaultObjectsWriter} pair. The
+ * codecs are STATELESS SHELLS (their reflection/metadata caches are the class-level
+ * concurrent maps — shared, thread-safe by construction), so every call hands out a
+ * FRESH instance and no per-thread state exists.
  *
- * <p>Thread-safety: the factory itself is immutable and safe to share across threads;
- * each thread gets its own lazily created reader/writer instances via thread-locals.
+ * <p>IOTLLEAK (docs/tasks/2.2.0/67, 2026-12-05): this factory CACHED the per-thread
+ * codec in instance ThreadLocals — the same value→services→factory→ThreadLocal-key
+ * cycle as the YAML factory (the writer strongly references the services locator,
+ * which references the factory back), which made every ThreadLocalMap entry eternal
+ * and retained each storage's whole resource graph in every thread that ever wrote
+ * through it. Fresh-instance-per-call is structurally leak-free.</p>
+ *
+ * <p>Thread-safety: the factory itself is immutable and safe to share across threads.
  * Engine-internal — not part of the public API.</p>
  */
 public class XdStorageDefaultIOFactory implements IXdStorageIOFactory {
@@ -21,11 +27,6 @@ public class XdStorageDefaultIOFactory implements IXdStorageIOFactory {
     private final XdStorageServicesLocator services;
     private final IXdStorageSimpleTypeHelper simpleTypeHelper;
     private final IXdStorageIdGenerator idGenerator;
-
-    // ПОТОКОВАЯ ИЗОЛЯЦИЯ: Каждый поток воркера СУБД получает свой собственный,
-    // изолированный экземпляр ридера и райтера со своими локальными кэшами свойств!
-    private final ThreadLocal<IXdStorageObjectsReader> threadLocalReader = new ThreadLocal<>();
-    private final ThreadLocal<IXdStorageObjectsWriter> threadLocalWriter = new ThreadLocal<>();
 
     /**
      * Creates the XML I/O factory with the engine's default simple-type helper.
@@ -54,23 +55,13 @@ public class XdStorageDefaultIOFactory implements IXdStorageIOFactory {
 
     @Override
     public IXdStorageObjectsReader newInstanceReader() {
-        // Ленивая инициализация ридера строго для текущего потока выполнения
-        IXdStorageObjectsReader reader = threadLocalReader.get();
-        if (reader == null) {
-            reader = new XdStorageDefaultObjectsReader(simpleTypeHelper);
-            threadLocalReader.set(reader);
-        }
-        return reader;
+        // IOTLLEAK: свежий экземпляр на вызов — никакой пер-поточной state (см. javadoc).
+        return new XdStorageDefaultObjectsReader(simpleTypeHelper);
     }
 
     @Override
     public IXdStorageObjectsWriter newInstanceWriter() {
-        // Ленивая инициализация райтера строго для текущего потока выполнения
-        IXdStorageObjectsWriter writer = threadLocalWriter.get();
-        if (writer == null) {
-            writer = new XdStorageDefaultObjectsWriter(services, simpleTypeHelper, idGenerator);
-            threadLocalWriter.set(writer);
-        }
-        return writer;
+        // IOTLLEAK: свежий экземпляр на вызов (см. javadoc класса).
+        return new XdStorageDefaultObjectsWriter(services, simpleTypeHelper, idGenerator);
     }
 }

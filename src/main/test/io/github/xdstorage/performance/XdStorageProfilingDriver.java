@@ -52,6 +52,13 @@ public final class XdStorageProfilingDriver {
 
         if ("scan_cold".equals(scenario)) {
             runScanCold(n, windowSec, root, deadline);
+        } else if ("leak_probe".equals(scenario)) {
+            // NODESNAP-followup probe (2026-12-05): the fixed-cycle open/load/close loop
+            // measuring the RETAINED heap after GC — the leak-per-cycle attribution.
+            // args: leak_probe <n> <windowIgnored> <mode: open|load|loadnocommit> <cycles>
+            final String mode = args.length > 3 ? args[3] : "load";
+            final int cycles = args.length > 4 ? Integer.parseInt(args[4]) : 300;
+            runLeakProbe(n, root, mode, cycles);
         } else if ("point_warm".equals(scenario)) {
             runPointWarm(n, windowSec, root, deadline);
         } else if ("search_equals".equals(scenario) || "search_range".equals(scenario) ||
@@ -103,6 +110,46 @@ public final class XdStorageProfilingDriver {
         final String pid = ManagementFactory.getRuntimeMXBean().getName().split("@")[0];
         System.out.println("READY pid=" + pid);
         System.out.flush();
+    }
+
+    private static void runLeakProbe(final int n, final String root, final String mode, final int cycles) throws
+            Exception {
+        IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("prof-fill-" + System.nanoTime(), root, 64);
+        System.out.println("[DRV] fill " + fill(storage, n, false) + " ms");
+        storage.shutdown();
+        final long beforeUsed;
+        {
+            System.gc();
+            Thread.sleep(300);
+            System.gc();
+            beforeUsed = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
+        }
+        long loaded = 0;
+        for (int i = 0; i < cycles; i++) {
+            storage = XdStorageProvider.newOrGetFileStorage("prof-scan-" + System.nanoTime(), root, 64);
+            if (!"open".equals(mode)) {
+                final IXdStorageTransaction tx = storage.beginTransaction();
+                loaded = storage.load(BinFeasEntity.class, (IXdStoragePredicate<BinFeasEntity>) o -> true, tx)
+                        .size();
+                if (!"loadnocommit".equals(mode)) {
+                    storage.commitTransaction(tx);
+                } else {
+                    tx.rollback();
+                }
+            }
+            storage.shutdown();
+        }
+        System.gc();
+        Thread.sleep(300);
+        System.gc();
+        final long afterUsed = Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory();
+        System.out.println("[DRV] RESULT mode=" + mode + " cycles=" + cycles + " lastLoaded=" + loaded
+                + " retainedBeforeMB=" + beforeUsed / 1_000_000 + " retainedAfterMB=" + afterUsed / 1_000_000
+                + " leakPerCycleBytes=" + (afterUsed - beforeUsed) / Math.max(1, cycles));
+        if (System.getProperty("iotl.hold") != null) {
+            System.out.println("HOLDING for the histogram...");
+            Thread.sleep(120_000);
+        }
     }
 
     private static void runScanCold(final int n, final long window, final String root, final long deadline) throws
