@@ -255,6 +255,22 @@
 ## [Unreleased] — the 2.2.0 train
 
 ### Fixed
+- **A commit could crash with `ArrayIndexOutOfBoundsException` while serializing a live
+  B+tree node** (NODESNAP, [66](docs/tasks/2.2.0/66-nodesnap-snapshot-race.md)) — the
+  R-43 snapshot contract (the readers take the list monitor, the mutations hold it) was
+  broken on BOTH sides: the FKWRITE-21 leafscan's raw-iterator insert cursor
+  (`keyIt.add`) and the split/delete `iterator.remove()`s mutate the RAW LinkedList
+  without the monitor, and the MVCC cloner (`cloneCollection`) walked it without one
+  since its inception. A commit-phase dump or clone of a node being concurrently mutated
+  (the storm shape: the 8-worker nested-transaction press) raced the walk mid-list —
+  the commit failed with the AIOOBE (or silently emitted the null-tailed torn node
+  file). Found by the CI gate red (run 128128350679) on the nested-transaction stress;
+  the A/B proved it pre-existing on main since the leafscan round. The list monitor is
+  now held at ALL 14 iterator mutation sites (the insert cursors, both split transfers,
+  both delete paths) and the cloner snapshots under it (the R-43 mirror); the tight
+  per-op holds keep the lock order acyclic. Pinned by
+  `XdStorageNodeListSnapshotRacePinTest` ×3 (red-before: 96 AIOOBE crashes in the dump
+  leg pre-fix; the storm 1/12 pre-fix → 0/12 post-fix).
 - **The trust gate no longer refuses a folder's own NESTED entities** (AGELIFE-57
   finding #1, [57](docs/tasks/2.2.0/57-agent-lifecycle-it.md)) — the strict posture
   (the default) trusted only the `data/`+`indexes/` directory names (the top-level
