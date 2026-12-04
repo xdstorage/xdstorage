@@ -9,12 +9,21 @@ import io.github.xdstorage.services.XdStorageServicesLocator;
 /**
  * The engine's YAML-format {@link IXdStorageIOFactory} (the storage default): builds
  * {@link XdStorageYamlObjectsReader}/{@link XdStorageYamlObjectsWriter} and exposes the
- * codec pieces the commit journal reuses. Uses the ThreadLocal pattern to fully isolate
- * the reader and writer used by each worker thread, so their reflection/metadata caches
- * are never shared and data races on those caches are eliminated by construction.
+ * codec pieces the commit journal reuses. The codecs are STATELESS SHELLS (their
+ * reflection/metadata caches are the class-level concurrent maps — shared, thread-safe
+ * by construction), so every call hands out a FRESH instance and no per-thread state
+ * exists.
  *
- * <p>Thread-safety: the factory itself is immutable and safe to share across threads;
- * each thread gets its own lazily created reader/writer instances via thread-locals.
+ * <p>IOTLLEAK (docs/tasks/2.2.0/67, 2026-12-05): this factory CACHED the per-thread
+ * codec in instance ThreadLocals — and the writer strongly references the services
+ * locator, which references the factory back, which owns the ThreadLocal (the map key).
+ * That value→services→factory→key cycle made every ThreadLocalMap entry ETERNAL: each
+ * storage's whole resource/cache graph stayed reachable from every thread that ever
+ * wrote through it (~9.2 MB per open→load→shutdown cycle at 5k records — the OOME face
+ * of the scan_cold driver). Fresh-instance-per-call is structurally leak-free and costs
+ * two thin allocations per file I/O.</p>
+ *
+ * <p>Thread-safety: the factory itself is immutable and safe to share across threads.
  * Engine-internal — not part of the public API.</p>
  */
 public class XdStorageYamlIOFactory implements IXdStorageIOFactory {
@@ -22,11 +31,6 @@ public class XdStorageYamlIOFactory implements IXdStorageIOFactory {
     private final XdStorageServicesLocator services;
     private final IXdStorageSimpleTypeHelper simpleTypeHelper;
     private final IXdStorageIdGenerator idGenerator;
-
-    // ПОТОКОВАЯ ИЗОЛЯЦИЯ: Каждый поток воркера СУБД получает свой собственный,
-    // изолированный экземпляр ридера и райтера со своими локальными кэшами свойств!
-    private final ThreadLocal<IXdStorageObjectsReader> threadLocalReader = new ThreadLocal<>();
-    private final ThreadLocal<IXdStorageObjectsWriter> threadLocalWriter = new ThreadLocal<>();
 
     /**
      * Creates the YAML I/O factory with the engine's default simple-type helper.
@@ -55,28 +59,19 @@ public class XdStorageYamlIOFactory implements IXdStorageIOFactory {
 
     @Override
     public IXdStorageObjectsReader newInstanceReader() {
-        // Ленивая инициализация ридера строго для текущего потока выполнения
-        IXdStorageObjectsReader reader = threadLocalReader.get();
-        if (reader == null) {
-            // S-1: движок по умолчанию строг (обрезанный файл = отказ загрузки);
-            // XdStorageConfig.acceptMissingEofSentinel включает легаси-режим для миграции
-            final boolean strict = services.getStorageConfig() == null
-                    || !services.getStorageConfig().isAcceptMissingEofSentinel();
-            reader = new XdStorageYamlObjectsReader(simpleTypeHelper, strict);
-            threadLocalReader.set(reader);
-        }
-        return reader;
+        // S-1: движок по умолчанию строг (обрезанный файл = отказ загрузки);
+        // XdStorageConfig.acceptMissingEofSentinel включает легаси-режим для миграции.
+        // IOTLLEAK: свежий экземпляр на вызов — никакой пер-поточной state (см. javadoc).
+        final boolean strict = services.getStorageConfig() == null
+                || !services.getStorageConfig().isAcceptMissingEofSentinel();
+        return new XdStorageYamlObjectsReader(simpleTypeHelper, strict);
     }
 
     @Override
     public IXdStorageObjectsWriter newInstanceWriter() {
-        // Ленивая инициализация райтера строго для текущего потока выполнения
-        IXdStorageObjectsWriter writer = threadLocalWriter.get();
-        if (writer == null) {
-            writer = new XdStorageYamlObjectsWriter(services, simpleTypeHelper, idGenerator);
-            threadLocalWriter.set(writer);
-        }
-        return writer;
+        // IOTLLEAK: свежий экземпляр на вызов — ThreadLocal-кэш рвал удержанием services
+        // (см. javadoc класса).
+        return new XdStorageYamlObjectsWriter(services, simpleTypeHelper, idGenerator);
     }
 
     /** W-1: доступ кодека журнала коммитов к простым типам (пакетный, внутренний). */
