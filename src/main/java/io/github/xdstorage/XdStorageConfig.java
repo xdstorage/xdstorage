@@ -123,11 +123,6 @@ public final class XdStorageConfig {
         return daemonWorkerThreads;
     }
 
-    /** TRUSTBDY (docs/tasks/2.2.0/37): whether the readers may instantiate classes this
-     * application never registered (the deliberate foreign-folder reads; the default
-     * {@code false} = the registered classes only, the loud trust-boundary refusal).
-     * The flag applies at the storage open (the JVM-level registry setting; the last
-     * open wins). */
     /** VISBUDGET (docs/tasks/2.2.0/31): the infra-record visibility wait budget.
      *
      * @return the budget in ms; 0 = the caller's transaction timeout */
@@ -135,6 +130,13 @@ public final class XdStorageConfig {
         return visibilityWaitBudgetMs;
     }
 
+    /** TRUSTBDY (docs/tasks/2.2.0/37): whether the readers may instantiate classes this
+     * application never registered (the deliberate foreign-folder reads; the default
+     * {@code false} = the registered classes only, the loud trust-boundary refusal).
+     * The flag applies at the storage open (the JVM-level registry setting; the last
+     * open wins).
+     *
+     * @return whether foreign classes may be instantiated */
     public boolean isAllowForeignClasses() {
         return allowForeignClasses;
     }
@@ -375,7 +377,11 @@ public final class XdStorageConfig {
         }
 
         /** TRUSTBDY (docs/tasks/2.2.0/37): the foreign-classes allowance — the escape
-         * hatch for the deliberate foreign-folder reads (the default {@code false}). */
+         * hatch for the deliberate foreign-folder reads (the default {@code false}).
+         *
+         * @param value {@code true} = the foreign classes instantiate (the opt-out of
+         *              the trust gate)
+         * @return this builder, for call chaining */
         public Builder allowForeignClasses(final boolean value) {
             this.allowForeignClasses = value;
             return this;
