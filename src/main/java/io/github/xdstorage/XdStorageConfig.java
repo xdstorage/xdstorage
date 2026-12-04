@@ -57,6 +57,11 @@ public final class XdStorageConfig {
      * closure, so the registration surface is the designed trust path for them. Fed into
      * the trust set at every storage open (the exact-FQCN STRONG tier). */
     private final java.util.List<String> explicitTrustedClassNames;
+    /** VISBUDGET (docs/tasks/2.2.0/31): the infra-record visibility wait budget in ms —
+     * 0 (default) = the caller's transaction timeout (the current behavior). The wait
+     * itself = the commit-notification (the owner's commit wakes the waiter); the
+     * budget bounds the owner-crash fallback. */
+    private final long visibilityWaitBudgetMs;
 
     private XdStorageConfig(final Builder builder) {
         this.durableWrites = builder.durableWrites;
@@ -77,6 +82,7 @@ public final class XdStorageConfig {
         this.enableForeignKeys = builder.enableForeignKeys;
         this.explicitTrustedClassNames = java.util.Collections.unmodifiableList(
                 new java.util.ArrayList<>(builder.explicitTrustedClassNames));
+        this.visibilityWaitBudgetMs = builder.visibilityWaitBudgetMs;
     }
 
     /** The all-defaults configuration.
@@ -122,6 +128,13 @@ public final class XdStorageConfig {
      * {@code false} = the registered classes only, the loud trust-boundary refusal).
      * The flag applies at the storage open (the JVM-level registry setting; the last
      * open wins). */
+    /** VISBUDGET (docs/tasks/2.2.0/31): the infra-record visibility wait budget.
+     *
+     * @return the budget in ms; 0 = the caller's transaction timeout */
+    public long getVisibilityWaitBudgetMs() {
+        return visibilityWaitBudgetMs;
+    }
+
     public boolean isAllowForeignClasses() {
         return allowForeignClasses;
     }
@@ -310,6 +323,17 @@ public final class XdStorageConfig {
         }
 
         private java.util.List<String> explicitTrustedClassNames = new java.util.ArrayList<>();
+        private long visibilityWaitBudgetMs = 0L;
+
+        /** VISBUDGET (docs/tasks/2.2.0/31): the infra-record visibility wait budget.
+         *
+         * @param value the budget in ms (0 = the transaction timeout)
+         * @return this builder, for call chaining
+         */
+        public Builder visibilityWaitBudgetMs(final long value) {
+            this.visibilityWaitBudgetMs = value;
+            return this;
+        }
 
         /**
          * TRUSTBDY2 (docs/tasks/2.2.0/61, finding 3): the EXPLICIT registration surface —
