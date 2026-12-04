@@ -198,3 +198,49 @@ reset in ONE engine operation — the EMBEDDING's manual recipe automated);
 detection at the open marks, the next open rebuilds — the two-open UX cost);
 (c) the class-cache/ownership semantics round (why the veto survives the committed
 delete — the cache record states need the design read first).
+
+
+## THE DESIGN-ROUND VERDICT (2026-12-04, the perf/bugfix line's design round — THE STOP-POINT: THE CHOICE IS THE MAINTAINER'S)
+
+The three candidate paths re-analyzed against the wall ledger + the perf/bugfix line's
+new evidence (the 39 round's read-path asymmetry, the 63 floor, the resource-map
+eviction semantics):
+
+**(a) The manager-level tree-drop API** (`evictBrokenResource` + the id-index entry
+removal + the file-level reset — the furthest-reaching flow of the reverted round,
+three of the four layers cleared): the remaining layer = the class-cache record
+ownership veto (`XdStorageCacheMutator`'s insert branch: the record's state +
+owner-transaction check answers «concurrent modification» for the RE-CREATED tree
+entity inside the caller's transaction). The next step = the class-cache semantics
+round (why the veto survives the committed delete — the record states need the design
+read) OR the eviction + the reset IN THE INTERNAL TRANSACTION (the internal-tx owns
+the tombstones; the class-cache record states inside the internal tx = the open
+question — THE PROBE: ~0.5 session). The API surface = new (the eviction method) —
+the semantics guard = the documented «broken only» contract.
+
+**(b) The session-restart rebuild** (the detection at the open marks the folder; the
+NEXT open rebuilds — the fresh session owns none of the four layers): the mechanics
+proven by construction (the wall = the in-session state); the UX cost = the TWO-open
+handshake (the first open refuses LOUDLY with the «reopen to rebuild» recipe — the
+recipe automation = the marker the second open reads). The cleanest semantics, the
+worst first-contact UX for the agent story.
+
+**(c) The class-cache/ownership semantics round** — the ROOT-CAUSE path: the
+`XdStorageCacheMutator`'s record states + the ownership/commitTime check need the
+design read (the C0-C2 complexity tier); the outcome either unlocks (a) or yields the
+targeted fix (the rebuild's re-created records bypass the veto legitimately — the
+broken-resource exception shape).
+
+**THE LINE'S RECOMMENDATION: DEFER to 2.3.0 as the designed follow-up** (the task
+file carries the full ledger; the EMBEDDING matrix's search-tree row = the documented
+limitation with the manual recipe) — THE RATIONALE: the torn search tree = the RARE
+state (the artificial copy shape; the real power loss cannot produce it — the 55
+design note's premise), the loud refusal = honest (the record loads keep serving —
+the 55 asymmetry), and the RC budget = better spent on the landed waves' verification.
+THE 2.3.0 ENTRY POINT: the (a)-internal-tx probe (~0.5 session) as the first step —
+if the internal-tx owns the class-cache semantics, (a) completes in ~1 more session.
+
+**THE USER'S DECISION REQUESTED**: (i) DEFER to 2.3.0 (the recommendation), (ii) the
+(a)-internal-tx probe NOW (~0.5 session, the outcome uncertain), (iii) the (c)
+root-cause round NOW (~1 session). The EMBEDDING matrix row = already the documented
+limitation (no doc change needed for the defer).
