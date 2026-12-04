@@ -243,8 +243,20 @@ halved (~33×→~17×). The children=1/childDelete/parentUpdate shapes = unchang
 (not scan-bound, consistent with the attribution). The remaining = the
 serialization floor + the write fanout (the ≤2× north star = the 2.3.0 design
 round per the task file). The after-profile: LinkedList.node(int) gone from the
-top (63.8% → <1%); the new dominant = the yaml serialization write (42.7%) + the
-AQS lock signal (19.8%).
+top (63.8% → <1%).
+
+**The WRITEATTR round (2026-12-04, task 64):** the serialization write's sub-leaf
+decomposition (the stack-level exclusive attribution): the emitter indent loop 11.2%
+(the writer.append("  ") per level per line — the cached per-level indent strings
+landed: one append per line), the scalar single-quote 6.1% (the escape fast-path:
+the scan-before-replace), the block objects writer 8.3%, the btree node ops 6.0%,
+the clone cascade 4.0%, the number formatting = the small share, the long tail =
+the atomic file/naming/charset encode. THE MEASURED: cascadeSave children=10 fk_on
+**111.4 → 176.3 ops/s (+58%)** from the indent cache alone; the escape fast-path =
+within the measured noise. The yaml golden fixtures 375/0 byte-stable. The
+remaining serialization = approaching the intrinsic floor (the writer I/O + the SB
+inflate + the collection walk); the FP-9 write baseline (the naive codec 3.0–3.68×)
+stands.
 | parentUpdate | 10 | 10000 (100k rel) | 11,863 | 12,107 | 8,985 | **1.35×** |
 | fkLookup (child→parent read) | 1 | 1000 (1k rel) | 65,169 | 65,496 | 80,036 | 0.82× |
 | fkLookup (child→parent read) | 10 | 1000 (10k rel) | 69,674 | 61,861 | 62,002 | 1.00× |

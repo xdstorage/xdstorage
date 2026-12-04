@@ -306,6 +306,11 @@ repeated on the outermost line, where a log shows it.
     class refuses loudly (never a cache-poisoning null key); the refusal rides as the
     typed `XdStorageTrustBoundaryException` (the unmasked posture, PR 135).
 
+- **The YAML emitter indent cache (WRITEATTR, 2.2.0/64)**: the emitter's per-level
+  indent strings are cached (the lazy-growing list) — one append per line instead of
+  the per-level loop (the write-path profile: the indent loop = 11.2% of the
+  cascadeSave CPU; the cache = +58% on the scan-bound cascade shape). The golden
+  write fixtures byte-stable.
 - **The search-index journal** (2.2.0/48, the flag `searchIndexJournalWrites`, default
   off) honors `durableWrites` the same way: with both flags on, every search-index
   journal append fsyncs before the commit returns (the measured price ≈ 5.5 ms per
