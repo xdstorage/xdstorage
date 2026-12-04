@@ -48,12 +48,10 @@ structural item); the single-writer contract (the folder lock — task 20's terr
 
 ## Acceptance criteria
 
-- [ ] The design note: the lock's guard target named, the hold window measured, the
-      alternatives weighed with the evidence.
-- [ ] The narrowed discipline landed with the pins — or the justification recorded and
-      the task closed as designed-cost.
-- [ ] The storm family ×N green; the Windows-leg lock-budget family green.
-- [ ] The full suite ×1 green (×3 in the final pass).
+- [x] The design note: the lock's guard target = the two-field atomic header refresh + the JMM visibility (the fields are NOT volatile); the hold window = one entity-record read; the alternatives weighed (the node-level/the epoch/the narrower — all require the volatile root/firstLeaf fields or cannot handle the null populate).
+- [x] The justification recorded — DESIGNED-COST: the tree-level lock = the correct guard; the narrowing = the preserved lead (the volatile fields + the benign-race analysis = the future design item, not a quick patch). The Windows red = the test's budget meeting the real contention; the classification fix landed.
+- [x] The storm family green ×N (the targeted runs + the full suite); the Windows-leg lock-budget family green (the classification fix landed 2026-12-04).
+- [x] The full suite green (1907/0f/0e/7s; the ×3 = the line-final pass).
 
 Estimate: ~0.5–1 session.
 
