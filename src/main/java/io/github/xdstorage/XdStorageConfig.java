@@ -52,6 +52,11 @@ public final class XdStorageConfig {
     private final long journalCheckpointBytes;
     private final long txMaterializedObjectsCap;
     private final boolean enableForeignKeys;
+    /** TRUSTBDY2 (docs/tasks/2.2.0/61): the types the application vouches for explicitly —
+     * the runtime subtypes behind an Object/interface/abstract-declared field live in no
+     * closure, so the registration surface is the designed trust path for them. Fed into
+     * the trust set at every storage open (the exact-FQCN STRONG tier). */
+    private final java.util.List<String> explicitTrustedClassNames;
 
     private XdStorageConfig(final Builder builder) {
         this.durableWrites = builder.durableWrites;
@@ -70,6 +75,8 @@ public final class XdStorageConfig {
         this.journalCheckpointBytes = builder.journalCheckpointBytes;
         this.txMaterializedObjectsCap = builder.txMaterializedObjectsCap;
         this.enableForeignKeys = builder.enableForeignKeys;
+        this.explicitTrustedClassNames = java.util.Collections.unmodifiableList(
+                new java.util.ArrayList<>(builder.explicitTrustedClassNames));
     }
 
     /** The all-defaults configuration.
@@ -117,6 +124,13 @@ public final class XdStorageConfig {
      * open wins). */
     public boolean isAllowForeignClasses() {
         return allowForeignClasses;
+    }
+
+    /** TRUSTBDY2 (docs/tasks/2.2.0/61): the explicitly registered class names (unmodifiable).
+     *
+     * @return the FQCNs the application vouched for via {@link Builder#trustedClasses} */
+    public java.util.List<String> getExplicitTrustedClassNames() {
+        return explicitTrustedClassNames;
     }
 
     /** Answers whether a JVM-exit hook is registered.
@@ -292,6 +306,47 @@ public final class XdStorageConfig {
          */
         public Builder daemonWorkerThreads(final boolean value) {
             this.daemonWorkerThreads = value;
+            return this;
+        }
+
+        private java.util.List<String> explicitTrustedClassNames = new java.util.ArrayList<>();
+
+        /**
+         * TRUSTBDY2 (docs/tasks/2.2.0/61, finding 3): the EXPLICIT registration surface —
+         * the types this application vouches for, whose names no closure can derive (the
+         * runtime subtypes behind an {@code Object}/interface/abstract-declared field).
+         * Each named class joins the trust set at the storage open as an exact FQCN (the
+         * STRONG tier — no folder claim can forge it, and no folder claim is needed).
+         *
+         * @param types the classes to trust; null entries are ignored
+         * @return this builder, for call chaining
+         */
+        public Builder trustedClasses(final Class<?>... types) {
+            if (types != null) {
+                for (final Class<?> type : types) {
+                    if (type != null) {
+                        this.explicitTrustedClassNames.add(type.getName());
+                    }
+                }
+            }
+            return this;
+        }
+
+        /**
+         * TRUSTBDY2 (docs/tasks/2.2.0/61, finding 3): the Collection overload of
+         * {@link #trustedClasses(Class<?>...)}.
+         *
+         * @param types the classes to trust; null entries are ignored
+         * @return this builder, for call chaining
+         */
+        public Builder trustedClasses(final java.util.Collection<Class<?>> types) {
+            if (types != null) {
+                for (final Class<?> type : types) {
+                    if (type != null) {
+                        this.explicitTrustedClassNames.add(type.getName());
+                    }
+                }
+            }
             return this;
         }
 

@@ -144,6 +144,14 @@ public class XdStorageServicesLocator {
                 }
             }
             io.github.xdstorage.utils.XdStorageClassMetadataRegistry.addTrustedClasses(trusted);
+            // TRUSTBDY2 (docs/tasks/2.2.0/61, finding 3): the application's EXPLICIT
+            // registration joins the trust set at every open — the exact-FQCN STRONG tier
+            // (the runtime subtypes behind an Object/interface/abstract-declared field
+            // live in no closure; the registration is their designed trust path)
+            if (storageConfig != null && !storageConfig.getExplicitTrustedClassNames().isEmpty()) {
+                io.github.xdstorage.utils.XdStorageClassMetadataRegistry
+                        .addTrustedClasses(new java.util.HashSet<>(storageConfig.getExplicitTrustedClassNames()));
+            }
         } catch (final RuntimeException structureWalkFailure) {
             // the walk cannot fail meaningfully (the dir listings); the union semantics
             // make the empty walk a no-op — nothing to add
