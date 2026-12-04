@@ -392,9 +392,18 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
             }
             final int recovered = replayIndexJournal();
             if (indexBaseUnreadable && recovered == 0) {
-                throw new XdStorageException("invalid state of database: index resource " + resourceId
-                        + " has an unreadable base file and its index journal carries no recoverable"
-                        + " records", indexBaseFailure);
+                // IDXREC (docs/tasks/2.2.0/55): THE REBUILD-FROM-DATA — the id-index is
+                // DERIVABLE from the data fragments (the fragment-files-are-the-truth;
+                // the maintainer's word 2026-12-04). The loud refusal narrows to the
+                // rebuild's own failure: the data destroyed or unreadable = truly nothing
+                // recoverable (the cause chains the data side's own refusal). The empty
+                // class (no data fragments at all) rebuilds to the HEALTHY empty index —
+                // the old contract refused that cell loudly, which was wrong for a class
+                // that never held records.
+                final int rebuilt = rebuildFromDataFragments(transaction);
+                log.warn("index resource {} base is unreadable and its journal carries nothing"
+                                + " recoverable; the index REBUILT from the data fragments: {} entr{}",
+                        getFileName(), rebuilt, rebuilt == 1 ? "y" : "ies");
             }
             postPrepare(transaction);
 
@@ -402,6 +411,80 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
         } finally {
             lock.unlock();
         }
+    }
+
+    /**
+     * IDXREC (docs/tasks/2.2.0/55): THE REBUILD-FROM-DATA — re-derives the id-index from
+     * the entity's data fragments. Every fragment file under {@code data/<Class>/} is read
+     * through the engine's own data-resource machinery (so the data side's own torn-base
+     * recovery applies first, and a destroyed data side refuses the rebuild loudly instead
+     * of producing a silently partial index); every record's id maps to the fragment's
+     * storage-relative tail — the exact recorded resourceId spelling the write path uses.
+     * The rebuilt entries stage through the normal cache insert: the transaction's commit
+     * journals them like any other index write, so the rebuild is durable.
+     *
+     * <p>THE MATRIX (the torn base + the journal carrying nothing recoverable): the data
+     * readable → the index rebuilt; no data fragments at all → the healthy empty index
+     * (the class never held records); the data unreadable → the loud refusal cause-chained
+     * to the data side's own failure.</p>
+     *
+     * @param transaction the transaction the index prepare runs in (the rebuilt entries
+     *                    stage into it)
+     * @return the number of index entries rebuilt
+     * @throws XdStorageException when the data side cannot serve its records (nothing
+     *                            recoverable — the loud posture stands)
+     */
+    private int rebuildFromDataFragments(final XdStorageTransaction transaction) throws XdStorageException {
+        if (services.getNamingService() == null || objectClInfo == null || objectClInfo.getIdField() == null) {
+            throw new XdStorageException("invalid state of database: index resource " + resourceId
+                    + " cannot rebuild from the data fragments (no naming service or id field)", null);
+        }
+        final io.github.xdstorage.resource.IXdStorageResourceNamingService naming = services.getNamingService();
+        final String dataClassJournalDir = String.valueOf(naming.toFileName(
+                naming.getDataClassJournalDir(objectClInfo.getClazz()), objectClInfo.getClazz()));
+        final File dataClassDir = new File(dataClassJournalDir).getParentFile();
+        if (dataClassDir == null || !dataClassDir.isDirectory()) {
+            // no data was ever stored for this class — the empty index IS the truth
+            return 0;
+        }
+        final File[] fragments = dataClassDir.listFiles((dir, name) -> name.endsWith(".yaml"));
+        if (fragments == null) {
+            return 0;
+        }
+        java.util.Arrays.sort(fragments);
+        final java.nio.file.Path anchor = java.nio.file.Paths.get(naming.getStorageAnchor());
+        int rebuilt = 0;
+        try {
+            for (final File fragment : fragments) {
+                // the storage-relative tail = the recorded resourceId form (PORTREL)
+                final String tail = anchor.relativize(fragment.toPath().toAbsolutePath()).toString()
+                        .replace(File.separatorChar, '/');
+                final io.github.xdstorage.resource.IXdStorageDaoResource data =
+                        manager.lockResource(tail, objectClInfo, transaction);
+                for (final Object record : data.read(transaction)) {
+                    final Object id = objectClInfo.getIdField().get(record);
+                    if (id == null) {
+                        continue;
+                    }
+                    index.insertRecord(id, tail);
+                    cache.insert(new XdStorageHashIndexRecord(id, tail), transaction);
+                    rebuilt++;
+                }
+            }
+        } catch (final XdStorageException dataSideFailure) {
+            throw new XdStorageException("invalid state of database: index resource " + resourceId
+                    + " cannot rebuild from the data fragments — the data side does not serve"
+                    + " (nothing recoverable)", dataSideFailure);
+        } catch (final XdStorageConnectionException dataSideConnection) {
+            throw new XdStorageException("invalid state of database: index resource " + resourceId
+                    + " cannot rebuild from the data fragments — the data side does not serve"
+                    + " (nothing recoverable)", dataSideConnection);
+        } catch (final RuntimeException dataSideRuntime) {
+            throw new XdStorageException("invalid state of database: index resource " + resourceId
+                    + " cannot rebuild from the data fragments — the data side does not serve"
+                    + " (nothing recoverable)", dataSideRuntime);
+        }
+        return rebuilt;
     }
 
     /**

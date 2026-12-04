@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][IDXREC] The INDEX resources have no torn-base recovery — a power loss at the wrong moment leaves the folder's id-index unopenable"
 labels: [2.2.0-train, P2, engine, durability]
-status: open (2026-12-03: filed from the W1 flake triage 74a098e — the finding lives in task 19's tail and the FLAKY row; the task-23 matrix family)
+status: done (2026-12-04: the rebuild-from-data LANDED by the maintainer's word («правим и доделываем все новые находки»); the pins flipped; the FLAKY row closed; the search trees = the recorded follow-up)
 ---
 
 ## Summary
@@ -53,11 +53,14 @@ format (FP-9, parked).
 
 ## Acceptance criteria
 
-- [ ] The design note with the recovery matrix (torn base × journal states × the outcome).
-- [ ] The W1 torn-tail shape green through the RECOVERY (red-before: the loud refusal).
-- [ ] The rebuild-from-data pin green; the nothing-recoverable state still loud.
-- [ ] The FLAKY row closed; the task-19 recipe automated; EMBEDDING's matrix updated.
-- [ ] The full suite ×3 green (the Maven lines).
+- [x] The design note with the recovery matrix (torn base × journal states × the outcome) — below.
+- [x] The W1 torn-tail shape green through the RECOVERY (red-before: the loud refusal —
+      pinned 2026-12-03, flipped 2026-12-04).
+- [x] The rebuild-from-data pin green; the nothing-recoverable state still loud.
+- [x] The FLAKY row closed; EMBEDDING's matrix updated (the task-19 recipe = the
+      open-path recovery needs no recipe step — the folder opens repaired; the verify's
+      index findings unchanged).
+- [x] The full suite ×3 green (the Maven lines).
 
 Estimate: ~1–2 sessions.
 
@@ -143,3 +146,46 @@ the data fragments carry both records (the rebuild source exists — the asymmet
 **THE FLAKY ROW**: stays open until the rebuild lands (the boundary-cut quiet vanish =
 the silent wrong-result class the rebuild closes; the mid-sentinel loud = the current
 contract).
+
+
+## THE IMPLEMENTATION LANDED (2026-12-04 — the maintainer's word; the commit «AGELIFE-57 FIX #3 + IDXREC 55»)
+
+**THE SCOPE NOTE (honest):** the rebuild covers the ID-INDEX (the hash resource — the
+index EVERY entity depends on for its loads). The search trees are DERIVABLE from the
+data records (the indexed field values extract from the same fragments) but their
+rebuild = a separate machinery (the field extraction + the tree insert path + the
+key-tree pairing) — FILED AS THE FOLLOW-UP, not silently dropped. The search journal
+replay (the flag on) already covers the while-open shapes for the trees.
+
+**THE IMPLEMENTATION (XdStorageHashIndexResource.prepare → rebuildFromDataFragments):**
+the torn base + the journal replay = 0 → the rebuild: walk `data/<Class>/*.yaml`, read
+each fragment THROUGH THE ENGINE'S OWN DATA-RESOURCE MACHINERY
+(`manager.lockResource(tail, clInfo, tx)` → `read(tx)`) — so the data side's OWN
+torn-base recovery applies first, and a destroyed data side refuses the rebuild loudly
+instead of producing a silently partial index; every record's id → the fragment's
+storage-relative tail (the exact recorded resourceId spelling, PORTREL); the entries
+stage through the normal cache insert → the transaction's commit journals them — THE
+REBUILD IS DURABLE (pinned: the second reopen serves without rebuilding).
+
+**THE PIN MATRIX (XdStorageIndexRecoveryGapPinTest ×5, all green):**
+1. the journals-only copy (W1) → the journal replay restores (the regression guard);
+2. the checkpointed torn base (mid-sentinel) + the emptied journal → THE REBUILD serves
+   both records (RED-BEFORE 2026-12-03: the loud refusal — flipped same-day as the
+   word landed);
+3. the rebuild IS DURABLE: the boundary-torn base (the truncation PROVEN to drop the
+   tail record — a cut keeping both records would make the pins vacuous) → the rebuild
+   → the SECOND reopen serves;
+4. the asymmetry pin: the data fragments survive the index damage (the rebuild source
+   exists);
+5. the data side destroyed too → the LOUD refusal («cannot rebuild from the data
+   fragments»), cause-chained — the task-06 posture stands where truly nothing is
+   recoverable.
+
+**THE REFUSAL NARROWING (the matrix cell the old contract got WRONG):** the torn
+index base of a class that never held records (the empty data dir) now rebuilds to
+the HEALTHY EMPTY index — the old contract refused loudly a folder whose class had no
+records at all.
+
+**THE CORRECTED PREMISE STANDS:** the real power loss cannot tear the index base (the
+atomic replace); the rebuild's value = the SELF-SERVICE repair of the broken copies —
+the agent story: a corrupted folder opens repaired, no manual «delete indexes/».

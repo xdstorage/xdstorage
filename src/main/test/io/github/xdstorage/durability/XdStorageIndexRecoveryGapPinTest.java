@@ -19,18 +19,21 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.fail;
 
 /**
- * IDXREC (docs/tasks/2.2.0/55): THE RECOVERY pins — the W1 shape flipped to the
- * recovery. The while-open folder copy (the crash proxy) catches the id-index base
- * (the journaled HASH index — BenchmarkEntity's default type) mid-checkpoint → the
- * torn {@code indexes/<Class>/index.yaml} → THE OPEN NOW RECOVERS: the base-read
- * failure is tolerated, the intact index journal replays (the durable carrier,
- * JRNLDATA), and the loud refusal returns only when the journal carries nothing
- * recoverable. The data and the index BOTH serve after the crash proxy.
+ * IDXREC (docs/tasks/2.2.0/55): THE RECOVERY pins — the FULL matrix after the
+ * rebuild-from-data landed (the maintainer's word 2026-12-04). The while-open folder
+ * copy (the crash proxy) catches the id-index base (the journaled HASH index —
+ * BenchmarkEntity's default type) mid-checkpoint → the torn
+ * {@code indexes/<Class>/index.yaml}: the intact journal REPLAYS (the durable carrier,
+ * JRNLDATA — the pre-55 fix); the emptied journal + the torn base → THE REBUILD from
+ * the data fragments (the fragment-files-are-the-truth; durable across the reopen);
+ * the data side destroyed too → the loud refusal (nothing recoverable, cause-chained
+ * to the data side's own failure).
  *
- * <p>RED-BEFORE proven 2026-12-03 (the pre-55 tree + the local 4/4 W1 family): the
- * torn base refused the open loudly. The FLAKY row (74a098e) closes: the shape is the
- * recovery, not the flake. The boundary-cut shape (the parse-silent empty tree) heals
- * through the ALWAYS-RUNNING journal replay — pinned as the regression guard.</p>
+ * <p>RED-BEFORE proven 2026-12-03 (the pre-55 tree): the torn base refused the open
+ * loudly. The 2026-12-03/04 interim pinned the loud refusal as the red-before for the
+ * rebuild; the rebuild flipped it same-day. The FLAKY row (74a098e) closes: the shape
+ * is the recovery, not the flake. The boundary-cut truncation is PROVEN to drop the
+ * tail record (a cut keeping both records would make the rebuild pins vacuous).</p>
  */
 @DisplayName("IDXREC: пробег восстановления — torn index base = громкий отказ; данные целы")
 public class XdStorageIndexRecoveryGapPinTest {
@@ -98,6 +101,13 @@ public class XdStorageIndexRecoveryGapPinTest {
             torn = java.util.Arrays.copyOf(all, all.length / 3);
         }
         Files.write(indexBase, torn);
+        if (mode == TornMode.BOUNDARY) {
+            // THE TRUNCATION PROOF (AGELIFE round, 2026-12-04): the cut must actually
+            // DROP the tail record (j-2) — a cut that keeps both records would make the
+            // rebuild pins vacuous (the base would serve its content, nothing torn)
+            assertTrue(!new String(torn, StandardCharsets.UTF_8).contains("j-2"),
+                    "the boundary cut must drop the tail record (j-2)");
+        }
         return dir;
     }
 
@@ -128,24 +138,80 @@ public class XdStorageIndexRecoveryGapPinTest {
     }
 
     @Test
-    @DisplayName("ЧЕКПОИНТ-ФОРМА: torn base + пустой журнал = громкий отказ"
-            + " (the CURRENT contract; red-before для rebuild)")
-    public void tornBaseWithEmptyJournal_TheLoudRefusalStands() throws Exception {
+    @DisplayName("ЧЕКПОИНТ-ФОРМА: torn base + пустой журнал = REBUILD из фрагментов данных"
+            + " (the maintainer's word 2026-12-04; red-before = the loud refusal)")
+    public void tornBaseWithEmptyJournal_TheRebuildFromDataServes() throws Exception {
         final Path dir = craftTornBaseAfterCheckpoint(TornMode.MID_SENTINEL);
-        IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("idx-t-open-" + System.nanoTime(),
+        IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("idx-r-open-" + System.nanoTime(),
+                dir.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            // THE FLIPPED CONTRACT (IDXREC 55, the rebuild-from-data): the torn index base
+            // with the emptied journal no longer refuses — the id-index is derivable from
+            // the data fragments (the fragment-files-are-the-truth). Red-before
+            // 2026-12-03/04: this open refused loudly («unreadable base file … carries no
+            // recoverable records»).
+            final BenchmarkEntity j1 = storage.load(BenchmarkEntity.class, "j-1", tx);
+            assertTrue(j1 != null && "alpha".equals(j1.getPayload()),
+                    "the rebuilt index serves the record after the torn base");
+            final BenchmarkEntity j2 = storage.load(BenchmarkEntity.class, "j-2", tx);
+            assertTrue(j2 != null && "beta".equals(j2.getPayload()), "both records serve after the rebuild");
+            storage.commitTransaction(tx);
+        } finally {
+            storage.shutdown();
+        }
+    }
+
+    @Test
+    @DisplayName("И ДЕЛАЕТСЯ ДОЛГОВЕЧНЫМ: rebuilt-индекс переживает следующее переоткрытие")
+    public void theRebuild_IsDurable_TheNextReopenServesWithoutRebuilding() throws Exception {
+        final Path dir = craftTornBaseAfterCheckpoint(TornMode.BOUNDARY);
+        // the FIRST open: the rebuild (the torn base + the emptied journal)
+        IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("idx-d-1-" + System.nanoTime(),
+                dir.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            assertTrue(storage.load(BenchmarkEntity.class, "j-1", tx) != null, "the rebuild serves");
+            storage.commitTransaction(tx);
+        } finally {
+            storage.shutdown();
+        }
+        // the SECOND open: the rebuilt index persists (the entries journaled then
+        // checkpointed like any other index write) — the records serve, nothing rebuilds
+        storage = XdStorageProvider.newOrGetFileStorage("idx-d-2-" + System.nanoTime(),
+                dir.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            final BenchmarkEntity j2 = storage.load(BenchmarkEntity.class, "j-2", tx);
+            assertTrue(j2 != null && "beta".equals(j2.getPayload()),
+                    "the rebuilt index is durable across the reopen");
+            storage.commitTransaction(tx);
+        } finally {
+            storage.shutdown();
+        }
+    }
+
+    @Test
+    @DisplayName("НИЧЕГО НЕ ВОССТАНОВИМО: torn base + уничтоженные данные = громкий отказ (клетка сохранена)")
+    public void tornBaseAndDestroyedData_TheLoudRefusalStands() throws Exception {
+        final Path dir = craftTornBaseAfterCheckpoint(TornMode.MID_SENTINEL);
+        // destroy the data side too: the rebuild source is gone — nothing recoverable
+        final Path dataBase = dir.resolve("data").resolve("BenchmarkEntity").resolve("BenchmarkEntity-j-1.yaml");
+        assertTrue(Files.exists(dataBase), "the data fragment exists before the destruction");
+        Files.write(dataBase, "objects:\n  - ob".getBytes(StandardCharsets.UTF_8));
+        IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("idx-x-open-" + System.nanoTime(),
                 dir.toString(), 128, FilesFormat.YAML);
         try {
             final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
             try {
                 storage.load(BenchmarkEntity.class, "j-1", tx);
-                fail("the torn index base with the empty journal must refuse loudly (the CURRENT"
-                        + " contract; the rebuild-from-data flips this pin — the red-before preserved;"
-                        + " the data fragments survive and ARE the recovery source)");
+                fail("the torn index with the destroyed data must refuse loudly (nothing recoverable"
+                        + " — the rebuild cannot invent records)");
             } catch (final Exception expectedRefusal) {
                 final String message = expectedFailureMessage(expectedRefusal);
-                assertTrue(message.contains("unreadable base file") || message.contains("TRUNCATED")
-                                || message.contains("no EOF sentinel"),
-                        "the refusal names the torn base: " + message);
+                assertTrue(message.contains("cannot rebuild from the data fragments")
+                                || message.contains("unreadable base file"),
+                        "the refusal names the rebuild's data-side failure: " + message);
             }
         } finally {
             storage.shutdown();
