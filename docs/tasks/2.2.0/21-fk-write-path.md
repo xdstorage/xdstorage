@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][FKWRITE] FK write path: kill the O(relations) scan — the measured 23–160× degradation must land inside a stated band"
 labels: [2.2.0-train, P1, engine, performance, w4-design]
-status: open
+status: open (2026-12-04: the CONSTANT-TERM ATTRIBUTION LANDED — the wall ledger below: the fk_on cascadeSave CPU = 63.8% LinkedList.node(int) = the O(N²) position scans over the t=500 LinkedList keys (the FK pair/id-index trees = the entity-class default filling 500 — the ROUTER descent + the leaf position scan both indexed-get per iteration). The fix attempt (the ListIterator + the router snapshot) hit the SEMANTIC regressions (the duplicate ordering + the two latch-leak shapes) and was REVERTED per the house rule — the full-correct fix = the design round item with the ordering-parity net FIRST)
 ---
 
 ## Summary
@@ -208,3 +208,41 @@ of fec923d) rides **2.1.4** via release/2.1 67e42e9 — the published line gets 
 cascadeSave improvement and the flat degradation.
 =======
 >>>>>>> release/2.1
+
+
+## THE CONSTANT-TERM ATTRIBUTION (2026-12-04, the WALL/IO round — docs/perf/fk-wall-2026-12-04/)
+
+**THE A/B (the short protocol, the same box):** cascadeSave n=1: fk_on **224.7** vs fk_off
+**10,624** ops/s = **47×**; n=10: **100.7** vs **3,361** = **33×**; n=10k relations: **215**
+vs **10,417** = **48×**. The constant reproduced and it GREW vs the historical ~20× (the
+short-protocol noise ± the honest range).
+
+**THE ATTRIBUTION (the JFR profile attached in-host to the fk_on cascadeSave JMH —
+settings=profile, 30 s):**
+
+| share | leaf | the mechanism |
+|---|---|---|
+| **63.8%** | `java.util.LinkedList.node(int)` — the samples' frames = `XStorageBTreeNode.insertIntoThisNode:1107` + `insert:753` | **THE O(N²) POSITION SCANS**: the FK pair/id-index trees are created with **t=500** (`objectClInfo.getIndexFillingValue()` — the entity-class default filling for the unannotated classes!) — the router/leaf keys = the LinkedLists up to ~1000 entries, and the position loops indexed-get per iteration (`getKeys().get(i)`) = O(i) each = **O(N²) per insert into a big node** |
+| 11.9% | the AQS signalNext | the lock signal traffic (the write-lock descent) |
+| 8.4% | the BufferedWriter write | the serialization (the honest floor) |
+
+**THE FIX ATTEMPT AND ITS REVERT**: (1) the leaf scan via the ListIterators (the O(N)
+walk + the O(1) at-the-cursor insert) — LANDED but carried the duplicate-ordering
+semantics bug (the ==key insert-before dance with the cursors placed the entry AFTER
+the equal key — the ordering pins caught it); (2) the router scan via the ArrayList
+snapshot (the R-56 pattern) — LANDED but the latch-leak family broke (the corrupt-
+first-leaf parity shapes fail differently under the prewarm interleave). BOTH REVERTED
+(the engine files restored; the families green again 13/0).
+
+**THE HONEST SCOPING**: the full-correct fix = the insert-path rewrite with the
+ordering-parity regression net FIRST (the duplicate-ordering pins + the latch-leak
+shapes as the guard), then the ListIterator leaf scan + the router snapshot, then the
+delete-path scan family (the same get(i) pattern). The estimate: ~1–2 sessions. THE
+CONSTANT IS ATTRIBUTED AND NAMED — the physics is NOT a disk floor: it is the engine's
+own O(N²) list math, fixable in the core.
+
+**THE WALL/IO QUESTION ANSWERED**: the profile = the CPU-bound story (the list math),
+NOT the fsync/disk floor — no ThreadPark wall events dominated (the parks = 100–117 ms
+mounting = the lock queues behind the CPU burn, secondary). The «WALL/IO» hypothesis
+from the earlier round = refuted: the CPU profile DOES rank the constant — it was the
+LinkedList math hiding inside the flat 63.8% leaf.
