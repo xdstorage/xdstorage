@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][SEARCHREBUILD] The SEARCH trees' torn-base rebuild-from-data — the IDXREC-55 generalization to the search indexes (the loud family stands today; the trees are derivable)"
 labels: [2.2.0-train, P2, engine, durability]
-status: open (2026-12-04: filed from the IDXREC-55 closing round — the ID-INDEX rebuild landed; the search trees stayed the loud family BY SCOPE, recorded as the follow-up; the derivability is known, the machinery is missing)
+status: in-progress (2026-12-04: the RC-session round REVERTED THE IMPLEMENTATION per the house revert-rule — the torn-tree RESET requires reaching through four layers of engine semantics (the wall ledger below); the design advanced materially: the probe, the red-before pins (now the CONTRACT pins), the discovered read/write pair asymmetry, the internal-tx pattern proven; the reset design = the design round's deliverable. The estimate: the design round ~1 sess + the implementation ~1–2 sess)
 ---
 
 ## Summary
@@ -81,3 +81,120 @@ the field extraction + the insert-path re-entry + the pair rule).
 - Task 51-era leaf-walk discipline (the keyed descent's materialization lesson — why
   the public-insert path is preferred over the tree surgery).
 - The BUG-C/E key-type restore machinery (the field-value re-typing on the read path).
+
+## THE DESIGN NOTE (2026-12-04, the implementation session — the probe-grounded mechanics)
+
+### THE RED-BEFORE SHAPE (the probe, TmpSearchProbe — deleted after the round)
+
+The trees are STORED ENTITIES: the headers = `indexes/XdStorageBTree/XdStorageBTree-<Class>-<index>.yaml`
+(the root/firstLeaf pointers; `storage.load(XdStorageBTree.class, bTreeId, tx)` in the
+insert/find paths) + the nodes = `indexes/XdStorageBTreeNode/XdStorageBTreeNode-<n>.yaml`
+(the shared global node-id namespace). A torn HEADER (the boundary cut to a third — the
+tail entries dropped, proven) → `find()` refuses LOUDLY:
+`XdStorageException «error by reading resource indexes/XdStorageBTree/XdStorageBTree-…yaml»`
+← `XdStorageIOException «TRUNCATED or corrupted: no EOF sentinel …»`, while `load()`
+serves (the 55 asymmetry: the data side intact). THE CURRENT CONTRACT = the loud refusal
+at the first find — pinned red-before.
+
+### THE MATRIX (differs from 55 in one cell — deliberately)
+
+| search trees | journal | outcome |
+|---|---|---|
+| healthy | the deltas since the checkpoint | the journal replay restores (the W-4b design — unchanged) |
+| torn | anything | **THE REBUILD from the data fragments** (the journal deltas alone are PARTIAL — they cover only the post-checkpoint window; the replay runs AFTER the rebuild, idempotent over it) |
+| the data side torn too | — | the loud refusal, cause-chained (the walk fails; the reset does NOT happen — walk-first order) |
+
+The five-typed upgrade state (the type-mix tree unreadable via the CCE family) = **NOT
+triggered** (the trigger = the torn/IO shape only) — explicitly out; the EMBEDDING
+upgrade row stays the manual recipe for that state, updated to name it.
+
+### THE MECHANICS (the public path, per the 55 risk register)
+
+The trigger lives in `XdStorageSearchIndexResource.prepare` — ALWAYS runs now (the flag
+gates ONLY the journal replay; the trees ensure + probe in BOTH modes; the resource
+prepares at the first search touch, so the probe = before the first find serves).
+`ensureTrees(tx)`: the load-or-create per tree; the torn-shape load failure (the
+cause chain carrying the storage-IO family) on EITHER tree → **the PAIR RULE: both
+trees reset** (the fresh empty headers — the atomic `storage.save` overwrites the torn
+files; the OLD NODE FILES become unreferenced litter — the shared global node-id
+namespace cannot be walked backwards from a dead header; documented, the future sweep
+story) → the walk (`data/<Class>/*.yaml` — the 55 walk reused verbatim:
+`manager.lockResource(tail, clInfo, tx)` → `read(tx)`) → per record the PUBLIC
+re-insert (`XdStorageSearchManager.insert(cl, indexes, object, tx)` — the
+`buildIndexRecord` extraction reused, not duplicated; protected visibility, the same
+package; the resource-level idempotence guard absorbs the duplicates) → the journal
+replay (the flag-gated, idempotent over the rebuilt) → prepared.
+
+Walk-first order: the walk runs BEFORE the reset — a destroyed data side refuses the
+walk and the loud refusal stands with the torn trees untouched (the honest state; the
+55 posture). The five-typed re-typing question ANSWERED by the mechanics: the rebuild
+extracts the values from the LIVE OBJECTS (the correctly typed entities) — the fresh
+trees are born typed; the upgrade state (the old type-mix tree) is a different failure
+family (the CCE, not the IO) and stays out per the matrix.
+
+### THE PINS (XdStorageSearchTreeRebuildPinTest, red-before FIRST)
+
+1. the torn search-tree header → the find serves after the rebuild (red-before: the
+   loud TRUNCATED refusal — the probe's shape);
+2. the rebuild IS DURABLE across the reopen (the second open serves without rebuilding);
+3. the KEY tree torn (the pair sibling) → the find ALSO serves (the pair rule — either
+   torn = both rebuilt);
+4. the destroyed data side → the loud refusal (nothing recoverable), the trees stay
+   torn (walk-first).
+
+
+## THE IMPLEMENTATION ROUND (2026-12-04, the RC session) — REVERTED, the wall ledger
+
+The session attempted the full rebuild (the public-path re-insertion worked; the RESET
+did not land). SIX reset approaches, each defeated by a DIFFERENT engine-semantics
+layer — THE WALL, in the order met:
+
+1. **The fresh-tree save over the torn header** → «concurrent modification one object
+   of class XdStorageBTree with id …» — the save of an id that EXISTS answers the
+   class-cache mutator's ownership veto (`XdStorageCacheMutator`: the record's state +
+   the owner-transaction check).
+2. **storage.update(fresh)** → the same veto — the update stages only after a
+   successful read; a torn file cannot give one (the stage-based update requires the
+   prior load).
+3. **The header FILE deletion + the fresh save** → the veto STANDS — the file is not
+   the truth: the id-index entry lives in the class's IN-MEMORY id-index tree, and the
+   broken RESOURCE INSTANCE (the manager's map) refuses its own re-prepare all session
+   (the 55 loud cell: the torn base + the emptied journal = the loud refusal — my own
+   55 fix makes the wall stubborn).
+4. **The eviction API (evictBrokenResource — added to the resources manager) + the
+   file deletion + the fresh save** → the veto STANDS — the entity-table's CLASS CACHE
+   still holds the header record (the evicted instance ≠ the class cache).
+5. **The entity delete + the fresh save (one tx)** → «trying to insert deleted
+   object» — the staged-state machine's DESIGNED delete+insert refusal within one
+   transaction (the tombstone).
+6. **The two internal transactions (the deletes commit; the saves + the re-inserts
+   commit)** — the house-proven internal-tx pattern (XdStorage's probe-tx, the
+   structure manager's short txs) — got the tombstone past; stopped at the class-cache
+   veto again (the record states + the ownership across the tx boundary — the layer
+   the design round owns).
+
+THE REVERT: the engine files restored (the eviction API removed with the flow — it was
+added FOR the unlanded reset); the pins kept and REFRAMED as the CONTRACT pins.
+
+## THE CONTRACT PINS LANDED (XdStorageSearchTreeRebuildPinTest ×3, green on the unfixed tree)
+
+1. the torn search-tree header → the find refuses LOUDLY (the TRUNCATED/no-EOF chain
+   naming the file) AND the load serves all five records (the 55 asymmetry — the data
+   side intact);
+2. **THE DISCOVERED SEMANTICS**: the torn KEY tree (the pair sibling) does NOT refuse
+   the find — the READ path walks the search tree only; the key tree serves the WRITE
+   path — the pair is indivisible for WRITES, tolerated for READS (the future
+   rebuild's write-side posture decision);
+3. the healthy folder serves (the control against the over-refusal).
+
+## THE RESCOPE (the honest estimate)
+
+The rebuild's RE-INSERTION half = proven reachable (the public insert path — the
+record builder reused; the internal-tx pattern proven by the round). The RESET half =
+the design round's deliverable; the candidate paths (each needs its own round):
+(a) the manager-level tree-drop API (the id-index + the class-cache + the resource-map
+reset in ONE engine operation — the EMBEDDING's manual recipe automated);
+(b) the session-restart rebuild (the fresh session owns none of the four layers — the
+detection at the open marks, the next open rebuilds — the two-open UX cost);
+(c) the class-cache/ownership semantics round (why the veto survives the committed
+delete — the cache record states need the design read first).
