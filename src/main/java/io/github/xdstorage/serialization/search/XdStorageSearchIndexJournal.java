@@ -153,8 +153,8 @@ public final class XdStorageSearchIndexJournal {
             return records;
         }
         // task 51: pinned cross-OS
-        try (BufferedReader reader = new BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(file
-                .toFile()), java.nio.charset.StandardCharsets.UTF_8), 1 << 16)) {
+        try (BufferedReader reader = io.github.xdstorage.utils.XdStorageTextDecode
+                .openTextReader(file.toFile())) { // UTF8COLD 63
             final Tokenizer tokenizer = new Tokenizer(reader);
             final List<JournalRecord> pending = new ArrayList<>();
             boolean tornTail = false;

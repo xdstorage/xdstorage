@@ -490,8 +490,8 @@ public final class XdStorageFolderVerifier {
         long entries = 0;
         boolean sentinelSeen = false;
         // task 51: pinned cross-OS
-        try (final BufferedReader reader = new BufferedReader(new java.io.InputStreamReader(new java.io
-                .FileInputStream(file.toFile()), java.nio.charset.StandardCharsets.UTF_8), 1 << 16)) {
+        try (final BufferedReader reader = io.github.xdstorage.utils.XdStorageTextDecode
+                .openTextReader(file.toFile())) { // UTF8COLD 63
             final XdStorageYamlTokenizer tokenizer = new XdStorageYamlTokenizer(reader);
             YamlLineToken token;
             while ((token = tokenizer.nextToken()) != null) {
@@ -554,8 +554,8 @@ public final class XdStorageFolderVerifier {
      */
     private static String lastNonBlankLine(final Path path) throws IOException {
         String last = null;
-        try (BufferedReader reader = new BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(
-                path.toFile()), java.nio.charset.StandardCharsets.UTF_8), 1 << 16)) {
+        try (BufferedReader reader = io.github.xdstorage.utils.XdStorageTextDecode
+                .openTextReader(path.toFile())) { // UTF8COLD 63
             String line;
             while ((line = reader.readLine()) != null) {
                 if (!line.trim().isEmpty()) {

@@ -233,8 +233,7 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
             final File file = new File(getFileName());
             if (file.exists()) {
                 // task 51: pinned cross-OS
-                Reader xmlReader = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io
-                        .FileInputStream(file), java.nio.charset.StandardCharsets.UTF_8), 1 << 16);
+                Reader xmlReader = io.github.xdstorage.utils.XdStorageTextDecode.openTextReader(file); // UTF8COLD 63
                 try {
                     objects = reader.read(xmlReader);
                 } finally {
@@ -295,8 +294,7 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
             final File file = new File(getFileName());
             if (file.exists()) {
                 // task 51: pinned cross-OS
-                Reader xmlReader = new java.io.BufferedReader(new java.io.InputStreamReader(new java.io
-                        .FileInputStream(file), java.nio.charset.StandardCharsets.UTF_8), 1 << 16);
+                Reader xmlReader = io.github.xdstorage.utils.XdStorageTextDecode.openTextReader(file); // UTF8COLD 63
                 try {
                     objects = reader.readData(xmlReader, idField);
                 } finally {
