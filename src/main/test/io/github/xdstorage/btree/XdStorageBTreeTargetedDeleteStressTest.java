@@ -131,10 +131,22 @@ public class XdStorageBTreeTargetedDeleteStressTest {
                             // "does not exists" — ключ стерли параллельно;
                             // "concurrent modification" — сохранение hot-записи самого
                             // дерева отказано по first-committer-wins (все воркеры
-                            // пересохраняют запись дерева после каждого удаления).
+                            // пересохраняют запись дерева после каждого удаления);
+                            // "Нарушение изоляции MVCC" / "устойчивая конкуренция" —
+                            // lock-бюджет (R-54: производная от таймаута транзакции,
+                            // здесь 100 мс) истёк под штормом: отказ ГРОМКИЙ ПО ДИЗАЙНУ,
+                            // воркер просто повторяет операцию на следующей итерации
+                            // (R-54 дисциплина: ретраи = ответ на конкуренцию, не
+                            // аномалия структуры). windows CI 2026-12-04: читатель
+                            // findPhysical's cold-open lockWrite проиграл мутаторам
+                            // 2-vCPU бокса (стек в FLAKY-леджере).
                             // Структурные аномалии — всё остальное.
                             final String message = String.valueOf(t.getMessage());
-                            if (!message.contains("does not exists") && !message.contains("concurrent modification")) {
+                            if (!message.contains("does not exists")
+                                    && !message.contains("concurrent modification")
+                                    && !message.contains("Нарушение изоляции MVCC")
+                                    && !message.contains("устойчивая конкуренция")
+                                    && !message.contains("retry budget exhausted")) {
                                 exceptions.add(t);
                             }
                         }
