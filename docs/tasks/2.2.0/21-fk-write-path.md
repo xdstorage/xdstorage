@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][FKWRITE] FK write path: kill the O(relations) scan — the measured 23–160× degradation must land inside a stated band"
 labels: [2.2.0-train, P1, engine, performance, w4-design]
-status: open (2026-12-04: the CONSTANT-TERM ATTRIBUTION LANDED — the wall ledger below: the fk_on cascadeSave CPU = 63.8% LinkedList.node(int) = the O(N²) position scans over the t=500 LinkedList keys (the FK pair/id-index trees = the entity-class default filling 500 — the ROUTER descent + the leaf position scan both indexed-get per iteration). The fix attempt (the ListIterator + the router snapshot) hit the SEMANTIC regressions (the duplicate ordering + the two latch-leak shapes) and was REVERTED per the house rule — the full-correct fix = the design round item with the ordering-parity net FIRST)
+status: done (2026-12-05: the O(N²) position-scan rewrite LANDED — the ordering-parity net FIRST (the phase-0 pins ×5 green before and after), the ListIterator leaf scan (the cursor choreography exact: the insert-before-lower = the previous()+add() dance; the null-guarded objects walk keeps the corrupted leaves writable — the latch-leak shapes preserved), the router snapshot UNDER the node write lock (the trap 2's stable-snapshot condition), the update-path joins (the two lockstep iterators + the set() — no indexOf rescan). The delete-path leaf scans were ALREADY iterators (verified); the delete routers were covered by the phase-2 snapshot. THE RESULT: cascadeSave children=10 = 100.7→193.4 (+92%) and 98.1→183.2 (+87%) — FLAT across the tree size (the linear term dead since the keyed descent; the constant halved: 33×→17×); children=1/childDelete/parentUpdate = unchanged (not scan-bound — consistent with the attribution). THE AFTER-PROFILE: LinkedList.node(int) GONE from the top (63.8% → <1%); the new dominant = BufferedWriter 42.7% (the serialization floor) + AQS 19.8% (the lock queues). The parity net ×5 + the estates green; the full suite ×3 1904/0f/0e/7s. The ≤2× north star NOT met (the remaining = the serialization floor + the write fanout — the task-50 flat-curve remainder, honestly recorded); the ArrayList-keys design question answered by the numbers: the scan eliminated → the conversion NOT justified)
 ---
 
 ## Summary
@@ -246,3 +246,65 @@ NOT the fsync/disk floor — no ThreadPark wall events dominated (the parks = 10
 mounting = the lock queues behind the CPU burn, secondary). The «WALL/IO» hypothesis
 from the earlier round = refuted: the CPU profile DOES rank the constant — it was the
 LinkedList math hiding inside the flat 63.8% leaf.
+
+
+## THE POSITION-SCAN REWRITE LANDED (2026-12-05, feature/2.2.0-fk-leafscan — the perf/bugfix line's continuation)
+
+**THE PHASE-0 NET FIRST** (7630586): XdStorageInsertPositionParityPinTest ×5 — the
+duplicate-ordering parity (t=500 the FK trees' real shape AND t=8 the split-boundary
+analog): the shuffled-order duplicate inserts produce the payload-sorted chain exactly
+(the insert-before-lower semantics at every position, the split boundaries included);
+the ==key stable position; the unique veto + the tail append; the ascending bulk. The
+net ran green BEFORE the rewrite (the pre-fix baseline) and stayed green after. Plus
+the existing families: the latch-leak, the dup families, the targeted-delete storm,
+the reopened multi-find.
+
+**ФАЗА 1 — THE LEAF SCAN** (96aa027): the position scan via the ListIterators — one
+O(N) walk, the add() = the O(1) insert at the cursor. THE CURSOR CHOREOGRAPHY (the
+trap 1, exact): the ==key insert-before-lower = `previous()` on both iterators, then
+`add()` — the cursor dance the first attempt got wrong (the entry landed AFTER the
+equal key — the ordering pins caught it, this round's pins caught the SAME bug in my
+own first gate run: the net worked as designed). THE NULL-GUARD (found by the first
+gate run): the OBJECTS walk is null-guarded — the KEYS drive the scan; the corrupted
+leaf (the keys/objects divergence, the latch-leak test's deliberate shape) stays
+WRITABLE — the unguarded next() past the objects tail NSEE-retry-death it. The
+RECIDENT catch widened: the iterators surface the concurrent emptier as the CME /
+the NSEE (the keys tail) — all the stale-descent signals, the re-descend preserved.
+
+**ФАЗА 2 — THE ROUTER SNAPSHOT** (aba7bae): findChildAndInsert's router loop via the
+ArrayList snapshot — taken while the node's WRITE lock is held (consistent + stable;
+the trap 2's condition). The keys = the LinkedList to ~1000 entries; the indexed get
+per iteration = O(W²) per descent level (the fk-wall samples' frames = this loop).
+The child load = once per level (its own O(i) fine). The delete-router loops were
+covered by the same change (the replace-all), the update router joined in ФАЗА 3.
+
+**ФАЗА 3 — THE UPDATE + THE CENSUS** (51a2a53): the update router snapshot + the
+update leaf scan via the TWO LOCKSTEP ITERATORS (the compare on the keys, the set()
+replaces the value at the same position — no indexOf rescan, the duplicates correct).
+The delete-path LEAF scans = already iterators (verified, no change). The remaining
+get(i) census = the single-read-per-operation class (the split mid-key get(t-1), the
+chain peek get(0), the parent separator once per rebalance) — the acceptable class.
+
+**ФАЗА 4 — THE MEASUREMENT**: the full A/B (the short protocol, the same box):
+cascadeSave children=10 = **100.7 → 193.4** (parents=1k, +92%) and **98.1 → 183.2**
+(parents=10k, +87%) — the flat-across-size shape holds, the constant halved
+(**33×→17×**, **32×→17×**). children=1: 224.7→231.5 (the flat — not scan-bound ✓
+the attribution consistent). childDelete: within the noise. parentUpdate: within the
+noise. **THE AFTER-PROFILE (the corrected in-host attach)**: LinkedList.node(int)
+GONE from the top methods (the 63.8% → <1%); the new dominant = the serialization
+(BufferedWriter 42.7% — the honest floor) + the AQS signal 19.8% (the lock queues
+behind it). Evidence: docs/perf/fk-leafscan-2026-12-05/ + docs/perf/fk-wall-2026-12-04/
+(the before).
+
+**THE DESIGN QUESTION ANSWERED (ListIterator vs the ArrayList keys)**: the
+conversion is NOT justified by the numbers — the scan is eliminated from the profile;
+the remaining wall = the serialization (the BufferedWriter's the yaml emit) + the AQS
+signal (the lock queues), neither of which the ArrayList-keys change would touch.
+The ListIterator keeps the LinkedList (the structural type unchanged through the ~30
+sites). The ArrayList conversion = parked unless the future profile re-ranks the
+position scans.
+
+**THE HONEST BAND**: cascadeSave children=10 ≈ **17×** vs fk_off — still outside
+the ≤2× north star; the remainder = the serialization + the write fanout + the
+lock queues (the task-50 flat-curve remainder, honestly recorded; the ≤2× = the
+2.3.0 design round's lever per the original Option A).
