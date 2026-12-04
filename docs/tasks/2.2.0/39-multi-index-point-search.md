@@ -177,3 +177,31 @@ The range query's real cost on the cold path = the per-object file I/O; on the w
 path = the walk + the cache (cheap). THE LEVER = FP-9 (the binary single-file
 format). The projection pushdown = parked as the 2.3.0 candidate (the task's own
 note). The stream A closes honestly — the probe answered, no invasive change.
+
+
+## ПОТОК C — THE DESIGN ROUND (2026-12-04): DEFER to 2.3.0 recommended, the scaling note in EMBEDDING
+
+**The positioning descent** (the implemented-and-reverted round's flow — the keyed
+descent + the landing release + the forward-chain prewarm before the IO-free walk)
+= semantically correct (the correctness pins ×4 green in the reverted round) but the
+measured win at N=50k = the noise band (the wide 81→86, the narrow 1436→1403). The
+descent's value = the SCALING INSURANCE: O(log) positioning vs O(N-key-comparisons)
+matters at N ≥ 1M — the hypothesis untested on this box (the 50k ceiling).
+
+**THE RECOMMENDATION: DEFER to 2.3.0.**
+- The N=50k range = the noise band on the current tree (the measured).
+- The N ≥ 1M scaling = the hypothesis, no user request yet.
+- The firstLeaf walk = the KEY-COMPARISON pass — cheap (no hydration in it); the
+  range's real price = the hydration (the stream A probe: the per-object file I/O).
+- The descent implementation = the working template (the correctness pins, the
+  latch/prewarm discipline proven) — the 2.3.0 land = the cherry-pick of the
+  reverted commit + the NPE lead fix + the N≥1M benchmark.
+
+**The scaling note in EMBEDDING**: the range reads walk from the first leaf (the
+key comparisons = O(range-start offset) — negligible below ~100k keys; the
+descent-based positioning = the 2.3.0 improvement when the index sizes reach the
+million-key scale).
+
+**THE STOP-POINT**: the defer = the recommendation; the maintainer's word overrides
+(the implementation = the cherry-pick of the reverted round's btree commit + the
+null-guard + the N≥1M gate).

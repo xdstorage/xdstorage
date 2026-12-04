@@ -294,6 +294,11 @@ repeated on the outermost line, where a log shows it.
     and the structure stems corroborate a spelling only when the JVM side walked the
     class — a forged empty directory whitelists nothing, and a JDK class name can never
     be corroborated.
+  - **The range reads scale**: the range walk positions from the FIRST leaf (the
+    key-comparison pass over the pre-fromKey keys = cheap per key; negligible below
+    ~100k keys per index). The descent-based positioning (O(log) landing) = the
+    2.3.0 improvement (task 39; the implementation proven, the defer per the
+    maintainer's budget).
   - **The JDK containers by TYPE:** every `Collection`/`Map` the JDK ships reads in every
     format (the 12-name vocabulary is gone — `Collections$SingletonList` behaves
     identically in YAML and XML); the JDK non-containers stay gated.
