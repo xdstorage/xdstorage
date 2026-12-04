@@ -2146,8 +2146,12 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
         while (current.getObjects().isEmpty()) {
             try {
                 boolean isFound = false;
-                for (int i = 0; i < current.getKeys().size(); ++i) {
-                    if (compareMixedKeys(key, current.getKeys().get(i)) < 0) {
+                // FKWRITE 21: the router snapshot under the held write lock (the
+                // insert/delete paths' pattern — the O(W²) indexed scan → O(N) copy +
+                // O(1) access)
+                final List<Comparable> routerKeys = new ArrayList<>(current.getKeys());
+                for (int i = 0; i < routerKeys.size(); ++i) {
+                    if (compareMixedKeys(key, routerKeys.get(i)) < 0) {
                         child = current.loadChildOfThisNode(i, storage, transaction);
                         isFound = true;
                         break;
@@ -2169,10 +2173,21 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
 
         try {
             boolean isUpdated = false;
-            for (int i = 0; i < current.getKeys().size(); ++i) {
-                final int compareResult = compareMixedKeys(key, current.getKeys().get(i));
+            // FKWRITE 21: the leaf scan via the TWO lockstep iterators — the compare on
+            // the keys, the set() replaces the value at the same position (the O(N)
+            // walk, no indexed get)
+            final java.util.ListIterator<Comparable> updKeyIt = current.getKeys().listIterator();
+            final java.util.ListIterator<Object> updObjIt = current.getObjects().listIterator();
+            while (updKeyIt.hasNext()) {
+                final int compareResult = compareMixedKeys(key, updKeyIt.next());
+                final boolean objAdvanced = updObjIt.hasNext();
+                if (objAdvanced) {
+                    updObjIt.next();
+                }
                 if (compareResult == 0) {
-                    current.getObjects().set(i, value);
+                    if (objAdvanced) {
+                        updObjIt.set(value);
+                    }
                     storage.update(current, transaction);
                     isUpdated = true;
                     break;
