@@ -228,6 +228,23 @@ fragment 100, the disclosed protocol deviations in the task file).
 | parentUpdate | 1 | 1000 (1k rel) | 15,253 | 14,616 | 11,036 | **1.32×** |
 | parentUpdate | 10 | 1000 (10k rel) | 11,873 | 12,054 | 9,656 | **1.25×** |
 | parentUpdate | 1 | 10000 (10k rel) | 15,064 | 14,990 | 11,090 | **1.35×** |
+
+**The 2.2.0 update (the fk-wall + the fk-leafscan rounds, 2026-12-04/05):** the
+linear-with-tree-size term KILLED (the keyed descent, task 21's first pass — the
+degradation now FLAT across 1k→100k relations); the flat ~20× constant ATTRIBUTED
+(the fk-wall profile: LinkedList.node(int) = 63.8% of the fk_on cascadeSave CPU —
+the O(N²) position scans over the t=500 LinkedList keys) and the position-scan
+rewrite LANDED (the ListIterators: the leaf scan, the router snapshots, the update
+path — the ordering-parity net ×5 + the latch-leak/dup families as the guard). The
+measured effect on the scan-bound shape (cascadeSave children=10, the short
+protocol, the same box — docs/perf/fk-leafscan-2026-12-05/): **100.7 → 193.4 ops/s
+(+92%)** at 1k relations, **98.1 → 183.2 (+87%)** at 10k — FLAT, the constant
+halved (~33×→~17×). The children=1/childDelete/parentUpdate shapes = unchanged
+(not scan-bound, consistent with the attribution). The remaining = the
+serialization floor + the write fanout (the ≤2× north star = the 2.3.0 design
+round per the task file). The after-profile: LinkedList.node(int) gone from the
+top (63.8% → <1%); the new dominant = the yaml serialization write (42.7%) + the
+AQS lock signal (19.8%).
 | parentUpdate | 10 | 10000 (100k rel) | 11,863 | 12,107 | 8,985 | **1.35×** |
 | fkLookup (child→parent read) | 1 | 1000 (1k rel) | 65,169 | 65,496 | 80,036 | 0.82× |
 | fkLookup (child→parent read) | 10 | 1000 (10k rel) | 69,674 | 61,861 | 62,002 | 1.00× |
