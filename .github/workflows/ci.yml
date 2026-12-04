@@ -140,6 +140,38 @@ jobs:
           path: target/surefire-reports/
           if-no-files-found: ignore
 
+  agent-lifecycle:
+    # AGELIFECI (docs/tasks/2.2.0/60): the task-57 scenario script runs automated on
+    # every push/PR — and once more per nightly for free (the schedule trigger is
+    # workflow-level). The script is SELF-CONTAINED (the point of the scenario): it
+    # installs the engine, builds the shaded tools jar, compiles the entities and
+    # drives the CLI — the job just checks out and runs it. Runtime ~5-10 min (the
+    # Maven-in-script) — a PARALLEL job, not in the gate's critical path. The asserts
+    # are deterministic by design (task 57's filing excluded the randomness) — a flaky
+    # run = triage, not a re-run.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Run the agent-lifecycle scenario script (task 57)
+        run: |
+          bash scripts/agent-lifecycle.sh > /tmp/agent-lifecycle.log 2>&1 || { tail -60 /tmp/agent-lifecycle.log; exit 1; }
+          grep -q "ALL PHASES GREEN" /tmp/agent-lifecycle.log || { echo "the script did not reach ALL PHASES GREEN"; exit 1; }
+          tail -5 /tmp/agent-lifecycle.log
+      - name: Upload the scenario log and the scratch dir (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agent-lifecycle-failure
+          path: |
+            /tmp/agent-lifecycle.log
+            /tmp/agent-lifecycle-*/
+          if-no-files-found: ignore
+
   nightly:
     # C-2: flake-rate tracking (full suite x3) + JMH smoke with an assertion on the
     # table row count (JMH silently SKIPS failed trials — the row count is the check,
