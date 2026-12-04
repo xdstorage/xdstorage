@@ -154,7 +154,8 @@ contract).
 index EVERY entity depends on for its loads). The search trees are DERIVABLE from the
 data records (the indexed field values extract from the same fragments) but their
 rebuild = a separate machinery (the field extraction + the tree insert path + the
-key-tree pairing) — FILED AS THE FOLLOW-UP, not silently dropped. The search journal
+key-tree pairing) — **FILED AS task 62 SEARCHREBUILD**
+([62](62-search-tree-rebuild.md)), not silently dropped. The search journal
 replay (the flag on) already covers the while-open shapes for the trees.
 
 **THE IMPLEMENTATION (XdStorageHashIndexResource.prepare → rebuildFromDataFragments):**
