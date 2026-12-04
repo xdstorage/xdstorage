@@ -131,10 +131,12 @@ public class XdStorageSearchIndexKey implements Comparable<XdStorageSearchIndexK
 
     /** Renders the key as its object id.
      *
-     * @return the string form of the object id
-     * @throws NullPointerException when the key carries no object id (e.g. a seek template) */
+     * @return the string form of the object id, or {@code "null"} when the key carries
+     *         none (a seek template — IDXPT 39: the mixed-key compare's string fallback
+     *         renders the seek templates too; the old {@code objectId.toString()} NPE'd
+     *         through the numeric-coercion attempt and killed the query) */
     @Override
     public String toString() {
-        return objectId.toString();
+        return String.valueOf(objectId);
     }
 }
