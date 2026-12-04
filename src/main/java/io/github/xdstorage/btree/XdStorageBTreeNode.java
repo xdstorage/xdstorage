@@ -1097,14 +1097,34 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
                                        final IXdStorageTransaction transaction, AtomicBoolean retryInsert) throws
                                                XdStorageException, XdStorageConnectionException {
         boolean isInserted = false;
-        int i;
         // RECIDENT (the BTreeStress family): the leaf's key list may be concurrently
         // emptied by another worker's merge between this descent's position scan and the
         // mutation — the IndexOutOfBounds of that race is the stale-descent signal: the
         // tree-level loop re-descends from the root and re-computes on the fresh state.
         try {
-        for (i = 0; i < getKeys().size(); ++i) {
-            final int compareResult = compareMixedKeys(key, getKeys().get(i));
+        // FKWRITE 21 (docs/tasks/2.2.0/21): THE POSITION SCAN VIA THE LIST ITERATORS —
+        // one O(N) walk + the O(1) at-the-cursor insert (the LinkedList.get(i) per
+        // iteration was O(N²) per insert into a big node: the fk-wall profile pinned
+        // LinkedList.node(int) at 63.8% of the fk_on cascadeSave CPU on the t=500 FK
+        // trees). THE CURSOR CHOREOGRAPHY (the trap 1 of the first attempt): after
+        // next() the cursor sits AFTER the entry — the insert BEFORE it requires the
+        // previous() step first; the add() then inserts at the exact add(i, ·)
+        // position. The RECIDENT race shape changes with the iterators: a concurrent
+        // emptier surfaces as ConcurrentModificationException (the modCount) instead
+        // of the IndexOutOfBoundsException — BOTH are the stale-descent signal and
+        // BOTH trigger the tree-level re-descend below.
+        final java.util.ListIterator<Comparable> keyIt = getKeys().listIterator();
+        final java.util.ListIterator<Object> objIt = getObjects().listIterator();
+        while (keyIt.hasNext()) {
+            final Comparable existing = keyIt.next();
+            // FKWRITE 21: the OBJECTS walk is null-guarded — the KEYS drive the scan;
+            // a corrupted leaf (the keys/objects divergence — the latch-leak test's
+            // deliberate shape) must stay WRITABLE: the old indexed loop tolerated the
+            // divergence silently, the iterator next() past the objects tail would
+            // NSEE-retry-death it. The null value = the compare's neutral element.
+            final boolean objAvailable = objIt.hasNext();
+            final Object currentVal = objAvailable ? objIt.next() : null;
+            final int compareResult = compareMixedKeys(key, existing);
 
             if (compareResult == 0) {
                 // ИНВАРИАНТ УНИКАЛЬНОСТИ: Если дерево уникальное — двойная вставка запрещена
@@ -1118,19 +1138,26 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
                 // Если ключи совпали, мы обязаны сравнить полезную нагрузку (values/objects).
                 // Если новый payload меньше текущего в слоте — врезаемся прямо перед ним!
                 // =========================================================================
-                Object currentVal = getObjects().get(i);
                 if (object instanceof Comparable && currentVal instanceof Comparable) {
                     if (((Comparable) object).compareTo(currentVal) < 0) {
-                        getKeys().add(i, key);
-                        getObjects().add(i, object);
+                        keyIt.previous();
+                        keyIt.add(key);
+                        if (objAvailable) {
+                            objIt.previous();
+                        }
+                        objIt.add(object);
                         isInserted = true;
                         break;
                     }
                 }
             } else if (compareResult < 0) {
                 // Новый ключ строго меньше текущего разделителя — стандартная вставка
-                getKeys().add(i, key);
-                getObjects().add(i, object);
+                keyIt.previous();
+                keyIt.add(key);
+                if (objAvailable) {
+                    objIt.previous();
+                }
+                objIt.add(object);
                 isInserted = true;
                 break;
             }
@@ -1187,7 +1214,12 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
             storage.update(this, transaction);
         }
         return isInserted;
-        } catch (final IndexOutOfBoundsException staleList) {
+        } catch (final IndexOutOfBoundsException | java.util.ConcurrentModificationException
+                | java.util.NoSuchElementException staleList) {
+            // FKWRITE 21: the iterator walk's stale shapes join the RECIDENT family —
+            // a concurrent emptier surfaces as the CME (the modCount) or the NSEE
+            // (next() past the emptied tail) instead of the indexed IOOBE; ALL are
+            // the stale-descent signal: the tree-level loop re-descends from the root
             retryInsert.set(true);
             return false;
         }
