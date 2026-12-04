@@ -812,8 +812,9 @@ public final class XdStorageYamlCommitJournal {
             return replay;
         }
         // task 51: pinned cross-OS
-        try (BufferedReader reader = new BufferedReader(new java.io.InputStreamReader(new java.io.FileInputStream(file
-                .toFile()), java.nio.charset.StandardCharsets.UTF_8), 1 << 16)) {
+        // UTF8COLD 63: the ASCII fast-path decode
+        try (BufferedReader reader = io.github.xdstorage.utils.XdStorageTextDecode
+                .openTextReader(file.toFile())) {
             final XdStorageYamlTokenizer tokenizer = new XdStorageYamlTokenizer(reader);
             final List<Pending> pending = new ArrayList<>();   // the batch since the last sentinel
             try {

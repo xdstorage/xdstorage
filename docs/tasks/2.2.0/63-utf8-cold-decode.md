@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][UTF8COLD] The UTF-8 decode is the new dominant scan_cold leaf (45–58%) — the byte-level pre-scan before the charset decode"
 labels: [2.2.0-train, P2, engine, performance]
-status: done-negative (2026-12-04: the A/B ANSWERED — mechanism (b) the whole-file bulk decode vs the StreamDecoder chunked read: **85 vs 84 rounds (5k), 8 vs 8 (50k) = NO WIN** (the run variance; the one-variable surgical A/B — the revert-restore protocol). THE VERDICT: the UTF-8 decode at 45–58% = the INTRINSIC FLOOR of the text format (the memory-bandwidth-bound charset pass; the 25 wins exposed it by eliminating the neighbors). The mechanism (a) byte-level pre-scan = the remaining candidate — its win = the GC-pressure play (the fewer line-Strings), NOT the decode elimination (the payload bytes decode regardless) — and costs the byte-level tokenizer rewrite = THE DESIGN ROUND, not a session patch. THE ELIMINATION = FP-9 alone. The pull-forward decision = the maintainer's (the 2.3.0 candidate assessment). The read-semantics border held: nothing changed, the suite untouched)
+status: done-positive (2026-12-05, ROUND 2: the ASCII fast-path decode landed — the task file missed the cheap-decoder lever: a byte range with no byte ≥ 0x80 decodes IDENTICALLY in ISO-8859-1 and UTF-8 (the ASCII = the common prefix), and the single-byte decode (the bulk byte-copy on the compact-string JVMs) is a multiple cheaper than the UTF-8 per-byte state machine; `XdStorageTextDecode.decodeFileText` = the scan + the conditional decode, swapped into ALL 13 read chains (the data ×2, the indexes ×4, the journals ×5, the verifier ×2); the A/B on the leak-free tree (see 67: the round-1 baseline arms were leak-thrashed — invalid): 5k 449 vs 418 rounds = +7.4%, 50k 42 vs 40 = +5%; the equivalence pinned by the deterministic fuzz (the 0x7F/0x80 boundaries, the 2–4-byte forms, 500 seed cases) + the round-trips (the Cyrillic, the mixed) — the read semantics byte-identical; the non-ASCII files take the exact UTF-8 path; ALSO FOUND AND FIXED: the IO-codec ThreadLocal leak (task 67) that capped the scan_cold driver at ~233 rounds and inflated the round-1 measurements)
 ---
 
 ## Summary
@@ -89,3 +89,29 @@ Estimate: ~1 session.
   byte-level-tokenizer rewrite cost = the design round, not a patch.
 - THE ELIMINATION PATH = FP-9 (the binary format) alone — this task's honest answer
   documents the floor and hands the pull-forward decision to the maintainer.
+
+
+## THE ROUND-2 RESULT (2026-12-05, the session's ASCII fast-path)
+
+- **The missed lever:** the round-1 verdict treated the decode as THE floor because the
+  payload bytes «decode regardless» — but the DECODER was not fixed: a pure-ASCII file
+  (every YAML structural file of the default flows) decodes via ISO-8859-1 in a bulk
+  byte-copy (the compact-string JVMs) instead of the UTF-8 per-byte state machine. The
+  scan = one compare per byte; any byte ≥ 0x80 routes the WHOLE payload to the standard
+  UTF-8 decode (the mixed files = the exact current semantics).
+- **The A/B** (the one variable = the 13 read chains swapped to
+  `XdStorageTextDecode.openTextReader`; the leak-free tree, the leak fixed first — the
+  round-1 arms were invalid: the codec-ThreadLocal leak capped the runs at ~233 rounds
+  with the GC thrash): 5k = 449 vs 418 rounds (**+7.4%**), 50k = 42 vs 40 (**+5%**).
+- **The pins:** `XdStorageTextDecodePinTest` — the deterministic fuzz (the empty, the
+  0x7F/0x80 boundaries, the 2/3/4-byte UTF-8 forms, the mixes, 500 seed cases: the
+  decode = `new String(b, UTF_8)` for EVERY input) + the file round-trips (the pure
+  ASCII, the Cyrillic, the mixed).
+- **The footprint note:** the whole-file read = the transient byte[] + the decoded
+  string (the task-63 round-1 A/B proved the read form neutral; the files are
+  fragment-size bounded).
+- **The process traps recorded:** the benchmark arms under the sandboxed background
+  runner died of the cgroup-committed `-Xmx2g` (the arms = foreground only); the three
+  first baseline arms died of the LEAK itself (the OOME at ~230 cycles — the
+  63-session's 85-round numbers sat below the cap and never saw it); `mvn -q` swallows
+  the verdict greps.

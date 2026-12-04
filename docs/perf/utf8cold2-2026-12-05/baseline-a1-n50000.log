@@ -1,0 +1,17 @@
+[DRV] scenario=scan_cold N=50000 window=60s root=./target/profile-scan_cold-1901794083484030
+[DRV] fill 1531 ms
+READY pid=1004070
+01:08:15.453 [main] WARN  io.github.xdstorage.resource.XdStorageResource - resource /home/evgeny/Java/projects/xdstore/target/profile-scan_cold-1901794083484030/data/BinFeasEntity/BinFeasEntity-e42496.yaml base file is unreadable (invalid state of database: error by reading resource data/BinFeasEntity/BinFeasEntity-e42496.yaml); recovering from the commit journal
+Exception in thread "main" io.github.xdstorage.exceptions.XdStorageException: invalid state of database: resource data/BinFeasEntity/BinFeasEntity-e42496.yaml has an unreadable base file and its commit journal carries no recoverable records
+	at io.github.xdstorage.resource.XdStorageResource.prepare(XdStorageResource.java:437)
+	at io.github.xdstorage.resource.XdStorageAbstractResourcesManager.internalLockResource(XdStorageAbstractResourcesManager.java:560)
+	at io.github.xdstorage.resource.XdStorageAbstractResourcesManager.lockResource(XdStorageAbstractResourcesManager.java:146)
+	at io.github.xdstorage.index.hash.XdStorageAbstractHashIndexResource.read(XdStorageAbstractHashIndexResource.java:344)
+	at io.github.xdstorage.XdStorage.load(XdStorage.java:891)
+	at io.github.xdstorage.performance.XdStorageProfilingDriver.runScanCold(XdStorageProfilingDriver.java:119)
+	at io.github.xdstorage.performance.XdStorageProfilingDriver.main(XdStorageProfilingDriver.java:54)
+Caused by: io.github.xdstorage.exceptions.XdStorageException: invalid state of database: error by reading resource data/BinFeasEntity/BinFeasEntity-e42496.yaml
+	at io.github.xdstorage.resource.XdStorageResource.readAsObjects(XdStorageResource.java:283)
+	at io.github.xdstorage.resource.XdStorageResource.prepare(XdStorageResource.java:379)
+	... 6 more
+Caused by: java.lang.OutOfMemoryError: Java heap space

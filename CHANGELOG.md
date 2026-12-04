@@ -255,6 +255,31 @@
 ## [Unreleased] — the 2.2.0 train
 
 ### Fixed
+- **A storage's whole resource graph leaked into every thread that ever wrote through
+  it** (IOTLLEAK, [67](docs/tasks/2.2.0/67-io-codec-threadlocal-leak.md)) — the IO
+  factories cached their codecs in instance ThreadLocals, and the cached writer
+  strongly references the services locator which references the factory back, which
+  owns the ThreadLocal (the ThreadLocalMap's key): the value→services→factory→key
+  cycle made every entry ETERNAL, so each open→load→shutdown cycle retained the
+  storage's whole resource/cache graph (~9.2 MB per cycle at 5k records — measured;
+  an agent application cycling many storages on one JVM marched to the OOM). The
+  codecs are stateless shells (their metadata caches are the class-level concurrent
+  maps), so the factories now hand out a fresh instance per call. Measured after:
+  13.5 KB/cycle residual (the GC noise); the scan_cold benchmark jumped 233→419
+  rounds at 5k and 8→40 at 50k — the leak was the cold-scan ceiling. Pinned by
+  `XdStorageIoCodecRetentionPinTest` (the identity pin + the structural no-ThreadLocal
+  ban; both red-before).
+- **The cold-load text decode now takes the ASCII fast path** (UTF8COLD round 2,
+  [63](docs/tasks/2.2.0/63-utf8-cold-decode.md)) — a byte range with no byte ≥ 0x80
+  decodes identically in ISO-8859-1 and UTF-8, and the single-byte decode (a bulk
+  byte-copy on the compact-string JVMs) is a multiple cheaper than the UTF-8 per-byte
+  state machine. All 13 engine read chains (the data files, the index resources, the
+  journals, the verifier) decode through the new scan + conditional decode; any
+  non-ASCII byte routes the whole payload to the standard UTF-8 decode, so the
+  read semantics are byte-identical for every input (pinned by the deterministic
+  fuzz `XdStorageTextDecodePinTest`: the 0x7F/0x80 boundaries, the 2–4-byte forms,
+  500 seed cases; plus the Cyrillic/mixed round-trips). Measured on the leak-free
+  tree: scan_cold **+7.4%** at 5k records, **+5%** at 50k.
 - **A commit could crash with `ArrayIndexOutOfBoundsException` while serializing a live
   B+tree node** (NODESNAP, [66](docs/tasks/2.2.0/66-nodesnap-snapshot-race.md)) — the
   R-43 snapshot contract (the readers take the list monitor, the mutations hold it) was

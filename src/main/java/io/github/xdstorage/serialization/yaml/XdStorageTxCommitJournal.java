@@ -142,8 +142,8 @@ public final class XdStorageTxCommitJournal {
         String pendingTx = null;
         long pendingSerial = 0L;
         boolean pendingComplete = false;
-        try (BufferedReader reader = new BufferedReader(new java.io.InputStreamReader(
-                new java.io.FileInputStream(file.toFile()), StandardCharsets.UTF_8), 1 << 16)) {
+        try (BufferedReader reader = io.github.xdstorage.utils.XdStorageTextDecode
+                .openTextReader(file.toFile())) { // UTF8COLD 63
             String line;
             while ((line = reader.readLine()) != null) {
                 final String trimmed = line.trim();
@@ -225,8 +225,8 @@ public final class XdStorageTxCommitJournal {
         final List<CommitEntry> entries = new ArrayList<>();
         String pendingTx = null;
         long pendingSerial = 0L;
-        try (BufferedReader reader = new BufferedReader(new java.io.InputStreamReader(
-                new java.io.FileInputStream(file.toFile()), StandardCharsets.UTF_8), 1 << 16)) {
+        try (BufferedReader reader = io.github.xdstorage.utils.XdStorageTextDecode
+                .openTextReader(file.toFile())) { // UTF8COLD 63
             String line;
             while ((line = reader.readLine()) != null) {
                 final String trimmed = line.trim();
@@ -329,8 +329,8 @@ public final class XdStorageTxCommitJournal {
         }
         long lowest = Long.MAX_VALUE;
         int trailers = 0;
-        try (BufferedReader reader = new BufferedReader(new java.io.InputStreamReader(
-                new java.io.FileInputStream(resourceJournalFile.toFile()), StandardCharsets.UTF_8), 1 << 16)) {
+        try (BufferedReader reader = io.github.xdstorage.utils.XdStorageTextDecode.openTextReader(
+                resourceJournalFile.toFile())) { // UTF8COLD 63
             String line;
             while ((line = reader.readLine()) != null) {
                 final String trimmed = line.trim();

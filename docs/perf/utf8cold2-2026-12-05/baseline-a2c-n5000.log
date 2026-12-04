@@ -1,0 +1,31 @@
+[DRV] scenario=scan_cold N=5000 window=60s root=./target/profile-scan_cold-1902334010193655
+[DRV] fill 305 ms
+READY pid=1007899
+01:17:07.592 [main] WARN  io.github.xdstorage.resource.XdStorageResource - resource /home/evgeny/Java/projects/xdstore/target/profile-scan_cold-1902334010193655/data/BinFeasEntity/BinFeasEntity-e128.yaml base file is unreadable (invalid state of database: error by reading resource data/BinFeasEntity/BinFeasEntity-e128.yaml); recovering from the commit journal
+Exception in thread "main" io.github.xdstorage.exceptions.XdStorageException: invalid state of database: resource data/BinFeasEntity/BinFeasEntity-e128.yaml has an unreadable base file and its commit journal carries no recoverable records
+	at io.github.xdstorage.resource.XdStorageResource.prepare(XdStorageResource.java:437)
+	at io.github.xdstorage.resource.XdStorageAbstractResourcesManager.internalLockResource(XdStorageAbstractResourcesManager.java:560)
+	at io.github.xdstorage.resource.XdStorageAbstractResourcesManager.lockResource(XdStorageAbstractResourcesManager.java:146)
+	at io.github.xdstorage.index.hash.XdStorageAbstractHashIndexResource.read(XdStorageAbstractHashIndexResource.java:344)
+	at io.github.xdstorage.XdStorage.load(XdStorage.java:891)
+	at io.github.xdstorage.performance.XdStorageProfilingDriver.runScanCold(XdStorageProfilingDriver.java:119)
+	at io.github.xdstorage.performance.XdStorageProfilingDriver.main(XdStorageProfilingDriver.java:54)
+Caused by: io.github.xdstorage.exceptions.XdStorageException: invalid state of database: error by reading resource data/BinFeasEntity/BinFeasEntity-e128.yaml
+	at io.github.xdstorage.resource.XdStorageResource.readAsObjects(XdStorageResource.java:283)
+	at io.github.xdstorage.resource.XdStorageResource.prepare(XdStorageResource.java:379)
+	... 6 more
+Caused by: io.github.xdstorage.exceptions.XdStorageIOException: java.lang.OutOfMemoryError: Java heap space
+	at io.github.xdstorage.serialization.yaml.XdStorageYamlObjectsReader.readObjects(XdStorageYamlObjectsReader.java:106)
+	at io.github.xdstorage.serialization.yaml.XdStorageYamlObjectsReader.read(XdStorageYamlObjectsReader.java:113)
+	at io.github.xdstorage.resource.XdStorageResource.readAsObjects(XdStorageResource.java:276)
+	... 7 more
+Caused by: java.lang.OutOfMemoryError: Java heap space
+	at java.base/java.lang.StringLatin1.newString(StringLatin1.java:752)
+	at java.base/java.lang.String.substring(String.java:2839)
+	at io.github.xdstorage.serialization.yaml.XdStorageYamlTokenizer.parseRawValue(XdStorageYamlTokenizer.java:354)
+	at io.github.xdstorage.serialization.yaml.XdStorageYamlTokenizer.readNextTokenFromServerStream(XdStorageYamlTokenizer.java:222)
+	at io.github.xdstorage.serialization.yaml.XdStorageYamlTokenizer.peekToken(XdStorageYamlTokenizer.java:87)
+	at io.github.xdstorage.serialization.yaml.XdStorageYamlBlockObjectsReader.parseAndSetField(XdStorageYamlBlockObjectsReader.java:99)
+	at io.github.xdstorage.serialization.yaml.XdStorageYamlBlockObjectsReader.readObject(XdStorageYamlBlockObjectsReader.java:80)
+	at io.github.xdstorage.serialization.yaml.XdStorageYamlObjectsReader.readObjects(XdStorageYamlObjectsReader.java:98)
+	... 9 more

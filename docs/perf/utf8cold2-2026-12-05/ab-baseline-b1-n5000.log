@@ -1,0 +1,5 @@
+[DRV] scenario=scan_cold N=5000 window=45s root=./target/profile-scan_cold-1904735298017976
+[DRV] fill 323 ms
+READY pid=1028317
+[DRV] rounds=419 lastLoaded=5000
+[DRV] DONE
