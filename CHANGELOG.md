@@ -482,6 +482,20 @@
 
 ### Fixed
 
+- **The folder an application just wrote refused to reopen when an entity embedded a value
+  object or an enum** ([37](docs/tasks/2.2.0/37-data-folder-trust-boundary.md)) — the trust
+  gate's set is the data/ and indexes/ directory names, and an embedded type never owns a
+  directory; the next session's first read named the application's own class in the refusal,
+  and the resource layer reported it as "an unreadable base file". The types an application
+  class embeds now join the trust set with it — the closure of its fields' declared types,
+  generics included, as exact names — the trust set takes concurrent additions without
+  losing names, and the refusal is the message the caller sees (its own
+  `XdStorageTrustBoundaryException` as the cause of the checked exception, never the
+  "unreadable base file" wording). Found by the agent-line review; red-before in both
+  formats on main 5a52efd; pinned by `XdStorageTrustBoundaryEmbeddedTypesPinTest` and the
+  third test of `XdStorageTrustBoundaryPinTest`. Still open in 37: a runtime subtype of a
+  declared field type, the directory-name anchor, the YAML containers reader outside the
+  gate, the XML reader's JDK container vocabulary.
  **A reopened multi-key B+tree answered only its first leaf's pairs** — the keyed-descent
   find walks the leaf chain via `next` references, and on a REOPENED tree those next
   values are parser stabs (references without bodies): the walk read through the stab as

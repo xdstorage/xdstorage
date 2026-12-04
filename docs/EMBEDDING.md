@@ -817,3 +817,9 @@ the metadata build), and verify reported COMMIT JOURNAL TORN on a healthy reopen
 folder (the empty `tx-commit.yaml` — the designed retained-nothing form the sentinel
 check did not accept). The script's asserts are strict now: a verify warning on the
 healthy folder, or a strict-read refusal of the app's own classes, is a regression.
+
+The trust boundary (2.2.0/37): opening a folder resolves its OWN declared classes and
+the types they embed (value objects, enums, collection and map element classes); a foreign
+class name refuses loudly naming the class (the refusal is the message of the checked
+exception, `XdStorageTrustBoundaryException` its cause). The deliberate foreign-folder
+reads: `XdStorageConfig.builder().allowForeignClasses(true)`.

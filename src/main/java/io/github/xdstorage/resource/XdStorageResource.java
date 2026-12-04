@@ -378,6 +378,18 @@ public class XdStorageResource extends XdStorageAbstractResource implements IXdS
             try {
                 objects = readAsObjects();
             } catch (final XdStorageException failure) {
+                // TRUSTBDY (docs/tasks/2.2.0/37): a data file named a class this application
+                // did not declare. A security decision is not a torn base: no journal can
+                // recover from it, so it is neither announced as one nor wrapped in the
+                // damage wording - the named refusal is the message the caller sees. It
+                // stays inside the CRUD contract's checked family on purpose: the handlers
+                // that mark a transaction on a read failure (the search read, RBCAUSE) catch
+                // exactly that family; the typed refusal rides as the cause.
+                final io.github.xdstorage.exceptions.XdStorageTrustBoundaryException refusal =
+                        io.github.xdstorage.utils.XdStorageClassMetadataRegistry.trustRefusalIn(failure);
+                if (refusal != null) {
+                    throw new XdStorageException(refusal.getMessage(), refusal);
+                }
                 if (!journalWrites) {
                     throw failure;   // no journal to recover from — the loud refusal stands
                 }
