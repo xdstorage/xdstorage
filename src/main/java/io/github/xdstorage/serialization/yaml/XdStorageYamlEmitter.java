@@ -24,6 +24,14 @@ public class XdStorageYamlEmitter {
     private final Writer writer;
     private int currentLevel = 0;
     private boolean isNewLine = true;
+    /** WRITEATTR (docs/tasks/2.2.0/64): the cached indent strings per level — the
+     * indent() loop appended "  " per level per line (the profile: 11.2% of the fk_on
+     * cascadeSave CPU = the writer.append calls in the loop). The cache = one append
+     * of the pre-built string per line. The array grows lazily with the level. */
+    private final java.util.List<String> indentCache = new java.util.ArrayList<>();
+    {
+        indentCache.add("");   // level 0 = no indent
+    }
 
     /**
      * Creates an emitter over the given character stream.
@@ -50,9 +58,10 @@ public class XdStorageYamlEmitter {
      */
     private void indent() throws IOException {
         if (isNewLine) {
-            for (int i = 0; i < currentLevel; i++) {
-                writer.append("  ");
+            while (indentCache.size() <= currentLevel) {
+                indentCache.add(indentCache.get(indentCache.size() - 1) + "  ");
             }
+            writer.append(indentCache.get(currentLevel));
             isNewLine = false;
         }
     }

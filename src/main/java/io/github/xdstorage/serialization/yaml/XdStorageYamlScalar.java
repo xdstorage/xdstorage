@@ -51,6 +51,15 @@ public final class XdStorageYamlScalar {
      * @return the single-quoted token
      */
     public static String singleQuoted(final String value) {
+        // WRITEATTR (docs/tasks/2.2.0/64): THE ESCAPE FAST-PATH — scan before copy: the
+        // strings without apostrophes (the common case: the ids, the numbers-as-strings,
+        // the short labels) concatenate directly without the replace allocation (the
+        // String.replace allocates a fresh string even when nothing matches). The
+        // apostrophe-carrying values take the replace path unchanged (the byte form
+        // identical).
+        if (value.indexOf('\'') < 0) {
+            return "'" + value + "'";
+        }
         return "'" + value.replace("'", "''") + "'";
     }
 
