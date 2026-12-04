@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][ANNOUNCE] Feature announcement for the 2.2.0 train (landing page + guide)"
 labels: [2.2.0-train, P1, docs]
-status: open
+status: in-progress (2026-12-04: the NOTES file EXTENDED with the second-half waves — the agent line, the storage honest-words, the measured claims from the end-of-train LEDGER, the writer-TODO refresh (the stale items dropped: the live-counts fixed, the trust follow-ups landed, the quickstart-drift claim disproved); the user-facing PROSE = the writer's pass after the RC, starting from docs/AGENTS-GUIDE.md per the NOTES' refreshed pointer)
 ---
 
 ## Summary
