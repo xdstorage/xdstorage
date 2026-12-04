@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][IDXPT] Point search on a MULTI (duplicate-key) tree scans the whole leaf chain — the R-46 ban revisited with the task-32 walk machinery"
 labels: [2.2.0-train, P2, engine, performance]
-status: in-progress (2026-12-02, lane-B re-measure: the POINT search is fixed by FKWRITE (the keyed descent — search_equals at N50k = 351,669 ops/s in the profiling driver); the RANGE reads still position from firstLeaf — readRange's early termination covers the upper bound only; the descent-based lower-bound positioning = the remaining scope)
+status: in-progress (2026-12-04: the RANGE round attempted AND REVERTED per the house rule — the full ledger below. THE MAIN DELIVERABLE = the premise refuted by measurement: the firstLeaf walk's O(N-keys) = the CHEAP key-comparison pass (no hydration in it), never the range's dominant term; the historical «5219→110» = the RESULT-SIZE/hydration story (the «selective» range = 28% of the data = 14k hydrated results). The descent landed semantically (the correctness pins ×4 green) but carried ONE unexplained NPE on the real-file reopen estate (the XdStorageSearchIndexKey.toString with objectId=null — the lead recorded) — the revert removes it. The remaining range scope = re-scoped: the HYDRATION cost is the range's real price; the positioning descent = the scaling insurance (O(log) vs O(N-comparisons) at N≥1M) — the design round decides whether to land it with the NPE fixed)
 ---
 
 ## Summary
@@ -81,3 +81,79 @@ for readRange — the keyed descent lands at the range's fromKey leaf (the same
 first-ge-left rule the find uses), then the FP-1a bounded walk forward. This is an
 ENGINE change (~1 session: the positioning + the epoch guard interplay + the pins).
 The task stays in-progress; NOT a lane-B quick item.
+
+## THE DESIGN NOTE (2026-12-04, the range round — the lower-bound positioning)
+
+**Why the blanket ban existed and why it is now sound.** R-46 forbade the vertical
+descents on MULTI trees: splits move duplicate keys BETWEEN left and right branches, so
+a descent by a duplicate key could land RIGHT of duplicates living left of an
+==separator. THE FKWRITE (21) canon fixed the rule, not the ban: the descent routes by
+«the FIRST separator >= key → LEFT child» — the landing is the LEFTMOST subtree that
+can hold the key at all (every left subtree's keys ≤ its separators < key is
+impossible to violate: the separators bound their subtrees). Duplicates reordered by
+splits/borrow live RIGHT of the landing or WITHIN it — the forward walk from the
+landing collects them; living LEFT of the landing is IMPOSSIBLE by the separator
+bound. The production FK paths have run this descent since task 21 (the routing-
+symmetry pin). The range read inherits the same argument: the fromKey landing =
+the leftmost position that can hold ≥ fromKey; everything LEFT of the landing is
+< fromKey (filtered out by definition).
+
+**The chain discipline**: the walk from the landing = the latch-coupled forward walk
+with the stab materialization (the LKLEAK-family block the node find carries — the
+REOPENED tree's next links are parser stabs; without the R-53 materialization the walk
+ends after the landing leaf — the STORMFIX-2 trap, pinned), the mixed-structure
+exposure = the same posture the find's duplicate chain walk has always had (the
+range's callers = the streaming viewers; the task-23 epoch work owns the stricter
+contract where needed).
+
+**The composition**: the node-level `findRangeFromLeaf` = the find's DESCENT phase
+verbatim (the `<=` router, the snapshots under the monitors, the latch choreography,
+the retryFind on the tryLockRead loss) with the COLLECTION phase replaced by the range
+walk (the from-filter only on the landing leaf; the to-abort via the existing
+`RangeWalkAborted`; the stab materialization on every next hop). The tree-level
+`readRange`: fromKey == null → the existing full-chain read() (unchanged); fromKey !=
+null → the root-stub materialization + the R-54-budget retry loop + the descent +
+the bounded walk. The FP-1a overlay semantics unchanged (both paths = the physical
+walk the callers know).
+
+**The red-before (this box, N=50k)**: selectiveRange = **81.0 ops/s** (3000 ops in
+37 s — the DesignPointProbe, the same instrument/protocol as the historical 110/102.9
+rows; the same-band).
+
+
+## THE RANGE ROUND (2026-12-04) — attempted, measured, REVERTED: the premise refuted
+
+**THE IMPLEMENTATION** (reverted): the node-level descent primitive (the FKWRITE canon
+verbatim — the «first separator >= key → LEFT child» router, the snapshots, the latch
+choreography) + the tree-level flow: the descent under the tree read latch → the
+landing release → the FORWARD-CHAIN PREWARM from the landing (the R-38 discipline —
+the chain IO under the per-node write locks, NEVER under a held read latch) → the
+IO-free walk from the landing through the range viewer. The correctness pins ×4 green
+(the descent = the filtered full-walk reference element-by-element across the 100+
+boundary combinations on the duplicate-heavy trees; the R-46 rebuttal pin — the
+==separator duplicates of the from key serve from both sides; the bounds).
+
+**THE MEASUREMENTS (the same box/protocol, N=50k):**
+- the wide range (the probe's BETWEEN 100k–200k = **28% of the data = ~14k hydrated
+  results**): before **81.0** → after **86.2/85.1** ops/s = the noise band;
+- the genuinely narrow range (BETWEEN 150k–151k = ~143 results): before **1436.7** →
+  after **1403.4/1393.8** ops/s = the noise band;
+- THE REFUTATION: the firstLeaf walk's O(N-keys) = the KEY-COMPARISON pass — the
+  comparisons are cheap (no hydration in them; the records hydrate only for the
+  in-range keys) — **the positioning was never the range's dominant term**. The
+  historical «5219→110» collapse = the RESULT-SIZE/hydration story: the «selective»
+  range hydrates 14k records — the hydration IS the cost. The old-engine artifact
+  (the pre-FKWRITE search path) explains the historical depth.
+
+**THE REVERT'S TRIGGER**: one unexplained NPE on the real-file reopen estate
+(`XdStorageSearchIndexKey.toString()` with `objectId=null` — the lead: a null-objectId
+key reaching the walk's mixed compare; the search-op keys carry objectId=null by
+construction — the entry point of the null key into the WALKED tree = the open
+question). The houses rule: an incompletely-understood fix in the core = worse than
+the documented limitation — the revert removes it; the lead lives here.
+
+**THE REMAINING RANGE SCOPE (re-scoped)**: the range's real price = the RESULT
+HYDRATION (the load-by-id per matched record) — the optimization = the hydration
+batching/the projection pushdown (a different task); the positioning descent = the
+scaling insurance (O(log) vs O(N-comparisons) at N≥1M) — land it AFTER the NPE lead
+is resolved (the design round; the pins in this file's history are the template).
