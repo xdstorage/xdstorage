@@ -37,7 +37,10 @@ cd "$ROOT"
 # ============================================================================
 echo ""
 echo "── PHASE 0: mvn install -DskipTests (the engine 2.2.0 → the local repo)"
-mvn install -DskipTests -q || fail "the engine install failed"
+# clean: the incremental jar/install state (target/maven-status) can deliver an
+# incoherent engine artifact (the 2026-12-04 trap: a classless 12K jar with the
+# Nov-22 entry dates while the sources carried the day's fixes)
+mvn clean install -DskipTests -q || fail "the engine install failed"
 pass "the engine installed into the local repository"
 
 echo "── PHASE 0b: the shaded tools jar"

@@ -277,6 +277,19 @@
   last block lacks the EOF sentinel (still torn — the interrupted-marker semantics
   stand). The compaction contract is unchanged. Pinned by
   `XdStorageCommitJournalEmptyVerifyPinTest` (red-before).
+- **A self-typed `@XdStorageAutoSave` collection no longer breaks the save**
+  (AGELIFE-57 finding #3, [57](docs/tasks/2.2.0/57-agent-lifecycle-it.md)) — an
+  entity whose AutoSave collection carries its own type died at the save: the FK
+  engine's parent-reference lookup matched ANY field whose `valueClass` equals the
+  parent class, and for a container that is the ELEMENT type — the COLLECTION went
+  down the parent-reference path (the id-field read answered «object is not an
+  instance of declaring class»; the null-parent-id branch fed the raw ArrayList into
+  the observable-wrapper generation, which emitted the uncompilable generic source).
+  The fix: a parent reference is a DIRECT object reference — the filters skip the
+  collection/map/array shapes; the observable-wrapper entry refuses a container input
+  loudly (the defense in depth). The bug class is wider than the self-typed shape:
+  any child with a collection-of-parent field and no direct back-link hit it. Pinned
+  by `XdStorageSelfTypedCollectionSavePinTest` (red-before: the probe stack).
 
 ### Added
 - **The agent adoption walkthrough is runnable end-to-end** (AGELIFE,
@@ -315,9 +328,15 @@
   covered by the index-journal replay (the regression guard pinned); **THE REAL GAP =
   the checkpointed torn index base + the checkpoint-emptied journal** — the boundary
   corruption parses as a silent EMPTY index (the records vanish without a refusal),
-  the mid-sentinel corruption refuses loudly. The rebuild-from-data closes both — the
-  default change (the refusal → the rebuild) awaits the maintainer's word (the design:
-  the fragment-files-are-the-truth; the pins pin the current contract as red-before).
+  the mid-sentinel corruption refuses loudly. **THE REBUILD LANDED (2026-12-04, the
+  maintainer's word)**: the torn id-index base with nothing to replay now REBUILDS
+  from the data fragments (each fragment read through the engine's own data-resource
+  machinery — the data side's own recovery applies first; a destroyed data side
+  refuses loudly, cause-chained; the rebuilt entries journal like any index write —
+  durable across the reopen). A class that never held records rebuilds to the healthy
+  empty index (the old contract refused that cell loudly, wrongly). The search trees
+  stay the loud family (derivable, but the tree rebuild = the filed follow-up).
+  Pinned by `XdStorageIndexRecoveryGapPinTest` ×5 (red-before: the loud refusal).
 - **The agent memory-store surface (`XdAgentStore` + `xdstorage-tools`**
   ([18](docs/tasks/2.2.0/18-agent-integration-surface.md),
   [16](docs/tasks/2.2.0/16-tools-cli.md)) — the read-only folder inspection

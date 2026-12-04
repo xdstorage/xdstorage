@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][AGELIFE] The agent-lifecycle local integration test: an agent builds the tools from source, authors a universe schema, fills the storage, generates the wrappers and drives the CLI"
 labels: [2.2.0-train, P2, testing, docs]
-status: done (2026-12-04: the script green end-to-end VOL=small + VOL=large with the TIGHTENED asserts; the two engine findings FIXED same-day by the maintainer's word — the red-before pins → the fixes → the gates; a THIRD finding filed below — the self-typed codegen, disposition pending)
+status: done (2026-12-04: the script green end-to-end VOL=small + VOL=large with the TIGHTENED asserts; ALL THREE engine findings FIXED same-day by the maintainer's word — the red-before pins/probes → the fixes → the gates ×3 1881)
 ---
 
 ## Summary
@@ -187,20 +187,31 @@ at 0 bytes — pinned). Pinned by `XdStorageCommitJournalEmptyVerifyPinTest` ×2
 reopened folder verifies OK — red-before 2026-12-04; the forms: 0-byte and blank =
 OK, the unterminated block = torn).
 
-### FINDING #3 (NEW, found by the pins' red run) — the self-typed AutoSave collection breaks the on-demand codegen
+### FINDING #3 — the self-typed AutoSave collection broke the save — FIXED (the root CORRECTED)
 
 Writing an entity whose `@XdStorageAutoSave` collection carries the entity's OWN type
-(`TbNestedNode { List<TbNestedNode> children }`) fails LOUDLY at the write:
-`XdStorageWrapperGenerationException: the wrapper source for java.util.ArrayList was
-generated but did not compile` — the on-demand wrapper generator recursed into the
-self-typed field and emitted a wrapper for the RAW `java.util.ArrayList` (the
-generic `E` unresolved — the generated source cannot compile). The write-path defect
-is UNRELATED to the trust closure (the pin was re-pointed at the supported mutual
-shape — the `@XdStorageParentObject` back-link — which saves and serves fine).
-DISPOSITION PENDING (the loud failure names the class and the file — no silent
-corruption; the candidate fix = the codegen's recursion needs the visited set / the
-element-type binding).
+(`TbNestedNode { List<TbNestedNode> children }`) failed LOUDLY at the write. THE FILED
+STORY WAS WRONG ABOUT THE ROOT: «the on-demand wrapper generator recursed into the
+self-typed field» — the codegen was the VICTIM, not the cause. THE REAL ROOT (the
+2026-12-04 fix session, the probe stack): the FK engine's parent-reference lookup
+(`findParentReference`) matched ANY field whose info's `valueClass` equals the parent
+class — for a CONTAINER that is the ELEMENT type — so the self-typed COLLECTION went
+down the parent-reference path: the id-field read answered «object is not an instance
+of declaring class», and on the null-parent-id branch the raw ArrayList was fed into
+the observable-wrapper generation (`getObservableWrapper`) which emitted the wrapper
+for the RAW `java.util.ArrayList` (the generic `E` unresolved — the uncompilable
+source, the compile-diagnostics exception).
 
+THE BUG CLASS IS WIDER than the self-typed shape: any child with a
+collection-of-parent field and no direct back-link hit the same crash.
+
+THE FIX (2026-12-04): (1) `findParentReference` — a parent reference is a DIRECT
+object reference: both filters skip the collection/map/array shapes
+(`isDirectReference`); (2) the defense in depth: `XdStorageObserverService
+.getObservableWrapper` refuses a container input loudly, naming the class and the
+contract. Pinned by `XdStorageSelfTypedCollectionSavePinTest` ×2 (red-before: the
+probe stack — the self-typed graph now saves and serves through the strict reopen;
+the container wrap refuses loudly).
 ## The deviations from the plan (the honest ledger)
 
 - Phase 4's verify = exit 0 STRICT after the finding-#2 fix (the false TORN
