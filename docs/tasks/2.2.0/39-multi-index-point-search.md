@@ -157,3 +157,23 @@ HYDRATION (the load-by-id per matched record) — the optimization = the hydrati
 batching/the projection pushdown (a different task); the positioning descent = the
 scaling insurance (O(log) vs O(N-comparisons) at N≥1M) — land it AFTER the NPE lead
 is resolved (the design round; the pins in this file's history are the template).
+
+
+## THE HYDRATION PROBE (2026-12-04, the re-scope round, stream A) — done-negative
+
+The probe: the N5k numeric tree, the cold reopen, the range query (the full load):
+**977 ms for 5000 records (195 µs/record)**; the warm reload (the cache hit): **27 ms
+(5.4 µs/record)**. The delta = the per-record FILE I/O: the StoreAsClassObjects
+layout = one file per object — the range hydration = the per-object file open +
+parse + close, unbatchable by the walk-side reordering (the batching cannot
+amortize the per-file I/O when each file = one record).
+
+The within-fragment amortization already works: the first read per fragment parses
+it whole into the cache; the subsequent reads from the same fragment = the cache
+hits (the warm 27 ms = 5.4 µs/record).
+
+**THE VERDICT: the batch hydration is NOT applicable to the per-object layout.**
+The range query's real cost on the cold path = the per-object file I/O; on the warm
+path = the walk + the cache (cheap). THE LEVER = FP-9 (the binary single-file
+format). The projection pushdown = parked as the 2.3.0 candidate (the task's own
+note). The stream A closes honestly — the probe answered, no invasive change.
