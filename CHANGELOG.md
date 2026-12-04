@@ -292,6 +292,18 @@
   by `XdStorageSelfTypedCollectionSavePinTest` (red-before: the probe stack).
 
 ### Added
+- **A type-mismatched search no longer crashes with the NPE** (IDXPT 39 stream B,
+  [39](docs/tasks/2.2.0/39-multi-index-point-search.md)) — a search criterion whose
+  value type mismatches the stored index values (a numeric bound over a string field,
+  or vice versa) reaches the mixed-key compare's string fallback, which renders the
+  seek template via the key's `toString()` — and the key's `objectId` is `null` on
+  every seek template by construction. The toString null-guard (`String.valueOf`)
+  makes the fallback compare stably; the seek answers honestly (typically empty for
+  the incomparable values) instead of the NPE. The range hydration probe recorded:
+  the per-object layout's range cost = the per-record file I/O (the batch
+  hydration inapplicable; FP-9 the lever); the positioning descent = the 2.3.0
+  scaling improvement (the defer recommendation). Pinned by
+  `XdStorageMixedTypeSeekPinTest` ×3.
 - **The infra-record visibility wait is event-driven** (VISBUDGET,
   [31](docs/tasks/2.2.0/31-visibility-budget-redesign.md)) — the waiter parked on the
   record's monitor wakes on the owner's commit/rollback (the notification; the 5 ms
