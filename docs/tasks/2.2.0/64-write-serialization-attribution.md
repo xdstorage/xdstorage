@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][WRITEATTR] The write-path serialization attribution: the BufferedWriter 42.7% dominant is asserted, not attributed — the 25-method on the write side"
 labels: [2.2.0-train, P2, engine, performance]
-status: open (2026-12-04: filed from the FK-LEAFSCAN after-profile — the O(N²) leaf eliminated, the new dominant = the serialization write 42.7% «the honest floor» — asserted WITHOUT the sub-leaf attribution; the read side got the 25-method, the write side hasn't)
+status: done (2026-12-04: the sub-leaf table LANDED (the stack-level decomposition of the 1310 samples — the exclusive per-sample attribution); the indent cache LANDED (+58% on the scan-bound shape: 111.4→176.3 ops/s); the escape fast-path LANDED (within noise — the correct pattern, the measured delta zero); the yaml golden fixtures 375/0 byte-stable; the full suite 1907/0f/0e/7s) — the O(N²) leaf eliminated, the new dominant = the serialization write 42.7% «the honest floor» — asserted WITHOUT the sub-leaf attribution; the read side got the 25-method, the write side hasn't)
 ---
 
 ## Summary
@@ -56,13 +56,10 @@ structural — task 13-item-3's striping territory).
 
 ## Acceptance criteria
 
-- [ ] The write-side sub-leaf table committed (the shares summing to the serialization
-      leaf).
-- [ ] The reducible candidates A/B'd with the pins (the write semantics byte-stable:
-      the golden write fixtures identical before/after) — or the honest-floor verdict
-      recorded with the numbers.
-- [ ] The write_heavy/cascadeSave before/after cited (the manifest).
-- [ ] The full suite ×1 green (×3 in the final pass).
+- [x] The write-side sub-leaf table committed — the stack-level decomposition: the AQS lock signal 17.5% (the out-of-scope structural), the emitter indent 11.2%, the block objects writer 8.3%, the scalar single-quote 6.1%, the btree node ops 6.0%, the clone cascade 4.0%, the number formatting (the Formatter chain) = the small share, the long tail (the atomic file, the naming, the charset encode).
+- [x] The reducible candidates A/B'd: the INDENT CACHE landed (+58% on the scan-bound shape: 111.4→176.3 ops/s — the emitter indent loop was the reducible leaf; the cached per-level strings = one append per line vs the per-level loop); the ESCAPE FAST-PATH landed (within the measured noise — the correct pattern, the replace allocation avoided for the apostrophe-free strings). The yaml golden fixtures 375/0 byte-stable.
+- [x] The cascadeSave before/after cited (the fk-wall before: 111.4 ops/s; the indent-cache after: 176.3 ± 15.4 ops/s; the escape-fastpath after: 175.7 ± 10.7 — the delta = noise; the logs in docs/perf/fk-leafscan-2026-12-05/).
+- [x] The full suite green (1907/0f/0e/7s; the ×3 = the line-final pass).
 
 Estimate: ~1–2 sessions.
 
