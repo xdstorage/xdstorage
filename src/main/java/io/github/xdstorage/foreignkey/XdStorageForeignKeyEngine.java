@@ -183,13 +183,22 @@ public class XdStorageForeignKeyEngine implements IXdStorageForeignKeyEngine {
     private Object findParentReference(final XdStorageClassInfo childClInfo, final Object childObject,
                                        final XdStorageClassInfo parentClInfo) {
         final Object entity = XdStorageObjectUtils.getWrappedObjectOrSameObject(childObject);
+        // AGELIFE-57 finding #3 (docs/tasks/2.2.0/57): a parent reference is a DIRECT
+        // object reference. For a container field the info's valueClass is the ELEMENT
+        // type — a self-typed (or any parent-element) collection matched the filters and
+        // the COLLECTION went down the parent-reference path: the id-field read answered
+        // «object is not an instance of declaring class», or — on the null-parent-id
+        // branch — the raw ArrayList went into the observable-wrapper generation (the
+        // uncompilable generic source). The containers are skipped in both filters.
         io.github.xdstorage.utils.XdStorageObjectField parentReferenceField =
                 childClInfo.getFields().values().stream()
-                        .filter(f -> f.isParent() && f.getFieldInfo().getValueClass() == parentClInfo.getClazz())
+                        .filter(f -> isDirectReference(f) && f.isParent()
+                                && f.getFieldInfo().getValueClass() == parentClInfo.getClazz())
                         .findFirst().orElse(null);
         if (parentReferenceField == null) {
             parentReferenceField = childClInfo.getFields().values().stream()
-                    .filter(f -> f.getFieldInfo().getValueClass() == parentClInfo.getClazz())
+                    .filter(f -> isDirectReference(f)
+                            && f.getFieldInfo().getValueClass() == parentClInfo.getClazz())
                     .findFirst().orElse(null);
         }
         if (parentReferenceField == null) {
@@ -200,6 +209,20 @@ public class XdStorageForeignKeyEngine implements IXdStorageForeignKeyEngine {
         } catch (final Exception e) {
             return null;
         }
+    }
+
+    /**
+     * AGELIFE-57 finding #3: {@code true} when the field carries a DIRECT object
+     * reference (not a collection, a map or an array — for the containers the info's
+     * {@code valueClass} names the ELEMENT type, which must never masquerade as a parent
+     * reference).
+     *
+     * @param f the field to test
+     * @return {@code true} when the field is a direct-reference shape
+     */
+    private static boolean isDirectReference(final io.github.xdstorage.utils.XdStorageObjectField f) {
+        final io.github.xdstorage.utils.XdStorageObjectFieldInfo info = f.getFieldInfo();
+        return info != null && !info.isCollection() && !info.isMap() && !info.isArray();
     }
 
     private void processOutcomeRelations(XdStorageClassInfo clInfo, Object object, XdStorageForeignKeyObjectChangeType
