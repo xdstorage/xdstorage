@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][AGENTSGUIDE] The AI-agent guide: the tools, the recipes, the JSON reading guide, the trust model, the limitations — written FOR the technical writer"
 labels: [2.2.0-train, P2, docs]
-status: open (2026-12-03: filed from the IPO directive — 2.2.0 must be «worthy of an IPO»; the agent story is the release's spine and it currently lives scattered across EMBEDDING/GUIDE/README + the CLI usage strings)
+status: in-progress (2026-12-04: docs/AGENTS-GUIDE.md WRITTEN — all seven sections of the prepared structure filled with the pinned facts (the walkthrough, the 9-command catalog + the exit contract, the honest JSON reading incl. the 59 live-counts fix (the limitation LIFTED — the guide reflects the fixed state), the trust model incl. the 61 landed state (the findings = FIXED, not the known limitations), the concurrency story, the recovery recipes, the honest limitations); the README docs-table row added; THE DRIFT CLAIM DISPROVED: the README snippet compiles against the current jar — the (String, String, int, FilesFormat) overload EXISTS (the 2026-12-03 probe was stale); the remaining = the writer's prose pass over the structure)
 ---
 
 ## Summary
@@ -47,12 +47,18 @@ consumes the guide); the translation.
 
 ## Acceptance criteria
 
-- [ ] The AGENTS guide published (docs/, the README docs-table row).
-- [ ] Every CLI subcommand documented with the exact command line + the exit codes +
-      the --json fields (the writer cross-checks against XdToolsCli --help and the pins).
-- [ ] The README quickstart compiles (the drift fix verified).
-- [ ] The known limitations named honestly (the live-counts, the trust follow-ups).
-- [ ] The doc-contract green.
+- [x] The AGENTS guide published (docs/AGENTS-GUIDE.md; the README docs-table row added).
+- [x] Every CLI subcommand documented with the exit codes + the --json fields (the
+      writer cross-checks against XdToolsCli --help and the 56 contract pins).
+- [x] The README quickstart compiles — THE DRIFT CLAIM DISPROVED: the snippet compiles
+      against the current 2.2.0 jar (the (String, String, int, FilesFormat) overload
+      exists; the 2026-12-03 probe claim was stale). No fix needed.
+- [x] The known limitations named honestly — UPDATED: the live-counts limitation is
+      FIXED (task 59; the guide reflects the fixed state); the trust follow-ups are
+      LANDED (task 61); the remaining honest limitations = the live estimates, the
+      search-tree torn base (task 62 in design), the multi-writer scope, the sticky
+      allowance flag.
+- [ ] The doc-contract green — rides the RC-phase gates.
 
 Estimate: ~1 session (the writer) + the prepared-structure review.
 

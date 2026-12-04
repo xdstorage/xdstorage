@@ -1,0 +1,142 @@
+# XdStorage for AI agents — the tools, the JSON, the recipes
+
+The practical guide for an AI agent (or its operator) adopting XdStorage as the local
+memory store. The contract document: every command line here is a runnable string, every
+exit code is the pinned contract. The prose-level story lives in the
+[README](README.md); the operational contract in [EMBEDDING](EMBEDDING.md); this guide is
+the agent-facing distillation.
+
+## 1. Adopt in one command
+
+The whole path — build from source → author a schema → create a storage → write →
+generate the wrappers → drive every CLI command → the adverse checks — is one fail-fast
+script:
+
+    bash scripts/agent-lifecycle.sh          # VOL=small (1,440 records); VOL=large for ×10
+
+It is self-contained: nothing downloads from Central — the script installs the engine
+from the working tree, builds the shaded CLI jar from the module, compiles the fixture
+entities against the result. Every step asserts; the script dies loudly on the first
+miss (18 assertions across six phases). The same script runs as a CI job
+(`agent-lifecycle`) on every push/PR — the green job is the adoption path's continuous
+proof.
+
+## 2. The tools: one jar, nine subcommands, one exit contract
+
+    java -jar xdstorage-tools-2.2.0.jar <command> [args] [--json]
+
+The shaded jar is self-contained (`tools/xdstorage-tools`, on Maven Central as
+`io.github.xdstorage:xdstorage-tools`). **The exit contract is uniform** — the agent
+automates on it: `0` = success/no work · `1` = actionable findings · `2` = usage error ·
+`3` = storage/generation failure. `--json` on `verify`/`inspect`/`recipe`/`schema-diff`
+= the machine-readable output.
+
+| command | what it does | the agent's reading |
+|---|---|---|
+| `verify <folder>` | the read-only integrity walk | exit 0 = open and move on; exit 1 = read the findings, run `recipe` |
+| `inspect <folder> [--json]` | the survey: the per-class counts, the format marker | the memory-state reading (see §3) |
+| `export-json <folder> <out>` | the survey as a JSON file | the same data, file-form for pipelines |
+| `backup <src> <dest>` | the quiesced self-contained copy | the per-agent fan-out (§5) |
+| `recipe <folder>` | every finding → the concrete steps | the recovery plan (do not execute blindly — the destructive steps stay yours) |
+| `migrate <folder> [flags]` | the migration recipe | dry-run first (the default) |
+| `schema-diff <a> <b> [--json]` | the two-folder schema comparison | the pre-upgrade check |
+| `compact <folder> [name]` | force-checkpoint every journal | after big batches, before copying |
+| `generate-wrappers [flags]` | the build-time wrapper generation | the build step, not an agent tool |
+
+Every command is read-only except `backup`/`compact`/`migrate`/`generate-wrappers` (the
+explicit-write family). The read-only ones take no locks and leave the folder
+byte-identical — pinned by the no-file-touched test.
+
+## 3. Reading `inspect --json` honestly
+
+```json
+{ "folder": "…", "verdict": "OK", "formatVersion": "3",
+  "classes": [ { "class": "Note",
+                 "records": 40, "indexEntries": 40,
+                 "journalRecords": 0, "estimatedRecords": 40 } ],
+  "findings": [] }
+```
+
+- **`records`** = the checkpointed BASE files' count (the pinned meaning).
+- **`journalRecords`** = what the commit journals carry on top (the replay-net
+  estimate: the distinct UPSERT ids minus the DELETE ids, read from the journals'
+  texts; the index journals excluded).
+- **`estimatedRecords`** = `records + journalRecords` — THE number an agent should
+  reason from.
+- **On a LIVE folder** (the writer holds the lock): the `findings` carry `IN USE: a
+  live storage holds the folder lock — the results are unreliable`. The live numbers
+  are estimates; the closed-folder numbers are exact. The rule: **prefer the
+  closed-folder inspect; on a live folder trust `estimatedRecords` + the IN USE
+  marker, never `records` alone.**
+- `verdict: WARNINGS` = readable with the findings as the context; `CORRUPT` = run
+  `recipe` and follow it.
+
+## 4. The trust model: what opens, what refuses
+
+The data files carry class names the engine instantiates — the gate resolves the
+OPENED FOLDER's declared classes only:
+
+- **Your own classes always open**: every class you name through the public API vouches
+  for its own object graph — the entity types reachable through its persisted fields
+  (the nested collections, the back-links) are trusted automatically, cycle-safe.
+- **A foreign class name refuses LOUDLY**, naming the class:
+  `TRUST BOUNDARY: the data file references the class 'X' which is NOT declared in this
+  storage…`. The refusal is the typed `XdStorageTrustBoundaryException` — a security
+  decision, never disguised as damage.
+- **The escape hatches**: `XdStorageConfig.builder().trustedClasses(Class…)` — the
+  explicit registration for the types no closure can derive (the runtime subtypes
+  behind an `Object`-declared field); `allowForeignClasses(true)` — the deliberate
+  foreign-folder reads (a runtime-wide sticky flag: it does not revoke until the
+  restart).
+- **The containers and the JDK vocabulary are gated too** (2.2.0/61): a container
+  block's class token names an undeclared class → the refusal BEFORE instantiation;
+  the JDK `Collection`/`Map` types read in every format by type; a forged empty
+  directory whitelists nothing.
+
+The read-only inspection instantiates NOTHING — an agent can survey an attacker-crafted
+folder and get findings, not code execution.
+
+## 5. Several agents, one storage
+
+- **ONE writer** (the application holding the folder lock) + **N lock-free
+  inspectors** (the CLI, §2) — the supported topology.
+- **The second writer refuses loudly** with the holder's identity:
+  `XdStorageInUseException: … locked by another process (lock file says: pid=…)`. That
+  pid is the coordination signal: wait for the holder's close, retry.
+- **The fan-out per agent**: `backup src dest` — each agent gets its own
+  self-contained copy; zero contention on the source.
+- **The hand-off**: the writer closes → the next writer opens. The multi-writer is
+  explicitly out of scope (the design round = tasks 09/20).
+
+## 6. The recovery recipes
+
+- `recipe <folder>` = the automated first step: every verify finding → the concrete
+  steps (the backup-first rule included). The destructive steps stay with the operator.
+- **The torn id-index** opens REPAIRED (2.2.0/55): the journal replays; the emptied
+  journal → the index rebuilds from the data fragments (durable). No manual repair.
+- **A torn SEARCH tree** refuses loudly (the TRUNCATED/no-EOF chain naming the file)
+  while the record loads keep serving — the recovery = restore from a backup, or drop
+  and recreate the index (the two tree files; the EMBEDDING upgrade matrix names them).
+  The rebuild-from-data for the search trees = task 62 (the design round; the wall
+  ledger lives in the task file).
+- **A torn commit-journal tail** opens clean (the last unterminated block discarded —
+  that transaction never reached its point of no return). An EMPTY commit journal =
+  the healthy retained-nothing state (verify knows it).
+- **The tab-indented legacy files** (pre-2.2.0): verify names them; the rewrite at the
+  next write migrates them to the canonical space indent.
+
+## 7. The honest limitations
+
+- The live-folder counts are ESTIMATES (see §3); the closed-folder numbers are exact.
+- The search-tree torn base = the loud refusal (the rebuild = task 62, in design).
+- The multi-writer = out of scope (09/20).
+- The runtime `allowForeignClasses` flag is sticky until the JVM restarts — set it once
+  at the startup, not per-folder.
+
+## 8. The sources (the writer's cross-checks)
+
+Every fact above cross-checks against: `java -jar xdstorage-tools-2.2.0.jar --help`
+(the command catalog), the task-56 contract pins (`XdToolsCliContractPinTest`), the
+task-59 live-counts pins (`XdStorageAgentLiveCountsPinTest`), the task-57 lifecycle
+script (the runnable adoption), the task-37/61 trust pins, the task-55 recovery pins.
+The guide's claims = the pinned claims; when a pin changes, this guide changes.

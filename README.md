@@ -234,6 +234,9 @@ javadoc warning. Guide contents:
   [Performance](docs/GUIDE.md#performance) — the measured cost model and the tuning recommendations.
 - [EMBEDDING.md](docs/EMBEDDING.md) — the operational contract: threads, statics, codegen, lifecycle,
   durability, compatibility matrix.
+- [AGENTS-GUIDE.md](docs/AGENTS-GUIDE.md) — the AI-agent practical guide: the tools catalog with the
+  pinned exit contract, reading `inspect --json` honestly (the live-count estimates), the trust model,
+  the N-agent topology, the recovery recipes. Every fact = a pinned claim.
 
 ## Building and testing
 
