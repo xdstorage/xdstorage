@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][RELEDGER] The profiles re-measured on the leak-free tree: the endoftrain LEDGER shares are leak-era — the fresh digest set with the per-shift attribution"
 labels: [2.2.0-train, P2, engine, performance]
-status: open (2026-12-05: filed after IOTLLEAK-67 + UTF8COLD-63r2 + WRITEATTR-64 landed — the task-27 LEDGER (docs/perf/profile-endoftrain-2026-12/LEDGER.md) was measured on the leak-thrashed tree: the scan_cold driver capped at ~233 rounds by the leak (67), the decode shares leak-inflated; since then the tree ALSO gained the ASCII fast-path (63r2) and the write indent cache (64) — every recorded share is stale until re-cut)
+status: done (2026-12-05: the 14-run matrix on the leak-free tree — the SAME instrument as the endoftrain (the JFR-attach, this time VALIDATED by the burn control: 795 samples/10s); the digest set + LEDGER.md committed under docs/perf/profile-postleak-2026-12/; THE HEADLINES: the scan_cold decode share 45→**24%** (the honest FP-9 baseline, not the leak-era 45–58%) = 67 (the thrash removal) + 63r2 (the ASCII subset); the indent leaves GONE from the write tops = 64; the lock-traffic cluster UNMASKED on the write shapes (the unpark/AQS.signalNext ~8–12%, the lockResource 9.1% = the fresh confirmation of the 13-item-3 striping candidate); **the INTERACTION FINDING: `Emitter.indent` 8% on the concurrent shape = the 64's indent cache rendered COLD by the 67's fresh-codec-per-call — reducible-candidate (a shared static cache; NOT done in 68 — the no-code round)**; the walls: point_warm **3.39M ops/s**, search_equals 522K/s, write_heavy 11.6K/s, batch_commit 29.5K/s; the fixture's non-ASCII em-dash = the data files stay UTF-8 (the fast-path's ceiling on THIS workload = the index/journal subset — the honest note); the endoftrain LEDGER carries the superseded-note; every shift attributed to a named cause, no «unattributed» rows)
 ---
 
 ## Summary
@@ -58,12 +58,12 @@ FP-9 itself; the AQS/striping structural work (13-item-3); the CI perf pins.
 
 ## Acceptance criteria
 
-- [ ] The fresh digest set + LEDGER.md committed under
+- [x] The fresh digest set + LEDGER.md committed under
       docs/perf/profile-postleak-2026-12/.
-- [ ] The before/after share table with the per-shift attribution to the three
+- [x] The before/after share table with the per-shift attribution to the three
       named causes (or honest «unattributed — investigate» rows).
-- [ ] The next-dominant list recorded per shape with the labels — the pool feed.
-- [ ] The endoftrain LEDGER carries the superseded-note; BENCHMARKS synced if the
+- [x] The next-dominant list recorded per shape with the labels — the pool feed.
+- [x] The endoftrain LEDGER carries the superseded-note; BENCHMARKS synced if the
       walls moved; the task status flipped with the numbers.
 
 Estimate: ~0.5–1 session.

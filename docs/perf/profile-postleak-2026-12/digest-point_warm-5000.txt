@@ -1,0 +1,25 @@
+# point_warm-5000 — the JFR hot-methods digest (settings=profile, the window attached after the setup)
+# [DRV] scenario=point_warm N=5000 window=12s root=./target/profile-point_warm-1911613322357991 [DRV] fill 333 ms [DRV] ops=40683000 [DRV] DONE 
+
+
+                                          Java Methods that Executes the Most
+
+Method                                                                                                  Samples Percent
+------------------------------------------------------------------------------------------------------- ------- -------
+io.github.xdstorage.resource.XdStorageAbstractResourcesManager.internalLockResource(...)                      1  33.33%
+sun.nio.cs.StreamEncoder.implWrite(CharBuffer)                                                                1  33.33%
+java.util.concurrent.ConcurrentHashMap.get(Object)                                                            1  33.33%
+
+## GC
+
+                                Garbage Collections
+
+Start    GC ID Type                     Heap Before GC Heap After GC Longest Pause
+-------- ----- ------------------------ -------------- ------------- -------------
+03:50:45     9 Young Garbage Collection       350.7 MB       21.3 MB       1.65 ms
+03:50:45    10 Young Garbage Collection       350.3 MB       21.4 MB       1.30 ms
+03:50:45    11 Young Garbage Collection       350.4 MB       21.3 MB       1.22 ms
+03:50:45    12 Young Garbage Collection       350.3 MB       21.4 MB       1.22 ms
+03:50:46    13 Young Garbage Collection       350.4 MB       21.4 MB       1.23 ms
+03:50:46    14 Young Garbage Collection       350.4 MB       21.3 MB       1.30 ms
+03:50:46    15 Young Garbage Collection       350.3 MB       21.3 MB       1.34 ms

@@ -1,0 +1,5 @@
+[DRV] scenario=save_delete N=50000 window=12s root=./target/profile-save_delete-1911656541298229
+[DRV] fill 1435 ms
+READY pid=1091837
+[DRV] ops=128997
+[DRV] DONE
