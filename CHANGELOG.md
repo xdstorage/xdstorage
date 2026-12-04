@@ -292,6 +292,13 @@
   by `XdStorageSelfTypedCollectionSavePinTest` (red-before: the probe stack).
 
 ### Added
+- **The infra-record visibility wait is event-driven** (VISBUDGET,
+  [31](docs/tasks/2.2.0/31-visibility-budget-redesign.md)) — the waiter parked on the
+  record's monitor wakes on the owner's commit/rollback (the notification; the 5 ms
+  poll-spin is gone); the timed slice = the owner-crash fallback; the budget = the
+  `visibilityWaitBudgetMs` config knob (0 = the caller's transaction timeout, the
+  default). The fallback policy unchanged (the budget expiry = the «serving absent»
+  WARN). Pinned by `XdStorageVisibilityNotificationPinTest`.
 - **The live-folder inspection carries the journal-committed records**
   (MULTIAGENT, [59](docs/tasks/2.2.0/59-multi-agent-concurrency.md)) — the inspect used
   to answer «records: 0» on a LIVE folder whose whole written state sat in the commit
