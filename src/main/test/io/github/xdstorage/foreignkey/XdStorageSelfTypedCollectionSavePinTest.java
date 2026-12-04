@@ -30,11 +30,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * observable-wrapper generation (the uncompilable generic {@code E} source, the
  * compile-diagnostics exception).
  *
- * <p>Red-before proven 2026-12-04 (the probe: the save of the self-typed graph died in
- * {@code XdStorageForeignKeyEngine.processIncomeRelations}). THE FIX: the parent
- * reference filters skip the container shapes (a parent reference = a DIRECT object
- * reference); the observable-wrapper entry refuses the container input loudly (the
- * defense in depth).</p>
+ * <p>Red-before proven 2026-12-04 twice: the original probe (the save of the self-typed
+ * graph died in {@code XdStorageForeignKeyEngine.processIncomeRelations}) AND the
+ * committed pins themselves run RED on the surgically reverted tree (the FK engine + the
+ * observer service at the pre-fix state): the save throws the uncompilable
+ * ArrayList-wrapper exception, the container pin fails on the message contract. THE FIX:
+ * the parent reference filters skip the container shapes (a parent reference = a DIRECT
+ * object reference); the observable-wrapper entry refuses the container input loudly
+ * (the defense in depth).</p>
  */
 @DisplayName("AGELIFE-57/3: self-типизированная AutoSave-коллекция пишется и читается строго")
 public class XdStorageSelfTypedCollectionSavePinTest {

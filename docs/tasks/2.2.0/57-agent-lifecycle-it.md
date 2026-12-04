@@ -209,9 +209,11 @@ THE FIX (2026-12-04): (1) `findParentReference` — a parent reference is a DIRE
 object reference: both filters skip the collection/map/array shapes
 (`isDirectReference`); (2) the defense in depth: `XdStorageObserverService
 .getObservableWrapper` refuses a container input loudly, naming the class and the
-contract. Pinned by `XdStorageSelfTypedCollectionSavePinTest` ×2 (red-before: the
-probe stack — the self-typed graph now saves and serves through the strict reopen;
-the container wrap refuses loudly).
+contract. Pinned by `XdStorageSelfTypedCollectionSavePinTest` ×2 (red-before proven TWICE: the
+probe stack AND the committed pins run red on the surgically reverted tree — the
+save throws the uncompilable ArrayList-wrapper exception, the container pin fails
+on the message contract; fixed: the graph saves and serves through the strict
+reopen, the container wrap refuses loudly, named).
 ## The deviations from the plan (the honest ledger)
 
 - Phase 4's verify = exit 0 STRICT after the finding-#2 fix (the false TORN
