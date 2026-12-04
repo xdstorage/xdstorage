@@ -1,0 +1,37 @@
+# save_delete-50000 — the JFR hot-methods digest (settings=profile, the window attached after the setup)
+
+                                          Java Methods that Executes the Most
+
+Method                                                                                                  Samples Percent
+------------------------------------------------------------------------------------------------------- ------- -------
+java.util.concurrent.ConcurrentHashMap$Traverser.advance()                                                   35  15.63%
+java.io.BufferedWriter.implWrite(String, int, int)                                                           34  15.18%
+io.github.xdstorage.index.XdStorageIndexResourceCache.getFreeResourceId()                                    17   7.59%
+java.lang.AbstractStringBuilder.inflate()                                                                    14   6.25%
+io.github.xdstorage.serialization.yaml.XdStorageYamlEmitter.openBlock(String)                                11   4.91%
+java.lang.String.encodeUTF8_UTF16(byte[], boolean)                                                            8   3.57%
+java.util.concurrent.ConcurrentHashMap.get(Object)                                                            8   3.57%
+java.util.concurrent.locks.AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer$Node)             8   3.57%
+io.github.xdstorage.serialization.yaml.XdStorageYamlEmitter.indent()                                          7   3.13%
+java.lang.invoke.Invokers.checkCustomized(MethodHandle)                                                       7   3.13%
+io.github.xdstorage.factories.XdStorageClonerFieldUnpacker.unpackFields(...)                                  5   2.23%
+io.github.xdstorage.serialization.yaml.XdStorageYamlBlockContainersWriter.writeCollectionInline(...)          4   1.79%
+java.lang.ThreadLocal$ThreadLocalMap.getEntry(ThreadLocal)                                                    4   1.79%
+io.github.xdstorage.factories.XdStorageClonerCollectionProcessor.unwrapAndCloneCollection(...)                3   1.34%
+jdk.internal.reflect.Reflection.verifyMemberAccess(Class, Class, Class, int)                                  3   1.34%
+sun.nio.cs.UTF_8$Encoder.encodeArrayLoopSlow(...)                                                             3   1.34%
+java.util.HashMap$HashIterator.nextNode()                                                                     3   1.34%
+java.lang.StringUTF16.indexOf(byte[], int, int, int)                                                          3   1.34%
+io.github.xdstorage.serialization.yaml.XdStorageYamlScalar.singleQuoted(String)                               3   1.34%
+
+## GC
+
+                                Garbage Collections
+
+Start    GC ID Type                     Heap Before GC Heap After GC Longest Pause
+-------- ----- ------------------------ -------------- ------------- -------------
+12:08:52     8 Young Garbage Collection       701.8 MB      121.0 MB       5.34 ms
+12:08:53     9 Young Garbage Collection       702.0 MB      128.2 MB       4.97 ms
+12:08:54    10 Young Garbage Collection       701.2 MB      133.1 MB       5.72 ms
+12:08:55    11 Young Garbage Collection       706.1 MB      143.9 MB       6.97 ms
+12:08:56    12 Young Garbage Collection       705.9 MB      148.4 MB       7.44 ms

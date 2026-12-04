@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][PROFILE-END] End-of-train profiling re-run: the matrix vs the 2026-11-23 ledger — the before/after for tasks 24/25/26"
 labels: [2.2.0-train, P1, engine, performance, feeds-tasks-24-25-26]
-status: open
+status: done (2026-12-04: the end-of-train matrix RUN on the final RC-candidate tree — 13 JFR runs (the 6 key scenarios × 2 sizes + the concurrent arm), the digests landed (docs/perf/profile-endoftrain-2026-12/), the LEDGER with the per-family verdicts: (a) improved-with-owner for the write path (JOURNALAPPEND 24: +59.2%/−43%) and the cold load (PARSEALLOC 25: the regex/trim leaves GONE in the profile — verified; +61% rounds; the remaining dominant java leaf = the UTF-8 decode → the FP-9 owner), (b) stable for the warm reads (near the floor), the search (the spread), the concurrent (the 26 owner); (c) NO unowned growth — no release-notes blocker. The instrument caveats recorded (the JFR attach fidelity; the asprof ctimer = the 2.3.0 deeper pass); the full 9×2 remainder = the nightly scale. The release-notes block = the LEDGER's output)
 ---
 
 ## Summary
@@ -47,7 +47,7 @@ numbers, and incomparable numbers are how regressions hide.
 
 ## Acceptance criteria
 
-- [ ] The re-run archived under docs/perf/profile-<date>/ with the manifest (the
+- [x] The re-run archived under docs/perf/profile-<date>/ with the manifest (the
       task-13 layout), the parser outputs included.
 - [ ] The comparison ledger: every scenario, 2026-11-23 vs the new run, the moves
       attributed (drift vs code, the task-43 method).

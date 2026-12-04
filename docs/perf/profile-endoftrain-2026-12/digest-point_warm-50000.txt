@@ -1,0 +1,34 @@
+# point_warm-50000 — the JFR hot-methods digest (settings=profile, the window attached after the setup)
+
+                                          Java Methods that Executes the Most
+
+Method                                                                                                  Samples Percent
+------------------------------------------------------------------------------------------------------- ------- -------
+java.io.BufferedWriter.implWrite(String, int, int)                                                           12  29.27%
+java.util.concurrent.locks.AbstractQueuedSynchronizer.signalNext(AbstractQueuedSynchronizer$Node)             7  17.07%
+java.lang.AbstractStringBuilder.inflate()                                                                     4   9.76%
+sun.nio.cs.UTF_8$Encoder.encodeArrayLoopSlow(...)                                                             3   7.32%
+io.github.xdstorage.serialization.yaml.XdStorageYamlBlockObjectsWriter.writeObjectData(...)                   3   7.32%
+java.util.concurrent.ConcurrentHashMap.computeIfAbsent(Object, Function)                                      2   4.88%
+io.github.xdstorage.serialization.yaml.XdStorageYamlScalar.singleQuoted(String)                               1   2.44%
+java.io.BufferedWriter.<init>(Writer, int, int)                                                               1   2.44%
+java.util.ArrayList.grow()                                                                                    1   2.44%
+java.lang.String.replace(CharSequence, CharSequence)                                                          1   2.44%
+java.util.concurrent.ConcurrentHashMap.get(Object)                                                            1   2.44%
+java.lang.String.equals(Object)                                                                               1   2.44%
+java.lang.StringUTF16.indexOf(byte[], int, int, int)                                                          1   2.44%
+io.github.xdstorage.serialization.yaml.XdStorageYamlBlockContainersWriter.writeCollectionInline(...)          1   2.44%
+sun.nio.cs.UTF_8.updatePositions(Buffer, int, Buffer, int)                                                    1   2.44%
+io.github.xdstorage.utils.XdStorageObjectUtils.isSimpleType(Class, Object)                                    1   2.44%
+
+## GC
+
+                                Garbage Collections
+
+Start    GC ID Type                     Heap Before GC Heap After GC Longest Pause
+-------- ----- ------------------------ -------------- ------------- -------------
+12:06:58    14 Young Garbage Collection       366.8 MB      137.6 MB       1.07 ms
+12:06:58    15 Young Garbage Collection       369.6 MB      137.6 MB      0.990 ms
+12:06:58    16 Young Garbage Collection       369.6 MB      137.6 MB      0.934 ms
+12:06:58    17 Young Garbage Collection       369.6 MB      137.6 MB      0.933 ms
+12:06:58    18 Young Garbage Collection       369.6 MB      137.6 MB      0.918 ms

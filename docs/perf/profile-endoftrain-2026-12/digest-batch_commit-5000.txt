@@ -1,0 +1,37 @@
+# batch_commit-5000 — the JFR hot-methods digest (settings=profile, the window attached after the setup)
+
+                                          Java Methods that Executes the Most
+
+Method                                                                                                  Samples Percent
+------------------------------------------------------------------------------------------------------- ------- -------
+java.lang.String.valueOf(Object)                                                                            112  17.47%
+java.util.concurrent.ConcurrentHashMap$Traverser.advance()                                                  110  17.16%
+java.io.BufferedWriter.implWrite(String, int, int)                                                           70  10.92%
+java.lang.AbstractStringBuilder.inflate()                                                                    37   5.77%
+java.util.concurrent.ConcurrentHashMap.get(Object)                                                           37   5.77%
+jdk.internal.misc.Unsafe.getAndBitwiseAndInt(Object, long, int)                                              32   4.99%
+io.github.xdstorage.serialization.yaml.XdStorageYamlBlockObjectsWriter.writeObjectData(...)                  27   4.21%
+io.github.xdstorage.index.XdStorageIndexResourceCache.getFreeResourceId()                                    27   4.21%
+java.lang.String.encodeUTF8_UTF16(byte[], boolean)                                                           21   3.28%
+io.github.xdstorage.serialization.yaml.XdStorageYamlEmitter.indent()                                         17   2.65%
+java.util.Arrays.copyOf(byte[], int)                                                                         14   2.18%
+java.io.Writer.append(CharSequence)                                                                          13   2.03%
+io.github.xdstorage.serialization.yaml.XdStorageYamlScalar.singleQuoted(String)                              12   1.87%
+sun.nio.cs.UTF_8$Encoder.encodeArrayLoopSlow(...)                                                            12   1.87%
+io.github.xdstorage.utils.XdStorageObjectIdField.getIdGeneratorType()                                         8   1.25%
+io.github.xdstorage.resource.XdStorageResourceCache.readUnsafeInternal(XdStorageTransaction)                  8   1.25%
+io.github.xdstorage.serialization.yaml.XdStorageYamlEmitter.writeScalar(String)                               7   1.09%
+java.util.concurrent.ConcurrentHashMap.transfer(ConcurrentHashMap$Node[], ConcurrentHashMap$Node[])           7   1.09%
+java.lang.reflect.AccessibleObject.verifyAccess(Class, Class, Class, int)                                     6   0.94%
+
+## GC
+
+                                Garbage Collections
+
+Start    GC ID Type                     Heap Before GC Heap After GC Longest Pause
+-------- ----- ------------------------ -------------- ------------- -------------
+12:08:03     5 Young Garbage Collection       303.0 MB       70.0 MB       7.74 ms
+12:08:03     6 Young Garbage Collection       393.0 MB       89.0 MB       8.49 ms
+12:08:03     7 Young Garbage Collection       654.0 MB      121.7 MB       10.9 ms
+12:08:04     8 Young Garbage Collection       654.7 MB      155.1 MB       14.4 ms
+12:08:04     9 Young Garbage Collection       628.1 MB      186.0 MB       13.0 ms

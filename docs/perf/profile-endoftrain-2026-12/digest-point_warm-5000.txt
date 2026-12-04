@@ -1,0 +1,19 @@
+# point_warm-5000 — the JFR hot-methods digest (settings=profile, the window attached after the setup)
+
+                      Java Methods that Executes the Most
+
+Method                                                          Samples Percent
+--------------------------------------------------------------- ------- -------
+java.lang.String.hashCode()                                           1 100.00%
+
+## GC
+
+                                Garbage Collections
+
+Start    GC ID Type                     Heap Before GC Heap After GC Longest Pause
+-------- ----- ------------------------ -------------- ------------- -------------
+12:06:44    12 Young Garbage Collection       348.4 MB       21.4 MB       1.42 ms
+12:06:45    13 Young Garbage Collection       348.4 MB       21.4 MB       1.47 ms
+12:06:45    14 Young Garbage Collection       348.4 MB       21.3 MB       1.27 ms
+12:06:45    15 Young Garbage Collection       348.3 MB       21.4 MB       1.31 ms
+12:06:45    16 Young Garbage Collection       348.4 MB       21.3 MB       1.21 ms

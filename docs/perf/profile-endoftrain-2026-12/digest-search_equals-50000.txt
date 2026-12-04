@@ -1,0 +1,23 @@
+# search_equals-50000 — the JFR hot-methods digest (settings=profile, the window attached after the setup)
+
+                                          Java Methods that Executes the Most
+
+Method                                                                                                  Samples Percent
+------------------------------------------------------------------------------------------------------- ------- -------
+io.github.xdstorage.btree.XdStorageBTreeNode.find(...)                                                        4  40.00%
+java.lang.AbstractStringBuilder.inflateIfNeededFor(String)                                                    2  20.00%
+java.io.BufferedWriter.implWrite(String, int, int)                                                            2  20.00%
+java.util.concurrent.ConcurrentHashMap.get(Object)                                                            1  10.00%
+io.github.xdstorage.serialization.yaml.XdStorageYamlEmitter.indent()                                          1  10.00%
+
+## GC
+
+                                Garbage Collections
+
+Start    GC ID Type                     Heap Before GC Heap After GC Longest Pause
+-------- ----- ------------------------ -------------- ------------- -------------
+12:07:28    27 Young Garbage Collection       457.4 MB      170.5 MB       5.80 ms
+12:07:28    28 Young Garbage Collection       464.5 MB      170.0 MB       3.74 ms
+12:07:28    29 Young Garbage Collection       470.0 MB      169.0 MB       2.97 ms
+12:07:29    30 Young Garbage Collection       470.0 MB      169.1 MB       2.44 ms
+12:07:29    31 Young Garbage Collection       470.1 MB      168.8 MB       2.35 ms

@@ -1,0 +1,37 @@
+# scan_cold-50000 — the JFR hot-methods digest (settings=profile, the window attached after the setup)
+
+                                          Java Methods that Executes the Most
+
+Method                                                                                                  Samples Percent
+------------------------------------------------------------------------------------------------------- ------- -------
+sun.nio.cs.UTF_8$Decoder.decodeArrayLoop(ByteBuffer, CharBuffer)                                             58  42.96%
+io.github.xdstorage.factories.XdStorageClonerFieldPacker.packFields(...)                                     14  10.37%
+java.util.concurrent.ConcurrentHashMap.transfer(ConcurrentHashMap$Node[], ConcurrentHashMap$Node[])          10   7.41%
+java.util.concurrent.ConcurrentHashMap.get(Object)                                                            8   5.93%
+java.lang.reflect.AccessibleObject.verifyAccess(Class, Class, Class, int)                                     5   3.70%
+java.lang.reflect.AccessibleObject.slowVerifyAccess(Class, Class, Class, int)                                 4   2.96%
+java.util.concurrent.ConcurrentHashMap.putVal(Object, Object, boolean)                                        4   2.96%
+io.github.xdstorage.utils.XdStorageObjectUtils.getSimpleWrapperObjectField(Class)                             3   2.22%
+java.lang.invoke.Invokers.checkCustomized(MethodHandle)                                                       3   2.22%
+io.github.xdstorage.utils.XdStorageObjectUtils.isSimpleType(Class, Object)                                    3   2.22%
+io.github.xdstorage.utils.XdStorageClassMetadataRegistry.findLoadedClassByName(String)                        2   1.48%
+io.github.xdstorage.index.hash.XdStorageHashIndexResource.prepare(XdStorageTransaction)                       2   1.48%
+java.util.concurrent.ConcurrentHashMap.computeIfAbsent(Object, Function)                                      2   1.48%
+java.lang.reflect.AnnotatedElement.isAnnotationPresent(Class)                                                 2   1.48%
+io.github.xdstorage.serialization.yaml.XdStorageYamlTokenizer.readNextTokenFromServerStream()                 1   0.74%
+io.github.xdstorage.code.BinFeasEntity_4fcf17d9SimpleWrapper.setActive(Boolean)                               1   0.74%
+java.lang.invoke.DirectMethodHandle.allocateInstance(Object)                                                  1   0.74%
+java.lang.reflect.Field.get(Object)                                                                           1   0.74%
+java.util.zip.ZipFile.getZipEntry(String, int)                                                                1   0.74%
+
+## GC
+
+                                Garbage Collections
+
+Start    GC ID Type                     Heap Before GC Heap After GC Longest Pause
+-------- ----- ------------------------ -------------- ------------- -------------
+12:06:33    11 Young Garbage Collection       412.0 MB      174.0 MB       12.5 ms
+12:06:33    12 Young Garbage Collection       450.0 MB      190.5 MB       6.24 ms
+12:06:33    13 Young Garbage Collection       455.5 MB      208.5 MB       10.9 ms
+12:06:33    14 Young Garbage Collection       455.5 MB      228.0 MB       8.93 ms
+12:06:33    15 Young Garbage Collection       466.0 MB      244.0 MB       6.04 ms

@@ -1,0 +1,37 @@
+# concurrent_writers-5000 — the JFR hot-methods digest (settings=profile, the window attached after the setup)
+
+                                          Java Methods that Executes the Most
+
+Method                                                                                                  Samples Percent
+------------------------------------------------------------------------------------------------------- ------- -------
+java.lang.AbstractStringBuilder.inflate()                                                                    96  15.97%
+java.lang.String.encodeUTF8_UTF16(byte[], boolean)                                                           42   6.99%
+io.github.xdstorage.serialization.yaml.XdStorageYamlEmitter.indent()                                         32   5.32%
+java.lang.String.getBytes(byte[], int, byte)                                                                 32   5.32%
+java.lang.reflect.AccessibleObject.verifyAccess(Class, Class, Class, int)                                    27   4.49%
+java.lang.invoke.Invokers$Holder.invokeExact_MT(Object, Object, Object)                                      27   4.49%
+java.util.concurrent.ConcurrentHashMap.get(Object)                                                           27   4.49%
+io.github.xdstorage.serialization.yaml.XdStorageYamlBlockObjectsWriter.writeObjectData(...)                  22   3.66%
+java.util.Arrays.copyOf(byte[], int)                                                                         19   3.16%
+java.util.concurrent.ConcurrentHashMap.computeIfAbsent(Object, Function)                                     12   2.00%
+io.github.xdstorage.factories.XdStorageClonerFieldPacker.packFields(...)                                     12   2.00%
+java.util.HashMap.getNode(Object)                                                                            10   1.66%
+io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.trailer(long, String)                       9   1.50%
+java.lang.invoke.Invokers$Holder.invokeExact_MT(Object, Object, Object, Object)                               9   1.50%
+java.util.concurrent.ConcurrentHashMap.addCount(long, int)                                                    8   1.33%
+io.github.xdstorage.utils.XdStoragePojoCloner.clonePojo(Object, Object, Map, boolean)                         8   1.33%
+java.lang.StringUTF16.indexOf(byte[], int, int, int)                                                          8   1.33%
+io.github.xdstorage.serialization.yaml.XdStorageYamlScalar.singleQuoted(String)                               8   1.33%
+io.github.xdstorage.serialization.yaml.XdStorageYamlBlockContainersWriter.writeCollectionInline(...)          7   1.16%
+
+## GC
+
+                                Garbage Collections
+
+Start    GC ID Type                     Heap Before GC Heap After GC Longest Pause
+-------- ----- ------------------------ -------------- ------------- -------------
+12:09:03     8 Young Garbage Collection        76.5 MB       23.0 MB       2.73 ms
+12:09:03     9 Young Garbage Collection       350.0 MB       25.1 MB       2.55 ms
+12:09:04    10 Young Garbage Collection       351.1 MB       26.2 MB       2.83 ms
+12:09:04    11 Young Garbage Collection       349.2 MB       27.6 MB       2.65 ms
+12:09:04    12 Young Garbage Collection       349.6 MB       28.6 MB       2.44 ms

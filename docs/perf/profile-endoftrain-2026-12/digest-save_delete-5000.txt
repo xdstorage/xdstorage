@@ -1,0 +1,37 @@
+# save_delete-5000 — the JFR hot-methods digest (settings=profile, the window attached after the setup)
+
+                                          Java Methods that Executes the Most
+
+Method                                                                                                  Samples Percent
+------------------------------------------------------------------------------------------------------- ------- -------
+java.lang.AbstractStringBuilder.inflate()                                                                    28  14.74%
+java.util.concurrent.ConcurrentHashMap$Traverser.advance()                                                   23  12.11%
+java.util.concurrent.locks.LockSupport.unpark(Thread)                                                        12   6.32%
+java.lang.StringBuffer.append(String)                                                                        11   5.79%
+java.lang.String.encodeUTF8_UTF16(byte[], boolean)                                                            9   4.74%
+java.lang.invoke.Invokers.checkCustomized(MethodHandle)                                                       9   4.74%
+io.github.xdstorage.serialization.yaml.XdStorageYamlBlockObjectsWriter.writeObjectData(...)                   8   4.21%
+java.util.Arrays.copyOf(byte[], int)                                                                          7   3.68%
+java.util.concurrent.ConcurrentHashMap.computeIfAbsent(Object, Function)                                      7   3.68%
+io.github.xdstorage.factories.XdStorageClonerFieldUnpacker.unpackFields(...)                                  6   3.16%
+io.github.xdstorage.index.XdStorageIndexResourceCache.getFreeResourceId()                                     6   3.16%
+java.util.concurrent.ConcurrentHashMap.get(Object)                                                            4   2.11%
+java.lang.StringUTF16.newBytesFor(int)                                                                        4   2.11%
+java.lang.reflect.AnnotatedElement.isAnnotationPresent(Class)                                                 4   2.11%
+java.lang.reflect.AccessibleObject.verifyAccess(Class, Class, Class, int)                                     3   1.58%
+io.github.xdstorage.serialization.yaml.XdStorageYamlBlockContainersWriter.writeCollectionInline(...)          3   1.58%
+java.util.concurrent.ConcurrentHashMap.transfer(ConcurrentHashMap$Node[], ConcurrentHashMap$Node[])           3   1.58%
+java.util.HashMap.put(Object, Object)                                                                         3   1.58%
+io.github.xdstorage.serialization.yaml.XdStorageYamlScalar.singleQuoted(String)                               3   1.58%
+
+## GC
+
+                                Garbage Collections
+
+Start    GC ID Type                     Heap Before GC Heap After GC Longest Pause
+-------- ----- ------------------------ -------------- ------------- -------------
+12:08:37     3 Young Garbage Collection       241.6 MB       20.6 MB       3.56 ms
+12:08:39     4 Young Garbage Collection       608.6 MB       27.1 MB       4.36 ms
+12:08:40     5 Young Garbage Collection       609.1 MB       34.3 MB       4.66 ms
+12:08:41     6 Young Garbage Collection       609.3 MB       41.3 MB       5.18 ms
+12:08:42     7 Young Garbage Collection       612.3 MB       48.3 MB       6.09 ms

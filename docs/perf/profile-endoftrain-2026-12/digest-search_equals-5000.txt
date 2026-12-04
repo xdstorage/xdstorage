@@ -1,0 +1,21 @@
+# search_equals-5000 — the JFR hot-methods digest (settings=profile, the window attached after the setup)
+
+                      Java Methods that Executes the Most
+
+Method                                                          Samples Percent
+--------------------------------------------------------------- ------- -------
+java.util.LinkedList.node(int)                                        1  33.33%
+java.util.LinkedList.toArray()                                        1  33.33%
+java.util.concurrent.ConcurrentHashMap.get(Object)                    1  33.33%
+
+## GC
+
+                                Garbage Collections
+
+Start    GC ID Type                     Heap Before GC Heap After GC Longest Pause
+-------- ----- ------------------------ -------------- ------------- -------------
+12:07:10    10 Young Garbage Collection       329.6 MB       26.7 MB       2.45 ms
+12:07:10    11 Young Garbage Collection       328.7 MB       26.4 MB       2.44 ms
+12:07:10    12 Young Garbage Collection       329.4 MB       26.9 MB       2.48 ms
+12:07:10    13 Young Garbage Collection       328.9 MB       26.9 MB       2.41 ms
+12:07:11    14 Young Garbage Collection       328.9 MB       26.9 MB       2.57 ms
