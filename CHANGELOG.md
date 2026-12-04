@@ -292,6 +292,15 @@
   by `XdStorageSelfTypedCollectionSavePinTest` (red-before: the probe stack).
 
 ### Added
+- **The live-folder inspection carries the journal-committed records**
+  (MULTIAGENT, [59](docs/tasks/2.2.0/59-multi-agent-concurrency.md)) — the inspect used
+  to answer «records: 0» on a LIVE folder whose whole written state sat in the commit
+  journals (the bases not checkpointed yet): the wrongest possible answer for the
+  memory-store agent. The inspection now reports `journalRecords` (the replay-net
+  estimate read from the journals' own texts: the distinct UPSERT ids minus the DELETE
+  ids) and `estimatedRecords` = the base + the journal; `records` keeps its pinned
+  base-files meaning; the `IN USE` honesty rides along. Pinned by
+  `XdStorageAgentLiveCountsPinTest`.
 - **The agent adoption walkthrough is runnable end-to-end** (AGELIFE,
   [57](docs/tasks/2.2.0/57-agent-lifecycle-it.md)) — one fail-fast script
   (`scripts/agent-lifecycle.sh`, VOL=small|large) that walks the whole path: build

@@ -624,6 +624,27 @@ The folder is single-writer (exclusive lock); a folder may be read concurrently 
 owning process. There is no multi-process write access and no down-level writer after a
 format bump — that is what the marker check is for.
 
+#### The N-agent topology (MULTIAGENT, task 59 — verified 2026-12-03/04)
+
+Several agents, one storage — the supported shape:
+
+- **ONE writer** (the application holding the folder lock) + **N lock-free
+  inspectors** (the CLI `inspect`/`verify`/`recipe`/`export-json` — no locks taken,
+  no writes; the folder stays byte-identical, pinned).
+- **The honest live reports**: an inspector on a LIVE folder answers `IN USE` in the
+  findings and — since the 59 live-counts fix — carries the journal-carried records
+  (`journalRecords` + `estimatedRecords`; the base `records` keep their pinned
+  meaning). The live counts are estimates; the closed-folder numbers are exact.
+- **The second writer refuses loudly** with the holder's identity
+  (`XdStorageInUseException: … lock file says: pid=…`) — that pid IS the
+  coordination signal: the agent that needs to write waits for the holder to close,
+  then retries.
+- **The hand-off**: the writer closes → the next writer opens (no locks left); the
+  fan-out per agent = `backupTo` (the self-contained copies — each agent reads its
+  own copy with zero contention).
+- **The multi-writer stays out** (the server mode = task 09, the cross-process =
+  task 20 — the 2.3.0 design round).
+
 ### Upgrade from 2.0.0 (task 51 LAYOUTMIG)
 
 The 2.1.0 on-disk **layout** moved the id-index, references, search-index and B+Tree infra

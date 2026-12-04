@@ -882,6 +882,16 @@ storage policy.
 
 ## XdStorage as an agent memory store
 
+### Several agents, one storage (MULTIAGENT, task 59)
+
+One **writer** (the application) + N **lock-free inspectors** (the CLI):
+`inspect --json` on a LIVE folder answers honestly — the `IN USE` finding marks the
+live-folder unreliability, `journalRecords`/`estimatedRecords` carry the un-checkpointed
+commits (the base `records` alone would lie: they count the checkpointed bases only).
+A second writer refuses with the holder's **pid** — that pid is the coordination
+signal (wait for the close, retry). The fan-out: `backup` gives each agent its own
+self-contained copy — zero contention. Multi-writer = out of scope (tasks 09/20).
+
 The file-is-the-interface story, first-class since 2.2.0: an AI agent's working memory,
 tool history and conversation state live in a storage folder that is YAML-readable,
 agent-parseable and git-committable. ACID, MVCC and the constraint machinery sit

@@ -47,6 +47,7 @@ public final class XdAgentStore {
         }
         final List<Map<String, Object>> classes = new ArrayList<>();
         final Map<String, long[]> counters = new LinkedHashMap<>();   // name -> [records, index entries]
+        final Map<String, Long> journalRecords = new LinkedHashMap<>(); // MULTIAGENT (59)
         for (final XdStorageVerifyReport.FileReport file : report.files) {
             // the per-class aggregation: the file paths spell data/<Class>/... or
             // indexes/<Class>/... regardless of the file kind (the base/index/journal rows)
@@ -69,16 +70,91 @@ public final class XdAgentStore {
                 }
             }
         }
+        // MULTIAGENT (docs/tasks/2.2.0/59): THE LIVE-COUNTS FIX. The base-file counts
+        // alone LIE on a live folder: the commits sit in the per-fragment commit
+        // journals (the un-checkpointed shape — the bases absent or stale), and the
+        // inspect answered «records: 0» while the journals held the whole written
+        // state — the wrongest possible answer for the memory-store agent. The
+        // journal-carried records are counted from the journal files' own texts: the
+        // distinct UPSERT ids minus the distinct DELETE ids (the replay-net estimate —
+        // the set semantics absorb the re-saves; the deletes subtract). `records`
+        // keeps its pinned meaning (the base files only); `journalRecords` + the
+        // `estimatedRecords` sum give the agent the honest picture (the IN USE
+        // finding already marks the live-folder unreliability).
         for (final Map.Entry<String, long[]> entry : counters.entrySet()) {
             final Map<String, Object> row = new LinkedHashMap<>();
             row.put("class", entry.getKey());
             row.put("records", entry.getValue()[0]);
             row.put("indexEntries", entry.getValue()[1]);
+            final long carried = countJournalCarriedRecords(folder, entry.getKey());
+            journalRecords.put(entry.getKey(), carried);
+            row.put("journalRecords", carried);
+            row.put("estimatedRecords", entry.getValue()[0] + carried);
             classes.add(row);
         }
         inspection.put("classes", classes);
         inspection.put("findings", new ArrayList<>(report.findings));
         return inspection;
+    }
+
+    /**
+     * MULTIAGENT (docs/tasks/2.2.0/59): counts the RECORD-LEVEL entries the class's
+     * commit journals carry — the distinct UPSERT ids minus the distinct DELETE ids
+     * (the replay-net estimate; the set semantics absorb the re-saves). The text walk
+     * mirrors the journals' own record form ({@code - record: / op: UPSERT|DELETE /
+     * id: '…'}); the index journal ({@code index-journal.yaml}) is EXCLUDED (its
+     * records are the index entries, not the entity records). Read-only: the files are
+     * read, never locked or written.
+     *
+     * @param folder the storage folder
+     * @param className the class directory name under {@code data/}
+     * @return the replay-net record estimate the journals carry (0 when none)
+     */
+    private static long countJournalCarriedRecords(final Path folder, final String className) {
+        final Path journalDir = folder.resolve("data").resolve(className).resolve("journal");
+        if (!java.nio.file.Files.isDirectory(journalDir)) {
+            return 0L;
+        }
+        final java.util.Set<String> upserts = new java.util.HashSet<>();
+        final java.util.Set<String> deletes = new java.util.HashSet<>();
+        try (final java.util.stream.Stream<Path> walk = java.nio.file.Files.walk(journalDir)) {
+            for (final Path journal : (Iterable<Path>) walk
+                    .filter(p -> p.getFileName().toString().endsWith(".yaml"))
+                    .filter(p -> !p.getFileName().toString().equals("index-journal.yaml"))
+                    .collect(java.util.stream.Collectors.toList())) {
+                String op = null;
+                for (final String line : java.nio.file.Files.readAllLines(journal,
+                        java.nio.charset.StandardCharsets.UTF_8)) {
+                    final String trimmed = line.trim();
+                    if (trimmed.equals("- record:")) {
+                        op = null;   // a new record block resets
+                    } else if (trimmed.startsWith("op:")) {
+                        op = trimmed.substring(3).trim();
+                    } else if (trimmed.startsWith("id:") && op != null) {
+                        final String id = unquote(trimmed.substring(3).trim());
+                        if ("UPSERT".equals(op)) {
+                            upserts.add(id);
+                        } else if ("DELETE".equals(op)) {
+                            deletes.add(id);
+                        }
+                        op = null;
+                    }
+                }
+            }
+        } catch (final Exception journalWalkFailure) {
+            // the read-only inspection never fails on a journal it cannot read — the
+            // findings carry the journal's own story; the counter answers what it saw
+            return upserts.size() - deletes.size();
+        }
+        final long net = upserts.size() - deletes.size();
+        return Math.max(0L, net);
+    }
+
+    private static String unquote(final String value) {
+        if (value != null && value.length() >= 2 && value.startsWith("'") && value.endsWith("'")) {
+            return value.substring(1, value.length() - 1);
+        }
+        return value;
     }
 
     /**

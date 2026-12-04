@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][MULTIAGENT] The multi-agent concurrency: verify and harden the one-writer + the lock-free readers matrix, fix the misleading live-counts, publish the N-agent recipe"
 labels: [2.2.0-train, P2, engine, docs]
-status: open (2026-12-03: filed from the maintainer's directive — «с хранилищем параллельно могут работать несколько агентов — такая возможность должна быть в 2.2.0»; the probe 2026-12-03 found what works and what lies)
+status: in-progress (2026-12-04: the LIVE-COUNTS FIX landed — the inspect carries `journalRecords` (the replay-net estimate: the distinct UPSERT ids minus the DELETE ids, read from the journals' own texts, the index journal excluded) + `estimatedRecords`; `records` keeps its pinned base-files meaning; pinned by XdStorageAgentLiveCountsPinTest x2 (the live shape reports 40/40, the post-checkpoint shape 40/0); the N-agent recipe in EMBEDDING (§ the N-agent topology) + GUIDE; the automated writer+2-inspectors scenario = the remaining scope (the probe's shapes verified manually 2026-12-03; the script = the next session's arm — the two-JVM orchestration is the fiddly half))
 ---
 
 ## Summary
@@ -55,10 +55,16 @@ distributed locking.
 
 ## Acceptance criteria
 
-- [ ] The live-folder inspect never undercounts the committed records (the pin).
-- [ ] The automated writer+2-inspectors+second-writer scenario green (the script).
-- [ ] The N-agent recipe in EMBEDDING/GUIDE (the task-58 guide consumes it).
-- [ ] The full suite ×3 + doc-contract green.
+- [x] The live-folder inspect never undercounts the committed records (the pin —
+      XdStorageAgentLiveCountsPinTest: the live shape journalRecords=40/estimated=40;
+      the post-checkpoint shape 40/0).
+- [ ] The automated writer+2-inspectors+second-writer scenario green (the script) —
+      the shapes verified manually (the 2026-12-03 probe + the re-verified pins);
+      the two-JVM script = the remaining arm.
+- [x] The N-agent recipe in EMBEDDING/GUIDE (§ the N-agent topology — the task-58
+      guide consumes it).
+- [ ] The full suite ×3 green — one full-suite gate green post-fix (1897/0f/0e/7s);
+      the ×3 = the release claim's protocol (the RC phase).
 
 Estimate: ~1 session (the counters + the script + the docs).
 
