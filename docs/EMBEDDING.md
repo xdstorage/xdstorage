@@ -271,6 +271,12 @@ repeated on the outermost line, where a log shows it.
 - Resource files carry an EOF sentinel; a truncated file fails loudly at open. Pre-sentinel legacy
   storages: open once with `acceptMissingEofSentinel(true)` and let the first commit rewrite the files.
 - Stale `*.tmp` files from a previous crash are swept at open.
+- **The infra-record visibility wait (VISBUDGET, 2.2.0/31)**: a reader that meets another
+  transaction's invisibly-committed infra record (the lazy tree heads) waits on the
+  RECORD's monitor — the owner's commit or rollback wakes it immediately (the
+  notification); the timed slice = the owner-crash fallback only. The budget bounds the
+  fallback: `visibilityWaitBudgetMs` (0 = the caller's transaction timeout, the default).
+  The poll-spin is gone — the wake is event-driven.
 - **Trust boundary:** the files carry class names the engine instantiates — open only a folder
   your application wrote, or one whose author you trust. The XML reader processes no DTD: a
   `<!DOCTYPE>` in an XML-format folder is refused loudly (the external-entity hardening,
@@ -522,6 +528,8 @@ the 2.0.0-era stacked name (`Order-1.yaml.journal.yaml`) and the pre-subdirector
 file wins and the superseded twins are removed (WARN). A journal of a resource the session never
 touches keeps its old name (its appends land inside it, nothing is lost) until that resource's
 next prepare.
+
+- `visibilityWaitBudgetMs` (VISBUDGET 31, default 0 = the caller's transaction timeout): the infra-record visibility wait budget — the wait = the commit notification, the budget bounds the owner-crash fallback only.
 
 ## Compatibility & support statement
 

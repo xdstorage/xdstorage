@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][VISBUDGET] The infra-visibility wait redesign: from poll-and-deadline to commit-notification (and the config surface)"
 labels: [2.2.0-train, P2, engine, design]
-status: open
+status: done (2026-12-04: the commit-notification redesign LANDED — the waiter parks on the RECORD's monitor (the same monitor the commit/rollback paths synchronize on), notifyAll after the publish/the rollback wakes it immediately; the timed slice (50 ms) = the owner-crash FALLBACK; the budget = `visibilityWaitBudgetMs` (0 = the caller's tx timeout, the default; the knob added to XdStorageConfig). The 5 ms poll-spin is gone. Pinned by XdStorageVisibilityNotificationPinTest (the reader resolves on the commit with the 15 s budget — the notification, not the poll; the knob default/roundtrip). The full suite 1899/0f/0e/7s)
 ---
 
 ## Summary
@@ -70,3 +70,24 @@ Estimate: ~1–2 sessions (the design half + the implementation).
 - Task 53 — the live-canonical serving (the neighbor contract) and the eliminated
   3001 ms wait (the earlier instance of the same pattern)
 - EMBEDDING § Transactions and threads — the infra READ-COMMITTED contract
+
+
+## THE REDESIGN LANDED (2026-12-04)
+
+**The wait side** (`XdStorageResourceCache.waitForRecordResolution`): the 5 ms
+`Thread.sleep` spin → the parking on the RECORD's monitor with the 50 ms slice (the
+slice = the fallback quantum ONLY — the owner-crash shape where no notification ever
+comes). The re-read after each wake = unchanged. The budget = the config knob
+(`visibilityWaitBudgetMs`, 0 = the caller's transaction timeout — the current
+behavior preserved by default).
+
+**The notification side** (`XdStorageCacheCommitProtocol`): the commit's publish
+(`record.commit(...)` inside the record's synchronized block) and the rollback's
+state change BOTH `notifyAll()` on the record — the waiter wakes the moment its
+blocked record changes state, not on the poll quantum. The CPU win = no spin; the
+latency win = the event-driven wake.
+
+**The pins** (`XdStorageVisibilityNotificationPinTest` ×2): the reader session's
+wait resolves promptly after the owner's commit (the 15 s budget proves the
+notification, not the poll), and the knob's default/roundtrip. The fallback policy:
+the owner-crash shape exits at the budget with the «serving absent» WARN — unchanged.

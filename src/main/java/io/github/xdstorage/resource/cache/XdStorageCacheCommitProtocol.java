@@ -252,6 +252,12 @@ public class XdStorageCacheCommitProtocol {
 
                         record.commit(transaction);
 
+                        // VISBUDGET (docs/tasks/2.2.0/31): the visibility waiter parks on
+                        // the RECORD's monitor — the publish is the notification point
+                        // (the waiter wakes the moment its blocked record commits, not on
+                        // the poll quantum)
+                        record.notifyAll();
+
                         listener.notify(XdStorageCacheCommitPhase.COMMIT, type, oldObject, newObject, transaction);
                     } catch (final XdStorageRuntimeException illegalState) {
                         // R-58: запись УЖЕ ЗАКОММИЧЕНА (повторный commit той же записи —
@@ -332,6 +338,9 @@ public class XdStorageCacheCommitProtocol {
                         } else {
                             record.rollback(transaction);
                         }
+                        // VISBUDGET (31): the rollback = the state change too — the
+                        // waiter's re-read sees the disappearance (the fast wake)
+                        record.notifyAll();
                     }
 
                     if (isInsertOp && !cache.isInfrastructureCache() && recordId != null) {

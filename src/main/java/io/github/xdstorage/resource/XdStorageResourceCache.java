@@ -1245,15 +1245,30 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
      * конкуренцией lockForCommit это секунды, и короткий бюджет давал конкурентное
      * ВТОРОЕ дерево (createTreeLock double-check) и "does not exists" у апдейтеров.
      */
+    /** VISBUDGET (31): the notification-wait slice — the fallback poll quantum for the
+     * owner-crash shape (the commit notification makes the waiter's wakes event-driven;
+     * this slice bounds the worst-case wake latency when no notification ever comes). */
+    private static final long VISBUDGET_WAIT_SLICE_MS = 50L;
+
     private boolean waitForRecordResolution(final XdStorageCacheRecord initialRecord, final Object objectId,
                                             final XdStorageTransaction transaction) throws XdStorageException {
         if (!isInvisibleUncommittedMutation(initialRecord, transaction)) {
             return false;
         }
-        final long timeout = transaction.getTimeout() > 0 ? transaction.getTimeout() : 15000L;
+        final long configuredBudget = services.getStorageConfig() != null
+                ? services.getStorageConfig().getVisibilityWaitBudgetMs() : 0L;
+        final long timeout = configuredBudget > 0 ? configuredBudget
+                : (transaction.getTimeout() > 0 ? transaction.getTimeout() : 15000L);
         final long deadlineNano = System.nanoTime() + timeout * 1_000_000L;
         XdStorageCacheRecord record = initialRecord;
 
+        // VISBUDGET (docs/tasks/2.2.0/31): THE COMMIT-NOTIFICATION WAIT. The waiter
+        // parks on the RECORD's monitor (the same monitor the commit/rollback paths
+        // synchronize on and notifyAll under) — the owner's commit publishes the state
+        // change AND wakes the waiter immediately; the timed wait (the poll slice) is
+        // the FALLBACK for the owner-crash shape (no one will notify — the budget
+        // expiry path below). This replaces the 5 ms Thread.sleep spin (the poll
+        // hammering + the latency quantization).
         while (isInvisibleUncommittedMutation(record, transaction)) {
             if (System.nanoTime() >= deadlineNano) {
                 // Чужая транзакция держит инфраструктурную запись невидимой дольше бюджета:
@@ -1263,7 +1278,9 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
                 return true; // честный отказ дальше по контракту "cannot load by reference"
             }
             try {
-                Thread.sleep(5);
+                synchronized (record) {
+                    record.wait(VISBUDGET_WAIT_SLICE_MS);
+                }
             } catch (final InterruptedException e) {
                 Thread.currentThread().interrupt();
                 throw new XdStorageException("waiting for record resolution interrupted", e);
