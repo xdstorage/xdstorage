@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][FKWRITE] FK write path: kill the O(relations) scan — the measured 23–160× degradation must land inside a stated band"
 labels: [2.2.0-train, P1, engine, performance, w4-design]
-status: done (2026-12-05: the O(N²) position-scan rewrite LANDED — the ordering-parity net FIRST (the phase-0 pins ×5 green before and after), the ListIterator leaf scan (the cursor choreography exact: the insert-before-lower = the previous()+add() dance; the null-guarded objects walk keeps the corrupted leaves writable — the latch-leak shapes preserved), the router snapshot UNDER the node write lock (the trap 2's stable-snapshot condition), the update-path joins (the two lockstep iterators + the set() — no indexOf rescan). The delete-path leaf scans were ALREADY iterators (verified); the delete routers were covered by the phase-2 snapshot. THE RESULT: cascadeSave children=10 = 100.7→193.4 (+92%) and 98.1→183.2 (+87%) — FLAT across the tree size (the linear term dead since the keyed descent; the constant halved: 33×→17×); children=1/childDelete/parentUpdate = unchanged (not scan-bound — consistent with the attribution). THE AFTER-PROFILE: LinkedList.node(int) GONE from the top (63.8% → <1%); the new dominant = BufferedWriter 42.7% (the serialization floor) + AQS 19.8% (the lock queues). The parity net ×5 + the estates green; the full suite ×3 1904/0f/0e/7s. The ≤2× north star NOT met (the remaining = the serialization floor + the write fanout — the task-50 flat-curve remainder, honestly recorded); the ArrayList-keys design question answered by the numbers: the scan eliminated → the conversion NOT justified)
+status: done (2026-12-05, the FK-LEAFSCAN session: the O(N²) position-scan rewrite LANDED — the ordering-parity net first (XdStorageInsertPositionParityPinTest ×5), the ListIterator leaf scan (the cursor choreography, the null-guarded OBJECTS walk keeps the corrupted leaves writable), the router snapshot under the node write lock, the update path = the two lockstep iterators + set(); the delete-path census landed. THE MEASUREMENT: cascadeSave children=10 = 100.7→193.4 (+92%) / 98.1→183.2 (+87%), flat across the size — the constant halved 33×→17×; children=1/childDelete/parentUpdate unchanged (not scan-bound). The after-profile: LinkedList.node(int) GONE (63.8%→<1%); the new dominant = the serialization write 42.7% + the AQS 19.8%. The ArrayList-keys conversion NOT justified by the numbers (the scan eliminated). Suites 1904/0f/0e/7s ×3. Evidence: docs/perf/fk-leafscan-2026-12-05/)
 ---
 
 ## Summary
@@ -308,3 +308,19 @@ position scans.
 the ≤2× north star; the remainder = the serialization + the write fanout + the
 lock queues (the task-50 flat-curve remainder, honestly recorded; the ≤2× = the
 2.3.0 design round's lever per the original Option A).
+
+## CLOSED (2026-12-05, the FK-LEAFSCAN session, feature/2.2.0-fk-leafscan merged)
+
+The O(N²) position-scan rewrite landed through the parity-net-first discipline: the
+net pins (the payload-sorted duplicates at t=500 and t=8, the ==key insert-before-lower,
+the unique veto, the ascending bulk) ran GREEN before and after; the rewrite (the
+ListIterator cursor choreography + the router snapshot under the node write lock + the
+update-path lockstep iterators) held them green ×3 suites 1904/0f/0e/7s. The
+FK-LEAFSCAN measurement: the constant halved 33×→17× (cascadeSave children=10:
+100.7→193.4 ops/s, +92%), flat across the size; the after-profile: LinkedList.node
+GONE (<1%), the new dominant = the serialization write 42.7% (task 64 WRITEATTR owns
+the attribution round) + the AQS 19.8% (task 13-item-3’s striping territory). The
+ArrayList-keys conversion answered NOT JUSTIFIED by the numbers (the scan eliminated —
+neither remaining wall the conversion would touch). The design remainder recorded: the
+t=500 FILLING default for the List-backed FK/id trees (post-rewrite the shape changed
+— the verdict rides the next profiling round).

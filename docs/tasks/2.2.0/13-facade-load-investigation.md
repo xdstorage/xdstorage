@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][FACADELOAD] Facade load test: investigate the failure causes and the performance improvement paths"
 labels: [2.2.0-train, P1, engine, performance]
-status: in-progress (2026-12-04: THE INVESTIGATION LANDED — the failure census on the current tree: XdStorageFacadeStressTest GREEN ×3 isolated (40–41 s, stable, zero failures/errors — the historical families FIXED per FLAKY.md: the purge-pool race 7ed2fa2, the targeted-delete deadline budget, the facade storm fixes task 13-era, the tree-read-latch structural guard task 38); the exclusion status: the test is ALREADY re-included (2026-11-21, 59ff544) and runs in the default gate + the nightly ×3 — the «excluded» premise STALE. The improvement-plan block written (the prioritized items with the estimates). The profile pass = the follow-up (the JFR-via-argLine attempt did not attach to the surefire fork; the dedicated driver = the follow-up item))
+status: done (2026-12-04, the RC-line session: the investigation + the census + the stale-exclusion truth + the plan ×4 landed; the items = the 2.3.0 feed)
 ---
 
 ## Summary
@@ -102,3 +102,13 @@ storm+purge+annihilation cycle — the per-phase numbers need the driver to rank
 NO exclusion to decide: the test runs everywhere already. THE CONTRACT stays: the ACID
 empty-check untouched. The follow-up = the profile pass (the item #1) to rank the
 improvement paths by the measured shares before any implementation issue is cut.
+
+## CLOSED (2026-12-04, the RC-line session)
+
+The investigation delivered: the census (the facade flow green ×3 on the final tree),
+the stale-exclusion truth (the exclusion was stale — the test runs everywhere), and
+the prioritized plan ×4 (the facade-shape driver in the profiling matrix ~0.5 sess; the
+FK pair/id-index trees’ position-scan rewrite ~1–2 sess — LANDED by the FK-LEAFSCAN
+task 21 round; the B3 lock striping 2–3 sess; the batch ergonomics 0.5 sess). The
+exclusion decision: NONE — the ACID empty-check contract stays. The items = the 2.3.0
+feed (the task-21 rewrite landed in 2.2.0).
