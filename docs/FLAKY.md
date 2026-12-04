@@ -380,6 +380,20 @@ the box with a second Maven build — and 10/10 isolated on `main`.
 - **Action:** none for the artifact. The push-leg stress policy stays the open
   decision (task 10/47). "Re-run failed jobs" on the run is expected green.
 
+## 2026-12-05 (later): the gate red with NO test phase — Maven Central's 429 (the infra blip, NOT a flake family)
+
+- **Signature (CI run 128202484323, the writeattr branch `a4c103d`, the gate leg):**
+  BUILD FAILURE with no `Tests run` line — `maven-jar-plugin:3.4.2` could not be
+  resolved from Central: **HTTP 429 Too Many Requests**. The gate = the only leg that
+  builds JARs (`mvn clean verify`; jdk21/windows run the test-scope profiles, so they
+  never touch the jar plugin — that's why they passed on the same sources).
+- **Reading:** the runners have no `~/.m2/repository` cache (the setup-java cache =
+  the Maven distribution only), so every job re-downloads the plugin universe; one
+  gate hit Central's rate limit mid-burst. The code and the tests are uninvolved.
+- **Action:** re-run the failed job = expected green. The optional hardening = the
+  `~/.m2/repository` actions/cache in ci.yml (cuts the 429 exposure and the wall) —
+  the maintainer's call.
+
 ## 2026-12-05: the nested-tx storm red — the snapshot race on the live node lists (FIXED; task 66 NODESNAP)
 
 - **Signature (CI run 128128350679, the writeattr branch `81b1fd2`, gate leg):**
