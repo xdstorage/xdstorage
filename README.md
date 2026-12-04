@@ -251,6 +251,10 @@ Notes:
   Temurin **21** (the quick-gate profile on pushes/PRs + the full suite nightly). The library
   bytecode remains `release=8`; 21 is also the runtime behind the canonical benchmark baseline
   (BENCHMARKS.md) — see docs/tasks/2.1.0/27-jdk21-ci-matrix.md.
+- The task-57 agent-lifecycle scenario script runs as its own CI job (`agent-lifecycle` in
+  `ci.yml`) on every push/PR and nightly — build-from-source → schema → fill → wrappers →
+  CLI → the adverse checks, self-contained; a flaky run = triage (the asserts are
+  deterministic). AGELIFECI, task 60.
 - Test storages are created under `./target/`; stale storage folders from interrupted runs can pollute a
   re-run, so prefer `mvn clean test` when tests misbehave.
 - The full suite is run in a single fork; rare stress flakes under extreme machine load are documented
