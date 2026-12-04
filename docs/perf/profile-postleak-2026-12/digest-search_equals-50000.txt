@@ -1,0 +1,30 @@
+# search_equals-50000 — the JFR hot-methods digest (settings=profile, the window attached after the setup)
+# [DRV] scenario=search_equals N=50000 window=12s root=./target/profile-search_equals-1911687251395790 [DRV] fill 6807 ms [DRV] ops=2353686 [DRV] DONE 
+
+
+                                          Java Methods that Executes the Most
+
+Method                                                                                                  Samples Percent
+------------------------------------------------------------------------------------------------------- ------- -------
+java.io.BufferedWriter.implWrite(String, int, int)                                                            4  30.77%
+io.github.xdstorage.btree.XdStorageBTreeNode.find(...)                                                        3  23.08%
+io.github.xdstorage.resource.XdStorageResourceNamingService.resolveRecordedFileName(...)                      1   7.69%
+java.lang.AbstractStringBuilder.append(String)                                                                1   7.69%
+java.lang.invoke.DirectMethodHandle$Holder.invokeSpecial(Object, Object, Object)                              1   7.69%
+java.util.concurrent.ConcurrentHashMap.clear()                                                                1   7.69%
+io.github.xdstorage.serialization.yaml.XdStorageYamlEmitter.indent()                                          1   7.69%
+java.lang.StringCoding.implEncodeAsciiArray(char[], int, byte[], int, int)                                    1   7.69%
+
+## GC
+
+                                Garbage Collections
+
+Start    GC ID Type                     Heap Before GC Heap After GC Longest Pause
+-------- ----- ------------------------ -------------- ------------- -------------
+03:52:05    27 Young Garbage Collection       462.6 MB      170.3 MB       4.90 ms
+03:52:05    28 Young Garbage Collection       469.3 MB      170.5 MB       3.41 ms
+03:52:05    29 Young Garbage Collection       468.5 MB      170.9 MB       3.00 ms
+03:52:05    30 Young Garbage Collection       468.9 MB      171.2 MB       2.89 ms
+03:52:05    31 Young Garbage Collection       469.2 MB      170.3 MB       3.22 ms
+03:52:06    32 Young Garbage Collection       469.3 MB      170.3 MB       3.26 ms
+03:52:06    33 Young Garbage Collection       469.3 MB      170.7 MB       2.97 ms

@@ -1,0 +1,5 @@
+[DRV] scenario=batch_commit N=5000 window=12s root=./target/profile-batch_commit-1911579842118395
+[DRV] fill 324 ms
+READY pid=1090839
+[DRV] ops=353900
+[DRV] DONE

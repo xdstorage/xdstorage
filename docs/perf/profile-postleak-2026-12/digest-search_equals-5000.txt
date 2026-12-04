@@ -1,0 +1,23 @@
+# search_equals-5000 — the JFR hot-methods digest (settings=profile, the window attached after the setup)
+# [DRV] scenario=search_equals N=5000 window=12s root=./target/profile-search_equals-1911669712780393 [DRV] fill 1380 ms [DRV] ops=6269893 [DRV] DONE 
+
+
+                                          Java Methods that Executes the Most
+
+Method                                                                                                  Samples Percent
+------------------------------------------------------------------------------------------------------- ------- -------
+io.github.xdstorage.btree.XdStorageBTreeNode.find(...)                                                        3 100.00%
+
+## GC
+
+                                Garbage Collections
+
+Start    GC ID Type                     Heap Before GC Heap After GC Longest Pause
+-------- ----- ------------------------ -------------- ------------- -------------
+03:51:42     9 Young Garbage Collection       328.3 MB       26.7 MB       2.60 ms
+03:51:42    10 Young Garbage Collection       327.7 MB       26.7 MB       2.29 ms
+03:51:42    11 Young Garbage Collection       327.7 MB       26.2 MB       2.27 ms
+03:51:42    12 Young Garbage Collection       328.2 MB       26.4 MB       2.39 ms
+03:51:43    13 Young Garbage Collection       327.4 MB       26.2 MB       2.33 ms
+03:51:43    14 Young Garbage Collection       328.2 MB       26.2 MB       2.27 ms
+03:51:43    15 Young Garbage Collection       328.2 MB       26.1 MB       2.26 ms

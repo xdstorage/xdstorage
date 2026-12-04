@@ -1,0 +1,33 @@
+# point_warm-50000 — the JFR hot-methods digest (settings=profile, the window attached after the setup)
+# [DRV] scenario=point_warm N=50000 window=12s root=./target/profile-point_warm-1911630730159720 [DRV] fill 1494 ms [DRV] ops=36207000 [DRV] DONE 
+
+
+                                          Java Methods that Executes the Most
+
+Method                                                                                                  Samples Percent
+------------------------------------------------------------------------------------------------------- ------- -------
+java.io.BufferedWriter.implWrite(String, int, int)                                                            6  30.00%
+java.lang.AbstractStringBuilder.inflate()                                                                     4  20.00%
+jdk.internal.misc.Unsafe.getAndBitwiseAndInt(Object, long, int)                                               2  10.00%
+java.io.BufferedWriter.<init>(Writer, int, int)                                                               1   5.00%
+java.util.HashMap$HashIterator.nextNode()                                                                     1   5.00%
+java.lang.invoke.Invokers$Holder.invokeExact_MT(Object, Object, Object)                                       1   5.00%
+java.util.concurrent.ConcurrentHashMap$Traverser.advance()                                                    1   5.00%
+io.github.xdstorage.serialization.yaml.XdStorageYamlBlockObjectsWriter.writeObjectData(...)                   1   5.00%
+io.github.xdstorage.utils.XdStorageRecordedPaths.isStorageRelative(String)                                    1   5.00%
+sun.nio.cs.UTF_8.updatePositions(Buffer, int, Buffer, int)                                                    1   5.00%
+io.github.xdstorage.serialization.yaml.XdStorageYamlEmitter.openBlock(String)                                 1   5.00%
+
+## GC
+
+                                Garbage Collections
+
+Start    GC ID Type                     Heap Before GC Heap After GC Longest Pause
+-------- ----- ------------------------ -------------- ------------- -------------
+03:51:04    14 Young Garbage Collection       377.0 MB      135.5 MB       1.06 ms
+03:51:04    15 Young Garbage Collection       377.5 MB      135.5 MB      0.823 ms
+03:51:04    16 Young Garbage Collection       377.5 MB      135.5 MB      0.936 ms
+03:51:04    17 Young Garbage Collection       377.5 MB      135.5 MB      0.956 ms
+03:51:04    18 Young Garbage Collection       377.5 MB      135.5 MB      0.906 ms
+03:51:05    19 Young Garbage Collection       377.5 MB      135.5 MB      0.904 ms
+03:51:05    20 Young Garbage Collection       377.5 MB      135.5 MB      0.914 ms

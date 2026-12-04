@@ -1,5 +1,14 @@
 # The end-of-train profiling ledger — 2.2.0 RC (task 27, 2026-12-04)
 
+> **SUPERSEDED (2026-12-05, task 68 RELEDGER): the shares below = the leak-era
+> snapshot** — measured on the tree whose IO-factory codec ThreadLocals leaked every
+> storage graph into the writing threads (IOTLLEAK-67: the scan_cold driver capped at
+> ~233 rounds by the GC thrash). The decode «45–58%» and every other share here are
+> the thrash-inflated reads. The fresh, leak-free matrix with the per-shift
+> attribution: **docs/perf/profile-postleak-2026-12/LEDGER.md** — the honest decode
+> share = ~21–24%, the FP-9 baseline = that number. This file = the historical record
+> of the task-27 harness method.
+
 The matrix: 13 runs on the FINAL RC-candidate tree (main + the RC-session commits), the
 scenario driver (one scenario per JVM, the JFR `settings=profile` window attached via
 jcmd AFTER the setup — the READY protocol), N=5k and N=50k, the 12-second windows (the

@@ -1,0 +1,47 @@
+# scan_cold-50000 — the JFR hot-methods digest (settings=profile, the window attached after the setup)
+# [DRV] scenario=scan_cold N=50000 window=12s root=./target/profile-scan_cold-1911524656295088 [DRV] fill 1484 ms [DRV] rounds=9 lastLoaded=50000 [DRV] DONE 
+
+
+                                          Java Methods that Executes the Most
+
+Method                                                                                                  Samples Percent
+------------------------------------------------------------------------------------------------------- ------- -------
+java.lang.String.decodeUTF8_UTF16(byte[], int, int, byte[], int, boolean)                                    22  21.15%
+java.util.concurrent.ConcurrentHashMap.transfer(ConcurrentHashMap$Node[], ConcurrentHashMap$Node[])          11  10.58%
+io.github.xdstorage.factories.XdStorageClonerFieldPacker.packFields(...)                                      9   8.65%
+java.lang.StringUTF16.newBytesFor(int)                                                                        6   5.77%
+io.github.xdstorage.serialization.yaml.XdStorageYamlTokenizer.readNextTokenFromServerStream()                 5   4.81%
+java.lang.invoke.Invokers.checkCustomized(MethodHandle)                                                       5   4.81%
+java.util.HashMap.getNode(Object)                                                                             5   4.81%
+io.github.xdstorage.utils.XdStorageTextDecode.decodeFileText(byte[])                                          4   3.85%
+java.lang.reflect.AccessibleObject.verifyAccess(Class, Class, Class, int)                                     3   2.88%
+java.util.concurrent.ConcurrentHashMap.computeIfAbsent(Object, Function)                                      3   2.88%
+java.util.concurrent.ConcurrentHashMap.get(Object)                                                            2   1.92%
+java.io.BufferedReader.<init>(Reader, int)                                                                    2   1.92%
+io.github.xdstorage.resource.XdStorageResourceCache.fillCache(Collection)                                     2   1.92%
+jdk.nio.zipfs.ZipFileSystem$IndexNode.<init>(byte[], int, int)                                                1   0.96%
+io.github.xdstorage.index.hash.XdStorageAbstractHashIndexResource.postPrepare(XdStorageTransaction)           1   0.96%
+com.sun.tools.javac.processing.JavacProcessingEnvironment$Round.newRound()                                    1   0.96%
+io.github.xdstorage.utils.XdStorageObjectUtils.getSimpleWrapperObjectField(Class)                             1   0.96%
+java.lang.invoke.DirectMethodHandle.allocateInstance(Object)                                                  1   0.96%
+java.util.concurrent.ConcurrentHashMap.putVal(Object, Object, boolean)                                        1   0.96%
+jdk.nio.zipfs.ZipFileSystem.getParentOff(byte[])                                                              1   0.96%
+java.lang.String.equals(Object)                                                                               1   0.96%
+java.util.Arrays.copyOf(byte[], int)                                                                          1   0.96%
+java.util.HashMap$HashIterator.nextNode()                                                                     1   0.96%
+java.lang.String.<init>(Charset, byte[], int, int)                                                            1   0.96%
+java.lang.StringLatin1.indexOf(byte[], int, byte[], int, int)                                                 1   0.96%
+
+## GC
+
+                                Garbage Collections
+
+Start    GC ID Type                     Heap Before GC Heap After GC Longest Pause
+-------- ----- ------------------------ -------------- ------------- -------------
+03:49:18    11 Young Garbage Collection       444.5 MB      180.5 MB       10.3 ms
+03:49:18    12 Young Garbage Collection       448.5 MB      191.7 MB       6.34 ms
+03:49:18    13 Young Garbage Collection       459.7 MB      207.1 MB       5.32 ms
+03:49:18    14 Young Garbage Collection       470.1 MB      220.8 MB       7.76 ms
+03:49:18    15 Young Garbage Collection       478.8 MB      237.5 MB       7.48 ms
+03:49:18    16 Young Garbage Collection       513.5 MB      282.3 MB       8.03 ms
+03:49:18    17 Young Garbage Collection       423.3 MB      306.5 MB       7.66 ms

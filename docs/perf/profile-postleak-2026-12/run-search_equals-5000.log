@@ -1,0 +1,6 @@
+[DRV] scenario=search_equals N=5000 window=12s root=./target/profile-search_equals-1911669712780393
+03:51:40.053 [main] WARN  io.github.xdstorage.utils.XdStorageReflectionFieldScanner - Field 'prewarmChinkGate' of class io.github.xdstorage.btree.XdStorageBTree has a getter 'getPrewarmChinkGate' but no matching setter 'setPrewarmChinkGate' — the field is DROPPED from persistence (data loss on reload)!
+[DRV] fill 1380 ms
+READY pid=1092023
+[DRV] ops=6269893
+[DRV] DONE

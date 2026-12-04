@@ -1,0 +1,47 @@
+# concurrent_writers-50000 — the JFR hot-methods digest (settings=profile, the window attached after the setup)
+# [DRV] scenario=concurrent_writers N=50000 window=15s root=./target/profile-concurrent_writers-1911715871807872 [DRV] fill 1514 ms [DRV] worker t1 conflicts=1601 [DRV] worker t3 conflicts=1459 [DRV] worker t7 conflicts=1084 [DRV] worker t4 conflicts=1372 [DRV] worker t2 conflicts=1482 [DRV] worker t6 conflicts=1300 [DRV] worker t8 conflicts=1217 [DRV] worker t0 conflicts=1860 [DRV] worker t9 conflicts=0 [DRV] worker t5 conflicts=1313 [DRV] ops=322134 [DRV] DONE 
+
+
+                                          Java Methods that Executes the Most
+
+Method                                                                                                  Samples Percent
+------------------------------------------------------------------------------------------------------- ------- -------
+java.io.BufferedWriter.implWrite(String, int, int)                                                           82  13.62%
+java.lang.AbstractStringBuilder.inflate()                                                                    64  10.63%
+java.lang.String.encodeUTF8_UTF16(byte[], boolean)                                                           31   5.15%
+java.util.concurrent.ConcurrentHashMap.get(Object)                                                           28   4.65%
+java.lang.invoke.Invokers$Holder.invokeExact_MT(Object, Object, Object)                                      26   4.32%
+io.github.xdstorage.serialization.yaml.XdStorageYamlBlockObjectsWriter.writeObjectData(...)                  23   3.82%
+java.lang.reflect.AccessibleObject.verifyAccess(Class, Class, Class, int)                                    22   3.65%
+java.util.HashMap$HashIterator.nextNode()                                                                    13   2.16%
+io.github.xdstorage.utils.XdStorageObjectUtils.isSimpleType(Class, Object)                                   12   1.99%
+java.lang.StringBuilder.append(String)                                                                       12   1.99%
+io.github.xdstorage.factories.XdStorageClonerFieldUnpacker.unpackFields(...)                                 11   1.83%
+java.lang.Long.getChars(long, int, byte[])                                                                   11   1.83%
+io.github.xdstorage.factories.XdStorageClonerFieldPacker.packFields(...)                                     11   1.83%
+java.lang.reflect.Field.getAnnotation(Class)                                                                 10   1.66%
+java.lang.invoke.Invokers$Holder.invokeExact_MT(Object, Object, Object, Object)                               9   1.50%
+io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.trailer(long, String)                       7   1.16%
+io.github.xdstorage.utils.XdStoragePojoCloner.clonePojo(Object, Object, Map, boolean)                         7   1.16%
+java.util.concurrent.locks.ReentrantLock$Sync.lock()                                                          7   1.16%
+java.lang.AbstractStringBuilder.append(String)                                                                7   1.16%
+java.util.concurrent.ConcurrentHashMap.computeIfAbsent(Object, Function)                                      6   1.00%
+java.util.HashMap.put(Object, Object)                                                                         6   1.00%
+io.github.xdstorage.utils.XdStorageObjectUtils.cloneObject(Object)                                            5   0.83%
+java.lang.ThreadLocal$ThreadLocalMap.getEntry(ThreadLocal)                                                    5   0.83%
+java.util.HashMap.resize()                                                                                    5   0.83%
+java.util.concurrent.ConcurrentHashMap.putVal(Object, Object, boolean)                                        5   0.83%
+
+## GC
+
+                                Garbage Collections
+
+Start    GC ID Type                     Heap Before GC Heap After GC Longest Pause
+-------- ----- ------------------------ -------------- ------------- -------------
+03:52:28     9 Young Garbage Collection       339.9 MB      123.8 MB       5.63 ms
+03:52:28    10 Young Garbage Collection       353.8 MB      123.8 MB       3.95 ms
+03:52:29    11 Young Garbage Collection       351.8 MB      126.0 MB       3.64 ms
+03:52:29    12 Young Garbage Collection       352.0 MB      127.4 MB       4.13 ms
+03:52:29    13 Young Garbage Collection       361.4 MB      128.7 MB       3.47 ms
+03:52:29    14 Young Garbage Collection       361.7 MB      130.6 MB       3.60 ms
+03:52:29    15 Young Garbage Collection       360.6 MB      132.1 MB       4.00 ms
