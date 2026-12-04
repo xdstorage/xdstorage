@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][IDXPT] Point search on a MULTI (duplicate-key) tree scans the whole leaf chain — the R-46 ban revisited with the task-32 walk machinery"
 labels: [2.2.0-train, P2, engine, performance]
-status: in-progress (2026-12-04: the RANGE round attempted AND REVERTED per the house rule — the full ledger below. THE MAIN DELIVERABLE = the premise refuted by measurement: the firstLeaf walk's O(N-keys) = the CHEAP key-comparison pass (no hydration in it), never the range's dominant term; the historical «5219→110» = the RESULT-SIZE/hydration story (the «selective» range = 28% of the data = 14k hydrated results). The descent landed semantically (the correctness pins ×4 green) but carried ONE unexplained NPE on the real-file reopen estate (the XdStorageSearchIndexKey.toString with objectId=null — the lead recorded) — the revert removes it. The remaining range scope = re-scoped: the HYDRATION cost is the range's real price; the positioning descent = the scaling insurance (O(log) vs O(N-comparisons) at N≥1M) — the design round decides whether to land it with the NPE fixed)
+status: done (2026-12-04, the 39rescope round: ALL THREE STREAMS resolved — B the mixed-type seek NPE fixed (the null-guarded key toString; the type-mismatched seek = the honest empty result, the pin); A the hydration probe DONE-NEGATIVE (the per-object layout unbatchable — the hydration price is INTRINSIC to the per-object layout, the FP-9/2.3.0 territory); C the positioning descent DEFER to 2.3.0 recommended (the scaling insurance at N≥1M; the N50k noise band proven; the R-46 rebuttal pin + the stab materialization requirement recorded in the history))
 ---
 
 ## Summary
@@ -205,3 +205,13 @@ million-key scale).
 **THE STOP-POINT**: the defer = the recommendation; the maintainer's word overrides
 (the implementation = the cherry-pick of the reverted round's btree commit + the
 null-guard + the N≥1M gate).
+
+## CLOSED (2026-12-04, the 39rescope round)
+
+All three streams resolved: (B) the mixed-type seek NPE fixed by the null-guarded
+key toString (the type-mismatched seek = the honest result, the pin green); (A) the
+hydration probe DONE-NEGATIVE — the per-object layout is unbatchable, the hydration
+price is intrinsic (the FP-9/2.3.0 territory); (C) the positioning descent DEFER to
+2.3.0 recommended (the scaling insurance at N≥1M; the N50k noise band proven twice).
+The R-46 rebuttal pin + the stab materialization requirement recorded in the history
+for the future round.
