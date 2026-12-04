@@ -73,7 +73,18 @@ public final class XdStorageCollectionCloner {
             }
 
             final Collection<Object> clone = newCollectionInstance(src);
-            Object[] arr = src.toArray(new Object[0]);
+            // R-43 (NODESNAP, 2026-12-05): снимок под монитором коллекции — зеркало
+            // XdStorageYamlBlockContainersWriter.writeCollectionInline. Сырой toArray()
+            // клонера гнался по живому LinkedList ноды Б+Дерева без монитора:
+            // итераторные мутации (вставка/сплит/удаление) росли/рвали список посреди
+            // обхода → ArrayIndexOutOfBoundsException в коммит-фазе (репрод на
+            // XdStorageNestedTransactionIsolationStressTest, A/B: и main, и ветка).
+            // Обычные (не-обернутые) списки пользователя монитору не сопротивляются —
+            // synchronized безвреден.
+            final Object[] arr;
+            synchronized (src) {
+                arr = src.toArray(new Object[0]);
+            }
             for (final Object object : arr) {
                 final Class<?> cl = object != null ? object.getClass() : null;
                 if (object == null || cl.isEnum() || XdStorageObjectUtils.isSimpleType(cl, object)) {

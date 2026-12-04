@@ -380,4 +380,38 @@ the box with a second Maven build — and 10/10 isolated on `main`.
 - **Action:** none for the artifact. The push-leg stress policy stays the open
   decision (task 10/47). "Re-run failed jobs" on the run is expected green.
 
+## 2026-12-05: the nested-tx storm red — the snapshot race on the live node lists (FIXED; task 66 NODESNAP)
+
+- **Signature (CI run 128128350679, the writeattr branch `81b1fd2`, gate leg):**
+  1907/1f/0e/7s — `XdStorageNestedTransactionIsolationStressTest
+  .testMVCC_ParallelNestedTransactions_ShouldMaintainACID:191` («МВСС-ЯДРО СЛОМАЛОСЬ…»).
+  windows (1907/0f/0e/10s), jdk21 (1907/0f/0e/7s) and agent-lifecycle (ALL PHASES GREEN)
+  green on the same run. The gate log = the `tail -100` only — no worker stacks; the
+  surefire artifact is auth-gated.
+- **Reproduced locally on the identical tree:** the 2-core-pinned single-test hammer,
+  1/12 red — `ArrayIndexOutOfBoundsException: Index 126 out of bounds for length 126` at
+  `LinkedList.toArray → SynchronizedCollection.toArray →
+  XdStorageYamlBlockContainersWriter.writeCollectionInline:132`, mid the commit-phase
+  dump of `indexes/XdStorageBTreeNode/XdStorageBTreeNode-140.yaml`, surfaced through the
+  worker as «Крах транзакционного контракта вложенности» → the anomaly (correctly: the
+  commit FAILED, not a lock budget).
+- **A/B on main (`981b835`, the same pin): 3/12 red** — pre-existing on main since the
+  FKWRITE-21 leafscan round; the CI run's tree (the writeattr branch: the emitter indent
+  cache + the escape fast-path only) exonerated. The probe round additionally caught the
+  SECOND reader: `XdStorageCollectionCloner.cloneCollection:76` — the same AIOOBE at the
+  commit-time clone, unmonitored even before the leafscan.
+- **The mechanism (proven to the frame):** the R-43 contract = the node lists are
+  synchronized wrappers, the readers snapshot under the list monitor, the mutations hold
+  it. The leafscan's raw-iterator cursor (`keyIt.add` — the insert-before paths) and the
+  pre-existing split/delete `iterator.remove()`s mutate the RAW LinkedList WITHOUT the
+  monitor → the snapshot grows/shrinks mid-walk (the AIOOBE, or the silent null tail =
+  the torn node file). The node write lock does not cover the pair: the dump takes no
+  node lock (R-27 infra relaxation) — it serializes an EARLIER mutator's transaction
+  while a LATER mutator inserts.
+- **Fix (task 66):** the list monitor wrapped at ALL 14 iterator mutation sites
+  (the leafscan adds ×2 pairs, both split transfers, both delete paths) + the cloner
+  snapshot under the collection's monitor. Pins `XdStorageNodeListSnapshotRacePinTest`
+  ×3: RED-BEFORE (the surgical stash → 96 AIOOBE crashes in the dump leg, the split leg
+  red, the cloner leg red) → GREEN. The storm hammer pre-fix 1/12 → post-fix 0/12.
+
 | `XdStorageW1JournalTest.testTornTailDiscarded` | the while-open copy (the crash proxy) catches the ID-INDEX base file mid-write → the torn `indexes/<Class>/index.yaml` → the loud S-1 refusal at the reopen | **CLOSED 2026-12-04 (IDXREC 55, the rebuild-from-data landed)**: the row was the FINDING, not the flake — the torn index base now RECOVERS (the journal replay, then the rebuild from the data fragments; the pins in `XdStorageIndexRecoveryGapPinTest`), so the W1 premise (the copy replays clean) holds for the INDEX path too | R-1, R-50 | The recovery matrix: the intact journal replays; the emptied journal + the torn base rebuilds from the data; the data destroyed = the loud refusal (nothing recoverable). |

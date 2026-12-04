@@ -912,10 +912,16 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
 
         while (keyListIterator.hasNext()) {
             right.getKeys().add(keyListIterator.next());
-            keyListIterator.remove();
+            // R-43 (NODESNAP): сырой iterator.remove() обходил монитор списка — гонка с
+            // снимком сериализатора (пустые хвосты в выгрузке ноды)
+            synchronized (getKeys()) {
+                keyListIterator.remove();
+            }
             if (objectListIterator != null && objectListIterator.hasNext()) {
                 right.getObjects().add(objectListIterator.next());
-                objectListIterator.remove();
+                synchronized (getObjects()) {
+                    objectListIterator.remove();
+                }
             }
             if (childrenListIndex != -1) {
                 final XdStorageBTreeNode child = loadChildOfThisNode(childrenListIndex, storage, transaction);
@@ -935,7 +941,9 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
             right.getChildren().add(child);
             if (keyListIterator.hasPrevious()) {
                 keyListIterator.previous();
-                keyListIterator.remove();
+                synchronized (getKeys()) {
+                    keyListIterator.remove();
+                }
             }
         }
 
@@ -1054,10 +1062,15 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
 
         while (keyListIterator.hasNext()) {
             right.getKeys().add(keyListIterator.next());
-            keyListIterator.remove();
+            // R-43 (NODESNAP): монитор списка — см. splitAndInsertIntoParent
+            synchronized (getKeys()) {
+                keyListIterator.remove();
+            }
             if (objectListIterator != null && objectListIterator.hasNext()) {
                 right.getObjects().add(objectListIterator.next());
-                objectListIterator.remove();
+                synchronized (getObjects()) {
+                    objectListIterator.remove();
+                }
             }
             if (childrenListIndex != -1) {
                 final XdStorageBTreeNode child = loadChildOfThisNode(childrenListIndex, storage, transaction);
@@ -1077,7 +1090,9 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
             right.getChildren().add(child);
             if (keyListIterator.hasPrevious()) {
                 keyListIterator.previous();
-                keyListIterator.remove();
+                synchronized (getKeys()) {
+                    keyListIterator.remove();
+                }
             }
         }
 
@@ -1153,11 +1168,19 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
                 if (object instanceof Comparable && currentVal instanceof Comparable) {
                     if (((Comparable) object).compareTo(currentVal) < 0) {
                         keyIt.previous();
-                        keyIt.add(key);
+                        // R-43 (NODESNAP): итераторная мутация обязана держать монитор
+                        // списка — сырой add() обходил монитор и рвал снимок сериализатора
+                        // (LinkedList.toArray → ArrayIndexOutOfBoundsException при
+                        // коммит-выгрузке живого листа, CI 2026-12-04).
+                        synchronized (getKeys()) {
+                            keyIt.add(key);
+                        }
                         if (objAvailable) {
                             objIt.previous();
                         }
-                        objIt.add(object);
+                        synchronized (getObjects()) {
+                            objIt.add(object);
+                        }
                         isInserted = true;
                         break;
                     }
@@ -1165,11 +1188,16 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
             } else if (compareResult < 0) {
                 // Новый ключ строго меньше текущего разделителя — стандартная вставка
                 keyIt.previous();
-                keyIt.add(key);
+                // R-43 (NODESNAP): монитор списка — см. ветку выше
+                synchronized (getKeys()) {
+                    keyIt.add(key);
+                }
                 if (objAvailable) {
                     objIt.previous();
                 }
-                objIt.add(object);
+                synchronized (getObjects()) {
+                    objIt.add(object);
+                }
                 isInserted = true;
                 break;
             }
@@ -1826,8 +1854,14 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
             objectIterator.next();
             final int compareResult = compareMixedKeys(currenComparable, key);
             if (compareResult == 0) {
-                keyIterator.remove();
-                objectIterator.remove();
+                // R-43 (NODESNAP): монитор списка — сырой iterator.remove() обходил
+                // монитор и рвал снимок сериализатора/клонера
+                synchronized (getKeys()) {
+                    keyIterator.remove();
+                }
+                synchronized (getObjects()) {
+                    objectIterator.remove();
+                }
                 deleted = true;
             } else if (compareResult > 0) {
                 break;
@@ -2036,8 +2070,13 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
             if (keyCmp == 0) {
                 // Ключи совпали. Теперь проверяем значение (кастуем к Comparable по контракту СУБД)
                 if (currentVal instanceof Comparable && ((Comparable) currentVal).compareTo(value) == 0) {
-                    keyIterator.remove();
-                    objectIterator.remove();
+                    // R-43 (NODESNAP): монитор списка — см. deleteFromThisNode
+                    synchronized (getKeys()) {
+                        keyIterator.remove();
+                    }
+                    synchronized (getObjects()) {
+                        objectIterator.remove();
+                    }
                     deleted = true;
                     break; // Пара найдена и вырезана, останавливаем проход листа
                 }
