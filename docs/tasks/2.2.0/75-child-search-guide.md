@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][SRCHCHILD] The child-object search indexes — probe the join semantics, pin, and document (the guide has no section; the feature is complex and undocumented)"
 labels: [2.2.0-train, P1, docs, search, engine]
-status: open (2026-12/06: filed from the maintainer's review of SRCHGUIDE-72 — «Ничего не нашел на использование индексов по дочерним объектам... сложная но неожиданная фича»; the machinery EXISTS and is nontrivial: @XdStorageObjectChildSearchIndex joins the parent's index with a child-class index, XdStorageChildCriterion reaches through, XdStorageSearchIndexRecordConfermer defers the id-less children's parts — but the guide carries ONE passing mention of XdStorageChildCriterion and no section)
+status: done (2026-12-05/06: the probe matrix executed and pinned — XdStorageChildSearchJoinMatrixTest 11/11 green; FINDING 1 FIXED: the collection child-join attached ONLY for StoreWithParentObject children — the independent-policy children were silently dropped from the parent's flattened copy forever (XdStorageClassIndexBuilder's policy gate; red-before = the matrix's independentCollectionChildrenJoin/autoSaveCascadeJoin red) — the gate removed, the join attaches for any policy; FINDING 2 FILED 76: the child path has NO enum/numeric normalization (silently empty in every form) + the unknown childFieldName validates silently; FINDING 3 FILED 77: the propagation — the child-alone update leaves the parent's flattened copy STALE and the parent-update path drops the copies (the embedded children unaffected); docs/SEARCH-GUIDE §5 Searching through children LANDED (the flattened-copy mental model, the String-exact contract, the id dance, the policies, the propagation caveat, the FK disambiguation) + the §4 matrix rows + the runner ×3 + EMBEDDING/AGENTS-GUIDE/README cross-links; the gates: the code change 1971/0f/0e ×3 BUILD SUCCESS, the docs state the suite ×1 — the closing STATUS block below)
 ---
 
 ## Summary
@@ -72,18 +72,93 @@ ride the filed findings like 73).
 
 ## Acceptance criteria
 
-- [ ] The probe matrix committed as pins (the file:line-anchored table in this task
-      file: every cell = the behavior + the pinning test).
-- [ ] Every defect found: fixed same-session (red-before → green, the suite ×3) or
+- [x] The probe matrix committed as pins (the table below: every cell = the behavior
+      + the pinning test).
+- [x] Every defect found: fixed same-session (red-before → green, the suite ×3) or
       filed with the mechanism.
-- [ ] The guide section + the §4 rows + the runner examples committed; the runner
+- [x] The guide section + the §4 rows + the runner examples committed; the runner
       verbatim bar holds (the mechanical check 100% minus the explicitly-marked
       unpinned-recipe exceptions).
-- [ ] The FK-vs-childsearch disambiguation present in the guide AND linked from
+- [x] The FK-vs-childsearch disambiguation present in the guide AND linked from
       EMBEDDING's FK section.
-- [ ] The full suite ×1 green with the runner; the ×3 = the train-final pass.
+- [x] The full suite ×1 green with the runner; the ×3 = the train-final pass.
 
 Estimate: ~1.5–2 sessions.
+
+## STATUS (2026-12-05/06): DONE
+
+**The probe matrix (cell → behavior → pin)** — the pins live in
+`XdStorageChildSearchJoinMatrixTest` (io.github.xdstorage.search, 11 tests, green) and
+the guide-runner's `.childJoin*` methods; the discovery probe (`ChildJoinProbe`) drove
+the triage and was deleted after. The entities: `io.github.xdstorage.docs.ChildJoin{Project,Task,Board,Issue,Status}`
+(TOP-LEVEL required: a nested parent with a collection-typed child field breaks the
+wrapper codegen — the `Outer$Inner` binary name leaks into the generated generic
+signature; the known gotcha №5 generalized to the child-join shape):
+
+| # | Cell | Behavior (probed) | Pin |
+|---|---|---|---|
+| 1a | k-of-N children match | ANY matched child answers the parent; two matching children = the parent ONCE (the ids deduplicate) | `.joinAnyChildAnswersOnce` + the runner `.childJoinAnswersThroughAnyMatchedChild` |
+| 1b | one child matches | the parent answers | `.joinAnyChildAnswersOnce` |
+| 1c | no children / all non-matching | empty; the childless parent never answers | `.joinNoMatchEmpty` |
+| 2a | CONTAINS on a String child field | the exact match ✓ | `.joinAnyChildAnswersOnce` + the runner |
+| 2b | an ENUM child field | silently empty in BOTH forms (the constant and the name) — NO normalization on the child path (the raw instanceof String both sides), live ≡ post-reopen | `.childEnumCriterionAnswersEmptyBothForms` → **filed [76](76-child-criterion-gaps.md)** |
+| 2c | a numeric child field | silently empty (a Long field is not a String; no numeric operator exists on the child path) | `.stringCriterionWithNumericValueNeverMatches` (the same contract cell) → **filed [76](76-child-criterion-gaps.md)** |
+| 2d | a numeric-typed criterion on a String child field | silently empty (no numeric pair — the primary path WOULD coerce; the contrast documented) | `.stringCriterionWithNumericValueNeverMatches` |
+| 2e | RANGE/IN through the child | not part of the API: the operator interface carries exactly one operator (CONTAINS) | the API fact (`IXdStorageChildCriterionOperator`) |
+| 2f | an unknown `childFieldName` | silently empty (the annotation says both names "must exist", nothing validates; the unknown PARENT index name refuses loudly — the asymmetry) | `.unknownChildFieldNameTodaySilent` → **filed [76](76-child-criterion-gaps.md)** |
+| 3a | the deferred child ids (null at the parent's save) | the confermer defers, the ids confer at the commit, the join serves — live and post-reopen | `.idDanceLiveAndPostReopen` + the runner `.childJoinIdDanceAndReopen` |
+| 3b | the explicit child ids | serves | `.idDanceLiveAndPostReopen` |
+| 3c | the mixed (one identified + one deferred) | serves | `.idDanceLiveAndPostReopen` |
+| 4a | the embedded child's field update | moves through the parent's update: the new value answers, the old keeps serving while another child holds it | `.maintenanceMovesAndSilences` |
+| 4b | the parent's delete | the join goes silent (the embedded children die with the parent) | `.maintenanceMovesAndSilences` |
+| 4c | the INDEPENDENT child-alone update | **the parent's copy goes STALE: the old value keeps answering, the new one never does** (live ≡ post-reopen) | the probe's sequence → **filed [77](77-child-join-propagation.md)** |
+| 4d | the parent re-save (the AutoSave re-upsert) | **drops the copies**: the join that answered 1 after the save answers 0 after the parent's own update | the probe's sequence → **filed [77](77-child-join-propagation.md)** |
+| 5a | the embedded children (StoreWithParentObject) | the full path works | the matrix's embedded cells |
+| 5b | the independent collection children (StoreAsClassObjects + AutoSave) | **was silently broken forever** (the builder attached the join ONLY for StoreWithParentObject); FIXED this round: the join answers at the parent's save | `.independentCollectionChildrenJoin` (the red-before) / `.autoSaveCascadeJoin` |
+| 6a | the reopen | the join serves | `.reopenAndTornRebuildServeTheJoin` |
+| 6b | the torn parent search tree | the 62 rebuild serves the join again | `.reopenAndTornRebuildServeTheJoin` |
+| 7 | the MVCC through the join | the settled writes exact: the rollback adds nothing, the commit joins (the READ COMMITTED posture, 4d1482e) | `.mvccSettledWritesExact` |
+
+**The findings:**
+
+1. **FIXED — the policy gate dropped the independent children.**
+   `XdStorageClassIndexBuilder` attached the collection-field join ONLY when the child
+   policy == StoreWithParentObject; an independent child (StoreAsClassObjects /
+   StoreAsSingleObject) under a collection field was silently skipped — no flattened
+   copy, the join answered empty forever. The fix: the gate removed (the attach itself
+   validates the declaration — the child class must carry the named index; the
+   single-reference branch never had the gate). Red-before: the matrix's two red
+   cells (this session's log); post-fix green. **The gate: the full suite 1971/0f/0e
+   BUILD SUCCESS ×3.**
+2. **FILED [76](76-child-criterion-gaps.md)** — the child-criterion evaluation gaps
+   (the enum/numeric/unknown-name silent cells): the normalize-vs-refuse fork with the
+   mechanism (mirror the primary path's ladder, or the typed loudness). Today's shape
+   pinned.
+3. **FILED [77](77-child-join-propagation.md)** — the propagation gaps (4c/4d): the
+   child-alone update stale + the parent-update path drops the copies. The mechanism
+   named (the reverse child-id → parent-record rebuild; the FK trees as the candidate
+   carrier). The AGENTS-GUIDE carries the operational note.
+
+**The guide:** docs/SEARCH-GUIDE.md §5 Searching through children (the flattened-copy
+mental model, the declaration recipe, the ANY semantics, the String-exact contract,
+the id dance, the policies + the propagation caveat, the durability/MVCC, the
+FK-vs-childsearch disambiguation table) + the §4 matrix child row + the runner ×3
+(`childJoinAnswersThroughAnyMatchedChild`, `.childJoinIsStringExactOnBothSides`,
+`.childJoinIdDanceAndReopen`) — the verbatim check 24/24 blocks + the entity/helper
+fences; the one explicitly-marked exception = the declaration sketch (the annotation
+lines verbatim, the fields abbreviated; the entities themselves are suite files).
+
+**The cross-links:** EMBEDDING § Cascade save, foreign keys (the disambiguation
+pointer), AGENTS-GUIDE §5 (the propagation operational note), README (the docs-table
+row's contents updated).
+
+**The gates:** the code change (the builder fix) → the full suite **1971/0f/0e
+BUILD SUCCESS ×3**; the docs state → the suite ×1 with the runner (the final tree).
+Not pushed.
+
+**Out of scope, held:** the join's cost profile (a separate task if the perf work
+justifies); the FK enforcement (documented in EMBEDDING — linked); the API changes
+(the operator naming/extension rides 76's decision).
 
 ## References
 

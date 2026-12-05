@@ -313,6 +313,40 @@ public class XdStorageChildSearchJoinMatrixTest {
     }
 
     @Test
+    @org.junit.jupiter.api.Disabled("CHILDPROP 77 (filed by 75): the propagation is BROKEN for the "
+            + "independent children — the child-alone update leaves the parent's flattened copy STALE "
+            + "(the old value answers, the new never does, live == post-reopen) AND the parent-update "
+            + "path drops the copies (the join 1 → 0 across the parent's own re-save). The red-before "
+            + "pin for the desired contract: the child-alone update must move the parent's answer. "
+            + "The mechanism + the design round = task 77; the today's shapes documented in "
+            + "SEARCH-GUIDE §5 and pinned by the sibling tests.")
+    @DisplayName("CHILDPROP 77 red-before: the child-alone update moves the parent's answer")
+    public void childAloneUpdateMovesTheParentAnswer() throws Exception {
+        final Path db = folder.resolve("prop");
+        IXdFileStorage storage = openAt(db, "prop-w");
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        final ChildJoinBoard b = new ChildJoinBoard();
+        b.setId(1L);
+        b.setName("prop-board");
+        final ChildJoinIssue i1 = new ChildJoinIssue();
+        i1.setId(100L);
+        i1.setLabel("before-label");
+        b.getIssues().add(i1);
+        storage.save(b, tx);
+        storage.commitTransaction(tx);
+
+        final IXdStorageTransaction utx = storage.beginTransaction(60_000L);
+        final ChildJoinIssue loaded = storage.load(ChildJoinIssue.class, 100L, utx);
+        loaded.setLabel("after-label");
+        storage.update(loaded, utx);
+        storage.commitTransaction(utx);
+
+        assertEquals(0, joinBoards(storage, "before-label"), "the old value stops answering");
+        assertEquals(1, joinBoards(storage, "after-label"), "the new value answers");
+        storage.shutdown();
+    }
+
+    @Test
     @DisplayName("the AutoSave cascade join: the parent's save indexes the cascaded children")
     public void autoSaveCascadeJoin() throws Exception {
         final Path db = folder.resolve("cascade");

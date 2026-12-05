@@ -371,6 +371,11 @@ GUIDE (docs/GUIDE.md) § Cascade save; executable proof: `XdStorageAutoSaveCasca
   1.4–12.5× vs FK-off, scaling linearly with the FK-tree size; FK reads are free. Enable FK
   for integrity-critical graphs, not hot write loops (BENCHMARKS § FK A/B; GUIDE § Foreign
   keys for the full rules).
+- **The other child-index family — searching parents THROUGH their children** (the child
+  search join: `childrenIndexes` + `XdStorageChildCriterion`) is a different machinery with
+  its own semantics; the disambiguation (the navigation trees vs the search join, when to
+  use which) and the full contract: [SEARCH-GUIDE.md](SEARCH-GUIDE.md) § Searching through
+  children.
 
 ### After a power loss
 
