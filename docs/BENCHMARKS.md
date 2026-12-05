@@ -28,6 +28,18 @@ and [`canonical-baseline-2026-10-22/`](perf/canonical-baseline-2026-10-22/).
 > optimum, frag 512–2048 the plateau). No EXSURF-proxy regression (the facade
 > proxy = +1% vs the 68 walls). The writer task 80 consumes this set.
 
+### The trees/fragments guidance (the 2026-12-06 sweep — the recommendation cells)
+
+| The knob | The recommendation | The sweep cell |
+|---|---|---|
+| B+tree fill factor `t` | **t=128 for read-heavy domains** (the read optimum); the insert plateau starts at t=16; **never below t=8** (the small-t node churn: t=2 delete-all = 21× the t=64 cost) | tsweep: t=128 coldFind 43.7 µs/op vs t=64 52.9 (−17%); t=2 deleteAll 2325.9 ms vs t=64 110.8 ms |
+| Fragment size | **512–2048 = the plateau** (76.0–78.6k ops/s insert); **512 = the canonical default** per the sweep's verdict (2048 = +3%, within the noise); **frag=8 = the catastrophic cell** (21% of the plateau insert, the 5.5× cold scan, the 2.3× delete); the shipped engine default stays 128 — raise for the insert-heavy domains | fragsweep: frag=2048 78,566 ops/s; frag=8 16,597 ops/s, coldScan 248.2 ms (5.5× the plateau's 45.0) |
+| FK cascade sizing | **the flat constant ~17× vs FK-off** (the leafscan killed the O(relations) scan; the fresh walls 235.8–324.5 ops/s extend the recorded 193.4) — size the relation counts to the constant, not to the old 33× | the FK JMH cells (walls-digest.md) + BENCHMARKS § the 2.2.0 update |
+| The search-tree `t` | not `t`-sensitive at this scale (the seek = the descent; the fanout matters past ~50k) — the §7 default stands | search.csv: t=8/64/500 within the run noise @2500 |
+
+Evidence: docs/perf/bench220-final-2026-12/ (sweep-digest.md + the CSVs; the driver =
+`XdStorageConfigSweep`, n=5000, the same grid as the 2.1.x sweeps).
+
 - **Conditions of this baseline:** 2026-11-21, JDK 21.0.7 (the pinned `BENCH_JDK`; the manifest
   records the binary that actually ran), quiet-machine loadavg gate, WARN-console logging.
   **Machine (performance-critical profile):** AMD Ryzen 9 5900X

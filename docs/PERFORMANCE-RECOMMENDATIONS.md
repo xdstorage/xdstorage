@@ -15,6 +15,35 @@
 > `scripts/run-benchmarks.sh full` result sets). Use this document for the reasoning and the
 > studies; use BENCHMARKS.md for the numbers you quote.
 
+> **FOURTH-EDITION UPDATE 2026-12-06 (SRCHCHILD 75's sweep on the RC candidate — the
+> same grid, the final tree; docs/perf/bench220-final-2026-12/sweep-digest.md +
+> tsweep/fragsweep CSVs; the driver = the same `XdStorageConfigSweep`, n=5000). The
+> headlines vs the second-edition text below:**
+>
+> - **The t economics moved post-leafscan:** the insert plateau starts at t=16
+>   (43.9k ops/s; t=8 = 63% of the plateau, t=4 = 30%, t=2 = 5%). **The read optimum =
+>   t=128** (coldFind 43.7 µs/op; t=64 = 52.9 µs = −17% the worse; t=500 degrades the
+>   read (57.1) AND the delete (230 ms) — past the optimum). The annotation default
+>   moved 64 → 128.
+> - **The fragment economy: the plateau = 512–2048** (76.0–78.6k ops/s insert);
+>   **512 = the canonical default** per the sweep's verdict (2048 = a marginal +3%,
+>   within the run noise; the shipped engine default stays 128 — raise it for the
+>   insert-heavy domains); **frag=8 is the catastrophic cell**: 16.6k ops/s insert
+>   (21% of the plateau), the 5.5× cold scan, the 2.3× delete-all.
+> - **The small-t cascade economy survives the leafscan round:** t=2 delete-all =
+>   2325.9 ms vs t=64 = 110.8 ms — the **21× spread** is the small-t node churn, not
+>   the position scans the leafscan fixed. **Never below t=8** stands.
+> - **The FK cascade sizing post-leafscan:** the flat constant = **~17×** vs FK-off
+>   (the recorded 100.7 → 193.4 ops/s pre/post the leafscan; the fresh walls
+>   235.8–324.5 ops/s extend it). The leafscan killed the O(relations) position scan —
+>   the cascade cost is now the per-op write fanout, FLAT in the tree size: size the
+>   relation counts to the ~17× constant, not to the old 33×.
+> - The search-tree `t` = NOT `t`-sensitive at this scale (the seek = the tree descent;
+>   the fanout matters only past ~50k) — the §7 recommendation stands as written.
+>
+> The fresh cells behind every number above: sweep-digest.md. The second-edition study
+> below = the methodology and the 2026-10-24 reasoning, kept as labeled history.
+
 Recorded: 2026-10-19 (**post-fix re-run** — re-measured after the B+Tree re-open fix R-53, commit `cf36f7f`; re-open sanity `SweepReopenRepro` = 0/0/0 before this run) · Branch `xdstorage-2.0` · Runner: OpenJDK **21.0.7**, Ubuntu Linux 20.04 (kernel 5.15), AMD Ryzen 9 5900X
 (12 cores / 24 threads), 62 GB RAM, **NVMe SSD (Samsung 970 EVO Plus), ext4** — quiet load (loadavg < 0.5).
 The storage type matters for this study's durability guidance: the fsync costs in §8 are
