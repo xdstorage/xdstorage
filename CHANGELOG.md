@@ -363,6 +363,13 @@
   tools/JSON/recipes distillation for an AI agent (or its operator) adopting
   XdStorage as the local memory store; every command line a runnable string, every
   exit code the pinned contract, the claims cross-checked against the pins.
+- **The search engine guide ships with the distribution** (SRCHGUIDE,
+  [72](docs/tasks/2.2.0/72-search-guide.md)) — `docs/SEARCH-GUIDE.md`: the mental
+  model (the B+tree pair per index, the flattened child copies), the query reference,
+  the type × criteria matrix, the child-search join, the enum semantics, the MVCC
+  posture, the lifecycle recipes and the FK-vs-join disambiguation; every code
+  example runs in the suite (`SearchGuideExamplesTest`) — the guide cannot drift
+  silently.
 - **The YAML emitter indent cache** (WRITEATTR, [64](docs/tasks/2.2.0/64-write-serialization-attribution.md)) — the emitter's per-level indent loop (`writer.append("  ")` per level per line) = 11.2% of the fk_on cascadeSave CPU (the write-path sub-leaf attribution: the stack-level exclusive decomposition of the 1310 samples). The cached per-level indent strings (the lazy-growing list) replace the loop with one append per line. **Measured: cascadeSave children=10 fk_on +58%** (111.4 → 176.3 ops/s); the yaml golden fixtures byte-stable. The scalar escape fast-path rides the same sitting (the scan-before-replace: the apostrophe-free strings concatenate directly — within the measured noise, kept for the pattern).
 - **A type-mismatched search no longer crashes with the NPE** (IDXPT 39 stream B,
   [39](docs/tasks/2.2.0/39-multi-index-point-search.md)) — a search criterion whose
@@ -596,6 +603,19 @@
   third test of `XdStorageTrustBoundaryPinTest`. Still open in 37: a runtime subtype of a
   declared field type, the directory-name anchor, the YAML containers reader outside the
   gate, the XML reader's JDK container vocabulary.
+- **The trust-gate follow-ups from PR 135** (TRUSTBDY2,
+  [61](docs/tasks/2.2.0/61-trustbdy-followups.md)) — all four findings implemented and
+  pinned: the YAML CONTAINER blocks bypassed the gate (an undeclared class inside a
+  container token was instantiated before any check — the constructor ran 52× on the
+  probe while the read answered OK); a forged empty `data/<Class>/` directory
+  whitelisted a JDK class by its folder name (the forgeable anchor is dead — a
+  directory corroborates a spelling only when the JVM side walked the class); the JDK
+  `Collection`/`Map` types read by TYPE in both formats (the `Collections$SingletonList`
+  XML-only refusal is gone); and the explicit registration surface
+  (`XdStorageConfig.builder().trustedClasses(Class…)`) for the runtime subtypes no
+  closure can derive. A record whose class is not its resource's entity class refuses
+  loudly — never a cache-poisoning null key. Pinned by the TRUSTBDY2 pins (the gates
+  ×3 green).
  **A reopened multi-key B+tree answered only its first leaf's pairs** — the keyed-descent
   find walks the leaf chain via `next` references, and on a REOPENED tree those next
   values are parser stabs (references without bodies): the walk read through the stab as
