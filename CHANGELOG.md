@@ -158,103 +158,20 @@
   blocks). Found by the property campaign, pinned by the container-jungle property +
   the file-truth probe.
 
-### Changed
-
-- **Every console tool became an XdToolsCli subcommand (TOOLSCLI,
-  [56](docs/tasks/2.2.0/56-toolscli-consolidation.md))** — the four main-jar console
-  classes (`XdStorageSchemaDiff`, `XdStorageMigrate`, `GenerateWrappers`, `Compact`)
-  moved into the `xdstorage-tools` module as subcommands of the ONE entry point
-  (`XdToolsCli`), with the uniform exit contract: 0 = success/no work, 1 = actionable
-  findings, 2 = usage error, 3 = storage/generation failure (the legacy standalone
-  codes remapped: compact/generate-wrappers 1→2 and 2→3; disclosed). The main jar no
-  longer ships any main-class (`public static void main` = 0 across the library
-  sources) and drops the Compact checkstyle suppression. The shaded
-  `xdstorage-tools-2.2.0.jar` runs end-to-end: `java -jar xdstorage-tools-2.2.0.jar
-  verify <folder> [--json]` — no classpath recipe needed.
-- **The on-disk records are canonical YAML (CANYAML,
-  [53](docs/tasks/2.2.0/53-canonical-yaml-indent.md))** — the one fatal deviation from
-  the standard YAML is gone: the writer now emits **space indentation (two per level)**
-  and **LF line endings**, so every 2.2.0 folder reads directly in python-yaml, yq, the
-  IDE plugins and every AI-agent toolchain (the acceptance: a new-format folder passes
-  `yaml.safe_load` file-by-file). The collection/map/array cells moved under explicit
-  `items:`/`entries:` blocks — the second deviation the standard parsers rejected (the
-  cells previously sat at the same indent as their sibling `class:` key). The ≤2.1.x
-  folders (the tab indentation, CRLF) read as-is through the tolerant tokenizer — the
-  style and the width are detected per file, a mixed-indent file refuses loudly naming
-  the line — and migrate lazily to the canonical form on the rewrite (the PORTREL
-  pattern); `verify()` names the unmigrated files (`TAB-INDENTED FILE`). The measured
-  cost of the readability: the cold-load throughput −10..12% (the indent bytes through
-  the parse — the task-25 wins intact; the regex/trim leaves stay gone).
-- **The read-time snapshot removed — read-only transactions stop paying the alias-safety
-  clone tax (READSNAP, [22](docs/tasks/2.2.0/22-lazy-read-snapshot.md))** — every cold
-  record materialization cloned the record as a pre-transaction rollback snapshot; the
-  restore-layer investigation proved the snapshot vestigial for the domain path (the
-  wrapper registry is per-transaction — the callers never mutate the canonical; the
-  foreign serving reads the pristine `prevObject`; the rollback heals via the staged-
-  clone discard), so the clone was dead weight. Removed from the read path entirely;
-  the snapshot still populates at the mark for the staged flows (whose rollback restore
-  — also fixed this train: the content-restore arguments were reversed and inert since
-  2.1.0 — now copies in the right direction). Measured (one machine, one session, the
-  canonical cold-load shapes): scan_cold +7% at N=5k, +3..11% at N=50k; the warm reads
-  unchanged.
-- **The journal append path stops paying per-commit metadata syscalls (JOURNALAPPEND,
-  [24](docs/tasks/2.2.0/24-journal-append-syscalls.md))** — the append-path file state
-  (existence + size) is tracked in memory (keyed per path, cleared at every storage
-  open), `mkdirs` runs once per directory, and the append-lock identity is
-  canonicalized once per path instead of per append (the hidden multiplier — a realpath
-  syscall per commit — the PROFILE ledger attributed to its `_lxstat` share). The
-  crash semantics are untouched: the journal file is created and appended exactly as
-  before, and the durable fsync gating is unchanged; a journal deleted from under a
-  live storage (outside the single-writer contract) now fails the commit LOUDLY
-  instead of being silently recreated. Measured (one machine, one session, asprof
-  ctimer, write_heavy N=5k): ops +59.2% (298,234 → 474,874), CPU per op −43%, the
-  metadata-syscall profile share 30.7% → 0.8%.
-- **The YAML scalar machinery stops compiling regexes per scalar (PARSEALLOC,
-  [25](docs/tasks/2.2.0/25-parse-allocation-reduction.md))** — the tokenizer's quoted-
-  scalar unquote compiled a `Pattern` per scalar (`replaceAll("''", "'")`), the per-line
-  trim chain allocated the line twice, and the journal trailers compiled a `Pattern`
-  per batch. The literal replace, index-bound trims (the exact `String.trim`
-  semantics) and the hand-rolled trailer split change nothing in the format — the
-  written bytes are identical, all golden scalar pins green. Measured (same protocol,
-  scan_cold N=5k): the cold-scan rounds +61% (246 → 397); the regex leaves gone from
-  the profile (284 samples → 0), `StringLatin1.trim` 140 → 0. The remaining cold-load
-  cost is GC-dominated — the binary-format work (FP-9, task 33, GO) stays the next
-  layer.
-- **Storage-relative recorded paths (PORTREL, [52](docs/tasks/2.2.0/52-portrel-storage-relative-paths.md))** —
-  the engine no longer records the open-time folder spelling. The id-index values and the
-  search record ids are storage-relative tails (`data/<Class>/…`), resolved against the
-  folder actually opened (a one-time absolute anchor computed at open). A folder copied by
-  hand (`cp -r` while closed) now stands on its own — it can no longer redirect its
-  reads/writes into the original (the two-writers hazard is gone by construction); a
-  relative-opened folder survives a working-directory change; folders move and rename
-  freely; a container volume's copy opens on the host. Legacy folders (2.0.0–2.1.x recorded
-  spellings: absolute, CWD-relative, backupTo-rewritten) open and read through the same
-  tail cut, and each value migrates lazily to the storage-relative form on that record's
-  next write; `verify()` names the unmigrated legacy spellings (`RECORDED PREFIX`) and the
-  copy-redirect shape (`REDIRECT SHAPE`) as warnings. The format marker is unchanged — the
-  change is additive at the string level, no version bump.
-- **The B+tree lock waiters wake on release instead of polling** ([01](docs/tasks/2.2.0/01-consistency-core-standard-primitives.md),
-  the consistency-core step 1): `XdStorageReadWriteLock`'s blocking acquisitions waited in
-  15 ms sleep-poll loops (a waiter re-tried every 15 ms; the average acquisition under
-  contention paid ~7.5 ms of pure polling latency). The waiting now stands on
-  `ReentrantLock` + `Condition.await` — a waiter wakes the moment a holder releases
-  (a ≤50 ms fallback cap bounds a lost signal). The state machine is 1:1 — the per-thread
-  reader counters, the reentrant writer, the lone-reader upgrade, the downgrade, the
-  deadline semantics, the metrics and the loud timeout messages are unchanged; the
-  lock-site API is unchanged. The full RRWL/StampedLock migration stays the flagged
-  follow-up (the R-28 fair-RRWL wedge ledger binds it to non-fair + the upgrade-path
-  audit; the storm families ×10 as its gate).
-- **The default transaction timeout raised `3000` -> `15000` ms**
-  (`defaultTransactionTimeoutMillis`, the no-arg `beginTransaction()`): the first
-  transaction on a cold JVM pays the runtime wrapper-codegen (a javac invocation),
-  which exceeded the old 3-second budget and produced timeout rollbacks on the very
-  first save. The infra-visibility wait no longer caps at 3 s — it follows the
-  transaction's own timeout. Disclosed config-default change; pass an explicit
-  timeout to keep the old behavior.
-
 ## [Unreleased] — the 2.2.0 train
 
 ### Fixed
+- **A torn search-index pair self-repairs from the data fragments at the first
+  find** (SEARCHREBUILD, [62](docs/tasks/2.2.0/62-search-tree-rebuild.md)) — a
+  search tree damaged outside a real power loss (a broken copy, a partial restore;
+  the atomic write covers the real power loss) refused every `find()` loudly while
+  the record loads kept serving. The first find now detects the torn-IO family,
+  rebuilds the pair from the data fragments (walk-first: a destroyed data side
+  still refuses loudly with the trees untouched), and serves the rebuilt index —
+  durable across the reopen, the pair rule (either tree torn = both reset). The
+  five-typed upgrade state (a different failure family) keeps its manual recipe.
+  Pinned by `XdStorageSearchTreeRebuildPinTest` ×6 (red-before on the loud
+  contract).
 - **A storage's whole resource graph leaked into every thread that ever wrote through
   it** (IOTLLEAK, [67](docs/tasks/2.2.0/67-io-codec-threadlocal-leak.md)) — the IO
   factories cached their codecs in instance ThreadLocals, and the cached writer
@@ -333,6 +250,11 @@
   by `XdStorageSelfTypedCollectionSavePinTest` (red-before: the probe stack).
 
 ### Added
+- **The agent adoption guide ships with the distribution** (AGENTS-GUIDE,
+  [58](docs/tasks/2.2.0/58-agents-guide.md)) — `docs/AGENTS-GUIDE.md`: the
+  tools/JSON/recipes distillation for an AI agent (or its operator) adopting
+  XdStorage as the local memory store; every command line a runnable string, every
+  exit code the pinned contract, the claims cross-checked against the pins.
 - **The YAML emitter indent cache** (WRITEATTR, [64](docs/tasks/2.2.0/64-write-serialization-attribution.md)) — the emitter's per-level indent loop (`writer.append("  ")` per level per line) = 11.2% of the fk_on cascadeSave CPU (the write-path sub-leaf attribution: the stack-level exclusive decomposition of the 1310 samples). The cached per-level indent strings (the lazy-growing list) replace the loop with one append per line. **Measured: cascadeSave children=10 fk_on +58%** (111.4 → 176.3 ops/s); the yaml golden fixtures byte-stable. The scalar escape fast-path rides the same sitting (the scan-before-replace: the apostrophe-free strings concatenate directly — within the measured noise, kept for the pattern).
 - **A type-mismatched search no longer crashes with the NPE** (IDXPT 39 stream B,
   [39](docs/tasks/2.2.0/39-multi-index-point-search.md)) — a search criterion whose
@@ -677,6 +599,101 @@
   now swept like an abandoned one: rolled back, and the parent with it. The feature's NOT
   RECOMMENDED status is unchanged — lifting it or deprecating the API is the maintainer's
   decision; the design note and the evidence are in the task file.
+
+### Changed
+
+- **Every console tool became an XdToolsCli subcommand (TOOLSCLI,
+  [56](docs/tasks/2.2.0/56-toolscli-consolidation.md))** — the four main-jar console
+  classes (`XdStorageSchemaDiff`, `XdStorageMigrate`, `GenerateWrappers`, `Compact`)
+  moved into the `xdstorage-tools` module as subcommands of the ONE entry point
+  (`XdToolsCli`), with the uniform exit contract: 0 = success/no work, 1 = actionable
+  findings, 2 = usage error, 3 = storage/generation failure (the legacy standalone
+  codes remapped: compact/generate-wrappers 1→2 and 2→3; disclosed). The main jar no
+  longer ships any main-class (`public static void main` = 0 across the library
+  sources) and drops the Compact checkstyle suppression. The shaded
+  `xdstorage-tools-2.2.0.jar` runs end-to-end: `java -jar xdstorage-tools-2.2.0.jar
+  verify <folder> [--json]` — no classpath recipe needed.
+- **The on-disk records are canonical YAML (CANYAML,
+  [53](docs/tasks/2.2.0/53-canonical-yaml-indent.md))** — the one fatal deviation from
+  the standard YAML is gone: the writer now emits **space indentation (two per level)**
+  and **LF line endings**, so every 2.2.0 folder reads directly in python-yaml, yq, the
+  IDE plugins and every AI-agent toolchain (the acceptance: a new-format folder passes
+  `yaml.safe_load` file-by-file). The collection/map/array cells moved under explicit
+  `items:`/`entries:` blocks — the second deviation the standard parsers rejected (the
+  cells previously sat at the same indent as their sibling `class:` key). The ≤2.1.x
+  folders (the tab indentation, CRLF) read as-is through the tolerant tokenizer — the
+  style and the width are detected per file, a mixed-indent file refuses loudly naming
+  the line — and migrate lazily to the canonical form on the rewrite (the PORTREL
+  pattern); `verify()` names the unmigrated files (`TAB-INDENTED FILE`). The measured
+  cost of the readability: the cold-load throughput −10..12% (the indent bytes through
+  the parse — the task-25 wins intact; the regex/trim leaves stay gone).
+- **The read-time snapshot removed — read-only transactions stop paying the alias-safety
+  clone tax (READSNAP, [22](docs/tasks/2.2.0/22-lazy-read-snapshot.md))** — every cold
+  record materialization cloned the record as a pre-transaction rollback snapshot; the
+  restore-layer investigation proved the snapshot vestigial for the domain path (the
+  wrapper registry is per-transaction — the callers never mutate the canonical; the
+  foreign serving reads the pristine `prevObject`; the rollback heals via the staged-
+  clone discard), so the clone was dead weight. Removed from the read path entirely;
+  the snapshot still populates at the mark for the staged flows (whose rollback restore
+  — also fixed this train: the content-restore arguments were reversed and inert since
+  2.1.0 — now copies in the right direction). Measured (one machine, one session, the
+  canonical cold-load shapes): scan_cold +7% at N=5k, +3..11% at N=50k; the warm reads
+  unchanged.
+- **The journal append path stops paying per-commit metadata syscalls (JOURNALAPPEND,
+  [24](docs/tasks/2.2.0/24-journal-append-syscalls.md))** — the append-path file state
+  (existence + size) is tracked in memory (keyed per path, cleared at every storage
+  open), `mkdirs` runs once per directory, and the append-lock identity is
+  canonicalized once per path instead of per append (the hidden multiplier — a realpath
+  syscall per commit — the PROFILE ledger attributed to its `_lxstat` share). The
+  crash semantics are untouched: the journal file is created and appended exactly as
+  before, and the durable fsync gating is unchanged; a journal deleted from under a
+  live storage (outside the single-writer contract) now fails the commit LOUDLY
+  instead of being silently recreated. Measured (one machine, one session, asprof
+  ctimer, write_heavy N=5k): ops +59.2% (298,234 → 474,874), CPU per op −43%, the
+  metadata-syscall profile share 30.7% → 0.8%.
+- **The YAML scalar machinery stops compiling regexes per scalar (PARSEALLOC,
+  [25](docs/tasks/2.2.0/25-parse-allocation-reduction.md))** — the tokenizer's quoted-
+  scalar unquote compiled a `Pattern` per scalar (`replaceAll("''", "'")`), the per-line
+  trim chain allocated the line twice, and the journal trailers compiled a `Pattern`
+  per batch. The literal replace, index-bound trims (the exact `String.trim`
+  semantics) and the hand-rolled trailer split change nothing in the format — the
+  written bytes are identical, all golden scalar pins green. Measured (same protocol,
+  scan_cold N=5k): the cold-scan rounds +61% (246 → 397); the regex leaves gone from
+  the profile (284 samples → 0), `StringLatin1.trim` 140 → 0. The remaining cold-load
+  cost is GC-dominated — the binary-format work (FP-9, task 33, GO) stays the next
+  layer.
+- **Storage-relative recorded paths (PORTREL, [52](docs/tasks/2.2.0/52-portrel-storage-relative-paths.md))** —
+  the engine no longer records the open-time folder spelling. The id-index values and the
+  search record ids are storage-relative tails (`data/<Class>/…`), resolved against the
+  folder actually opened (a one-time absolute anchor computed at open). A folder copied by
+  hand (`cp -r` while closed) now stands on its own — it can no longer redirect its
+  reads/writes into the original (the two-writers hazard is gone by construction); a
+  relative-opened folder survives a working-directory change; folders move and rename
+  freely; a container volume's copy opens on the host. Legacy folders (2.0.0–2.1.x recorded
+  spellings: absolute, CWD-relative, backupTo-rewritten) open and read through the same
+  tail cut, and each value migrates lazily to the storage-relative form on that record's
+  next write; `verify()` names the unmigrated legacy spellings (`RECORDED PREFIX`) and the
+  copy-redirect shape (`REDIRECT SHAPE`) as warnings. The format marker is unchanged — the
+  change is additive at the string level, no version bump.
+- **The B+tree lock waiters wake on release instead of polling** ([01](docs/tasks/2.2.0/01-consistency-core-standard-primitives.md),
+  the consistency-core step 1): `XdStorageReadWriteLock`'s blocking acquisitions waited in
+  15 ms sleep-poll loops (a waiter re-tried every 15 ms; the average acquisition under
+  contention paid ~7.5 ms of pure polling latency). The waiting now stands on
+  `ReentrantLock` + `Condition.await` — a waiter wakes the moment a holder releases
+  (a ≤50 ms fallback cap bounds a lost signal). The state machine is 1:1 — the per-thread
+  reader counters, the reentrant writer, the lone-reader upgrade, the downgrade, the
+  deadline semantics, the metrics and the loud timeout messages are unchanged; the
+  lock-site API is unchanged. The full RRWL/StampedLock migration stays the flagged
+  follow-up (the R-28 fair-RRWL wedge ledger binds it to non-fair + the upgrade-path
+  audit; the storm families ×10 as its gate).
+- **The default transaction timeout raised `3000` -> `15000` ms**
+  (`defaultTransactionTimeoutMillis`, the no-arg `beginTransaction()`): the first
+  transaction on a cold JVM pays the runtime wrapper-codegen (a javac invocation),
+  which exceeded the old 3-second budget and produced timeout rollbacks on the very
+  first save. The infra-visibility wait no longer caps at 3 s — it follows the
+  transaction's own timeout. Disclosed config-default change; pass an explicit
+  timeout to keep the old behavior.
+
 
 ## [2.1.1] — 2026-11-22
 
