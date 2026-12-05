@@ -109,10 +109,13 @@ folder and get findings, not code execution.
   lock in §5 sequences the writers anyway). The full query semantics (the types ×
   criteria matrix, the enum rules, the recipes): [SEARCH-GUIDE.md](SEARCH-GUIDE.md).
 - **The child-search join and the independent children (2.2.0):** the join (a parent
-  found through a value on its children) answers at the parent's save; updating an
-  independent child through its OWN `update` does NOT propagate to the parent's search
-  answers (the stale flattened copy — task 77). The embedded children propagate through
-  the parent's update. The full semantics: [SEARCH-GUIDE.md](SEARCH-GUIDE.md) § Searching
+  found through a value on its children) follows the children's updates in BOTH
+  directions as of CHILDPROP 77 — a child's own `update` refreshes the referencing
+  parents' search answers (via the FK relation tree), and the parent's own re-save
+  keeps the children's copies (the reference stubs resolve to the real records).
+  Deleting a child through its own `delete` refuses loudly at the commit (the FK
+  veto) while the parent still references it — remove children through the parent's
+  update. The full semantics: [SEARCH-GUIDE.md](SEARCH-GUIDE.md) § Searching
   through children.
 - **The fan-out per agent**: `backup src dest` — each agent gets its own
   self-contained copy; zero contention on the source.

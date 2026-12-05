@@ -183,36 +183,57 @@ public class XdStorageChildSearchJoinMatrixTest {
     // ==== (b) the operators × types through the child ====
 
     @Test
-    @DisplayName("the child criterion is String-exact: an enum child field answers empty in BOTH forms"
-            + " (today's shape; the normalization fork = task 76)")
-    public void childEnumCriterionAnswersEmptyBothForms() throws Exception {
+    @DisplayName("CHILDGAPS 76: an enum child field answers BOTH forms (the ladder on the child path)")
+    public void childEnumCriterionAnswersBothForms() throws Exception {
         final IXdFileStorage storage = seededProject(folder.resolve("types"));
         try {
-            // the enum child field: NEITHER form matches. The field value is the live
-            // enum and the operator requires a String on BOTH sides — the child path has
-            // NO normalization (unlike the primary path's task-70 fix). The primary path
-            // answers BOTH forms; the child path answers NEITHER. The fork (normalize
-            // the child evaluation like the primary path) = task 76; this pin holds
-            // today's shape.
-            assertEquals(0, joinProjects(storage, new XdStorageChildCriterion("tasks",
-                    ChildJoinTask.class, "status", IXdStorageChildCriterionOperator.CONTAINS,
-                    ChildJoinStatus.OPEN)), "the enum-constant form: silently empty (task 76)");
-            assertEquals(0, joinProjects(storage, new XdStorageChildCriterion("tasks",
-                    ChildJoinTask.class, "status", IXdStorageChildCriterionOperator.CONTAINS,
-                    "OPEN")), "the name-string form: silently empty (task 76)");
+            // the enum child field: BOTH forms match now (the task-70 ladder mirrored
+            // into the child compare — the constant and its name-string are the same
+            // key through the name fallback; the stored copy's YAML round-trip makes
+            // the string form the reopen shape). The statuses in the seed: p1 has
+            // OPEN/CLOSED tasks, p2 has an OPEN task.
+            assertEquals(2, joinProjects(storage, new XdStorageChildCriterion("tasks",
+                    ChildJoinTask.class, "status", IXdStorageChildCriterionOperator.EQUALS,
+                    ChildJoinStatus.OPEN)), "the enum-constant form: both projects with OPEN tasks");
+            assertEquals(2, joinProjects(storage, new XdStorageChildCriterion("tasks",
+                    ChildJoinTask.class, "status", IXdStorageChildCriterionOperator.EQUALS,
+                    "OPEN")), "the name-string form: the same records");
+            assertEquals(1, joinProjects(storage, new XdStorageChildCriterion("tasks",
+                    ChildJoinTask.class, "status", IXdStorageChildCriterionOperator.EQUALS,
+                    ChildJoinStatus.CLOSED)), "the enum-constant form: only p1 has CLOSED");
+            assertEquals(1, joinProjects(storage, new XdStorageChildCriterion("tasks",
+                    ChildJoinTask.class, "status", IXdStorageChildCriterionOperator.EQUALS,
+                    "CLOSED")), "the name-string form: the same record");
         } finally {
             storage.shutdown();
         }
     }
 
     @Test
-    @DisplayName("the string criterion with a numeric-typed value never matches (no ladder on the child path)")
-    public void stringCriterionWithNumericValueNeverMatches() throws Exception {
+    @DisplayName("CHILDGAPS 76: a numeric child field answers; a numeric-typed value coerces on a String field")
+    public void numericChildFieldAnswersAndCoerces() throws Exception {
         final IXdFileStorage storage = seededProject(folder.resolve("numvalue"));
         try {
+            // the numeric child field (points, Long): the Long criterion matches
+            // numerically (p1 carries the 10-point task; p2 does not)
+            assertEquals(1, joinProjects(storage, new XdStorageChildCriterion("tasks",
+                            ChildJoinTask.class, "points", IXdStorageChildCriterionOperator.EQUALS, 10L)),
+                    "the Long criterion matches the Long copies numerically");
+            // a numeric-typed criterion on a String child field: the numeric pair
+            // coerces when the string is numeric-looking ("250" vs 250L)
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            final ChildJoinProject numeric = new ChildJoinProject();
+            numeric.setId(3L);
+            numeric.setName("numeric-project");
+            numeric.addTask(task(30L, "250", ChildJoinStatus.OPEN, 50L));
+            storage.save(numeric, tx);
+            storage.commitTransaction(tx);
+            assertEquals(1, joinProjects(storage, new XdStorageChildCriterion("tasks",
+                            ChildJoinTask.class, "title", IXdStorageChildCriterionOperator.EQUALS, 250L)),
+                    "a Long criterion value coerces against the numeric-looking String copy");
             assertEquals(0, joinProjects(storage, new XdStorageChildCriterion("tasks",
-                            ChildJoinTask.class, "title", IXdStorageChildCriterionOperator.CONTAINS, 10L)),
-                    "a Long criterion value is foreign to the String-only child operator — the silent empty");
+                            ChildJoinTask.class, "title", IXdStorageChildCriterionOperator.EQUALS, 10L)),
+                    "a Long criterion still misses the word copies (alpha/beta/gamma)");
         } finally {
             storage.shutdown();
         }
@@ -490,19 +511,30 @@ public class XdStorageChildSearchJoinMatrixTest {
     // ==== the loudness guard ====
 
     @Test
-    @DisplayName("an unknown child field name answers silently empty today (the validation fork = task 76)")
-    public void unknownChildFieldNameTodaySilent() throws Exception {
+    @DisplayName("CHILDGAPS 76: an unknown child field name / class / field refuses loudly at the query entry")
+    public void unknownChildFieldNameRefusesLoudly() throws Exception {
         final IXdFileStorage storage = seededProject(folder.resolve("unknown"));
         try {
-            // the annotation contract says both names "must exist", but nothing
-            // validates at query time: an unknown childFieldName yields the empty
-            // collection, and the criterion answers the silent empty (the unknown
-            // PARENT index name does refuse loudly — the asymmetry). The loudness
-            // fork (validate at the query construction) = filed task 76; this pin
-            // holds today's shape.
-            assertEquals(0, joinProjects(storage, new XdStorageChildCriterion("nonexistent",
-                    ChildJoinTask.class, "title", IXdStorageChildCriterionOperator.CONTAINS, "x")),
-                    "the unknown child field name: the silent empty (task 76)");
+            // the annotation contract says both names "must exist" — now the engine
+            // enforces it at the query entries (the mirror of the unknown-indexName
+            // refusal): the undeclared child field name, the undeclared child class
+            // and the undeclared child criterion field each refuse loudly, naming
+            // the offending part (the silent empty was the trap class).
+            org.junit.jupiter.api.Assertions.assertThrows(
+                    io.github.xdstorage.exceptions.XdStorageException.class,
+                    () -> joinProjects(storage, new XdStorageChildCriterion("nonexistent",
+                            ChildJoinTask.class, "title", IXdStorageChildCriterionOperator.EQUALS, "x")),
+                    "the unknown child field name: the loud refusal naming the field");
+            org.junit.jupiter.api.Assertions.assertThrows(
+                    io.github.xdstorage.exceptions.XdStorageException.class,
+                    () -> joinProjects(storage, new XdStorageChildCriterion("tasks",
+                            ChildJoinIssue.class, "label", IXdStorageChildCriterionOperator.EQUALS, "x")),
+                    "the undeclared child class on this index: the loud refusal");
+            org.junit.jupiter.api.Assertions.assertThrows(
+                    io.github.xdstorage.exceptions.XdStorageException.class,
+                    () -> joinProjects(storage, new XdStorageChildCriterion("tasks",
+                            ChildJoinTask.class, "nonexistentField", IXdStorageChildCriterionOperator.EQUALS, "x")),
+                    "the undeclared child criterion field: the loud refusal");
         } finally {
             storage.shutdown();
         }

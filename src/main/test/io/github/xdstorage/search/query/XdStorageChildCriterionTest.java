@@ -80,7 +80,7 @@ public class XdStorageChildCriterionTest {
     }
 
     @Test
-    @DisplayName("CONTAINS: отсутствие дочерних значений или нестроковые значения дают false")
+    @DisplayName("EQUALS/CONTAINS: отсутствие значений или null дают false; числовая пара коэрсится (CHILDGAPS 76)")
     public void testContainsMissingOrNonStringValues() {
         // ни одного дочернего объекта
         assertFalse(IXdStorageChildCriterionOperator.CONTAINS.passed(
@@ -91,8 +91,11 @@ public class XdStorageChildCriterionTest {
         assertFalse(IXdStorageChildCriterionOperator.CONTAINS.passed(nullValue, "crew", CHILD_CLASS, "rank",
                 "Captain"));
 
-        // нестроковое значение потомка
+        // CHILDGAPS 76: числовая пара коэрсится — числовое значение потомка отвечает
+        // числово-похожему строковому критерию (раньше здесь был тихий пустой ответ)
         final XdStorageSearchIndexRecord numeric = recordWithChild("crew", 1L, "rank", 42);
-        assertFalse(IXdStorageChildCriterionOperator.CONTAINS.passed(numeric, "crew", CHILD_CLASS, "rank", "42"));
+        assertTrue(IXdStorageChildCriterionOperator.CONTAINS.passed(numeric, "crew", CHILD_CLASS, "rank", "42"));
+        assertFalse(IXdStorageChildCriterionOperator.CONTAINS.passed(numeric, "crew", CHILD_CLASS, "rank",
+                "not-a-number"));
     }
 }

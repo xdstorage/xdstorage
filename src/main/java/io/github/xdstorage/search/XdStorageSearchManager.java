@@ -46,6 +46,7 @@ import io.github.xdstorage.search.key.XdStorageSearchIndexOperationType;
 import io.github.xdstorage.search.query.IXdStorageCriterion;
 import io.github.xdstorage.search.query.IXdStorageCriterionOperator;
 import io.github.xdstorage.search.query.IXdStoragePrimaryCriterion;
+import io.github.xdstorage.search.query.XdStorageChildCriterion;
 import io.github.xdstorage.search.query.XdStorageRange;
 import io.github.xdstorage.search.query.XdStorageSearchQuery;
 import io.github.xdstorage.services.XdStorageServicesLocator;
@@ -845,6 +846,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
             throw new XdStorageException("required index '" + indexName + "' for class " + cl.getName() +
                     " doesn't exist");
         }
+        validateChildCriterions(query, clInfo, index, indexName);
 
         final XdStoragePolicy policy = clInfo.getPolicy();
 
@@ -872,6 +874,58 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
     }
 
     /**
+     * CHILDGAPS 76 (docs/tasks/2.2.0/76): the loud child-criterion validation — the
+     * mirror of the unknown-indexName refusal above. An unknown {@code childFieldName},
+     * an undeclared child class or an undeclared child criterion field used to fall
+     * through to the empty copy collection and answer the SILENT empty — the trap
+     * class the annotation contract ("both names must exist") never enforced. All
+     * three now refuse at the query entries, naming the offending part and the
+     * declared shape. Runs before any tree access: the refusal is unconditional,
+     * even on an empty index.
+     */
+    private void validateChildCriterions(final XdStorageSearchQuery query, final XdStorageClassInfo clInfo,
+                                         final XdStorageSearchIndex index, final String indexName) throws
+            XdStorageException {
+        for (final XdStoragePair<IXdStoragePrimaryCriterion, IXdStorageCriterion> pair : query.getCriterions()) {
+            if (!(pair.b instanceof XdStorageChildCriterion)) {
+                continue;
+            }
+            final XdStorageChildCriterion child = (XdStorageChildCriterion) pair.b;
+            final String clName = clInfo.getClazz().getName();
+
+            boolean declaredChildFieldName = false;
+            for (final List<XdStoragePair<String, XdStorageObjectField>> accessors : index.getChildAccessors()) {
+                for (final XdStoragePair<String, XdStorageObjectField> accessor : accessors) {
+                    if (accessor.a.equals(child.childFieldName)) {
+                        declaredChildFieldName = true;
+                    }
+                }
+            }
+            if (!declaredChildFieldName) {
+                throw new XdStorageException("child criterion names an undeclared child field '"
+                        + child.childFieldName + "' on the search index '" + indexName + "' of class " + clName
+                        + " — the join would answer the silent empty; declare it via "
+                        + "@XdStorageObjectChildSearchIndex(childFieldName = ...) first");
+            }
+
+            final Map<String, XdStorageObjectField> childFields = index.getChildFieldAccesors(child.cl);
+            if (childFields == null || childFields.isEmpty()) {
+                throw new XdStorageException("child criterion names child class " + child.cl.getName()
+                        + " that is not declared on the search index '" + indexName + "' of class " + clName
+                        + " — the join would answer the silent empty; declare the class via "
+                        + "@XdStorageObjectChildSearchIndex(childClassIndexName = ...) first");
+            }
+
+            if (!childFields.containsKey(child.fieldName)) {
+                throw new XdStorageException("child criterion names an undeclared field '" + child.fieldName
+                        + "' of the child class " + child.cl.getName() + " on the search index '" + indexName
+                        + "' of class " + clName + " — the join would answer the silent empty; index the field "
+                        + "via the child class's @XdStorageObjectSearchIndex(indexFieldNames = ...) first");
+            }
+        }
+    }
+
+    /**
      * FP-1b (docs/tasks/2.1.0/10): record-level count of the query's snapshot-visible matches.
      * Each counted record passes the same visibility read as a load(); the objects are read but
      * not retained. ORDER BY / LIMIT / OFFSET shaping is ignored (SQL COUNT semantics).
@@ -885,6 +939,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
             throw new XdStorageException("required index '" + indexName + "' for class " + cl.getName() +
                     " doesn't exist");
         }
+        validateChildCriterions(query, clInfo, index, indexName);
 
         final XdStoragePolicy policy = clInfo.getPolicy();
         final IXdStorage storage = services.getStorage();
@@ -1072,6 +1127,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
             throw new XdStorageException("required index '" + indexName + "' for class " + cl.getName() +
                     " doesn't exist");
         }
+        validateChildCriterions(query, clInfo, index, indexName);
         final String idIndexType = clInfo.getIndexType() != null ? clInfo.getIndexType().name() : "BTree";
 
         boolean treeAvailable = true;

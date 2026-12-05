@@ -780,19 +780,20 @@ public class SearchGuideExamplesTest {
     }
 
     @Test
-    @DisplayName("the child criterion is String-exact on both sides (today's shape; the fork = task 76)")
-    public void childJoinIsStringExactOnBothSides() throws Exception {
+    @DisplayName("the child criterion normalizes like the primary path (the ladder; CHILDGAPS 76)")
+    public void childJoinTypesNormalize() throws Exception {
         final Path db = folder.resolve("childjoin-types");
         final IXdFileStorage storage = seededChildJoin(db);
         try {
             // [guide: child-types]
-            // an enum child field: NEITHER the constant nor the name-string matches
-            assertEquals(0, count(storage, ChildJoinProject.class, "proj_idx",
+            // the enum child field: BOTH forms match (the ladder — see §4)
+            assertEquals(1, count(storage, ChildJoinProject.class, "proj_idx",
                     childTaskCriterion("status", ChildJoinStatus.OPEN)));
-            assertEquals(0, count(storage, ChildJoinProject.class, "proj_idx",
+            assertEquals(1, count(storage, ChildJoinProject.class, "proj_idx",
                     childTaskCriterion("status", "OPEN")));
-            // a numeric child field: no numeric operator exists on the child path
-            assertEquals(0, count(storage, ChildJoinProject.class, "proj_idx",
+            // a numeric child field answers numerically; a numeric-typed value
+            // coerces against a numeric-looking String copy
+            assertEquals(1, count(storage, ChildJoinProject.class, "proj_idx",
                     childTaskCriterion("points", 10L)));
             // [guide: child-types]
         } finally {
