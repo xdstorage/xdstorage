@@ -148,8 +148,10 @@ folder and get findings, not code execution.
 ## 7. The honest limitations
 
 - The live-folder counts are ESTIMATES (see §3); the closed-folder numbers are exact.
-- The enum bounds beyond EQUALS are not served today (the documented asymmetry:
-  [SEARCH-GUIDE.md](SEARCH-GUIDE.md) § The enum semantics; the decision = task 73).
+- Enum RANGE bounds refuse loudly in both forms (the name-alphabetical tree order vs
+  the declaration ordinal would disagree — [SEARCH-GUIDE.md](SEARCH-GUIDE.md) § The enum
+  semantics; the order-contract API = 2.3.0/01). EQUALS and IN answer in both the
+  constant and the name-string forms.
 - The multi-writer = out of scope (09/20).
 - The runtime `allowForeignClasses` flag is sticky until the JVM restarts — set it once
   at the startup, not per-folder.

@@ -1,6 +1,6 @@
 # Embedding XdStorage — the contract
 
-Operational contract for applications embedding XdStorage 2.1. Everything here is behavior of the
+Operational contract for applications embedding XdStorage 2.2.0. Everything here is behavior of the
 current code, stated so embedding surprises are design-time, not production-time.
 
 ## Lifecycle
@@ -283,10 +283,10 @@ repeated on the outermost line, where a log shows it.
   search-key journals (task 54 JRNLDATA: the index journals are DATA CARRIERS — the sole
   durable location of the un-checkpointed id→fragment addressability between checkpoints —
   and live with the data they protect, not inside the derived-index directory)
-  plus `.xdstorage.lock`, the format marker `.xdstorage.meta`, and — with
-  plus — the marker is ON by default — the cross-resource commit journal `tx-commit.yaml` at the
-  folder root (one append-only record per commit: the transaction's single point of no return;
-  docs/tasks/2.2.0/50).
+  plus `.xdstorage.lock`, the format marker `.xdstorage.meta`, and — the marker ON by
+  default (COMMITMARK, [50](tasks/2.2.0/50-commit-marker-cross-resource-atomicity.md)) — the
+  cross-resource commit journal `tx-commit.yaml` at the folder root (one append-only record
+  per commit: the transaction's single point of no return).
   Do not edit files while the storage is open.
 - On open, legacy `data/XdStorageBTree/` and `data/XdStorageBTreeNode/` directories are
   **moved** into `indexes/` (one-time, loud INFO); new storages create the layout directly. This
@@ -295,11 +295,12 @@ repeated on the outermost line, where a log shows it.
   `XdStorageConfig.builder().durableWrites(true)` for fsync-per-commit power-loss safety.
 - **Cross-resource commit atomicity** ([50](tasks/2.2.0/50-commit-marker-cross-resource-atomicity.md)):
   one commit is appended to several journals in a row — the data journal and the id-index journal
-  of every class it touches. With `atomicCommits(false)` (today's default) a crash WHILE a commit
+  of every class it touches. With `atomicCommits(false)` a crash WHILE a commit
   is in flight can leave the transaction half applied — the hole is pinned by
   `XdStorageCrashAtomicityCharacterizationTest`. With `atomicCommits(true)` every batch is
   appended <em>prepared</em>, and ONE record is then appended to `tx-commit.yaml` — the commit
-  point, fsynced under `durableWrites` before the commit returns. Recovery applies a prepared
+  point, fsynced under `durableWrites` before the commit returns (the default since the
+  option-B soak — the disclosed flip; the worst arm measured −2.2%). Recovery applies a prepared
   batch only when its transaction is in the commit journal: a crash at ANY seam leaves the
   transaction wholly present or wholly absent (pinned by `XdStorageCommitMarkerAtomicityTest`,
   including a REAL process kill at a between-appends seam). A folder written with the marker and
@@ -398,10 +399,12 @@ GUIDE (docs/GUIDE.md) § Cascade save; executable proof: `XdStorageAutoSaveCasca
   children (`StoreWithParentObject`) bypass FK validation by design. In-transaction reads see
   the transaction's own secondary-key changes before commit (read-your-own-read; the trees are
   per-transaction staged).
-- **The cost is real and measured**: cascade-save 23–160×, child delete 12–73×, parent update
-  1.4–12.5× vs FK-off, scaling linearly with the FK-tree size; FK reads are free. Enable FK
-  for integrity-critical graphs, not hot write loops (BENCHMARKS § FK A/B; GUIDE § Foreign
-  keys for the full rules).
+- **The cost is real and measured**: the FK writes cost above FK-off but FLAT in the tree
+  size since the task-21 keyed descent (the linear O(relations) scan is gone — 160.3× →
+  19.7× at 100k relations, 8× faster): cascade-save 19.7–24.2×, child delete 12.4–19.1×,
+  parent update 1.25–1.35× (inside the ≤2× band at every size); FK reads are free. Enable
+  FK for integrity-critical graphs, not hot write loops (BENCHMARKS § FK A/B — the
+  post-fix set; GUIDE § Foreign keys for the full rules).
 - **The other child-index family — searching parents THROUGH their children** (the child
   search join: `childrenIndexes` + `XdStorageChildCriterion`) is a different machinery with
   its own semantics; the disambiguation (the navigation trees vs the search join, when to
