@@ -112,14 +112,19 @@ Two-part fix, one mechanism each:
 
 ### The residuals (recorded, deliberate)
 
-- The **child-alone DELETE** cell (the parents' copies keep answering a deleted
-  child until the parent re-save) is OUTSIDE this task's filed scope — probed
-  separately after the fix landed; the propagation hook family is the same.
+- The **child-alone DELETE** cell probed post-fix: NOT a defect — the commit-time
+  FK check vetoes the delete of a still-referenced child LOUDLY ("Not all foreign
+  keys are deleted for relation …"), the transaction rolls back, so the parents'
+  copies can never go stale through a committed child delete. The removal rides
+  the parent's update (the AutoSave diff dissolves the pair; the rebuilt record
+  drops the child part — the stub resolution keeps that rebuild honest). Pinned
+  by `XdStorageChildSearchJoinMatrixTest.childAloneDeleteRefusedByForeignKeyVeto`.
 - The cascade per-child parent refresh = the redundant rebuilds documented above;
   a per-operation dedup would corrupt the progressive staged state (the first
   refresh would win with a half-migrated copy).
 - The unresolved-stub shape (the child deleted in the same transaction) keeps
-  today's null-valued copy — the delete-propagation cell above owns the honest fix.
+  today's null-valued copy — unreachable through the FK veto above; kept as the
+  defensive default.
 
 Estimate: 2–3 sessions (the reverse map + the two update paths).
 

@@ -369,6 +369,43 @@ public class XdStorageChildSearchJoinMatrixTest {
     }
 
     @Test
+    @DisplayName("CHILDPROP 77 residual: the child-alone delete of a referenced child refuses at commit (the FK veto)")
+    public void childAloneDeleteRefusedByForeignKeyVeto() throws Exception {
+        final Path db = folder.resolve("prop-del");
+        IXdFileStorage storage = openAt(db, "prop-del-w");
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        final ChildJoinBoard b = new ChildJoinBoard();
+        b.setId(1L);
+        b.setName("prop-del-board");
+        final ChildJoinIssue i1 = new ChildJoinIssue();
+        i1.setId(100L);
+        i1.setLabel("deleted-label");
+        b.getIssues().add(i1);
+        storage.save(b, tx);
+        storage.commitTransaction(tx);
+        assertEquals(1, joinBoards(storage, "deleted-label"), "the save indexed the copy");
+
+        // the child-alone delete never goes through: the commit-time FK check vetoes
+        // the delete of a still-referenced child ("Not all foreign keys are deleted
+        // for relation ...") — the parent's copy can never go stale through a
+        // COMMITTED child delete; the removal rides the parent's update (the AutoSave
+        // diff dissolves the pair and the rebuilt record drops the child part — the
+        // 77 stub resolution keeps that rebuild honest)
+        final IXdStorageTransaction dtx = storage.beginTransaction(60_000L);
+        final ChildJoinIssue loaded = storage.load(ChildJoinIssue.class, 100L, dtx);
+        storage.delete(loaded, dtx);
+        org.junit.jupiter.api.Assertions.assertThrows(
+                io.github.xdstorage.exceptions.XdStorageRuntimeException.class,
+                () -> storage.commitTransaction(dtx),
+                "the child-alone delete of a referenced child: the FK veto at commit");
+        dtx.rollback();
+
+        assertEquals(1, joinBoards(storage, "deleted-label"),
+                "the vetoed delete left the join intact (the tx rolled back)");
+        storage.shutdown();
+    }
+
+    @Test
     @DisplayName("the AutoSave cascade join: the parent's save indexes the cascaded children")
     public void autoSaveCascadeJoin() throws Exception {
         final Path db = folder.resolve("cascade");
