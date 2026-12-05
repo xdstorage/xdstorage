@@ -2,7 +2,6 @@
 title: "[2.2.0][RECAUTO] Recovery recipe automation: verify() outputs the recipe, the tools CLI gains recover"
 labels: [2.2.0-train, P2, engine, feature]
 status: done (2026-12-03, the agent line: 475ae82 — recipe <folder> over XdStorageVerifyReport: every finding family mapped to the steps; the CLI subcommand; the --execute automation = the documented follow-up per the scope cut)
-status: open
 ---
 
 ## Summary

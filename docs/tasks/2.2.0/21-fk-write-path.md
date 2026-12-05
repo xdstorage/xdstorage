@@ -198,7 +198,6 @@ taken on the OVERFLOWED tree structure (the duplicate-range terminal leaves grew
 unbounded — task 33, fixed in the same session). The constant-term follow-up round
 measures on the now-healthy structure; the FKBENCH re-baseline rides the next
 benchmark run.
-<<<<<<< HEAD
 
 ## PROGRESS (2026-11-28): the keyed descent rides 2.1.4
 
@@ -206,8 +205,6 @@ The task stays OPEN for the re-scoped remainder (the flat ~20× write-fanout con
 the WALL/IO profile round). The landed O(relations) kill (the keyed descent, one part
 of fec923d) rides **2.1.4** via release/2.1 67e42e9 — the published line gets the 8×
 cascadeSave improvement and the flat degradation.
-=======
->>>>>>> release/2.1
 
 
 ## THE CONSTANT-TERM ATTRIBUTION (2026-12-04, the WALL/IO round — docs/perf/fk-wall-2026-12-04/)

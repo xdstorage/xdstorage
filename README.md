@@ -98,29 +98,38 @@ first used, into `./gencode`). To run on a **JRE**, or from a read-only working 
 generate them while the application is built — the `xdstorage-codegen-maven-plugin` does it
 ([EMBEDDING § Running on a JRE](docs/EMBEDDING.md#running-on-a-jre)).
 
-## What's new in 2.1.0
+## What's new in 2.2.0
 
-- **Concurrent writes unlocked.** Index mutations stage per-transaction and apply at commit
-  under a total acquisition order: 10 concurrent writers measure **121–158 tx/s (p99
-  84–113 ms)** where 2.0.x collapsed the same load to ~1 tx/s through lock-timeout cycles.
-- **Foreign keys and cascade save.** `@XdStorageAutoSave` + `@XdStorageParentObject` buy the
-  cascade upsert, persistent parent↔child navigation without a data scan, and delete vetoes.
-  The cost is measured, not marketing: FK **writes** run above FK-off but FLAT in the
-  tree size since the keyed descent (cascade-save 19.7–24.2×, child delete 12.4–19.1×,
-  parent update 1.25–1.35×; reads free) —
-  [GUIDE § Foreign keys](docs/GUIDE.md#foreign-keys-and-the-secondary-keys) has the
-  rules; enable FK for integrity-critical graphs, not hot write loops.
-- **Query power pack.** Range primaries (`GT`/`GTE`/`LT`/`LTE`/`BETWEEN`/`IN`), `ORDER BY`/
-  `LIMIT`/`OFFSET`, `count()`, and the `explain()` plans above.
-- **`verify(folder)`** — a read-only integrity walk for the after-a-power-loss recipe
-  (`OK` / `WARNINGS` / `CORRUPT`; never repairs, never takes the lock).
-- **The write-scaling wall is gone.** Data, id-index and search-key commits journal O(delta)
-  appends, and a clean `shutdown()` checkpoints every journal: the small-write cost is flat
-  **0.13 ms/tx at 5·10⁴ objects** (was 64.9), and after a clean close a power loss loses
-  nothing even without fsync.
-- **Commit-time conflict revalidation.** First-committer-wins now covers the whole
-  stage→commit window — the lost-update window is closed; the loser fails loudly with the
-  data intact.
+- **The exception surface is a contract.** `save`/`update`/`load`/`delete` throw only the
+  checked `XdStorageException`; `commit`/`rollback` throw only the unchecked
+  `XdStorageRuntimeException`; collection loads answer empty, never null — the catch →
+  rollback flow works by construction, enforced at one provider boundary (EXSURF 78).
+- **The search-semantics wave.** Enum criteria answer BOTH forms — the constant and the
+  name string — for EQUALS and IN, and RANGE refuses loudly in both (73). The child-search
+  join (find parents through a value on their children) works for every storage policy (75),
+  normalizes like the primary path (76) and follows the children's updates in both
+  directions (77) — [SEARCH-GUIDE §5](docs/SEARCH-GUIDE.md#5-searching-through-children).
+- **Self-healing indexes.** A torn id-index opens repaired (55); a torn search tree rebuilds
+  itself at the first find (62); adding an index annotation to an existing class actually
+  re-indexes the existing records (74). The derivable structures are self-service.
+- **Run on a JRE.** Wrappers generate at build time (the Maven plugin or the CLI — both
+  published to Central): no JDK, no `./gencode`, a read-only working directory is fine, and
+  the cold start is 2× faster without runtime codegen (FP-3/08).
+- **The operations CLI on Maven Central.** One shaded jar (`xdstorage-tools`), 9 subcommands,
+  the uniform 0/1/2/3 exit contract, `--json` (56) — beside `backupTo(Path)` (15),
+  `schema-diff`/`migrate` (17) and the agent adoption walkthrough script (57).
+- **Folders that survive the real world.** `atomicCommits` ON: a crash mid-commit is
+  all-or-nothing (50); storage-relative paths: a `cp -r` of a closed folder stands alone
+  anywhere (52); canonical space-indented YAML every standard tool reads (53); strings with
+  line breaks round-trip (40); UUID/`java.time` fields persist and index (41).
+- **The agent line.** The trust gate (only the opened folder's declared classes resolve;
+  `trustedClasses` for the subtypes — 37/61), the honest live inspect (`journalRecords` +
+  `estimatedRecords` — 59), and the memory-store surface
+  ([GUIDE § XdStorage as an agent memory store](docs/GUIDE.md)).
+- **The measured state** ([bench220-final](docs/perf/bench220-final-2026-12/walls-digest.md),
+  the RC candidate): **point_warm 3.42M ops/s, search 531k ops/s, write_heavy 11.72k ops/s,
+  batch 31.9k ops/s** at 5k records; the FK writes flat in the tree size (the keyed descent);
+  20 optimization claims re-stated on the final tree, zero regressions.
 
 ## When to take it
 

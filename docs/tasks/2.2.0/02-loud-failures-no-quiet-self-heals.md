@@ -149,7 +149,6 @@ failure default-returns, per package):
 - SEARCH_NULL_SKIPS: the alerting recipe for EMBEDDING § Operability (the next docs pass).
 
 ## Scope
-## Scope
 
 1. The inventory (grep-driven, per package): site, trigger, current behavior, damage
    class, decision (LOUD / KEEP+count / KEEP+WARN).
