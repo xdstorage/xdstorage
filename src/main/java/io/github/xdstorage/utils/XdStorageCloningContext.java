@@ -37,7 +37,10 @@ public final class XdStorageCloningContext {
         return strictFill.get();
     }
 
-    /** Sets the strict-fill flag for the calling thread (the caller restores it in finally). */
+    /** Sets the strict-fill flag for the calling thread (the caller restores it in finally).
+     *
+     * @param strict whether the field accessors propagate the reflective failures
+     */
     public static void setStrictFill(final boolean strict) {
         strictFill.set(strict);
     }

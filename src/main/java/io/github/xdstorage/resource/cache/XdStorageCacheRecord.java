@@ -242,6 +242,10 @@ public class XdStorageCacheRecord {
         return this.state != State.locked && this.transaction == null;
     }
 
+    /** Returns the record's lifecycle state name (the diagnostics view of {@code state}.
+     *
+     * @return the record's lifecycle state name
+     */
     public String getState() {
         return String.valueOf(state);
     }

@@ -18,10 +18,13 @@ package io.github.xdstorage.utils;
  */
 public final class XdStorageRecordedPaths {
 
+    /** The data fragments' directory, storage-relative. */
     public static final String DATA_DIR = "data";
 
+    /** The index resources' directory, storage-relative. */
     public static final String INDEX_DIR = "indexes";
 
+    /** The structure files' directory, storage-relative. */
     public static final String STRUCTURE_DIR = "structure";
 
     private static final String[] ROOT_DIRS = {DATA_DIR, INDEX_DIR, STRUCTURE_DIR};

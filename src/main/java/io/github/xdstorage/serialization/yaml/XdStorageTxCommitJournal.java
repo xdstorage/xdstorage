@@ -60,6 +60,10 @@ public final class XdStorageTxCommitJournal {
     }
 
     /**
+     * The commit journal ({@code tx-commit.yaml}) accessor and parser: the paths, the
+     * committed-transaction ids, the compaction entries, the per-resource serial
+     * trailers — everything the commit-marker and compaction machinery needs.
+     *
      * @param storageFolder the storage folder root (any spelling)
      * @return the commit journal's path inside that folder
      */
@@ -133,6 +137,7 @@ public final class XdStorageTxCommitJournal {
      * @param file the commit journal path
      * @return the committed transaction ids, in file order (a {@code LinkedHashSet} — the
      *         callers only need membership)
+     * @throws java.io.IOException when the journal cannot be read
      */
     public static Set<String> readCommittedTransactionIds(final Path file) throws IOException {
         if (Files.notExists(file)) {
@@ -203,7 +208,9 @@ public final class XdStorageTxCommitJournal {
 
     /** One entry of the commit journal as parsed for compaction. */
     public static final class CommitEntry {
+        /** The entry's commit serial. */
         public final long serial;
+        /** The committing transaction's id. */
         public final String transactionId;
 
         CommitEntry(final long serial, final String transactionId) {
@@ -217,6 +224,7 @@ public final class XdStorageTxCommitJournal {
      *
      * @param file the commit journal path
      * @return the complete entries in file order (a torn tail contributes nothing)
+     * @throws java.io.IOException when the journal cannot be read
      */
     public static List<CommitEntry> readEntries(final Path file) throws IOException {
         if (Files.notExists(file)) {
@@ -322,6 +330,7 @@ public final class XdStorageTxCommitJournal {
      *
      * @param resourceJournalFile a resource's commit journal file
      * @return the lowest declared serial ({@code 0} = unknown / compaction postponed)
+     * @throws java.io.IOException when the journal cannot be read
      */
     public static long lowestSerialOfResourceJournal(final Path resourceJournalFile) throws IOException {
         if (resourceJournalFile == null || Files.notExists(resourceJournalFile)) {

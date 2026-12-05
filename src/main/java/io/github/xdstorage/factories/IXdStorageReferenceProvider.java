@@ -42,7 +42,7 @@ public interface IXdStorageReferenceProvider {
      * @throws XdStorageException when the wrapper cannot be instantiated, the class resolves
      *         to the dummy wrapper (a self-referencing generation on this thread), or
      *         registration fails; a runtime that can deliver no wrapper class at all fails
-     *         earlier, with {@code XdStorageWrapperGenerationException
+     *         earlier, with {@code XdStorageWrapperGenerationException}.
      */
     IXdStorageSimpleWrapper createAndRegisterReference(Class<?> cl, XdStorageObjectIdField idField, Object objectId,
             IXdStorage storage, IXdStorageTransaction transaction) throws XdStorageException;

@@ -790,6 +790,11 @@ public final class XdStorageYamlCommitJournal {
      *
      * @param committedTransactions the commit journal's transaction set, or {@code null}
      *                              for the unconditional replay
+     * @param file                  the commit journal file
+     * @param idType                the id type the replay restores the record ids to
+     * @param factory               the IO factory supplying the simple-type helper
+     * @return the replay result: the applied records and the applied-deletes count
+     * @throws java.io.IOException when the journal cannot be read
      */
     public static Replay readForReplay(final Path file, final Class<?> idType,
                                        final XdStorageYamlIOFactory factory,

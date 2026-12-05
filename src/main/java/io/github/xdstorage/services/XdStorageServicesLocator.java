@@ -231,7 +231,8 @@ public class XdStorageServicesLocator {
      * @return the committed transaction ids (never {@code null}; possibly shared-mutable
      *         only by the commit path appending through the journal — this snapshot stays
      *         the open-time recovery view)
-     * @throws XdStorageException when the commit journal exists but cannot be read
+     * @throws io.github.xdstorage.exceptions.XdStorageException when the commit journal
+     *         exists but cannot be read
      */
     public synchronized java.util.Set<String> getCommittedTransactionIds() throws io.github.xdstorage.exceptions
             .XdStorageException {
@@ -347,6 +348,12 @@ public class XdStorageServicesLocator {
                 lowest == Long.MAX_VALUE ? Long.MAX_VALUE : lowest);
     }
 
+    /**
+     * Returns the storage's configuration (the open-time config; {@code null} for the
+     * legacy construction paths that carry no explicit config).
+     *
+     * @return the storage configuration, or {@code null} when none was set
+     */
     public XdStorageConfig getStorageConfig() {
         return storageConfig;
     }
