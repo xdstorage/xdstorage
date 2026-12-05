@@ -108,6 +108,12 @@ folder and get findings, not code execution.
   strictly-committed state, search after the other agent's save settles (the folder
   lock in §5 sequences the writers anyway). The full query semantics (the types ×
   criteria matrix, the enum rules, the recipes): [SEARCH-GUIDE.md](SEARCH-GUIDE.md).
+- **The child-search join and the independent children (2.2.0):** the join (a parent
+  found through a value on its children) answers at the parent's save; updating an
+  independent child through its OWN `update` does NOT propagate to the parent's search
+  answers (the stale flattened copy — task 77). The embedded children propagate through
+  the parent's update. The full semantics: [SEARCH-GUIDE.md](SEARCH-GUIDE.md) § Searching
+  through children.
 - **The fan-out per agent**: `backup src dest` — each agent gets its own
   self-contained copy; zero contention on the source.
 - **The hand-off**: the writer closes → the next writer opens. The multi-writer is

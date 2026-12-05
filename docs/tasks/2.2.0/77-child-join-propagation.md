@@ -8,8 +8,9 @@ status: open (filed 2026-12-05 by SRCHCHILD 75: observed post-75-fix on the inde
 
 After the 75 fix (the collection child-join attaches for the independent policies),
 the INDEPENDENT children's join answers correctly at the parent's save — but the
-**update propagation is broken in both directions** (probed live AND post-reopen,
-`ChildJoinProbe`):
+**update propagation is broken in both directions** (probed live AND post-reopen
+during the 75 round; the red-before pin = the @Disabled
+`XdStorageChildSearchJoinMatrixTest.childAloneUpdateMovesTheParentAnswer`):
 
 1. **The child-alone update does not propagate.** An independent child's indexed
    field updates through the child's own `update` → the child's own index moves, but
