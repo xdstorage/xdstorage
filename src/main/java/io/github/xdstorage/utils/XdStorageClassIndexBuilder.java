@@ -103,7 +103,14 @@ public final class XdStorageClassIndexBuilder {
                         .getClassFields(fieldType);
                 for (final String fieldName : annotation.indexFieldNames()) {
                     final XdStorageObjectField field = fields.get(fieldName);
-                    if (XdStorageObjectUtils.isSimpleType(field.getFieldInfo().getClazz(), null)) {
+                    // CHILDGAPS 76: an enum child field joins too — the YAML stores its
+                    // constant name (the same shape the primary path indexes), but the
+                    // isSimpleType gate (no enums) silently dropped the accessor, so the
+                    // flattened copy never carried the status at all and the criterion
+                    // answered empty in every form. Scoped to the child attach: the
+                    // global isSimpleType predicate keeps its storage-shape contract.
+                    final Class<?> fieldClass = field.getFieldInfo().getClazz();
+                    if (XdStorageObjectUtils.isSimpleType(fieldClass, null) || fieldClass.isEnum()) {
                         index.addChildFieldAccessor(fieldType, fieldName, field);
                     }
                 }

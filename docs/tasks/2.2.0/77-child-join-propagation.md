@@ -106,8 +106,10 @@ Two-part fix, one mechanism each:
       parent's own update; the load debug printed `issues=1 label=null` — the stub
       shape). BECAME: both green; the whole matrix 13/13; the suite 1976/0f/0e/8s
       ×3 (BUILD SUCCESS each).
-- [ ] SEARCH-GUIDE §5's propagation note + AGENTS-GUIDE's operational note updated
-      to the landed contract.
+- [x] SEARCH-GUIDE §5's propagation note + AGENTS-GUIDE's operational note updated
+      to the landed contract (the guide's pins table row rewritten with the 76
+      sync; the AGENTS-GUIDE bullet now describes the both-directions propagation
+      + the FK veto on the child-alone delete).
 - [x] Full suite green ×1 (the release bar ×3 = the train-final pass).
 
 ### The residuals (recorded, deliberate)

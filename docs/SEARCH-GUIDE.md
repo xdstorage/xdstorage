@@ -282,9 +282,9 @@ The matrix (every ✓ cell = the pinned parity with the brute-force filter;
 | **String** (any content) | exact, case-sensitive ✓ | the union of the per-value answers ✓ | the **lexicographic** walk — the content's string order, always |
 | **Numeric** (`Long`/`Integer`/`int`) | numeric match ✓ | numeric ✓ | **numeric** bounds; the inclusive/exclusive per-operator contract (§3.2) ✓ |
 | **String field, numeric-looking values** | the string form ✓; a numeric-typed bound **coerces** (the ladder's numeric pair) ✓ | the values' own form ✓ | the tree order is **still lexicographic** — the same-type rule outranks the look |
-| **enum** | ✓ both forms (the constant and its name) | ✓ the constants; ✗ the name strings answer **silently empty** | ✗ not served: enum bounds answer **silently empty**; string bounds fail **loudly** (the designed mixed-type refusal) |
+| **enum** | ✓ both forms (the constant and its name) | ✓ the constants; ✗ the name strings answer **silently empty** (the IN normalization = [73](tasks/2.2.0/73-search-enum-bounds.md)) | ✗ not served: enum bounds answer **silently empty**; string bounds fail **loudly** (the designed mixed-type refusal) |
 | **null-valued records** | not in the index (the write side skips them); the full `load` serves the record | — | — |
-| **through a child** (`XdStorageChildCriterion`) | `CONTAINS` only — the exact String equality on BOTH sides (no enum/numeric normalization, no ladder) | the enum constants ✓; the name strings ✗ silently empty | ✗ no range operators exist on the child path |
+| **through a child** (`XdStorageChildCriterion`) | `EQUALS` (the deprecated `CONTAINS` alias) — the ladder compare, the SAME normalization as the primary path (§4): the enum ✓ both forms, the numeric ✓, the numeric-typed value coerces | — (no IN exists on the child path — the 2.3.0 tail) | ✗ no range operators exist on the child path (the 2.3.0 tail) |
 
 The child-join row is an operator-family switch, not a field type: the criterion
 reaches through the parent's child field into the child's own index declaration, and
@@ -359,7 +359,7 @@ public class ChildJoinTask {
     @XdStorageObjectId
     private Long id;
     private String title;
-    private ChildJoinStatus status;   // an enum — see the matrix below: the child path is String-exact
+    private ChildJoinStatus status;   // an enum — see the matrix below: the child path normalizes (§5.2)
     private Long points;
     // getters and setters
 }
@@ -408,38 +408,34 @@ the copy schema, verified by the probe's folder walk.)
 - The exact answer is observable, pinned cell by cell:
   `XdStorageChildSearchJoinMatrixTest.joinAnyChildAnswersOnce`, `.joinNoMatchEmpty`.
 
-### 5.2 The child path is String-exact — on both sides
+### 5.2 The child path normalizes — the same ladder as the primary path
 
 ```java
-            // an enum child field: NEITHER the constant nor the name-string matches
-            assertEquals(0, count(storage, ChildJoinProject.class, "proj_idx",
+            // the enum child field: BOTH forms match (the ladder — see §4)
+            assertEquals(1, count(storage, ChildJoinProject.class, "proj_idx",
                     childTaskCriterion("status", ChildJoinStatus.OPEN)));
-            assertEquals(0, count(storage, ChildJoinProject.class, "proj_idx",
+            assertEquals(1, count(storage, ChildJoinProject.class, "proj_idx",
                     childTaskCriterion("status", "OPEN")));
-            // a numeric child field: no numeric operator exists on the child path
-            assertEquals(0, count(storage, ChildJoinProject.class, "proj_idx",
+            // a numeric child field answers numerically; a numeric-typed value
+            // coerces against a numeric-looking String copy
+            assertEquals(1, count(storage, ChildJoinProject.class, "proj_idx",
                     childTaskCriterion("points", 10L)));
-            
 ```
 
-The one operator is `IXdStorageChildCriterionOperator.CONTAINS`, and despite the name
-it is **exact String equality** evaluated per child — with a raw
-`instanceof String` check on BOTH the field value and the criterion value. None of the
-primary path's machinery (§4's ladder) applies:
+The operator is `IXdStorageChildCriterionOperator.EQUALS` — exact equality evaluated
+per child through the engine's **normalization ladder** (the same one as §4: the
+same-type natural compare, then the numeric-coercion pair, then the
+`String.valueOf` fallback). The old `CONTAINS` name survives as a deprecated alias
+(it always was exact equality, never substring containment):
 
-- an **enum** child field answers empty in BOTH forms (the constant is not a String;
-  the name-string criterion value is, but the field value is the live enum) — the
-  primary path answers both forms (§6); the child path answers neither. The
-  normalization fork = [76](tasks/2.2.0/76-child-criterion-gaps.md);
-- a **numeric** child field answers empty (no numeric operator exists on the child
-  path), and a numeric-typed criterion value on a String child field answers empty
-  (no numeric pair — the primary path would have coerced);
-- an unknown `childFieldName` answers silently empty (the unknown parent index name
-  refuses loudly — the asymmetry; also filed in 76).
-
-The practical recipe: index the child field you will filter through **as a String**
-(or filter by a String projection), and keep the enum/numeric filtering on the
-primary path until [76](tasks/2.2.0/76-child-criterion-gaps.md) lands.
+- an **enum** child field answers BOTH forms (the constant and its name-string are
+  the same key through the name fallback — the stored copy's YAML round-trip makes
+  the string form the reopen shape);
+- a **numeric** child field answers numerically, and a numeric-typed criterion
+  value coerces against a numeric-looking String copy (`"250"` matches `250L`);
+- an unknown `childFieldName`, an undeclared child class or an undeclared child
+  criterion field refuses **loudly** at the query entries — the mirror of the
+  unknown-index-name refusal (CHILDGAPS 76 closed the silent-empty family).
 
 ### 5.3 The id dance — a child whose id is not assigned yet
 
@@ -872,9 +868,8 @@ The guide and the coverage matrix are two views of one truth. The pins, by claim
 | the search-key journal replay; the durability honor | `XdStorageSearchIndexJournalTest` · `XdStorageSearchJournalDurabilityPinTest` (task 48) |
 | the structure-update machinery (the re-index path) | `XdStorageSchemaEvolutionTest` (T-3a); the end-to-end pin filed: [74](tasks/2.2.0/74-search-reindex-e2e-pin.md) |
 | the query plans (seek / walk / scan, the fallback reasons) | `XdStorageQueryPlanTest` · [DECISION-GUIDE.md](DECISION-GUIDE.md) § Query plans |
-| the child join: the ANY semantics + the dedup; the String-exact contract; the id dance; the embedded maintenance; the independent attach (the policy gate fixed this round); the AutoSave cascade; the reopen + the torn rebuild; the MVCC settled cells; the unknown-name silence | `XdStorageChildSearchJoinMatrixTest` (all 11 methods — the child-join probe matrix, SRCHCHILD [75](tasks/2.2.0/75-child-search-guide.md)) · the runner's `.childJoin*` methods |
-| the enum/numeric child fields answer empty in every form; the unknown child field name is silent | the matrix's today's-shape pins — the normalization/validation fork filed: [76](tasks/2.2.0/76-child-criterion-gaps.md) |
-| the propagation caveat: the child-alone update leaves the parent's copy stale; the parent-update path drops the copies | `ChildJoinProbe`'s sequence (the 75 discovery) — filed with the mechanism: [77](tasks/2.2.0/77-child-join-propagation.md) |
+| the child join: the ANY semantics + the dedup; the ladder normalization (CHILDGAPS [76](tasks/2.2.0/76-child-criterion-gaps.md)); the loud unknown-name/class/field validation; the id dance; the embedded maintenance; the independent attach (the policy gate fixed this round); the AutoSave cascade; the reopen + the torn rebuild; the MVCC settled cells; the propagation (both directions, CHILDPROP [77](tasks/2.2.0/77-child-join-propagation.md)); the FK-veto loudness on the child-alone delete | `XdStorageChildSearchJoinMatrixTest` (the child-join probe matrix, SRCHCHILD [75](tasks/2.2.0/75-child-search-guide.md)) · the runner's `.childJoin*` methods |
+| the propagation caveat (until CHILDPROP 77 landed): the child-alone update left the parent's copy stale; the parent-update path dropped the copies | FIXED in [77](tasks/2.2.0/77-child-join-propagation.md) — the FK-reverse-tree refresh + the reference-stub resolution; the pins red→green in the same matrix |
 | the FK navigation trees vs the child join (the disambiguation) | [EMBEDDING.md](EMBEDDING.md) § Cascade save, foreign keys · [75](tasks/2.2.0/75-child-search-guide.md) |
 
 **Everything in this guide is pinned.** The two claims that cite the runner (not the
