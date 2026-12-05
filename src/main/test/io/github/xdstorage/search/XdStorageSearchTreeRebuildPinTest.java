@@ -1,6 +1,7 @@
 package io.github.xdstorage.search;
 
 import io.github.xdstorage.IXdFileStorage;
+import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.XdStorageProvider;
 import io.github.xdstorage.entities.XdPlanet;
 import io.github.xdstorage.serialization.FilesFormat;
@@ -169,6 +170,42 @@ public class XdStorageSearchTreeRebuildPinTest {
         } finally {
             storage.shutdown();
         }
+    }
+
+    @Test
+    @DisplayName("ОБА дерева порваны: pair rule покрывает и эту ячейку — find обслуживает")
+    public void bothTreesTorn_ThePairRebuilds_TheFindServes() throws Exception {
+        final Path db = writePlanets("both", 5);
+        tearToThird(searchTreeFile(db));
+        tearToThird(keyTreeFile(db));
+
+        IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("sr-b-" + System.nanoTime(),
+                db.toString(), 128, FilesFormat.YAML);
+        try {
+            final Collection<XdPlanet> found = findPlanet(storage, "planet-4");
+            assertEquals(1, found.size(), "both torn = the pair rule resets both, the find serves");
+            assertEquals("planet-4", found.iterator().next().getName(), "the right record");
+        } finally {
+            storage.shutdown();
+        }
+    }
+
+    @Test
+    @DisplayName("семейная граница триггера: CCE-цепочка (five-typed) НЕ считается torn-IO — recovery не стреляет")
+    public void nonIoFamily_TheTriggerStaysNarrow() {
+        // the five-typed upgrade state = the CCE family — explicitly NOT the rebuild
+        // trigger (the EMBEDDING upgrade row's manual recipe stands). The family walk
+        // must reject it at ANY depth of the cause chain.
+        final Throwable cceChain = new XdStorageException("wrapper",
+                new RuntimeException("mid", new ClassCastException(
+                        "io.github.xdstorage.entities.XdPlanet cannot be cast to java.lang.String")));
+        assertTrue(!XdStorageSearchManager.isStorageIoTornFamily(cceChain),
+                "the CCE family must NOT match the torn-IO trigger (the five-typed state keeps the manual recipe)");
+        // the marker at ANY depth = matched
+        final Throwable deepMarker = new RuntimeException("outer",
+                new RuntimeException("io.github.xdstorage.exceptions.XdStorageIOException: TRUNCATED somewhere"));
+        assertTrue(XdStorageSearchManager.isStorageIoTornFamily(deepMarker),
+                "the marker at the cause-chain depth must match");
     }
 
     @Test

@@ -379,14 +379,16 @@ THE ORDER = THE CONTRACT: **walk-first** (the destroyed data refuses loudly BEFO
 - **The canonical pollution fix**: the references prepare adopts the reference wrappers as canonicals; the recovery unregisters the poisoned id_index canonical so the next tree load re-parses the REAL file.
 - **The five-typed upgrade state** (the CCE family) = NOT this trigger — the IO-family marker walk (TRUNCATED / no EOF sentinel) only; that row's manual recipe stands.
 
-### The pins (XdStorageSearchTreeRebuildPinTest ×4)
+### The pins (XdStorageSearchTreeRebuildPinTest ×6)
 
 1. the torn search header → the find SERVES the rebuilt index (the right record, the whole set); DURABLE across the reopen (the second open serves without rebuilding);
 2. the torn key tree → the PAIR RULE (both reset, the find serves);
 3. the healthy control (no over-recovery);
-4. the destroyed data side → the LOUD refusal (the walk-first), the torn header stays torn BYTE-FOR-BYTE.
+4. the destroyed data side → the LOUD refusal (the walk-first), the torn header stays torn BYTE-FOR-BYTE;
+5. BOTH trees torn → the pair rule covers the both-torn cell too (the find serves);
+6. THE FAMILY BOUNDARY (the trigger narrowness): the CCE chain at any cause depth does NOT match the torn-IO walk (the five-typed state keeps the manual recipe); the marker at any depth matches.
 
-RED-BEFORE: the inverted pins 1–2 ran RED on the unfixed tree (the loud TRUNCATED refusal; the old contract's pins) — flipped by the implementation.
+RED-BEFORE: the inverted pins 1–2 ran RED on the unfixed tree (the loud TRUNCATED refusal; the old contract's pins) — flipped by the implementation. The pins 5–6 = the added-cases guards (the pair-rule cell + the family boundary).
 
 ### The gates
 
