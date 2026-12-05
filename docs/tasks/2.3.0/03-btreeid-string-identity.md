@@ -92,6 +92,25 @@ already persists the class as its name):
 | The generated-wrapper caches (the codegen) | keyed by the `Class` object | per-loader by design (each loader's wrappers = its own classes); no persisted round-trip |
 | The search index resource ids | the class NAME spellings | ✓ |
 
+### The cross-process probe (the maintainer's follow-up: «сделай межпроцессорную пробу этой же задачей»)
+
+The same-JVM reopen = covered above. The STRONGER cell = a **fresh JVM** (the real
+multi-process story: the writer process exits, the reader process opens): the
+persisted tree identities = the class-name strings, the fresh JVM resolves them
+against ITS OWN entity Class (on its classpath), and the name-based compare makes
+the whole flow serve — the counts, the direct tree load, the walk, and a write
+cycle through the reader's own identity.
+
+- `XdStorageBtreeIdCrossProcessMain` (the test-sources main, never matched by the
+  surefire includes): opens the folder, asserts the counts (EQUALS/GTE), the load-all,
+  the direct tree load + the walk, then the write cycle (the reader's own identity
+  lands and is visible) — prints `[CP] OK`, exit 0; any failure = `[CP] FAIL`, exit 1.
+- `XdStorageSearchReindexEndToEndTest.crossProcessReopenServesThroughFreshJvm`: the
+  writer = the test JVM (the seeded index-annotated entity through the toolchain
+  loader), the reader = `java -cp <testClasspath+entityDir> …Main <folder> <fqcn>`
+  via the ProcessBuilder; asserts the exit 0 + the `[CP] OK` marker. Deterministic
+  ×3.
+
 ### Acceptance criteria
 
 - [x] The identity decision recorded (the name-based equals — the string-keyed
@@ -100,6 +119,8 @@ already persists the class as its name):
       (`reopenServesTheRebuiltIndex` un-disabled: the seeding, the re-index, the
       reopen of the SAME folder, the finds — deterministic ×4).
 - [x] The Class-keyed identity audit table (above).
+- [x] The cross-process probe green (the fresh JVM serves the finds + the write
+      cycle — the cell above).
 
 Estimate: 1–2 sessions.
 

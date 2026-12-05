@@ -176,7 +176,11 @@
   artifacts (a wrong-folder reopen and a shared-FQCN cross-test pollution), both
   fixed in the pin — the isolated dual-classloader reopen serves deterministically.
   Pinned by `XdStorageSearchReindexEndToEndTest.reopenServesTheRebuiltIndex`
-  (un-disabled).
+  (un-disabled) and the CROSS-PROCESS probe
+  (`XdStorageBtreeIdCrossProcessMain` forked by
+  `crossProcessReopenServesThroughFreshJvm`): a fresh JVM opens a folder written by
+  another process, serves the finds through its own entity Class, and lands a write
+  cycle of its own identity.
 - **The exception surface is now a guaranteed contract** (EXSURF,
   [78](docs/tasks/2.2.0/78-exception-surface-contract.md)) — a pre-release breaking
   hardening: `save`/`update`/`load`/`delete` and every read throw ONLY the checked
