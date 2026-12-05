@@ -13,7 +13,6 @@
 
 package io.github.xdstorage.utils;
 
-import io.github.xdstorage.XdStoragePolicy;
 import io.github.xdstorage.annotations.*;
 import io.github.xdstorage.search.XdStorageSearchIndex;
 import java.lang.reflect.Type;
@@ -68,10 +67,14 @@ public final class XdStorageClassIndexBuilder {
                 final String fieldClassIndex = childAnnotation.childClassIndexName();
 
                 if (fieldInfo.isArray() || fieldInfo.isCollection()) {
+                    // SRCHCHILD 75: the join attaches for ANY child storage policy — the
+                    // old StoreWithParentObject-only gate silently dropped the
+                    // independent children (StoreAsClassObjects / StoreAsSingleObject)
+                    // from the parent's flattened copy, and the child criterion answered
+                    // silently empty forever. attachChildClassIndex itself validates the
+                    // declaration (the child class must carry the named index).
                     final Class<?> type = fieldInfo.getValueClass();
-                    if (XdStorageClassMetadataRegistry.getClassPolicy(type) == XdStoragePolicy.StoreWithParentObject) {
-                        attachChildClassIndex(fname, cl, type, field, index, fieldClassIndex);
-                    }
+                    attachChildClassIndex(fname, cl, type, field, index, fieldClassIndex);
                 } else if (fieldInfo.isMap()) {
                     final Type valueType = fieldInfo.getValueClass();
                     if (valueType instanceof Class<?>) {
