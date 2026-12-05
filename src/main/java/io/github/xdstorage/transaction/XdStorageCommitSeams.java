@@ -26,14 +26,27 @@ public final class XdStorageCommitSeams {
 
     /** The seam points of {@link XdStorageTransaction#commitInternal}, in commit order. */
     public enum Point {
-        BEFORE_FIRST_APPEND, AFTER_RESOURCE_APPEND, BEFORE_COMMIT_MARKER, AFTER_COMMIT_MARKER, AFTER_PHASE_TWO
+        /** Before the first journal append of the commit. */
+        BEFORE_FIRST_APPEND,
+        /** After every resource's phase-1 append, before the commit marker. */
+        AFTER_RESOURCE_APPEND,
+        /** Before the durable commit marker append. */
+        BEFORE_COMMIT_MARKER,
+        /** After the durable commit marker append (the point of no return). */
+        AFTER_COMMIT_MARKER,
+        /** After the phase-2 publish completes. */
+        AFTER_PHASE_TWO
     }
 
     /** One seam crossing: the point, the transaction, and (for the per-append point) the resource id. */
     public static final class Event {
+        /** The seam this event marks. */
         public final Point point;
+        /** The committing transaction's id. */
         public final String transactionId;
+        /** The commit serial the transaction reserved. */
         public final long commitSerial;
+        /** The resource id, set for the per-append crossing only. */
         public final String resourceId;
 
         Event(final Point point, final String transactionId, final long commitSerial, final String resourceId) {

@@ -22,7 +22,7 @@ import java.util.Map;
  * the code sources of the entity hierarchy so application-loaded entities stay linkable.
  *
  * <p>This is the RUNTIME half of wrapper generation and the fallback of the build-time one
- * (FP-3, docs/tasks/2.2.0/08): {@link XdStorageProxyCompilationEngine} first looks for a
+ * (FP-3, docs/tasks/2.2.0/08): {@link io.github.xdstorage.utils.XdStorageProxyCompilationEngine} first looks for a
  * wrapper generated while the application was built. A JDK is required for this half — on
  * a runtime without a compiler, or when compilation or loading fails, the generation
  * methods throw {@link io.github.xdstorage.exceptions.XdStorageWrapperGenerationException}

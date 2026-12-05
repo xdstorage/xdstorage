@@ -226,7 +226,10 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
     public void setReloadEvictedDelegate(final java.util.function.Consumer<Object> delegate) {
         this.reloadEvictedDelegate = delegate == null ? id -> { } : delegate;
     }
-    /** W-4d step 3: whether the eviction (and with it the retention contract) is active. */
+    /** W-4d step 3: whether the eviction (and with it the retention contract) is active.
+     *
+     * @return {@code true} when the record-cap eviction is configured on (the cap > 0)
+     */
     public boolean isEvictionActive() {
         return cacheRecordsCap > 0;
     }

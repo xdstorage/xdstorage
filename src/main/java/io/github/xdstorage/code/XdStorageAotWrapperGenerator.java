@@ -90,7 +90,10 @@ public final class XdStorageAotWrapperGenerator {
             }
         }
 
-        /** The entity classes this run dealt with, written or already current. */
+        /** The entity classes this run dealt with, written or already current.
+         *
+         * @return the count of the distinct entity classes the run dealt with
+         */
         public int entities() {
             return generated.size() + upToDate.size();
         }

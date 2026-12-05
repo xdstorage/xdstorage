@@ -104,6 +104,12 @@ public final class GenerateWrappers {
     }
 
     /** The standalone compatibility entry (the remapped codes via {@link #run}). */
+    /**
+     * The build-time wrapper generation entry point (the CLI form).
+     *
+     * @param args the CLI arguments (the output directory and the entity class roots; run
+     *             without arguments for the usage line)
+     */
     public static void main(final String[] args) {
         System.exit(run(args));
     }

@@ -164,6 +164,9 @@ public abstract class XdStorageAbstractResourcesManager {
      * @param btreeClInfo the XdStorageBTree class info
      * @param treeIds     the torn trees' identities
      * @param transaction the recovery's internal transaction
+     * @throws io.github.xdstorage.exceptions.XdStorageException when the references
+     *         resource cannot be locked for the eviction (the recovery's caller
+     *         treats the failure as the rebuild's own failure)
      */
     public void evictReferencesForRebuild(final XdStorageClassInfo btreeClInfo,
                                           final java.util.List<io.github.xdstorage.btree.XdStorageBTreeId> treeIds,
@@ -179,6 +182,16 @@ public abstract class XdStorageAbstractResourcesManager {
         }
     }
 
+    /**
+     * SEARCHREBUILD (docs/tasks/2.2.0/62, the broken-only reset contract): evicts the
+     * per-id XdStorageBTree resources' in-memory caches and resets their prepare-once
+     * flags, so the torn-tree recovery's fresh saves meet clean, record-free resources.
+     * The SingleObject policy = a resource PER tree id: the first find's failed load
+     * leaves the torn tree's resource in the manager's map with a dead in-memory state.
+     * No-op for the ids never touched this session.
+     *
+     * @param treeIds the torn trees' identities
+     */
     public void evictBTreeHeaderResourcesForRebuild(
             final java.util.List<io.github.xdstorage.btree.XdStorageBTreeId> treeIds) {
         for (final io.github.xdstorage.btree.XdStorageBTreeId treeId : treeIds) {
@@ -197,6 +210,19 @@ public abstract class XdStorageAbstractResourcesManager {
         }
     }
 
+    /**
+     * Locks (creating on first use) the resource whose id is already the recorded
+     * storage-relative spelling (the PORTREL tail form — used by the index-recovery
+     * walk and the rebuild paths that derive the resource id from the fragment files).
+     *
+     * @param resourceId  the recorded storage-relative resource id
+     * @param clInfo      metadata of the entity class
+     * @param transaction the transaction to lock and register the resource for
+     * @return the DAO view of the locked resource
+     * @throws io.github.xdstorage.exceptions.XdStorageException          on a storage-level failure
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException on a connection-level failure (a retry may
+                help)
+     */
     public IXdStorageDaoResource lockResource(final Object resourceId, final XdStorageClassInfo clInfo,
                                               final XdStorageTransaction transaction) throws XdStorageException,
                                                       XdStorageConnectionException {
@@ -673,6 +699,14 @@ public abstract class XdStorageAbstractResourcesManager {
         return counter == null || counter.get() <= 0;
     }
 
+    /**
+     * Decrements the resource's usage counter when the resource is known to this manager.
+     * The resource object itself is kept in the registry (re-creating it per release would
+     * re-parse the file and fork the cache state); resources are finally discarded at
+     * storage shutdown.
+     *
+     * @param resource the resource being released by a transaction
+     */
     public void releaseResource(final IXdStorageResourceObject resource) {
         final Object resourceId = resource.getResourceId();
         final AtomicLong counter = locks.get(resourceId);

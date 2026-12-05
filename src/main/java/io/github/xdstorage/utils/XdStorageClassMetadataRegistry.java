@@ -82,7 +82,10 @@ public final class XdStorageClassMetadataRegistry {
      * the storage open. The union semantics: a JVM hosting several storages trusts what
      * ANY of them declared — the boundary still holds where it matters (a fresh JVM
      * opening the attacker folder first has an empty union: the refusal). The
-     * last-open-wins design was tried and failed the multi-storage concurrency estate. */
+     * last-open-wins design was tried and failed the multi-storage concurrency estate.
+     *
+     * @param names the folder-scoped trusted class names to add to the union
+     */
     public static void addTrustedClasses(final java.util.Set<String> names) {
         if (names == null || names.isEmpty()) {
             return;
@@ -91,12 +94,18 @@ public final class XdStorageClassMetadataRegistry {
     }
 
     /** TRUSTBDY: allows the reader to instantiate classes this application never
-     * registered (the deliberate foreign-folder reads; default {@code false}). */
+     * registered (the deliberate foreign-folder reads; default {@code false}).
+     *
+     * @param allowed whether the foreign classes are allowed
+     */
     public static void setForeignClassesAllowed(final boolean allowed) {
         foreignClassesAllowed = allowed;
     }
 
-    /** TRUSTBDY: the current foreign-classes allowance. */
+    /** TRUSTBDY: the current foreign-classes allowance.
+     *
+     * @return whether the foreign classes are allowed
+     */
     public static boolean isForeignClassesAllowed() {
         return foreignClassesAllowed;
     }
