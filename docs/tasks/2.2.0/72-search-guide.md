@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][SRCHGUIDE] The Search Engine Guide — the full guide with runnable examples and plain-language explanations"
 labels: [2.2.0-train, P1, docs, search]
-status: open (2026-12/06: filed after the SEARCHFIXES-70 + SEARCHCOV-71 rounds — the search semantics are now PINNED by the coverage matrix and the enum criterion is fixed; the guide documents the pinned semantics and cannot drift silently: its examples run IN THE SUITE)
+status: done (2026-12-05/06: docs/SEARCH-GUIDE.md LANDED — the mental model, the query reference, the type × criteria matrix (the ladder explained), the MVCC posture, the lifecycle recipes, the task-manager walkthrough; the guide-runner SearchGuideExamplesTest = 19 examples IN THE SUITE, the guide's snippets byte-match the runner (verified mechanically, 21/21 blocks + 3 entity/helper fences); the enum asymmetry DISCOVERED and probed (EQUALS both forms / IN constants only / RANGE not served — the runner pins it), filed as 73; the re-index end-to-end pin filed as 74; cross-links EMBEDDING/AGENTS-GUIDE/README landed (the AGENTS-GUIDE torn-tree staleness fixed to the landed 62); the gate 1960/0f/0e BUILD SUCCESS ×1 — the closing STATUS block below)
 ---
 
 ## Summary
@@ -69,17 +69,64 @@ semantics gap discovered while writing = filed, not patched here).
 
 ## Acceptance criteria
 
-- [ ] docs/SEARCH-GUIDE.md committed: the mental model, the query reference, the
+- [x] docs/SEARCH-GUIDE.md committed: the mental model, the query reference, the
       type × criteria matrix, the MVCC posture, the lifecycle recipes, the worked
       example.
-- [ ] **The guide's examples run IN THE SUITE** — a guide-runner test class executes
+- [x] **The guide's examples run IN THE SUITE** — a guide-runner test class executes
       the example code verbatim (the CANYAML bar); the suite green with it.
-- [ ] Every semantics claim cites its pinning test (the matrix ↔ the 70/71 test
+- [x] Every semantics claim cites its pinning test (the matrix ↔ the 70/71 test
       names); claims without a pin = either pinned first (filed) or omitted.
-- [ ] EMBEDDING + AGENTS-GUIDE cross-linked; the README docs-table row added.
-- [ ] The full suite ×1 green (the runner included); the ×3 = the train-final pass.
+- [x] EMBEDDING + AGENTS-GUIDE cross-linked; the README docs-table row added.
+- [x] The full suite ×1 green (the runner included); the ×3 = the train-final pass.
 
 Estimate: ~1–2 sessions.
+
+## STATUS (2026-12-05/06): DONE
+
+Landed on `feature/2.2.0-srchguide` (three commits: the runner → the guide → the
+cross-links + this closure; not pushed — the maintainer merges).
+
+**The deliverables:**
+
+1. **docs/SEARCH-GUIDE.md** — the search engine guide: §1 the mental model (the
+   B+tree pair per index, the two files, the derivable-structure story, the searchable
+   policies), §2 the plumbing + the two domains, §3 the query reference (EQUALS /
+   RANGE / IN / ORDER BY / offset / limit / LIMIT 0 / AND incl. the composite
+   AND/OR/NOT / count + explain), §4 the type × criteria matrix (the ladder: the
+   same-type natural order → the numeric pair → the String.valueOf fallback; the
+   mixed-content worked example; the cross-type cells), §5 the enum semantics, §6 the
+   null values, §7 the MVCC posture (436486f's wording mirrored), §8 the lifecycle
+   recipes (empty class / re-index / update / delete / rollback / reopen / the torn
+   tree self-heal / the journal posture), §9 the task-manager walkthrough, §10 the
+   sources table (every claim → its pin).
+2. **SearchGuideExamplesTest** (`io.github.xdstorage.docs`, 19 tests, green in the
+   gate) — the runner; the guide's snippets byte-match it (the mechanical verbatim
+   check: 21/21 `[guide: …]` blocks + 3 entity/helper fences).
+3. **The discovery** (the probe-first discipline paid off): the enum bounds beyond
+   EQUALS are NOT served — IN by name-strings answers silently empty, the RANGE
+   bounds answer silently empty (enum) / fail loudly (strings, the designed MIXEDKEY
+   refusal), live ≡ post-reopen. The task-70 record's "RANGE-by-enum =
+   name-alphabetical" = the tree's internal order, not reachable through the range
+   API. → **filed [73](73-search-enum-bounds.md)** (the decision: normalize or refuse
+   loudly; the silent middle contradicts both house principles). The guide documents
+   today's exact behavior and the working recipes (EQUALS/IN by the constants).
+4. **[74](74-search-reindex-e2e-pin.md) filed**: the re-index recipe (§8.2) cites the
+   machinery pins (T-3a) only — the end-to-end search re-index cell (save without the
+   index → add the annotation → the update → the finds serve) has no dedicated pin.
+5. **Cross-links**: EMBEDDING (the MVCC bullet + the search-journal bullet),
+   AGENTS-GUIDE (§5's note + **the stale torn-search-tree story fixed** — §6/§7 said
+   "refuses loudly / task 62 in design" while 62 had landed; now the self-heal truth
+   + the guide pointer), README (the docs-table row).
+
+**The gates:** the full suite **1960/0f/0e, BUILD SUCCESS** ×1 (the runner + the
+extended DOCSLINT in the run). The ×3 = the train-final pass per the acceptance bar.
+
+**The honestly-not-pinned (filed, not left):** the enum RANGE/IN bounds behavior
+(73 — the runner pins today's shape; the engine-side decision is 73's), the search
+re-index end-to-end (74). Nothing else in the guide lacks a pin.
+
+**Out of scope, held:** the engine internals tutorials, the FK search, the range-performance story
+(39-C), any API change.
 
 ## References
 

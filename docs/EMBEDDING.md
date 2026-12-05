@@ -61,7 +61,9 @@ current code, stated so embedding surprises are design-time, not production-time
   accounting under concurrent writers, count after the writers settle or re-read the
   matched ids in a fresh transaction. This mirrors the engine's infrastructure READ
   COMMITTED posture (the search tree = the live structure, mutations in-place); the
-  finding and the probe = [task 71](tasks/2.2.0/71-search-coverage.md).
+  finding and the probe = [task 71](tasks/2.2.0/71-search-coverage.md). The user-facing
+  search guide (the query semantics, the type × criteria matrix, the recipes):
+  [SEARCH-GUIDE.md](SEARCH-GUIDE.md).
 - **Conflicts are re-validated at commit time (2.1.0):** first-committer-wins covers the
   whole stage→commit window — if a foreign transaction committed a change to a record this
   transaction read, the loser's commit fails **loudly** (the conflict names the record) with
@@ -331,7 +333,9 @@ repeated on the outermost line, where a log shows it.
   append). Without `durableWrites` the journal is OS-cache best-effort: a process kill
   keeps the appended bytes; a power loss may lose the un-fsynced tail. The search trees
   are derivable from the data records (the rebuild path), so a journal loss is never
-  data loss — the journal is an accelerator over a derivable structure.
+  data loss — the journal is an accelerator over a derivable structure. The search
+  recipes (the index lifecycle, the torn-tree self-heal, the query semantics):
+  [SEARCH-GUIDE.md](SEARCH-GUIDE.md).
 
 ### Cascade save, foreign keys, and transactions
 

@@ -106,7 +106,8 @@ folder and get findings, not code execution.
 - **Search reads are READ COMMITTED over concurrent writes (2.2.0):** a `find`/`count`
   may include a record another agent has saved but not yet committed. For the
   strictly-committed state, search after the other agent's save settles (the folder
-  lock in §5 sequences the writers anyway).
+  lock in §5 sequences the writers anyway). The full query semantics (the types ×
+  criteria matrix, the enum rules, the recipes): [SEARCH-GUIDE.md](SEARCH-GUIDE.md).
 - **The fan-out per agent**: `backup src dest` — each agent gets its own
   self-contained copy; zero contention on the source.
 - **The hand-off**: the writer closes → the next writer opens. The multi-writer is
@@ -118,11 +119,11 @@ folder and get findings, not code execution.
   steps (the backup-first rule included). The destructive steps stay with the operator.
 - **The torn id-index** opens REPAIRED (2.2.0/55): the journal replays; the emptied
   journal → the index rebuilds from the data fragments (durable). No manual repair.
-- **A torn SEARCH tree** refuses loudly (the TRUNCATED/no-EOF chain naming the file)
-  while the record loads keep serving — the recovery = restore from a backup, or drop
-  and recreate the index (the two tree files; the EMBEDDING upgrade matrix names them).
-  The rebuild-from-data for the search trees = task 62 (the design round; the wall
-  ledger lives in the task file).
+- **A torn SEARCH tree self-heals** (2.2.0/62, landed): the first `find` detects the
+  torn-IO family and rebuilds the tree pair from the data fragments — walk-first (a
+  destroyed data side still refuses loudly), either tree torn = both reset, durable
+  across the reopens. No manual repair, no backup restore for the search side. The
+  recipes: [SEARCH-GUIDE.md](SEARCH-GUIDE.md) § The lifecycle recipes.
 - **A torn commit-journal tail** opens clean (the last unterminated block discarded —
   that transaction never reached its point of no return). An EMPTY commit journal =
   the healthy retained-nothing state (verify knows it).
@@ -132,7 +133,8 @@ folder and get findings, not code execution.
 ## 7. The honest limitations
 
 - The live-folder counts are ESTIMATES (see §3); the closed-folder numbers are exact.
-- The search-tree torn base = the loud refusal (the rebuild = task 62, in design).
+- The enum bounds beyond EQUALS are not served today (the documented asymmetry:
+  [SEARCH-GUIDE.md](SEARCH-GUIDE.md) § The enum semantics; the decision = task 73).
 - The multi-writer = out of scope (09/20).
 - The runtime `allowForeignClasses` flag is sticky until the JVM restarts — set it once
   at the startup, not per-folder.
