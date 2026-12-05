@@ -22,6 +22,8 @@ import io.github.xdstorage.annotations.XdStorageObjectSearchIndex;
 import io.github.xdstorage.serialization.FilesFormat;
 import io.github.xdstorage.search.query.IXdStorageCriterionOperator;
 import io.github.xdstorage.search.query.IXdStoragePrimaryCriterion;
+import io.github.xdstorage.search.query.IXdStorageChildCriterionOperator;
+import io.github.xdstorage.search.query.XdStorageChildCriterion;
 import io.github.xdstorage.search.query.XdStorageComplexCriterion;
 import io.github.xdstorage.search.query.XdStorageCriterion;
 import io.github.xdstorage.search.query.XdStoragePrimaryCriterion;
@@ -721,6 +723,150 @@ public class SearchGuideExamplesTest {
             // [guide: walkthrough-part2]
         } finally {
             storage.shutdown();
+        }
+    }
+    // ==== Searching through children (§5 of the guide) ====
+
+    private ChildJoinTask task(final Long id, final String title, final ChildJoinStatus status,
+                               final Long points) {
+        final ChildJoinTask t = new ChildJoinTask();
+        t.setId(id);
+        t.setTitle(title);
+        t.setStatus(status);
+        t.setPoints(points);
+        return t;
+    }
+
+    /** The child-join seed: two projects — one with alpha/alpha/beta tasks, one childless. */
+    private IXdFileStorage seededChildJoin(final Path db) throws Exception {
+        final IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage(
+                "guide-join-" + System.nanoTime(), db.toString(), 64, FilesFormat.YAML);
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        final ChildJoinProject withKids = new ChildJoinProject();
+        withKids.setId(1L);
+        withKids.setName("alpha-project");
+        withKids.addTask(task(10L, "alpha", ChildJoinStatus.OPEN, 10L));
+        withKids.addTask(task(11L, "alpha", ChildJoinStatus.CLOSED, 20L));
+        withKids.addTask(task(12L, "beta", ChildJoinStatus.OPEN, 30L));
+        storage.save(withKids, tx);
+        final ChildJoinProject childless = new ChildJoinProject();
+        childless.setId(2L);
+        childless.setName("quiet-project");
+        storage.save(childless, tx);
+        storage.commitTransaction(tx);
+        return storage;
+    }
+
+    @Test
+    @DisplayName("the child join: ANY matched child answers the parent once")
+    public void childJoinAnswersThroughAnyMatchedChild() throws Exception {
+        final Path db = folder.resolve("childjoin");
+        final IXdFileStorage storage = seededChildJoin(db);
+        try {
+            // [guide: child-join]
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            final XdStorageChildCriterion byTask = new XdStorageChildCriterion(
+                    "tasks", ChildJoinTask.class, "title",
+                    IXdStorageChildCriterionOperator.CONTAINS, "alpha");
+            final List<ChildJoinProject> hits = new ArrayList<>(storage.load(
+                    ChildJoinProject.class, "proj_idx", new XdStorageSearchQuery(null, byTask), tx));
+            tx.rollback();
+            assertEquals(1, hits.size(), "two children match — the parent answers once");
+            assertEquals("alpha-project", hits.get(0).getName());
+            // [guide: child-join]
+        } finally {
+            storage.shutdown();
+        }
+    }
+
+    @Test
+    @DisplayName("the child criterion is String-exact on both sides (today's shape; the fork = task 76)")
+    public void childJoinIsStringExactOnBothSides() throws Exception {
+        final Path db = folder.resolve("childjoin-types");
+        final IXdFileStorage storage = seededChildJoin(db);
+        try {
+            // [guide: child-types]
+            // an enum child field: NEITHER the constant nor the name-string matches
+            assertEquals(0, count(storage, ChildJoinProject.class, "proj_idx",
+                    childTaskCriterion("status", ChildJoinStatus.OPEN)));
+            assertEquals(0, count(storage, ChildJoinProject.class, "proj_idx",
+                    childTaskCriterion("status", "OPEN")));
+            // a numeric child field: no numeric operator exists on the child path
+            assertEquals(0, count(storage, ChildJoinProject.class, "proj_idx",
+                    childTaskCriterion("points", 10L)));
+            // [guide: child-types]
+        } finally {
+            storage.shutdown();
+        }
+    }
+
+    /** The count helper for the child criteria: the child criterion rides as the
+     * second (AND) argument of the query — a null primary scans the whole index. */
+    private long count(final IXdFileStorage storage, final Class<?> cl, final String index,
+                       final XdStorageChildCriterion criterion) throws Exception {
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        try {
+            return storage.count(cl, index, new XdStorageSearchQuery(null, criterion), tx);
+        } finally {
+            tx.rollback();
+        }
+    }
+
+    /** The child criterion against the project's tasks (the examples' shape). */
+    private XdStorageChildCriterion childTaskCriterion(final String field, final Object value) {
+        return new XdStorageChildCriterion("tasks", ChildJoinTask.class, field,
+                IXdStorageChildCriterionOperator.CONTAINS, value);
+    }
+
+    @Test
+    @DisplayName("the child join survives the reopen and the id dance (the deferred ids confer)")
+    public void childJoinIdDanceAndReopen() throws Exception {
+        final Path db = folder.resolve("childjoin-dance");
+        IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage(
+                "guide-join-w-" + System.nanoTime(), db.toString(), 64, FilesFormat.YAML);
+        try {
+            // [guide: child-dance]
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            final ChildJoinProject deferred = new ChildJoinProject();
+            deferred.setName("dance-project");
+            deferred.addTask(task(null, "dance-alpha", ChildJoinStatus.OPEN, 1L));
+            deferred.addTask(task(500L, "dance-explicit", ChildJoinStatus.OPEN, 2L));
+            storage.save(deferred, tx);
+            storage.commitTransaction(tx);
+
+            assertEquals(1, joinProjectOnce(storage, "dance-alpha", "dance-project"),
+                    "the deferred child id conferred at the commit");
+            assertEquals(1, joinProjectOnce(storage, "dance-explicit", "dance-project"),
+                    "the explicit child id served");
+            // [guide: child-dance]
+        } finally {
+            storage.shutdown();
+        }
+
+        storage = XdStorageProvider.newOrGetFileStorage(
+                "guide-join-r-" + System.nanoTime(), db.toString(), 64, FilesFormat.YAML);
+        try {
+            assertEquals(1, joinProjectOnce(storage, "dance-alpha", "dance-project"),
+                    "the join serves after the restart");
+        } finally {
+            storage.shutdown();
+        }
+    }
+
+    private int joinProjectOnce(final IXdFileStorage storage, final String title,
+                                final String expectedName) throws Exception {
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        try {
+            final XdStorageChildCriterion crit = new XdStorageChildCriterion(
+                    "tasks", ChildJoinTask.class, "title",
+                    IXdStorageChildCriterionOperator.CONTAINS, title);
+            final List<ChildJoinProject> hits = new ArrayList<>(storage.load(
+                    ChildJoinProject.class, "proj_idx", new XdStorageSearchQuery(null, crit), tx));
+            assertEquals(1, hits.size());
+            assertEquals(expectedName, hits.get(0).getName());
+            return hits.size();
+        } finally {
+            tx.rollback();
         }
     }
 }
