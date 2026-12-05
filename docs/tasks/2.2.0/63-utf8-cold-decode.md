@@ -56,11 +56,23 @@ FP-9 (the binary SPI — 2.3.0+; this task is the text path's own answer); the w
 
 ## Acceptance criteria
 
-- [ ] The decode-site attribution recorded (the real site named, not the aggregate).
-- [ ] The chosen mechanism A/B'd (one variable; the honest scan_cold delta).
-- [ ] The read-semantics pins green (the golden fixtures, the scalar forms, all N).
-- [ ] The ctimer after-profile: the decode leaves gone/shrunk (the numbers cited).
-- [ ] The full suite ×1 + BENCHMARKS updated.
+- [x] The decode-site attribution recorded (the real site named, not the aggregate).
+      (The endoftrain/68 ledgers name the decode as the leaf; round-2 attributed the
+      swap to the concrete 13 chains — the data ×2, the indexes ×4, the journals ×5,
+      the verifier ×2.)
+- [x] The chosen mechanism A/B'd (one variable; the honest scan_cold delta).
+      (Round-2: one variable = the 13 chains swapped to `XdStorageTextDecode`;
+      the leak-free tree — the round-1 arms were invalid, see 67 — 5k +7.4%,
+      50k +5%; docs/perf/utf8cold2-2026-12-05/.)
+- [x] The read-semantics pins green (the golden fixtures, the scalar forms, all N).
+      (`XdStorageTextDecodePinTest` ×3: the deterministic fuzz — the empty, the
+      0x7F/0x80 boundaries, the 2/3/4-byte forms, the 500 seed cases — + the file
+      round-trips; re-verified green 2026-12/06 on the btreeid branch.)
+- [x] The ctimer after-profile: the decode leaves gone/shrunk (the numbers cited).
+      (Task 68, the validated JFR: the scan_cold decode share 45→24% — 67 + 63r2;
+      the superseded leak-era 45–58% noted in the endoftrain LEDGER.)
+- [x] The full suite ×1 + BENCHMARKS updated. (Round-2 gates; BENCHMARKS.md carries
+      the UTF8COLD round-2 rows; the LEDGER docs/perf/profile-postleak-2026-12/.)
 
 Estimate: ~1 session.
 

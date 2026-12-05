@@ -245,6 +245,16 @@ serialization floor + the write fanout (the ≤2× north star = the 2.3.0 design
 round per the task file). The after-profile: LinkedList.node(int) gone from the
 top (63.8% → <1%).
 
+**The UTF8COLD round 2 (2026-12-05, task 63):** the byte-level pre-scan before the
+charset decode — a pure-ASCII file (no byte ≥ 0x80) decodes as the ISO-8859-1 bulk
+byte-copy instead of the UTF-8 per-byte state machine; any non-ASCII byte routes the
+whole payload to the exact UTF-8 path (the semantics byte-identical, pinned by the
+deterministic fuzz + the round-trips). Swapped into ALL 13 read chains. The A/B on
+the leak-free tree (docs/perf/utf8cold2-2026-12-05/; the round-1 arms were invalid —
+the codec-ThreadLocal leak, task 67): **scan_cold 5k 418 → 449 rounds (+7.4%), 50k
+40 → 42 (+5%)**. The post-round profile (task 68): the decode share 45→**24%** (the
+honest FP-9 baseline; the 45–58% era = the leak-inflated numbers).
+
 **The WRITEATTR round (2026-12-04, task 64):** the serialization write's sub-leaf
 decomposition (the stack-level exclusive attribution): the emitter indent loop 11.2%
 (the writer.append("  ") per level per line — the cached per-level indent strings
