@@ -13,6 +13,8 @@
 
 package io.github.xdstorage.code;
 
+import io.github.xdstorage.exceptions.XdStorageWrapperGenerationException;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -271,7 +273,7 @@ public final class XdStorageAotWrapperGenerator {
                 XdStorageClassGenerator.simpleWrapperSource(entity, sources);
                 XdStorageClassGenerator.unmodifiableWrapperSource(entity, sources);
                 XdStorageClassGenerator.observableWrapperSource(entity, sources);
-            } catch (final RuntimeException notWrappable) {
+            } catch (final RuntimeException | XdStorageWrapperGenerationException notWrappable) {
                 throw new IOException("the wrappers of " + entity.getName() + " cannot be generated: "
                         + notWrappable.getMessage(), notWrappable);
             }

@@ -133,10 +133,20 @@ public class XdStorageResourceRetentionTest {
     // =========================================================================
 
     private static XdStorageAbstractResourcesManager managerOf(final IXdStorage liveStorage) throws Exception {
-        final Field servicesField = liveStorage.getClass().getDeclaredField("services");
+        // EXSURF 78: the consumer-side instance is the exception-surface proxy — unwrap
+        // to the raw impl before the field read (the fields live on XdStorage)
+        Object impl = liveStorage;
+        if (java.lang.reflect.Proxy.isProxyClass(impl.getClass())) {
+            final java.lang.reflect.InvocationHandler handler =
+                    java.lang.reflect.Proxy.getInvocationHandler(impl);
+            final java.lang.reflect.Field df = handler.getClass().getDeclaredField("delegate");
+            df.setAccessible(true);
+            impl = df.get(handler);
+        }
+        final Field servicesField = impl.getClass().getDeclaredField("services");
         servicesField.setAccessible(true);
         final io.github.xdstorage.services.XdStorageServicesLocator services =
-                (io.github.xdstorage.services.XdStorageServicesLocator) servicesField.get(liveStorage);
+                (io.github.xdstorage.services.XdStorageServicesLocator) servicesField.get(impl);
         return services.getResourcesManager();
     }
 

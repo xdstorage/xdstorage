@@ -13,7 +13,6 @@
 
 package io.github.xdstorage.structure.update;
 
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.resource.XdStorageAbstractResourcesManager;
 import io.github.xdstorage.transaction.XdStorageTransaction;
@@ -57,10 +56,10 @@ public interface IXdStorageStructureUpdater<T> {
      * @param tx               the transaction the migration must run in
      * @return {@code SUCCESSFULLY} when the migration completed, {@code FAILURE} otherwise
      * @throws XdStorageException           when the migration fails with a storage error
-     * @throws XdStorageConnectionException when the storage connection fails
+     * @throws XdStorageException when the storage connection fails
      */
     XdStorageUpdateStructureResult execute(XdStorageAbstractResourcesManager resourcesManager, XdStorageTransaction tx)
-            throws XdStorageException, XdStorageConnectionException;
+            throws XdStorageException;
 
     /**
      * Reports the execution outcome back to the caller (the structure manager).

@@ -16,7 +16,6 @@ package io.github.xdstorage.serialization;
 import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.XdStorageProvider;
 import io.github.xdstorage.entities.map.ObjectsMapObject;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.transaction.IXdStorageTransaction;
 import org.junit.jupiter.api.AfterAll;
@@ -66,7 +65,7 @@ public class MapStoringTest {
             storage.save(object);
 
             tx.commit();
-        } catch (XdStorageConnectionException | XdStorageException e) {
+        } catch (XdStorageException e) {
             tx.rollback();
 
             throw new RuntimeException(e);
@@ -79,7 +78,7 @@ public class MapStoringTest {
             result = storage.load(ObjectsMapObject.class);
 
             tx.commit();
-        } catch (XdStorageConnectionException | XdStorageException e) {
+        } catch (XdStorageException e) {
             tx.rollback();
 
             throw new RuntimeException(e);
@@ -101,7 +100,7 @@ public class MapStoringTest {
             storage.delete(resultObject);
 
             tx.commit();
-        } catch (XdStorageConnectionException | XdStorageException e) {
+        } catch (XdStorageException e) {
             tx.rollback();
 
             throw new RuntimeException(e);

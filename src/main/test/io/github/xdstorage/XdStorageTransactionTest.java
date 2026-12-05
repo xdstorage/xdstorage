@@ -41,10 +41,13 @@ public class XdStorageTransactionTest extends AbstractXdStorageTest {
     }
 
     @Test
-    @DisplayName("Методы commit/rollback обязаны падать при передаче null транзакции")
+    @DisplayName("Методы commit/rollback обязаны падать при передаче null транзакции (unchecked-корзина, EXSURF 78)")
     public void testTransaction_CommitRollback_WithNull_ShouldThrowIllegalArgumentException() {
-        assertThrows(IllegalArgumentException.class, () -> storage.commitTransaction(null));
-        assertThrows(IllegalArgumentException.class, () -> storage.rollbackTransaction(null));
+        // EXSURF 78: the commit/rollback null-tx guards = the UNCHECKED bucket
+        assertThrows(io.github.xdstorage.exceptions.XdStorageRuntimeException.class,
+                () -> storage.commitTransaction(null));
+        assertThrows(io.github.xdstorage.exceptions.XdStorageRuntimeException.class,
+                () -> storage.rollbackTransaction(null));
     }
 
     @Test

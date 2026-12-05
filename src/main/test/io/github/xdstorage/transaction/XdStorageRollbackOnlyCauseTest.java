@@ -275,7 +275,8 @@ public class XdStorageRollbackOnlyCauseTest {
     }
 
     @Test
-    public void generatedWrapperSource_ContainsSiteDescriptors() {
+    public void generatedWrapperSource_ContainsSiteDescriptors() throws
+            io.github.xdstorage.exceptions.XdStorageWrapperGenerationException {
         final Map<String, String> unmodifiableCode = new HashMap<>();
         new XdStorageUnmodifiableWrapperClassCodeGenerator().generate("xdstorage.rbcause.gentest", RbEntity.class,
                 unmodifiableCode);

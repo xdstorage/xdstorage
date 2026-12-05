@@ -14,7 +14,6 @@
 package io.github.xdstorage.code;
 
 import io.github.xdstorage.utils.XdStorageObjectUtils;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.exceptions.XdStorageRuntimeException;
 import java.lang.reflect.Method;
@@ -124,8 +123,9 @@ public class XdStorageUnmodifiableBlockGettersGenerator {
             builder.append("\t\t\t\tif (toLoadObject != null) {\r\n\t\t\t\t\tstorage.load(toLoadObject, " +
                     "transaction);\r\n\t\t\t\t}\r\n");
             builder.append("\t\t\t\t").append(fieldName).append("Loaded = true;\r\n");
-            builder.append("\t\t\t} catch(").append(XdStorageConnectionException.class.getName()).append(" | ")
-                    .append(XdStorageException.class.getName()).append(" e) {\r\n");
+            // EXSURF 78: the ConnectionException is a subtype of XdStorageException now —
+            // a generated multi-catch of both would not compile; the base catches it
+            builder.append("\t\t\t} catch(").append(XdStorageException.class.getName()).append(" e) {\r\n");
             // RBCAUSE: the site descriptor names the lazy-loaded field and the entity class;
             // the caught storage failure is BOTH the mark's root cause and the thrown
             // exception's cause — the commit failure chains back to it

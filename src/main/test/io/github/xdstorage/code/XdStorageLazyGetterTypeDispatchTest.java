@@ -220,7 +220,8 @@ public class XdStorageLazyGetterTypeDispatchTest {
 
     @Test
     @DisplayName("Сгенерированный код: каждое ленивое поле-коллекция получает ветку поэлементной загрузки")
-    public void generatedSourceTakesTheElementBranchForEveryLazyMember() {
+    public void generatedSourceTakesTheElementBranchForEveryLazyMember() throws
+            io.github.xdstorage.exceptions.XdStorageWrapperGenerationException {
         final Map<String, String> generated = new HashMap<>();
         new XdStorageSimpleWrapperClassCodeGenerator().generate("io.github.xdstorage.code.gentest",
                 LazyTypedCollectionsBean.class, generated);

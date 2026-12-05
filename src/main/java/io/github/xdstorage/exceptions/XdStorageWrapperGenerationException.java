@@ -26,7 +26,7 @@ package io.github.xdstorage.exceptions;
  * at its first use. Before 2.2.0 the engine logged one ERROR and went on with the dummy
  * wrappers; that silent degradation is gone.</p>
  */
-public class XdStorageWrapperGenerationException extends XdStorageRuntimeException {
+public class XdStorageWrapperGenerationException extends XdStorageException {
 
     /**
      *

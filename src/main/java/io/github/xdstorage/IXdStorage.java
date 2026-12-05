@@ -13,7 +13,6 @@
 
 package io.github.xdstorage;
 
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.transaction.IXdStorageTransaction;
 import io.github.xdstorage.transaction.IXdStorageTransactionManager;
@@ -155,10 +154,10 @@ public interface IXdStorage {
      *                                           the transaction is not alive, the object is
      *                                           {@code null}, or the object's class has no
      *                                           id field or a broken policy
-     * @throws XdStorageConnectionException      on a storage-level I/O failure
+     * @throws XdStorageException      on a storage-level I/O failure
      */
     @SuppressWarnings("unchecked")
-    void save(Object object) throws XdStorageException, XdStorageConnectionException;
+    void save(Object object) throws XdStorageException;
 
     /**
      * Inserts the object as a new record inside the given transaction. Same contract as
@@ -168,9 +167,9 @@ public interface IXdStorage {
      * @param transaction the transaction to save in (must be alive)
      * @throws XdStorageException           when the transaction is not alive, the object is
      *                                      {@code null}, or the object's class has no id field
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    void save(Object object, IXdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException;
+    void save(Object object, IXdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Inserts every object of the collection. Stops at the first failure and rethrows it;
@@ -180,9 +179,9 @@ public interface IXdStorage {
      * @param objects the objects to insert; an empty collection is a no-op
      * @throws XdStorageException           when no transaction is bound to the thread, or
      *                                      any object's class has no id field
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    void save(Collection<?> objects) throws XdStorageException, XdStorageConnectionException;
+    void save(Collection<?> objects) throws XdStorageException;
 
     /**
      * Inserts every object of the collection inside the given transaction.
@@ -191,10 +190,9 @@ public interface IXdStorage {
      * @param transaction  the transaction to save in (must be alive)
      * @throws XdStorageException           when the transaction is not alive, or any
      *                                      object's class has no id field
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    void save(Collection<?> objects, IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void save(Collection<?> objects, IXdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Answers whether an object with the given id exists. Requires an open transaction —
@@ -207,9 +205,9 @@ public interface IXdStorage {
      * @throws XdStorageException           when no transaction is bound to the thread, the
      *                                      transaction is not alive, or {@code cl} has no
      *                                      id field
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    boolean has(Class<?> cl, Object id) throws XdStorageException, XdStorageConnectionException;
+    boolean has(Class<?> cl, Object id) throws XdStorageException;
 
     /**
      * Answers whether an object with the given id exists in the given transaction's snapshot.
@@ -220,10 +218,9 @@ public interface IXdStorage {
      * @return {@code true} if and only if the object exists in the snapshot
      * @throws XdStorageException           when the transaction is not alive or {@code cl}
      *                                      has no id field
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    boolean has(Class<?> cl, Object id, IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    boolean has(Class<?> cl, Object id, IXdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Hydrates a reference in place: the passed object (typically an unfilled reference
@@ -237,9 +234,9 @@ public interface IXdStorage {
      * @throws XdStorageException           when no transaction is bound to the thread, the
      *                                      reference is {@code null} or has no id, or no
      *                                      record exists for the reference's id
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    void load(Object reference) throws XdStorageException, XdStorageConnectionException;
+    void load(Object reference) throws XdStorageException;
 
     /**
      * Hydrates a reference in place inside the given transaction — see
@@ -249,10 +246,9 @@ public interface IXdStorage {
      * @param transaction the transaction to read in (must be alive)
      * @throws XdStorageException           when the transaction is not alive or no record
      *                                      exists for the reference's id
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    void load(Object reference, IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void load(Object reference, IXdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Loads an object by id. Requires an open transaction — see {@link #save(Object)}.
@@ -265,9 +261,9 @@ public interface IXdStorage {
      * @return the loaded object
      * @throws XdStorageException           when no transaction is bound to the thread, or
      *                                      no object with this id exists in the snapshot
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    <T> T load(Class<T> cl, Object id) throws XdStorageException, XdStorageConnectionException;
+    <T> T load(Class<T> cl, Object id) throws XdStorageException;
 
     /**
      * Loads an object by id inside the given transaction.
@@ -279,11 +275,10 @@ public interface IXdStorage {
      * @return the loaded object
      * @throws XdStorageException           when the transaction is not alive, or no object
      *                                      with this id exists in the snapshot
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
     @SuppressWarnings("unchecked")
-    <T> T load(Class<T> cl, Object id, IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    <T> T load(Class<T> cl, Object id, IXdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Hydrates every reference of the collection in place (per-element semantics of
@@ -293,9 +288,9 @@ public interface IXdStorage {
      * @param references the references to hydrate; an empty collection is a no-op
      * @throws XdStorageException           when no transaction is bound to the thread, or
      *                                      a reference dangles (no record under its id)
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    void load(Collection<?> references) throws XdStorageException, XdStorageConnectionException;
+    void load(Collection<?> references) throws XdStorageException;
 
     /**
      * Hydrates every reference of the collection inside the given transaction — see
@@ -305,10 +300,9 @@ public interface IXdStorage {
      * @param transaction the transaction to read in (must be alive)
      * @throws XdStorageException           when the transaction is not alive, or a
      *                                      reference dangles
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    void load(Collection<?> references, IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void load(Collection<?> references, IXdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Loads every object of the class. Requires an open transaction — see
@@ -322,9 +316,9 @@ public interface IXdStorage {
      * @return the objects visible in the current transaction's snapshot
      * @throws XdStorageException           when no transaction is bound to the thread or
      *                                      the class has no id field
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    <T> Collection<T> load(Class<T> cl) throws XdStorageException, XdStorageConnectionException;
+    <T> Collection<T> load(Class<T> cl) throws XdStorageException;
 
     /**
      * Loads every object of the class inside the given transaction.
@@ -335,11 +329,10 @@ public interface IXdStorage {
      * @return the objects visible in the transaction's snapshot
      * @throws XdStorageException           when the transaction is not alive or the class
      *                                      has no id field
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
     @SuppressWarnings("unchecked")
-    <T> Collection<T> load(Class<T> cl, IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    <T> Collection<T> load(Class<T> cl, IXdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Replaces the stored record of the object (matched by its id) with the object's
@@ -352,9 +345,9 @@ public interface IXdStorage {
      * @throws XdStorageException           when no transaction is bound to the thread, the
      *                                      transaction is not alive, or the object's class
      *                                      has no id field
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    void update(Object object) throws XdStorageException, XdStorageConnectionException;
+    void update(Object object) throws XdStorageException;
 
     /**
      * Replaces the stored record of the object inside the given transaction — see
@@ -364,10 +357,9 @@ public interface IXdStorage {
      * @param transaction the transaction to update in (must be alive)
      * @throws XdStorageException           when the transaction is not alive or the
      *                                      object's class has no id field
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    void update(Object object, IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void update(Object object, IXdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Updates every object of the collection (per-element semantics of
@@ -377,9 +369,9 @@ public interface IXdStorage {
      * @param objects the objects to update; an empty collection is a no-op
      * @throws XdStorageException           when no transaction is bound to the thread, or
      *                                      any object's class has no id field
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    void update(Collection<?> objects) throws XdStorageException, XdStorageConnectionException;
+    void update(Collection<?> objects) throws XdStorageException;
 
     /**
      * Updates every object of the collection inside the given transaction.
@@ -388,10 +380,9 @@ public interface IXdStorage {
      * @param transaction the transaction to update in (must be alive)
      * @throws XdStorageException           when the transaction is not alive, or any
      *                                      object's class has no id field
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    void update(Collection<?> objects, IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void update(Collection<?> objects, IXdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Deletes the object's record (matched by its id). Requires an open transaction —
@@ -402,9 +393,9 @@ public interface IXdStorage {
      * @throws XdStorageException           when no transaction is bound to the thread, the
      *                                      reference is {@code null}, or its class has no
      *                                      id field
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    void delete(Object reference) throws XdStorageException, XdStorageConnectionException;
+    void delete(Object reference) throws XdStorageException;
 
     /**
      * Deletes the object's record inside the given transaction.
@@ -413,10 +404,9 @@ public interface IXdStorage {
      * @param transaction the transaction to delete in (must be alive)
      * @throws XdStorageException           when the transaction is not alive or the
      *                                      reference's class has no id field
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    void delete(Object reference, IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void delete(Object reference, IXdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Deletes the record of every object in the collection (per-element semantics of
@@ -424,9 +414,9 @@ public interface IXdStorage {
      *
      * @param references the objects to delete; an empty collection is a no-op
      * @throws XdStorageException           when no transaction is bound to the thread
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    void delete(Collection<?> references) throws XdStorageException, XdStorageConnectionException;
+    void delete(Collection<?> references) throws XdStorageException;
 
     /**
      * Deletes the record of every object in the collection inside the given transaction.
@@ -434,10 +424,9 @@ public interface IXdStorage {
      * @param references  the objects to delete; an empty collection is a no-op
      * @param transaction the transaction to delete in (must be alive)
      * @throws XdStorageException           when the transaction is not alive
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    void delete(Collection<?> references, IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void delete(Collection<?> references, IXdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * The storage's transaction manager — the lower-level handle used by
@@ -476,7 +465,7 @@ public interface IXdStorage {
      * every open resource's journal is empty and its base file reflects the committed
      * state. A power loss between this call and the next open loses nothing.
      *
-     * @throws XdStorageConnectionException on a storage-level I/O failure during the rewrite
+     * @throws XdStorageException on a storage-level I/O failure during the rewrite
      */
     void checkpoint();
 }

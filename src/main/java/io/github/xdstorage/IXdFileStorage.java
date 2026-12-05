@@ -13,7 +13,6 @@
 
 package io.github.xdstorage;
 
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.search.query.XdStorageSearchQuery;
 import io.github.xdstorage.structure.update.IXdStorageStructureUpdater;
@@ -66,10 +65,9 @@ public interface IXdFileStorage extends IXdStorage {
      * @return the updaters applied, in application order (empty when the structure is current)
      * @throws XdStorageException           when no transaction is bound to the thread, the
      *                                      class has no id field, or an updater fails
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    List<IXdStorageStructureUpdater> executeStructureUpdate(Class<?> cl) throws XdStorageException,
-            XdStorageConnectionException;
+    List<IXdStorageStructureUpdater> executeStructureUpdate(Class<?> cl) throws XdStorageException;
 
     /**
      * Loads every object of the class that passes the predicate — an in-snapshot scan
@@ -82,10 +80,9 @@ public interface IXdFileStorage extends IXdStorage {
      * @return the objects visible in the current transaction's snapshot that pass
      * @throws XdStorageException           when no transaction is bound to the thread or
      *                                      the class has no id field
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    <T> Collection<T> load(Class<T> cl, IXdStoragePredicate<T> predicate) throws XdStorageException,
-            XdStorageConnectionException;
+    <T> Collection<T> load(Class<T> cl, IXdStoragePredicate<T> predicate) throws XdStorageException;
 
     /**
      * Loads every object of the class that passes the predicate, inside the given
@@ -98,11 +95,11 @@ public interface IXdFileStorage extends IXdStorage {
      * @return the snapshot-visible objects that pass
      * @throws XdStorageException           when the transaction is not alive or the class
      *                                      has no id field
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
     @SuppressWarnings("unchecked")
     <T> Collection<T> load(Class<T> cl, IXdStoragePredicate<T> predicate, IXdStorageTransaction transaction) throws
-            XdStorageException, XdStorageConnectionException;
+            XdStorageException;
 
     /**
      * Loads objects through a declared search index
@@ -122,10 +119,9 @@ public interface IXdFileStorage extends IXdStorage {
      *                                      class/index pair is unknown, or a criterion is
      *                                      malformed (e.g. a non-{@code Comparable} range
      *                                      comparison — mixed types fail loudly)
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    <T> Collection<T> load(Class<T> cl, String indexName, XdStorageSearchQuery query) throws XdStorageException,
-            XdStorageConnectionException;
+    <T> Collection<T> load(Class<T> cl, String indexName, XdStorageSearchQuery query) throws XdStorageException;
 
     /**
      * Loads objects through a declared search index inside the given transaction — see
@@ -140,10 +136,10 @@ public interface IXdFileStorage extends IXdStorage {
      * @throws XdStorageException           when the transaction is not alive, the
      *                                      class/index pair is unknown, or a criterion is
      *                                      malformed
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
     <T> Collection<T> load(Class<T> cl, String indexName, XdStorageSearchQuery query,
-                           IXdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException;
+                           IXdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * FP-1b (docs/tasks/2.1.0/10): record-level count of the query's snapshot-visible matches,
@@ -156,10 +152,9 @@ public interface IXdFileStorage extends IXdStorage {
      * @return the number of snapshot-visible matches
      * @throws XdStorageException           when no transaction is bound to the thread or
      *                                      the class/index pair is unknown
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    long count(Class<?> cl, String indexName, XdStorageSearchQuery query) throws XdStorageException,
-            XdStorageConnectionException;
+    long count(Class<?> cl, String indexName, XdStorageSearchQuery query) throws XdStorageException;
 
     /**
      * EXPLAIN (docs/tasks/2.1.0/25): the read-only query plan — which path the engine would
@@ -173,11 +168,11 @@ public interface IXdFileStorage extends IXdStorage {
      * @param query     the criteria plus optional shaping
      * @return the query plan value object
      * @throws XdStorageException           when the index does not exist for the class
-     * @throws XdStorageConnectionException on a storage I/O failure
+     * @throws XdStorageException on a storage I/O failure
      */
     io.github.xdstorage.search.query.XdStorageQueryPlan explain(Class<?> cl, String indexName,
                                                                 XdStorageSearchQuery query)
-            throws XdStorageException, XdStorageConnectionException;
+            throws XdStorageException;
 
     /**
      * EXPLAIN: transactional form — the plan is still static, the transaction only guards
@@ -189,12 +184,12 @@ public interface IXdFileStorage extends IXdStorage {
      * @param transaction the caller's transaction
      * @return the query plan value object
      * @throws XdStorageException           when the index does not exist for the class
-     * @throws XdStorageConnectionException on a storage I/O failure
+     * @throws XdStorageException on a storage I/O failure
      */
     io.github.xdstorage.search.query.XdStorageQueryPlan explain(Class<?> cl, String indexName,
                                                                 XdStorageSearchQuery query,
                                                                 IXdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException;
+            throws XdStorageException;
 
     /**
      * FP-1b: transactional form of {@link #count(Class, String, XdStorageSearchQuery)} — the
@@ -207,10 +202,10 @@ public interface IXdFileStorage extends IXdStorage {
      * @return the number of matches in the transaction's snapshot
      * @throws XdStorageException           when the transaction is not alive or the
      *                                      class/index pair is unknown
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
     long count(Class<?> cl, String indexName, XdStorageSearchQuery query,
-               IXdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException;
+               IXdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Feeds every object of the class visible in the current transaction's snapshot to the
@@ -223,9 +218,9 @@ public interface IXdFileStorage extends IXdStorage {
      * @param watcher the per-object callback; a {@code null} watcher is rejected
      * @throws XdStorageException           when no transaction is bound to the thread or
      *                                      the class has no id field
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
-    <T> void watch(Class<T> cl, IXdStorageWatcher<T> watcher) throws XdStorageException, XdStorageConnectionException;
+    <T> void watch(Class<T> cl, IXdStorageWatcher<T> watcher) throws XdStorageException;
 
     /**
      * Feeds every object of the class visible in the given transaction's snapshot to the
@@ -237,11 +232,11 @@ public interface IXdFileStorage extends IXdStorage {
      * @param transaction the transaction to read in (must be alive)
      * @throws XdStorageException           when the transaction is not alive or the class
      *                                      has no id field
-     * @throws XdStorageConnectionException on a storage-level I/O failure
+     * @throws XdStorageException on a storage-level I/O failure
      */
     @SuppressWarnings("unchecked")
     <T> void watch(Class<T> cl, IXdStorageWatcher<T> watcher, IXdStorageTransaction transaction) throws
-            XdStorageException, XdStorageConnectionException;
+            XdStorageException;
 
     /**
      * FP-5 (docs/tasks/2.2.0/15): copies this storage's folder to a {@code destination}
@@ -270,8 +265,8 @@ public interface IXdFileStorage extends IXdStorage {
      * wrapper is task 16.
      *
      * @param destination where the copy goes — new or empty
-     * @throws XdStorageConnectionException when the folder cannot be copied
+     * @throws XdStorageException when the folder cannot be copied
      * @throws XdStorageException           when the storage is already shut down
      */
-    void backupTo(Path destination) throws XdStorageConnectionException, XdStorageException;
+    void backupTo(Path destination) throws XdStorageException;
 }

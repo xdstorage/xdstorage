@@ -263,9 +263,11 @@ public class XdStoragePowerLossRecoveryMatrixTest {
             final IXdStorageTransaction tx = storage.beginTransaction(TX_TIMEOUT);
             try {
                 assertNoSilentlyPartialObjects(storage, tx, false);
-            } catch (final NullPointerException roughEdge) {
-                System.out.println("[pwrloss] accept-recovery scan over the torn id-index threw NPE "
-                        + "(documented rough edge of the legacy recovery mode)");
+            } catch (final io.github.xdstorage.exceptions.XdStorageException roughEdge) {
+                // EXSURF 78: the raw-NPE rough edge is gone — the surface wraps it into the
+                // checked bucket (the same documented recovery-mode roughness, now typed)
+                System.out.println("[pwrloss] accept-recovery scan over the torn id-index refused: "
+                        + roughEdge.getMessage());
             }
             storage.commitTransaction(tx);
         } finally {

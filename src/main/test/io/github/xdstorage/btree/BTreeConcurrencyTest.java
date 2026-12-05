@@ -222,7 +222,7 @@ public class BTreeConcurrencyTest extends AbstractBTreeTest {
             identifiers.add(key);
             try {
                 tree.insert(key, "Value_" + key, storage, txInit);
-            } catch (XdStorageException | XdStorageConnectionException e) {
+            } catch (XdStorageException e) {
                 fail("Ошибка предзаполнения дерева перед тестом удаления", e);
             }
         }
@@ -310,7 +310,7 @@ public class BTreeConcurrencyTest extends AbstractBTreeTest {
             keys.add(i);
             try {
                 tree.insert(i, "Data_" + i, storage, txInit);
-            } catch (XdStorageException | XdStorageConnectionException e) {
+            } catch (XdStorageException e) {
                 fail("Ошибка предзаполнения дерева перед тестом пурджа", e);
             }
         }

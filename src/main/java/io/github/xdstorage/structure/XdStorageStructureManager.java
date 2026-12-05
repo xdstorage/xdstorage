@@ -106,7 +106,7 @@ public class XdStorageStructureManager {
      *         the structure was already up to date
      * @throws XdStorageException           when the structure synchronization or a migration
      *                                       script failed
-     * @throws XdStorageConnectionException when the storage connection failed during the
+     * @throws XdStorageException when the storage connection failed during the
      *                                       migration
      */
     /**
@@ -134,11 +134,11 @@ public class XdStorageStructureManager {
      *         the structure was already up to date
      * @throws XdStorageException           when the structure synchronization or a migration
      *                                       script failed
-     * @throws XdStorageConnectionException when the storage connection failed during the
+     * @throws XdStorageException when the storage connection failed during the
      *                                       migration
      */
     public List<IXdStorageStructureUpdater> checkAndUpdateStructureIfNeed(final Class<?> cl, final XdStorageTransaction
-            tx) throws XdStorageException, XdStorageConnectionException {
+            tx) throws XdStorageException {
         AtomicBoolean state = states.get(cl);
         if (state != null && state.get()) {
             return Collections.emptyList();
@@ -246,7 +246,7 @@ public class XdStorageStructureManager {
      * @param tx the transaction to read the structure resource in
      * @return {@code true} when the class already has a persisted structure record
      * @throws XdStorageException           when the structure resource cannot be accessed
-     * @throws XdStorageConnectionException when the storage connection fails
+     * @throws XdStorageException when the storage connection fails
      */
     public boolean hasStructure(final Class<?> cl, final XdStorageTransaction tx) throws XdStorageException,
             XdStorageConnectionException {
@@ -258,7 +258,7 @@ public class XdStorageStructureManager {
     }
 
     private void insertStructure(final Class<?> cl, final XdStorageClassStructure currentStructure,
-                                 final XdStorageTransaction tx) throws XdStorageException, XdStorageConnectionException
+                                 final XdStorageTransaction tx) throws XdStorageException
                                          {
         final Class<?> structureCl = XdStorageClassStructure.class;
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(structureCl);

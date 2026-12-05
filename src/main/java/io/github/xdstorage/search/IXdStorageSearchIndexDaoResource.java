@@ -39,7 +39,7 @@ public interface IXdStorageSearchIndexDaoResource {
      * @param object      the assembled {@code XdStorageSearchIndexRecord} to index
      * @param transaction the caller's transaction
      * @throws XdStorageException         when the index structure cannot be initialized
-     * @throws XdStorageConnectionException on a storage access failure
+     * @throws XdStorageException on a storage access failure
      */
     void insert(Object object, XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -52,7 +52,7 @@ public interface IXdStorageSearchIndexDaoResource {
      * @param object      the assembled {@code XdStorageSearchIndexRecord} to re-index
      * @param transaction the caller's transaction
      * @throws XdStorageException         when the object has no key-tree entry (never indexed)
-     * @throws XdStorageConnectionException on a storage access failure
+     * @throws XdStorageException on a storage access failure
      */
     void update(Object object, XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -64,7 +64,7 @@ public interface IXdStorageSearchIndexDaoResource {
      * @param object      the assembled {@code XdStorageSearchIndexRecord} of the object to de-index
      * @param transaction the caller's transaction
      * @throws XdStorageException         on an index access failure
-     * @throws XdStorageConnectionException on a storage access failure
+     * @throws XdStorageException on a storage access failure
      */
     void delete(Object object, XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -82,7 +82,7 @@ public interface IXdStorageSearchIndexDaoResource {
      * @param transaction the caller's transaction
      * @param watcher     the per-record callback
      * @throws XdStorageException         on an index access failure
-     * @throws XdStorageConnectionException on a storage access failure
+     * @throws XdStorageException on a storage access failure
      */
     <T> void watch(XdStorageTransaction transaction, IXdStorageWatcher<T> watcher) throws XdStorageException,
             XdStorageConnectionException;

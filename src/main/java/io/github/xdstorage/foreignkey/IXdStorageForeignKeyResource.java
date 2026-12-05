@@ -42,7 +42,7 @@ public interface IXdStorageForeignKeyResource extends IXdStorageResourceObject {
      * @param transaction the owning transaction (the overlay source)
      * @return the child ids; empty when the parent has no registered children
      * @throws XdStorageException          on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure
+     * @throws XdStorageException on a connection-level failure
      */
     Collection<Object> readByParentObjectId(Comparable<?> objectId, XdStorageTransaction transaction) throws
             XdStorageException, XdStorageConnectionException;
@@ -55,7 +55,7 @@ public interface IXdStorageForeignKeyResource extends IXdStorageResourceObject {
      * @param transaction the owning transaction
      * @return the committed child ids only; this transaction's staged pairs are invisible
      * @throws XdStorageException          on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure
+     * @throws XdStorageException on a connection-level failure
      */
     Collection<Object> readByParentObjectIdRaw(Comparable<?> objectId, XdStorageTransaction transaction) throws
             XdStorageException, XdStorageConnectionException;
@@ -68,7 +68,7 @@ public interface IXdStorageForeignKeyResource extends IXdStorageResourceObject {
      * @param transaction the owning transaction (the overlay source)
      * @return the parent ids; empty when the child has no registered parents
      * @throws XdStorageException          on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure
+     * @throws XdStorageException on a connection-level failure
      */
     Collection<Object> readByChildObjectId(Comparable<?> objectId, XdStorageTransaction transaction) throws
             XdStorageException, XdStorageConnectionException;
@@ -82,7 +82,7 @@ public interface IXdStorageForeignKeyResource extends IXdStorageResourceObject {
      * @param childObjectId  the resolved child id
      * @param transaction    the owning transaction
      * @throws XdStorageException          on a storage-level failure (including the duplicate-pair rejection)
-     * @throws XdStorageConnectionException on a connection-level failure
+     * @throws XdStorageException on a connection-level failure
      */
     void insert(Comparable<?> parentObjectId, Comparable<?> childObjectId, XdStorageTransaction transaction) throws
             XdStorageException, XdStorageConnectionException;
@@ -96,10 +96,10 @@ public interface IXdStorageForeignKeyResource extends IXdStorageResourceObject {
      * @param childId      the resolved child id
      * @param transaction  the owning transaction
      * @throws XdStorageException          on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure
+     * @throws XdStorageException on a connection-level failure
      */
     void insert(IXdStorageIdObservableWrapper parentObject, Comparable<?> childId, XdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException;
+            throws XdStorageException;
 
     /**
      * Registers the FK pair with the CHILD unresolved (an auto-id child not yet saved):
@@ -109,10 +109,10 @@ public interface IXdStorageForeignKeyResource extends IXdStorageResourceObject {
      * @param childObject    the child's observable wrapper (its generated id backfills into the same instance)
      * @param transaction    the owning transaction
      * @throws XdStorageException          on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure
+     * @throws XdStorageException on a connection-level failure
      */
     void insert(Comparable<?> parentObjectId, IXdStorageIdObservableWrapper childObject, XdStorageTransaction
-            transaction) throws XdStorageException, XdStorageConnectionException;
+            transaction) throws XdStorageException;
 
     /**
      * Registers the FK pair with BOTH sides unresolved (both auto-id objects not yet
@@ -122,10 +122,10 @@ public interface IXdStorageForeignKeyResource extends IXdStorageResourceObject {
      * @param childObject  the child's observable wrapper
      * @param transaction  the owning transaction
      * @throws XdStorageException          on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure
+     * @throws XdStorageException on a connection-level failure
      */
     void insert(IXdStorageIdObservableWrapper parentObject, IXdStorageIdObservableWrapper childObject,
-            XdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException;
+            XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Parent-update bookkeeping: re-arms the pair's waiter/provenance pre-checks for the
@@ -137,10 +137,10 @@ public interface IXdStorageForeignKeyResource extends IXdStorageResourceObject {
      * @param childObjectId  the child id
      * @param transaction    the owning transaction
      * @throws XdStorageException          on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure
+     * @throws XdStorageException on a connection-level failure
      */
     void update(Object parentObject, Comparable<?> parentObjectId, Object childObject, Comparable<?> childObjectId,
-            XdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException;
+            XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Pair dissolution for the engine's delete paths: arms the delete waiters (the veto
@@ -153,10 +153,10 @@ public interface IXdStorageForeignKeyResource extends IXdStorageResourceObject {
      * @param childObjectId  the child id
      * @param transaction    the owning transaction
      * @throws XdStorageException          on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure
+     * @throws XdStorageException on a connection-level failure
      */
     void delete(Object parentObject, Comparable<?> parentObjectId, Object childObject, Comparable<?> childObjectId,
-            XdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException;
+            XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Idempotent: unregisters the FK pair (parentId→childId) from both trees.
@@ -231,10 +231,10 @@ public interface IXdStorageForeignKeyResource extends IXdStorageResourceObject {
      * @param transaction    the owning transaction
      * @return {@code true} when the pair entry exists
      * @throws XdStorageException          on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure
+     * @throws XdStorageException on a connection-level failure
      */
     boolean childExists(Comparable<?> parentObjectId, Comparable<?> childObjectId,
-                       XdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException;
+                       XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * MASSFILL: the parent-REMOVAL flow's waiter arming (the engine's outcome-DELETE
@@ -257,9 +257,9 @@ public interface IXdStorageForeignKeyResource extends IXdStorageResourceObject {
      * @param childObjectId  the referenced child id
      * @param transaction    the owning transaction
      * @throws XdStorageException          on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure
+     * @throws XdStorageException on a connection-level failure
      */
     void armChildDeleteWaiterForParentRemoval(Object parentObject, Comparable<?> parentObjectId,
                                               Comparable<?> childObjectId, IXdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException;
+            throws XdStorageException;
 }

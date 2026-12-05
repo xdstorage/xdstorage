@@ -211,7 +211,8 @@ public final class XdStorageClassMetadataRegistry {
      * @throws io.github.xdstorage.exceptions.XdStorageTrustBoundaryException when the name
      *         is not trusted and the allowance is off — the loud trust-boundary refusal
      */
-    public static Class<?> resolveTrusted(final String name) throws ClassNotFoundException {
+    public static Class<?> resolveTrusted(final String name) throws ClassNotFoundException,
+            io.github.xdstorage.exceptions.XdStorageTrustBoundaryException {
         // TRUSTBDY2 (docs/tasks/2.2.0/61): RESOLVE FIRST, GATE SECOND. The resolve is a
         // name→Class LOAD only (forName with initialize=false — no static initializers,
         // no instantiation; the registry-first identity order preserved); everything

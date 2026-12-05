@@ -18,7 +18,6 @@ import io.github.xdstorage.XdStorageProvider;
 import io.github.xdstorage.entities.map.EnumFieldObject;
 import io.github.xdstorage.entities.map.EnumMapKeyObject;
 import io.github.xdstorage.entities.map.TestEnum;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.transaction.IXdStorageTransaction;
 import org.junit.jupiter.api.AfterAll;
@@ -66,7 +65,7 @@ public class EnumStoringTest {
             storage.save(object);
 
             tx.commit();
-        } catch (XdStorageConnectionException | XdStorageException e) {
+        } catch (XdStorageException e) {
             tx.rollback();
 
             throw new RuntimeException(e);
@@ -79,7 +78,7 @@ public class EnumStoringTest {
             result = storage.load(EnumFieldObject.class);
 
             tx.commit();
-        } catch (XdStorageConnectionException | XdStorageException e) {
+        } catch (XdStorageException e) {
             tx.rollback();
 
             throw new RuntimeException(e);
@@ -100,7 +99,7 @@ public class EnumStoringTest {
             storage.delete(resultObject);
 
             tx.commit();
-        } catch (XdStorageConnectionException | XdStorageException e) {
+        } catch (XdStorageException e) {
             tx.rollback();
 
             throw new RuntimeException(e);
@@ -125,7 +124,7 @@ public class EnumStoringTest {
             storage.save(object);
 
             tx.commit();
-        } catch (XdStorageConnectionException | XdStorageException e) {
+        } catch (XdStorageException e) {
             tx.rollback();
 
             throw new RuntimeException(e);
@@ -138,7 +137,7 @@ public class EnumStoringTest {
             result = storage.load(EnumMapKeyObject.class);
 
             tx.commit();
-        } catch (XdStorageConnectionException | XdStorageException e) {
+        } catch (XdStorageException e) {
             tx.rollback();
 
             throw new RuntimeException(e);
@@ -158,7 +157,7 @@ public class EnumStoringTest {
             storage.delete(resultObject);
 
             tx.commit();
-        } catch (XdStorageConnectionException | XdStorageException e) {
+        } catch (XdStorageException e) {
             tx.rollback();
 
             throw new RuntimeException(e);

@@ -50,7 +50,9 @@ public class XdStorageS4LifecycleTest {
 
             assertThrows(RuntimeException.class, () -> storage.beginTransaction(),
                     "begin after shutdown must fail loudly");
-            assertThrows(RuntimeException.class, () -> storage.save(new BenchmarkEntity("s4-2", "x")),
+            // EXSURF 78: the closed-storage OPERATION refusal = the checked bucket now
+            assertThrows(io.github.xdstorage.exceptions.XdStorageException.class,
+                    () -> storage.save(new BenchmarkEntity("s4-2", "x")),
                     "save after shutdown must fail loudly");
             assertThrows(RuntimeException.class, () -> storage.getTransactionManager(),
                     "transaction manager access after shutdown must fail loudly");
@@ -121,12 +123,22 @@ public class XdStorageS4LifecycleTest {
     }
 
     private static Object readField(final Object target, final String name) throws Exception {
-        Class<?> clazz = target.getClass();
+        // EXSURF 78: the consumer-side instance is the exception-surface proxy — unwrap to
+        // the raw impl before the field read (the fields live on XdStorage)
+        Object source = target;
+        if (java.lang.reflect.Proxy.isProxyClass(source.getClass())) {
+            final java.lang.reflect.InvocationHandler handler =
+                    java.lang.reflect.Proxy.getInvocationHandler(source);
+            final java.lang.reflect.Field df = handler.getClass().getDeclaredField("delegate");
+            df.setAccessible(true);
+            source = df.get(handler);
+        }
+        Class<?> clazz = source.getClass();
         while (clazz != null) {
             try {
                 final Field field = clazz.getDeclaredField(name);
                 field.setAccessible(true);
-                return field.get(target);
+                return field.get(source);
             } catch (final NoSuchFieldException e) {
                 clazz = clazz.getSuperclass();
             }

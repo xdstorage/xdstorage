@@ -311,7 +311,7 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
      * @param transaction the transaction whose snapshot defines visibility
      * @return {@code true} when the id maps to a data fragment
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     public boolean has(final Object id, final XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException {
@@ -325,7 +325,7 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
      * @param transaction the transaction whose snapshot defines visibility
      * @return the objects visible to this transaction (never {@code null})
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     public Collection<Object> read(final XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException {
@@ -347,7 +347,7 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
      * @param predicate   the filter applied to each candidate object
      * @return the matching objects visible to this transaction (never {@code null})
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     public <T> Collection<T> read(final XdStorageTransaction transaction, final IXdStoragePredicate<T> predicate) throws
             XdStorageException, XdStorageConnectionException {
@@ -368,7 +368,7 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
      * @param transaction the transaction whose snapshot defines visibility
      * @param watcher     the callback invoked once per visible object
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     public <T> void watch(final XdStorageTransaction transaction, final IXdStorageWatcher<T> watcher) throws
             XdStorageException, XdStorageConnectionException {
@@ -387,7 +387,7 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
      * @param transaction the transaction whose snapshot defines visibility
      * @throws XdStorageException           when the index does not know the reference's id,
      *         or on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     public void readByReference(final Object reference, final XdStorageTransaction transaction) throws
             XdStorageException, XdStorageConnectionException {
@@ -410,7 +410,7 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
      * @param transaction the transaction whose snapshot defines visibility
      * @return the stored object, or {@code null} when the id is unknown
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     public Object read(final Object id, final XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException {
@@ -432,7 +432,7 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
      * @param object      the object to insert (its id field must be set)
      * @param transaction the transaction the insert is staged into
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     public void insert(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException {
@@ -483,7 +483,7 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
      * @param transaction the transaction the update is staged into
      * @throws XdStorageException           when the object's id is not indexed, or on a
      *         storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     public void update(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException {
@@ -506,7 +506,7 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
      * @param transaction the transaction the delete is staged into
      * @throws XdStorageException           when the object's id is not indexed, or on a
      *         storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     public void delete(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException {

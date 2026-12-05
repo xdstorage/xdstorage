@@ -298,7 +298,7 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      *         does not exist
      * @throws XdStorageRuntimeException    when the file exists but cannot be parsed — treated
      *         as an invalid database state
-     * @throws XdStorageConnectionException on a connection-level failure
+     * @throws XdStorageException on a connection-level failure
      */
     public Collection<XdStorageIdentifiableObject> readAsData(final XdStorageTransaction transaction) throws
             XdStorageConnectionException {
@@ -449,7 +449,7 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @return the data-fragment resource id, or {@code null} when the id is unknown to the
      *         index and the snapshot
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     public Object getObjectResourceId(final Object id, final XdStorageTransaction transaction) throws
             XdStorageException, XdStorageConnectionException {
@@ -479,7 +479,7 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @param transaction the transaction whose snapshot defines visibility
      * @return {@code true} when the id maps to a data fragment
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     @Override
     public boolean has(final Object id, final XdStorageTransaction transaction) throws XdStorageException,
@@ -497,7 +497,7 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @param transaction the transaction whose snapshot defines visibility
      * @return the objects visible to this transaction (never {@code null})
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     @Override
     public <T> Collection<T> read(final XdStorageTransaction transaction) throws XdStorageException,
@@ -540,7 +540,7 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @return the matching objects visible to this transaction (never {@code null})
      * @throws XdStorageException           on a storage-level failure, including a predicate
      *         failure collected during the walk
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     @Override
     public <T> Collection<T> read(final XdStorageTransaction transaction, final IXdStoragePredicate<T> predicate) throws
@@ -599,7 +599,7 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @param transaction the transaction whose snapshot defines visibility
      * @param watcher     the callback invoked once per visible object
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     @Override
     public <T> void watch(final XdStorageTransaction transaction, final IXdStorageWatcher<T> watcher) throws
@@ -633,7 +633,7 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @param transaction the transaction whose snapshot defines visibility
      * @throws XdStorageException           when the index does not know the reference's id,
      *         or on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     @Override
     public void readByReference(final Object reference, final XdStorageTransaction transaction) throws
@@ -657,7 +657,7 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @return the stored object, or {@code null} when the id is unknown (or the record is
      *         invisible to this transaction's snapshot)
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     @Override
     public Object read(final Object id, final XdStorageTransaction transaction) throws XdStorageException,
@@ -712,7 +712,7 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @param transaction the transaction the insert is staged into
      * @throws XdStorageException           on a storage-level failure (including a failed
      *         structural-integrity barrier, which rolls the transaction back loudly)
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     @Override
     public void insert(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
@@ -806,7 +806,7 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @param transaction the transaction the update is staged into
      * @throws XdStorageException           when the object's id is not indexed, or on a
      *         storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     @Override
     public void update(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
@@ -848,7 +848,7 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @param transaction the transaction the delete is staged into
      * @throws XdStorageException           when the object's id is not indexed, or on a
      *         storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     @Override
     public void delete(final Object object, final XdStorageTransaction transaction) throws XdStorageException,

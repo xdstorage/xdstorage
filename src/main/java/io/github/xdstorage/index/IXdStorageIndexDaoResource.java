@@ -42,7 +42,7 @@ public interface IXdStorageIndexDaoResource extends IXdStorageListenableResource
      * @return the data-fragment resource id, or {@code null} when the index does not know
      *         the id
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     Object getObjectResourceId(Object objectId, XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -54,7 +54,7 @@ public interface IXdStorageIndexDaoResource extends IXdStorageListenableResource
      * @param transaction the transaction whose snapshot defines visibility
      * @return {@code true} when the id maps to a data fragment
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     boolean has(final Object id, final XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -73,7 +73,7 @@ public interface IXdStorageIndexDaoResource extends IXdStorageListenableResource
      * @param transaction the transaction whose snapshot defines visibility
      * @return the objects visible to this transaction (never {@code null})
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     <T> Collection<T> read(final XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -88,7 +88,7 @@ public interface IXdStorageIndexDaoResource extends IXdStorageListenableResource
      * @param predicate   the filter applied to each candidate object
      * @return the matching objects visible to this transaction (never {@code null})
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     <T> Collection<T> read(final XdStorageTransaction transaction, final IXdStoragePredicate<T> predicate) throws
             XdStorageException, XdStorageConnectionException;
@@ -101,7 +101,7 @@ public interface IXdStorageIndexDaoResource extends IXdStorageListenableResource
      * @param transaction the transaction whose snapshot defines visibility
      * @param watcher     the callback invoked once per visible object
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     <T> void watch(final XdStorageTransaction transaction, final IXdStorageWatcher<T> watcher) throws
             XdStorageException, XdStorageConnectionException;
@@ -114,7 +114,7 @@ public interface IXdStorageIndexDaoResource extends IXdStorageListenableResource
      * @param transaction the transaction whose snapshot defines visibility
      * @throws XdStorageException           when the index does not know the reference's id,
      *         or on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     void readByReference(final Object reference, final XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -128,7 +128,7 @@ public interface IXdStorageIndexDaoResource extends IXdStorageListenableResource
      * @return the stored object, or {@code null} when the index does not know the id (or
      *         the record is invisible to this transaction's snapshot)
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     Object read(final Object id, final XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -141,7 +141,7 @@ public interface IXdStorageIndexDaoResource extends IXdStorageListenableResource
      *                    the implementation's id generator)
      * @param transaction the transaction the insert is staged into
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     void insert(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -153,7 +153,7 @@ public interface IXdStorageIndexDaoResource extends IXdStorageListenableResource
      * @param transaction the transaction the update is staged into
      * @throws XdStorageException           when the object's id is not indexed, or on a
      *         storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     void update(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -165,7 +165,7 @@ public interface IXdStorageIndexDaoResource extends IXdStorageListenableResource
      * @param transaction the transaction the delete is staged into
      * @throws XdStorageException           when the object's id is not indexed, or on a
      *         storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     void delete(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -179,7 +179,7 @@ public interface IXdStorageIndexDaoResource extends IXdStorageListenableResource
      * @param transaction the transaction whose staged delete is tested
      * @return {@code true} when the transaction has staged a delete of this record, {@code false} otherwise
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     boolean isDeleted(Object id, XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;

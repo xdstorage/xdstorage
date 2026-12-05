@@ -25,7 +25,7 @@ package io.github.xdstorage.exceptions;
  * recovery attempted. It does not fly bare: the read-failure handlers that mark a
  * transaction (the search read, RBCAUSE) catch the checked family alone.</p>
  */
-public class XdStorageTrustBoundaryException extends XdStorageRuntimeException {
+public class XdStorageTrustBoundaryException extends XdStorageException {
 
     private static final long serialVersionUID = 1L;
 

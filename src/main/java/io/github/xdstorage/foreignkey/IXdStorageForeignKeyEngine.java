@@ -33,7 +33,7 @@ public interface IXdStorageForeignKeyEngine {
      * @param type        the change kind (INSERT / UPDATE / DELETE)
      * @param transaction the owning transaction
      * @throws XdStorageException          on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure
+     * @throws XdStorageException on a connection-level failure
      */
     void process(Object object, XdStorageForeignKeyObjectChangeType type, XdStorageTransaction transaction) throws
             XdStorageException, XdStorageConnectionException;

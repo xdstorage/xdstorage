@@ -422,13 +422,14 @@ public class SearchGuideExamplesTest {
             // on which order the caller expects, so the engine refuses instead of
             // guessing. Filter enums by EQUALS / IN (both forms serve); the explicit
             // order-contract range API = the 2.3.0 design (tasks/2.3.0/01).
+            // EXSURF 78: the range refusal = an OPERATION failure — the checked bucket
             org.junit.jupiter.api.Assertions.assertThrows(
-                    io.github.xdstorage.exceptions.XdStorageRuntimeException.class,
+                    io.github.xdstorage.exceptions.XdStorageException.class,
                     () -> count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
                             IXdStorageCriterionOperator.GT, TaskStatus.DONE)),
                     "the enum-object range bound refuses loudly — the orders disagree (task 73)");
             org.junit.jupiter.api.Assertions.assertThrows(
-                    io.github.xdstorage.exceptions.XdStorageRuntimeException.class,
+                    io.github.xdstorage.exceptions.XdStorageException.class,
                     () -> count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
                             IXdStorageCriterionOperator.GT, "DONE")),
                     "the string range bound refuses loudly — the same refusal in both forms");

@@ -334,7 +334,7 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @param transaction транзакция-владелец overlay-пакета
      * @param storage     хранилище, в которое пишут infra-ресурсы при применении
      * @throws XdStorageException           отказ пакета (после undo-повтора; TX откатывается)
-     * @throws XdStorageConnectionException отказ на уровне соединения
+     * @throws XdStorageException отказ на уровне соединения
      */
     public void applyOverlays(final IXdStorageTransaction transaction, final IXdStorage storage) throws
             XdStorageException, XdStorageConnectionException {
@@ -417,7 +417,7 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
     }
 
     private void undoBatch(final List<Object[]> undo, final IXdStorage storage, final IXdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         for (int i = undo.size() - 1; i >= 0; i--) {
             final Object[] u = undo.get(i);
             try {
@@ -440,7 +440,7 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @param transaction транзакция-владелец overlay-пакетов
      * @param storage     хранилище, фиксируемое для последующего apply по реестру
      * @throws XdStorageException           отказ применения (после undo-повтора)
-     * @throws XdStorageConnectionException отказ на уровне соединения
+     * @throws XdStorageException отказ на уровне соединения
      */
     public static void applyAllOverlays(final IXdStorageTransaction transaction, final IXdStorage storage) throws
             XdStorageException, XdStorageConnectionException {
@@ -456,7 +456,7 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      *
      * @param transaction транзакция-владелец overlay-пакетов
      * @throws XdStorageException           отказ применения (после undo-повтора)
-     * @throws XdStorageConnectionException отказ на уровне соединения
+     * @throws XdStorageException отказ на уровне соединения
      */
     public static void applyAllOverlays(final IXdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException {
@@ -867,7 +867,7 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @throws XdStorageException           when the thread is interrupted, the rebalance retry
      *                                      budget is exhausted, or a unique tree already
      *                                      contains the key
-     * @throws XdStorageConnectionException when persisting a node or the tree fails
+     * @throws XdStorageException when persisting a node or the tree fails
      */
     public void insert(final Comparable key, final Object object,
                        final IXdStorage storage, final IXdStorageTransaction transaction) throws XdStorageException,
@@ -1001,7 +1001,7 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @param transaction the owning transaction
      * @throws XdStorageException           when the thread is interrupted, the key is not
      *                                      present, or the rebalance retry budget is exhausted
-     * @throws XdStorageConnectionException when persisting a node or the tree fails
+     * @throws XdStorageException when persisting a node or the tree fails
      */
     public void delete(final Comparable key, final IXdStorage storage, final IXdStorageTransaction transaction) throws
             XdStorageException, XdStorageConnectionException {
@@ -1022,7 +1022,7 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
 
     /** TREEOVERLAY: физический путь применения/undo — маршрутизация по типу дерева. */
     private void doDeleteTyped(final Comparable key, final Comparable value, final IXdStorage storage, final
-            IXdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException {
+            IXdStorageTransaction transaction) throws XdStorageException {
         if (this.multiple) {
             doDeleteMulti(key, value, storage, transaction);
         } else {
@@ -1031,7 +1031,7 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
     }
 
     private void doDelete3(final Comparable key, final IXdStorage storage, final IXdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         if (Thread.currentThread().isInterrupted()) {
             throw new XdStorageException("interrupted", new
                     InterruptedException("Поток прерван перед удалением из B+ Дерева"));
@@ -1156,11 +1156,11 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @param storage     фасад хранилища для ленивой загрузки нод
      * @param transaction текущая транзакция
      * @throws XdStorageException           при превышении бюджета ретраев или отсутствии ключа
-     * @throws XdStorageConnectionException при ошибках ввода-вывода
+     * @throws XdStorageException при ошибках ввода-вывода
      */
     public void delete(final Comparable key, final Comparable value, final IXdStorage storage, final
             IXdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         if (Thread.currentThread().isInterrupted()) {
             throw new XdStorageException("interrupted", new
                     InterruptedException("Поток прерван перед удалением пары из B+ Дерева"));
@@ -1176,7 +1176,7 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
 
     private void doDeleteMulti(final Comparable key, final Comparable value, final IXdStorage storage, final
             IXdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         if (Thread.currentThread().isInterrupted()) {
             throw new XdStorageException("interrupted", new
                     InterruptedException("Поток прерван перед удалением пары из B+ Дерева"));
@@ -1315,11 +1315,11 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @param transaction the owning transaction
      * @return the leaf holding the pair, or {@code null} when no leaf contains it
      * @throws XdStorageException           when a chain stub cannot be resolved
-     * @throws XdStorageConnectionException when lazily loading a chain stub fails
+     * @throws XdStorageException when lazily loading a chain stub fails
      */
     private XdStorageBTreeNode locateLeafWithPair(final Comparable key, final Comparable value,
                                                   final IXdStorage storage, final IXdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         XdStorageBTreeNode previous = null;
         XdStorageBTreeNode current = firstLeaf;
         int steps = 0;
@@ -1376,10 +1376,10 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @param transaction the owning transaction
      * @throws XdStorageException           when the thread is interrupted, the key is not
      *                                      present, or the rebalance retry budget is exhausted
-     * @throws XdStorageConnectionException when persisting the node fails
+     * @throws XdStorageException when persisting the node fails
      */
     public void update(final Comparable key, final Object value, final IXdStorage storage, final IXdStorageTransaction
-            transaction) throws XdStorageException, XdStorageConnectionException {
+            transaction) throws XdStorageException {
         if (Thread.currentThread().isInterrupted()) {
             throw new XdStorageException("interrupted", new
                     InterruptedException("Поток прерван перед обновлением в B+ Дереве"));
@@ -1506,17 +1506,17 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @return the records stored under the key — several for a MULTI tree; empty when the key is absent
      * @throws XdStorageException           when the thread is interrupted or the search retry
      *                                      budget expires under sustained contention
-     * @throws XdStorageConnectionException when lazily loading a node fails
+     * @throws XdStorageException when lazily loading a node fails
      */
     public List<Object> find(final Comparable key, final IXdStorage storage, final IXdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         // TREEOVERLAY: физический результат сливается со стейджем TX (свои вставки видимы,
         // свои удаления исключены; чужие overlay невидимы — READ-COMMITTED)
         return mergeOverlay(findPhysical(key, storage, transaction), key, transaction);
     }
 
     private List<Object> findPhysical(final Comparable key, final IXdStorage storage, final IXdStorageTransaction
-            transaction) throws XdStorageException, XdStorageConnectionException {
+            transaction) throws XdStorageException {
         if (root == null && wasInitialized) {
             lockWrite(transaction);
             try {
@@ -1660,11 +1660,11 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @param storage     the storage facade used to resolve leaf-chain stubs
      * @param transaction the owning transaction
      * @throws XdStorageException           when a lock acquisition is interrupted or the walk fails
-     * @throws XdStorageConnectionException when lazily loading a leaf-chain stub fails
+     * @throws XdStorageException when lazily loading a leaf-chain stub fails
      */
     public void restoreSearchKeyTypes(final java.util.function.UnaryOperator<Object> keyRestorer,
                                       final IXdStorage storage, final IXdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         if (searchKeysTypeRestored.getAndSet(true)) {
             return;
         }
@@ -1707,10 +1707,10 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @param viewer      the entry sink; may end the walk early by raising the
      *                    {@code walkTerminated()} signal (see {@link #readRange})
      * @throws XdStorageException           when a lock acquisition is interrupted or the walk fails
-     * @throws XdStorageConnectionException when lazily loading a leaf-chain stub fails
+     * @throws XdStorageException when lazily loading a leaf-chain stub fails
      */
     public void read(final IXdStorage storage, final IXdStorageTransaction transaction, final IXdStorageBTreeViewer
-            viewer) throws XdStorageException, XdStorageConnectionException {
+            viewer) throws XdStorageException {
         // R-38: ПРЕДПРОГРЕВ ЦЕПИ ЛИСТЬЕВ. На холодном кэше связный обход под read-локами
         // делал синхронный storage.load каждого стаба-узла (XML-парс с диска) ВНУТРИ
         // удерживаемых блокировок — писатели вымораживались на таймаутах (R-37: детерминированный
@@ -1798,12 +1798,12 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @param viewer        the entry sink for the entries inside the range; may end the walk
      *                      early by raising {@link #walkTerminated()} (LIMIT pushdown)
      * @throws XdStorageException           when a lock acquisition is interrupted or the walk fails
-     * @throws XdStorageConnectionException when lazily loading a leaf-chain stub fails
+     * @throws XdStorageException when lazily loading a leaf-chain stub fails
      */
     public void readRange(final Comparable fromKey, final boolean fromInclusive,
                           final Comparable toKey, final boolean toInclusive,
                           final IXdStorage storage, final IXdStorageTransaction transaction,
-                          final IXdStorageBTreeViewer viewer) throws XdStorageException, XdStorageConnectionException {
+                          final IXdStorageBTreeViewer viewer) throws XdStorageException {
         try {
             read(storage, transaction, new IXdStorageBTreeViewer() {
                 @Override
@@ -1866,7 +1866,7 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * на живой канон. Возвращает разрешенное начало цепи (или null, если startLeaf == null).
      */
     private XdStorageBTreeNode prewarmLeafChain(final XdStorageBTreeNode startLeaf, final IXdStorage storage, final
-            IXdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException {
+            IXdStorageTransaction transaction) throws XdStorageException {
         if (startLeaf == null) {
             return null;
         }

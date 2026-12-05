@@ -207,10 +207,10 @@ class XdStorage implements IXdFileStorage {
      * @param transaction Specified transaction
      */
     @Override
-    public void commitTransaction(final IXdStorageTransaction transaction) throws XdStorageException {
+    public void commitTransaction(final IXdStorageTransaction transaction) {
         ensureOpen();
         if (transaction == null)
-            throw new IllegalArgumentException("transaction cannot be null");
+            throw new XdStorageRuntimeException("transaction cannot be null");
 
         services.getTransactionsManager().commitTransaction(transaction);
     }
@@ -224,7 +224,7 @@ class XdStorage implements IXdFileStorage {
     public void rollbackTransaction(final IXdStorageTransaction transaction) {
         ensureOpen();
         if (transaction == null)
-            throw new IllegalArgumentException("transaction cannot be null");
+            throw new XdStorageRuntimeException("transaction cannot be null");
 
         services.getTransactionsManager().rollbackTransaction(transaction);
     }
@@ -262,8 +262,7 @@ class XdStorage implements IXdFileStorage {
      * @throws XdStorageException
      */
     @Override
-    public List<IXdStorageStructureUpdater> executeStructureUpdate(final Class<?> cl) throws XdStorageException,
-            XdStorageConnectionException {
+    public List<IXdStorageStructureUpdater> executeStructureUpdate(final Class<?> cl) throws XdStorageException {
         ensureOpen();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
@@ -284,7 +283,7 @@ class XdStorage implements IXdFileStorage {
      */
     @Override
     @SuppressWarnings("unchecked")
-    public void save(final Object object) throws XdStorageException, XdStorageConnectionException {
+    public void save(final Object object) throws XdStorageException {
         ensureOpen();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
@@ -295,8 +294,7 @@ class XdStorage implements IXdFileStorage {
     }
 
     @Override
-    public void save(final Object object, final IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void save(final Object object, final IXdStorageTransaction transaction) throws XdStorageException {
         if (object == null)
             throw new XdStorageException("object cannot be null");
         if (transaction == null)
@@ -366,7 +364,7 @@ class XdStorage implements IXdFileStorage {
      *                            operation.
      */
     @Override
-    public void save(final Collection<?> objects) throws XdStorageException, XdStorageConnectionException {
+    public void save(final Collection<?> objects) throws XdStorageException {
         ensureOpen();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
@@ -377,8 +375,7 @@ class XdStorage implements IXdFileStorage {
     }
 
     @Override
-    public void save(final Collection<?> objects, final IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void save(final Collection<?> objects, final IXdStorageTransaction transaction) throws XdStorageException {
         if (objects == null)
             throw new XdStorageException("objects collection cannot be null");
         if (transaction == null)
@@ -487,7 +484,7 @@ class XdStorage implements IXdFileStorage {
      * @return Return true if and only if object contains in the storage
      */
     @Override
-    public boolean has(final Class<?> cl, final Object id) throws XdStorageException, XdStorageConnectionException {
+    public boolean has(final Class<?> cl, final Object id) throws XdStorageException {
         ensureOpen();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
@@ -542,7 +539,7 @@ class XdStorage implements IXdFileStorage {
      *                            operation.
      */
     @Override
-    public void load(final Object reference) throws XdStorageException, XdStorageConnectionException {
+    public void load(final Object reference) throws XdStorageException {
         ensureOpen();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
@@ -553,8 +550,7 @@ class XdStorage implements IXdFileStorage {
     }
 
     @Override
-    public void load(final Object reference, final IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void load(final Object reference, final IXdStorageTransaction transaction) throws XdStorageException {
         ensureOpen();
         if (reference == null)
             throw new XdStorageException("reference cannot be null");
@@ -603,7 +599,7 @@ class XdStorage implements IXdFileStorage {
      * @throws XdStorageException This exception will be throw if object isn't exist.
      */
     @Override
-    public <T> T load(final Class<T> cl, final Object id) throws XdStorageException, XdStorageConnectionException {
+    public <T> T load(final Class<T> cl, final Object id) throws XdStorageException {
         ensureOpen();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
@@ -668,7 +664,7 @@ class XdStorage implements IXdFileStorage {
      * @throws XdStorageException This exception will throw if error arises in loading process.
      */
     @Override
-    public void load(final Collection<?> references) throws XdStorageException, XdStorageConnectionException {
+    public void load(final Collection<?> references) throws XdStorageException {
         ensureOpen();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
@@ -679,8 +675,8 @@ class XdStorage implements IXdFileStorage {
     }
 
     @Override
-    public void load(final Collection<?> references, final IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void load(final Collection<?> references, final IXdStorageTransaction transaction) throws
+            XdStorageException {
         ensureOpen();
         if (references == null)
             throw new XdStorageException("references collection cannot be null");
@@ -768,7 +764,7 @@ class XdStorage implements IXdFileStorage {
      * @throws XdStorageException This exception will throw if error arises in loading process.
      */
     @Override
-    public <T> Collection<T> load(final Class<T> cl) throws XdStorageException, XdStorageConnectionException {
+    public <T> Collection<T> load(final Class<T> cl) throws XdStorageException {
         ensureOpen();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
@@ -780,8 +776,8 @@ class XdStorage implements IXdFileStorage {
 
     @Override
     @SuppressWarnings("unchecked")
-    public <T> Collection<T> load(final Class<T> cl, final IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public <T> Collection<T> load(final Class<T> cl, final IXdStorageTransaction transaction) throws
+            XdStorageException {
         ensureOpen();
         if (cl == null)
             throw new XdStorageException("class cannot be null");
@@ -864,8 +860,7 @@ class XdStorage implements IXdFileStorage {
      * @throws XdStorageException This exception will throw if error arises in loading process.
      */
     @Override
-    public <T> Collection<T> load(final Class<T> cl, final IXdStoragePredicate<T> predicate) throws XdStorageException,
-            XdStorageConnectionException {
+    public <T> Collection<T> load(final Class<T> cl, final IXdStoragePredicate<T> predicate) throws XdStorageException {
         ensureOpen();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
@@ -878,7 +873,7 @@ class XdStorage implements IXdFileStorage {
     @Override
     @SuppressWarnings("unchecked")
     public <T> Collection<T> load(final Class<T> cl, final IXdStoragePredicate<T> predicate, final IXdStorageTransaction
-            transaction) throws XdStorageException, XdStorageConnectionException {
+            transaction) throws XdStorageException {
         ensureOpen();
         if (cl == null)
             throw new XdStorageException("class cannot be null");
@@ -965,8 +960,7 @@ class XdStorage implements IXdFileStorage {
 
     @Override
     public <T> Collection<T> load(final Class<T> cl, final String indexName, final XdStorageSearchQuery query,
-                                  final IXdStorageTransaction transaction) throws XdStorageException,
-                                          XdStorageConnectionException {
+                                  final IXdStorageTransaction transaction) throws XdStorageException {
         ensureOpen();
         if (cl == null)
             throw new XdStorageException("class cannot be null");
@@ -1004,7 +998,7 @@ class XdStorage implements IXdFileStorage {
     @Override
     public io.github.xdstorage.search.query.XdStorageQueryPlan explain(final Class<?> cl, final String indexName,
                                                                        final XdStorageSearchQuery query)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         ensureOpen();
         if (cl == null)
             throw new XdStorageException("class cannot be null");
@@ -1027,7 +1021,7 @@ class XdStorage implements IXdFileStorage {
     public io.github.xdstorage.search.query.XdStorageQueryPlan explain(final Class<?> cl, final String indexName,
                                                                        final XdStorageSearchQuery query,
                                                                        final IXdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         ensureOpen();
         if (cl == null)
             throw new XdStorageException("class cannot be null");
@@ -1055,7 +1049,7 @@ class XdStorage implements IXdFileStorage {
 
     @Override
     public long count(final Class<?> cl, final String indexName, final XdStorageSearchQuery query,
-                      final IXdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException {
+                      final IXdStorageTransaction transaction) throws XdStorageException {
         ensureOpen();
         if (cl == null)
             throw new XdStorageException("class cannot be null");
@@ -1099,8 +1093,7 @@ class XdStorage implements IXdFileStorage {
      * @throws XdStorageException This exception will throw if error arises in loading process.
      */
     @Override
-    public <T> void watch(final Class<T> cl, final IXdStorageWatcher<T> watcher) throws XdStorageException,
-            XdStorageConnectionException {
+    public <T> void watch(final Class<T> cl, final IXdStorageWatcher<T> watcher) throws XdStorageException {
         ensureOpen();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
@@ -1113,7 +1106,7 @@ class XdStorage implements IXdFileStorage {
     @Override
     @SuppressWarnings("unchecked")
     public <T> void watch(final Class<T> cl, final IXdStorageWatcher<T> watcher, final IXdStorageTransaction
-            transaction) throws XdStorageException, XdStorageConnectionException {
+            transaction) throws XdStorageException {
         ensureOpen();
         if (cl == null)
             throw new XdStorageException("class cannot be null");
@@ -1195,7 +1188,7 @@ class XdStorage implements IXdFileStorage {
      *                            process.
      */
     @Override
-    public void update(final Object object) throws XdStorageException, XdStorageConnectionException {
+    public void update(final Object object) throws XdStorageException {
         ensureOpen();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
@@ -1206,8 +1199,7 @@ class XdStorage implements IXdFileStorage {
     }
 
     @Override
-    public void update(final Object object, final IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void update(final Object object, final IXdStorageTransaction transaction) throws XdStorageException {
         if (object == null)
             throw new XdStorageException("object cannot be null");
         if (transaction == null)
@@ -1274,7 +1266,7 @@ class XdStorage implements IXdFileStorage {
      *                            process.
      */
     @Override
-    public void update(final Collection<?> objects) throws XdStorageException, XdStorageConnectionException {
+    public void update(final Collection<?> objects) throws XdStorageException {
         ensureOpen();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
@@ -1285,8 +1277,7 @@ class XdStorage implements IXdFileStorage {
     }
 
     @Override
-    public void update(final Collection<?> objects, final IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void update(final Collection<?> objects, final IXdStorageTransaction transaction) throws XdStorageException {
         if (objects == null)
             throw new XdStorageException("objects cannot be null");
         if (transaction == null)
@@ -1389,7 +1380,7 @@ class XdStorage implements IXdFileStorage {
      *                            process.
      */
     @Override
-    public void delete(final Object reference) throws XdStorageException, XdStorageConnectionException {
+    public void delete(final Object reference) throws XdStorageException {
         ensureOpen();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
@@ -1400,8 +1391,7 @@ class XdStorage implements IXdFileStorage {
     }
 
     @Override
-    public void delete(final Object reference, final IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void delete(final Object reference, final IXdStorageTransaction transaction) throws XdStorageException {
         if (reference == null)
             throw new XdStorageException("reference cannot be null");
         log.debug("delete {} requested by tx {}", reference.getClass().getSimpleName(), transaction.getTransactionId());
@@ -1468,7 +1458,7 @@ class XdStorage implements IXdFileStorage {
      *                            process.
      */
     @Override
-    public void delete(final Collection<?> references) throws XdStorageException, XdStorageConnectionException {
+    public void delete(final Collection<?> references) throws XdStorageException {
         ensureOpen();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
@@ -1657,7 +1647,7 @@ class XdStorage implements IXdFileStorage {
     // ---- FP-5: backupTo (docs/tasks/2.2.0/15) ----
 
     @Override
-    public void backupTo(final Path destination) throws XdStorageConnectionException, XdStorageException {
+    public void backupTo(final Path destination) throws XdStorageException {
         ensureOpen();
         final File source = new File(folder).getAbsoluteFile();
         final Path target = destination.toAbsolutePath().normalize();

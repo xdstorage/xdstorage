@@ -62,7 +62,8 @@ public final class XdStorageProxyCompilationEngine {
      * @throws IOException when the runtime source generation or compilation fails
      * @throws XdStorageWrapperGenerationException when neither path delivers a wrapper
      */
-    public static Class<?> getClassSimpleWrapper(final Class<?> cl) throws IOException {
+    public static Class<?> getClassSimpleWrapper(final Class<?> cl) throws IOException,
+            XdStorageWrapperGenerationException {
         Class<?> existing = classesSimpleWrappers.get(cl);
         if (existing != null) return existing;
 
@@ -85,7 +86,7 @@ public final class XdStorageProxyCompilationEngine {
                         new RuntimeGeneration() {
                     /** {@inheritDoc} */
                     @Override
-                    Map<Class<?>, Class<?>> generate() throws IOException {
+                    Map<Class<?>, Class<?>> generate() throws IOException, XdStorageWrapperGenerationException {
                         return XdStorageClassGenerator.generateSimpleWrapper(cl);
                     }
                 });
@@ -105,7 +106,8 @@ public final class XdStorageProxyCompilationEngine {
      * @throws IOException when the runtime source generation or compilation fails
      * @throws XdStorageWrapperGenerationException when neither path delivers a wrapper
      */
-    public static Class<?> getClassUnmodifiableWrapper(final Class<?> cl) throws IOException {
+    public static Class<?> getClassUnmodifiableWrapper(final Class<?> cl) throws IOException,
+            XdStorageWrapperGenerationException {
         Class<?> existing = classesUnmodifiableWrappers.get(cl);
         if (existing != null) return existing;
 
@@ -128,7 +130,7 @@ public final class XdStorageProxyCompilationEngine {
                         XdStoragePreGeneratedWrappers.Kind.UNMODIFIABLE, new RuntimeGeneration() {
                     /** {@inheritDoc} */
                     @Override
-                    Map<Class<?>, Class<?>> generate() throws IOException {
+                    Map<Class<?>, Class<?>> generate() throws IOException, XdStorageWrapperGenerationException {
                         return XdStorageClassGenerator.generateUnmodifiableWrapper(cl);
                     }
                 });
@@ -149,7 +151,8 @@ public final class XdStorageProxyCompilationEngine {
      * @throws IOException when the runtime source generation or compilation fails
      * @throws XdStorageWrapperGenerationException when neither path delivers a wrapper
      */
-    public static Class<?> getClassObservableWrapper(final Class<?> cl) throws IOException {
+    public static Class<?> getClassObservableWrapper(final Class<?> cl) throws IOException,
+            XdStorageWrapperGenerationException {
         Class<?> existing = classesObservableWrappers.get(cl);
         if (existing != null) return existing;
 
@@ -168,7 +171,7 @@ public final class XdStorageProxyCompilationEngine {
                     XdStoragePreGeneratedWrappers.Kind.OBSERVABLE, new RuntimeGeneration() {
                 /** {@inheritDoc} */
                 @Override
-                Map<Class<?>, Class<?>> generate() throws IOException {
+                Map<Class<?>, Class<?>> generate() throws IOException, XdStorageWrapperGenerationException {
                     return XdStorageClassGenerator.generateObservableWrapper(cl);
                 }
             });
@@ -189,7 +192,7 @@ public final class XdStorageProxyCompilationEngine {
      * @param probe an entity class every storage needs — the engine's own record base class
      * @throws XdStorageWrapperGenerationException when neither path can deliver a wrapper
      */
-    public static void ensureWrapperSupply(final Class<?> probe) {
+    public static void ensureWrapperSupply(final Class<?> probe) throws XdStorageWrapperGenerationException {
         if (XdStoragePreGeneratedWrappers.lookup(XdStoragePreGeneratedWrappers.Kind.SIMPLE, probe) != null) {
             return;    // build-time wrappers: no compiler and no directory are needed
         }
@@ -219,7 +222,7 @@ public final class XdStorageProxyCompilationEngine {
          * @return the generated wrappers keyed by wrapped class
          * @throws IOException when the generation fails on I/O
          */
-        abstract Map<Class<?>, Class<?>> generate() throws IOException;
+        abstract Map<Class<?>, Class<?>> generate() throws IOException, XdStorageWrapperGenerationException;
     }
 
     /**
@@ -236,7 +239,8 @@ public final class XdStorageProxyCompilationEngine {
      */
     private static Map<Class<?>, Class<?>> compileAtRuntime(final Class<?> cl,
                                                             final XdStoragePreGeneratedWrappers.Kind kind,
-                                                            final RuntimeGeneration generation) throws IOException {
+                                                            final RuntimeGeneration generation) throws IOException,
+            XdStorageWrapperGenerationException {
         final Map<Class<?>, Class<?>> generated;
         try {
             generated = generation.generate();

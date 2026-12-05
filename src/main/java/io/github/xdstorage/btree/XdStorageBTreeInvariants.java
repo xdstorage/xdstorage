@@ -19,7 +19,6 @@ import io.github.xdstorage.transaction.IXdStorageTransaction;
 import io.github.xdstorage.resource.cache.XdStorageCacheRecord;
 
 import io.github.xdstorage.IXdStorage;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.transaction.XdStorageTransaction;
 import io.github.xdstorage.utils.XdStorageObjectUtils;
@@ -123,11 +122,11 @@ public final class XdStorageBTreeInvariants {
      * @param transaction the owning transaction (provides the lock timeout)
      * @param context     an operation label included in every violation message
      * @throws XdStorageException           on any invariant violation (rollback trigger)
-     * @throws XdStorageConnectionException when resolving a node stub fails
+     * @throws XdStorageException when resolving a node stub fails
      */
     public static void validateLeafChain(final XdStorageBTree tree, final IXdStorage storage,
                                          final XdStorageTransaction transaction, final String context)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         if (tree == null) {
             return;
         }
@@ -147,7 +146,7 @@ public final class XdStorageBTreeInvariants {
 
     private static void validateWithConsistencySampling(final XdStorageBTree tree, final IXdStorage storage,
                                                         final XdStorageTransaction transaction, final String context)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         ConcurrentStructureChangeSignal signal = null;
         for (int attempt = 1; attempt <= VALIDATION_RETRY_LIMIT; ++attempt) {
             try {
@@ -167,7 +166,7 @@ public final class XdStorageBTreeInvariants {
 
     private static void validateUnderTreeLock(final XdStorageBTree tree, final IXdStorage storage,
                                               final XdStorageTransaction transaction, final String context)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         if (tree == null) {
             return;
         }
@@ -345,7 +344,7 @@ public final class XdStorageBTreeInvariants {
                                                 final XdStorageTransaction transaction, final Set<Object> leaves,
                                                 final String context, final Set<Object> visited,
                                                 final boolean allowEqualSeparators)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         if (node == null) {
             return;
         }
