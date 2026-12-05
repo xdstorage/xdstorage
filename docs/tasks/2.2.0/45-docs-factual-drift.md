@@ -52,7 +52,7 @@ Estimate: ~1 session.
 
 ## References
 
-- The external evaluation 2026-11-23, §4.3 (the drift class; their refs GUIDE:899,
+- The self-authored evaluation 2026-11-23, §4.3 (the drift class; their refs GUIDE:899,
   Config:82)
 - The verified in-repo sites: XdStorageConfig.java:82,208; PRODUCT_REVIEW.md:259;
   DECISION-GUIDE.md:63/66/131/139; EMBEDDING.md:174; XdStorageReadWriteLock.java:165/172;

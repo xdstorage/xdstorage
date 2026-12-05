@@ -177,6 +177,11 @@ engine version the application depends on (the plugin carries no engine of its o
 | `release` | `xdstorage.codegen.release` | `maven.compiler.release`, else `8` | the Java release the wrappers are compiled for |
 | `skip` | `xdstorage.codegen.skip` | `false` | skip the generation |
 
+**License note (the generated output):** the wrapper classes the plugin writes
+belong to the consumer's build; the Apache-2.0 license on the generator imposes
+no obligations on the generated output (the common Apache-ecosystem position —
+also stated in NOTICE).
+
 A wrapper compiled for 8 runs on every later Java. The goal is incremental: a wrapper whose
 class and engine version are unchanged is not written again (≈ 0.17 s against ≈ 0.7 s cold for
 the quickstart — BENCHMARKS § Cold start).

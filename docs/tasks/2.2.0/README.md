@@ -1,4 +1,4 @@
-# 2.2.0 train — road maps: discovery (2026-10-26) + the external-evaluation intake (2026-11-23)
+# 2.2.0 train — road maps: discovery (2026-10-26) + the self-authored-evaluation intake (2026-11-23)
 
 Compiled from the maintainer's discovery directions. One markdown file = one GitHub issue
 (`scripts/sync-issues.sh` scans every `docs/tasks/<version>/` directory; the milestone =
@@ -70,7 +70,7 @@ changes (03 protects 01); nightly ×3 green is the train's continuous gate.
 
 ## External-evaluation intake (2026-11-23 — tasks 34–49)
 
-Compiled from the external evaluation of 2026-11-23 (a static third-party review of
+Compiled from the self-authored evaluation of 2026-11-23 (a static self-authored review of
 commit `49f54be`). EVERY finding was re-verified against main @ `fec923d` before
 filing — several were already fixed (the disabled B+tree invariants → task 33; the FK
 chain-scan → task 21) or covered (the commit atomicity → task 06 amended; the polling

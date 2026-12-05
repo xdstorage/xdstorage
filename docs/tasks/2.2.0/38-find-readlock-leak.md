@@ -53,7 +53,7 @@ Estimate: ~1–2 sessions.
 
 ## References
 
-- The external evaluation 2026-11-23, §3.3.5 (the same comment, their line refs 1445–1448)
+- The self-authored evaluation 2026-11-23, §3.3.5 (the same comment, their line refs 1445–1448)
 - `XdStorageBTree.java:1494–1531` — the find entry, the R-35/R-36/R-54 comment block
 - Task 23 R56SCAN (the double-release lesson that constrains the fix)
 - Task 01 consistency-core (the lock-primitive migration neighbor)

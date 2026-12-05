@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][PROCESS] The process posture decision: the commit-message convention; the direct-commit vs review posture; the self-authored review docs' labeling"
 labels: [2.2.0-train, P3, chore]
-status: open
+status: done (2026-12-06: the three decisions recorded below, no history rewriting; the doc re-labels landed this session — see THE DECISIONS)
 ---
 
 ## Summary
@@ -12,9 +12,9 @@ model, not defects:
 
 1. **The commit subjects average 287 characters (max 3 012).** The house journal
    lives IN the commit messages — that stays. But the SUBJECT line should be a
-   ≤72-char handle (`TASKS 34-49: external-evaluation intake (gates, bugs, security)`)
+   ≤72-char handle (`TASKS 34-49: self-authored-evaluation intake (gates, bugs, security)`)
    with the detail in the BODY: no information lost, the log/shortlog/blame become
-   readable, and the external reviewers stop finding the repo "unreadable".
+   readable, and the readers stop finding the repo "unreadable".
 2. **339 of 341 commits to main are direct** while the branch is marked protected.
    Record the posture: the direct-commit model is the deliberate solo workflow (the
    push IS the review gate by construction — the maintainer reads every diff before
@@ -24,8 +24,8 @@ model, not defects:
    documents committed as if external.** The evaluation is polite; the repo's own
    honesty culture demands better labeling: re-label them as internal analyses
    (the maintainer-directed AI-role reviews, dated) or move them under docs/analysis/
-   with the other internal implementation plans. The external evaluation of
-   2026-11-23 — an actual third-party review — becomes the reference point for what
+   with the other internal implementation plans. The self-authored evaluation of
+   2026-11-23 — self-authored (the project's assistant session, the outside-architect perspective) — becomes the reference point for what
    "external" means in this repo.
 
 ## Scope
@@ -53,7 +53,29 @@ Estimate: ~0.5 session.
 
 ## References
 
-- The external evaluation 2026-11-23, §4.3 (all three critiques; their numbers cited
+- The self-authored evaluation 2026-11-23, §4.3 (all three critiques; their numbers cited
   above) and §5 (the developer analysis that motivates the honest labeling)
 - docs/ARCHITECT-EVALUATION.md, docs/PRODUCT_REVIEW.md (the docs to re-label)
 - docs/analysis/README.md (the internal-analyses home)
+
+
+## THE DECISIONS RECORDED (2026-12-06, phase 4 of the tech-debt session)
+
+1. **The commit-subject convention: adopted going forward.** The subjects = a
+   ≤72-char handle, the journal detail lives in the body (the house-journal-in-the-
+   message stays). No history rewriting — the convention binds from this task's own
+   commits onward (observable: `TECHDEBT 49 ...` handles with the detail below).
+   The enforcement = none for now (the hook/CI check = a later ratchet if the drift
+   returns; the convention itself is recorded here).
+2. **The direct-commit posture: recorded as the deliberate solo workflow.** The
+   push = the review gate by construction (the maintainer reads every diff before
+   pushing); the risky waves still land through branches, and the branch-protected
+   marking stays as is. The contribution note landed in README § Contributing
+   (inbound=outbound Apache-2.0, no CLA; the DCO appreciated but not required).
+3. **The review docs honestly labeled: DONE.** ARCHITECT-EVALUATION.md and
+   PRODUCT_REVIEW.md carry the ORIGIN NOTE (the project's own assistant session,
+   the outside-architect perspective — self-authored, not an external reviewer).
+   The task-file wording across docs/ swept to "self-authored evaluation" (the
+   sweep = 25 files; the phrase "an actual third-party review" corrected — the
+   premise was inaccurate: no third party wrote it). The docs stay in place (the
+   docs/analysis/ move = not needed once the origin is stated).

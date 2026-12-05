@@ -46,7 +46,7 @@ Estimate: ~0.5–1 session.
 
 ## References
 
-- The external evaluation 2026-11-23, §3.4 (the ×34 count)
+- The self-authored evaluation 2026-11-23, §3.4 (the ×34 count)
 - Task 34 CHECKSTYLE (the same hygiene wave; the deprecation warnings cleanup feeds
   the release profile's clean-build posture)
 

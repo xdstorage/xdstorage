@@ -8,7 +8,7 @@ status: done (2026-12-03, the agent line: 83fd546 — the entity-resolution gate
 
 Class names are read FROM the data files and instantiated reflectively — no whitelist,
 no confinement (the YAML reader's `newInstance` path; `XdStorageDefaultObjectsReader`
-line 525 for XML). Combined with the XXE surface (task 36) the external evaluation's
+line 525 for XML). Combined with the XXE surface (task 36) the self-authored evaluation's
 verdict stands: opening a folder created by another application is unsafe, while the
 README markets exactly that workflow (git-committed folders, `cp -r` backups). The
 project needs an explicit trust-boundary statement and a real mitigation.
@@ -48,7 +48,7 @@ Estimate: ~1–2 sessions (the design half + the thin check).
 
 ## References
 
-- The external evaluation 2026-11-23, §3.3.9 (the instantiation sites; the README
+- The self-authored evaluation 2026-11-23, §3.3.9 (the instantiation sites; the README
   contradiction)
 - Task 36 XXE (the reader-hardening sibling — same trust boundary, the other half)
 - Task 02 loud-failures (the refusal posture)

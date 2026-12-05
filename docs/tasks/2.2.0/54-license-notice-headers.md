@@ -57,4 +57,4 @@ Estimate: ~0.5 session (the sweep + NOTICE + the docs lines).
   clean (commons-lang3 Apache-2.0, slf4j-api MIT; the enforcer L-3 keeps the jar
   slf4j-api-only); no copyleft contamination.
 - Task 34 CHECKSTYLE (the sweep-then-ratchet pattern; the fail-fast gate constraint).
-- The external evaluation §3.1 (the license row: Apache-2.0 confirmed).
+- The self-authored evaluation §3.1 (the license row: Apache-2.0 confirmed).

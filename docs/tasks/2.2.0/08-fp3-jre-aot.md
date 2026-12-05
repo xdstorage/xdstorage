@@ -22,7 +22,7 @@ Estimate: ~3–4 sessions.
 
 ## External cross-reference (2026-11-23, the evaluation intake)
 
-The external evaluation (§3.3.10) independently confirms the JDK requirement and adds
+The self-authored evaluation (§3.3.10) independently confirms the JDK requirement and adds
 a design constraint for the AOT path: `./gencode` resolves against the PROCESS CWD
 (`XdStorageClassGenerator.java:37/47`), so a container with a read-only or relocated
 working directory breaks wrapper generation silently (the JRE log.error barrier

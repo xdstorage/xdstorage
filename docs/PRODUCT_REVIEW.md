@@ -1,5 +1,14 @@
 # Product Review: XdStorage 2.1.0 — A Potential User's Perspective
 
+---
+
+**Origin note (2026-12-06):** this review was written by the project's own assistant
+session in the outside-architect perspective — it is self-authored, not an external
+reviewer's report. The "reviewer role" framing below is the stance the analysis was
+written in (kept because it made the critique concrete); the authorship is the
+project's.
+
+---
 **Reviewer role:** Architect / tech lead evaluating XdStorage for an embedded Java application (order management system with 10⁴–10⁵ orders, each with ~20 line items).
 **Scope:** What I see from the outside — docs, benchmarks, the 959-test suite, the CHANGELOG, the EMBEDDING, the decision guide, the quickstart example.
 **Tone:** The same honest framing the project itself uses — numbers where available, "this is a gap" where it is. No vendor-speak.
