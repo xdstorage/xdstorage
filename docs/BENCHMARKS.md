@@ -19,6 +19,15 @@ and [`canonical-baseline-2026-10-22/`](perf/canonical-baseline-2026-10-22/).
   **Pin the JDK** with `BENCH_JDK=/path/to/jdk` (optional env): the manifest records the
   version of the binary that ACTUALLY ran and its source (parameter or PATH default), so
   the documented 'JDK 21.0.7' condition is provable, not assumed.
+> **2.2.0-RELEASE NOTE (BENCH220, 2026-12/06):** the canonical baseline below =
+> the HISTORICAL comparison base (2026-10/11), NOT the current state. The final
+> RC-candidate numbers: `docs/perf/bench220-final-2026-12/` — the walls (the
+> point_warm 3.42M ops/s, the write_heavy 11.72k/s, the search_equals 531k/s, the
+> batch_commit 31.9k/s @5k; the FK cascadeSave 251.5 ops/s @c10@1k), the 20-row
+> claims re-statement table, and the trees/fragments sweep (t=128 the read
+> optimum, frag 512–2048 the plateau). No EXSURF-proxy regression (the facade
+> proxy = +1% vs the 68 walls). The writer task 80 consumes this set.
+
 - **Conditions of this baseline:** 2026-11-21, JDK 21.0.7 (the pinned `BENCH_JDK`; the manifest
   records the binary that actually ran), quiet-machine loadavg gate, WARN-console logging.
   **Machine (performance-critical profile):** AMD Ryzen 9 5900X
