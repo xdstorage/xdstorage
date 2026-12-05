@@ -48,14 +48,14 @@ public static class Task {
 `indexes/XdStorageBTree/`: the **search tree** (`<Class>-<index>.yaml`, keyed by the
 indexed value, then the object id) and the **key tree** (`<Class>-key_<index>.yaml`,
 keyed by the id). The engine reads and writes them itself; the names matter to you only
-for the recovery recipes (§8.7). The trees are **derivable structures**: they are built
+for the recovery recipes (§9.7). The trees are **derivable structures**: they are built
 from the data fragments, so a lost or torn tree is never data loss — the engine rebuilds
-it (§8.7).
+it (§9.7).
 
 **When is it created?** With the class's first record — and an index over a class with
-no records yet answers queries with the empty result, not an error (§8.1). The records
+no records yet answers queries with the empty result, not an error (§9.1). The records
 saved before the index existed are covered too: the structure-update machinery rebuilds
-a changed index (§8.2).
+a changed index (§9.2).
 
 **Which storage policies can be searched?** The independently stored ones —
 `StoreAsClassObjects` (fragmented class files) and `StoreAsSingleObject` (one file per
@@ -268,11 +268,11 @@ fix — [70](tasks/2.2.0/70-searchfixes.md)):
 1. **Same runtime type** → the type's natural order: strings compare
    **lexicographically** (so `"99"` sorts after `"100"` — digit-by-digit, not
    numerically), numbers numerically, enums never reach this path as stored keys
-   (§5);
+   (§6);
 2. **Different types, both parse as numbers** → the numeric pair (a `Long` criterion
    of 300 matches a string-stored `"300"`);
 3. **Otherwise** → the `String.valueOf` fallback (an enum's string form is its
-   constant name; that is why the EQUALS enum criterion answers both forms, §5).
+   constant name; that is why the EQUALS enum criterion answers both forms, §6).
 
 The matrix (every ✓ cell = the pinned parity with the brute-force filter;
 `XdStorageSearchCoverageMatrixTest` is the exhaustive estate):
@@ -284,6 +284,12 @@ The matrix (every ✓ cell = the pinned parity with the brute-force filter;
 | **String field, numeric-looking values** | the string form ✓; a numeric-typed bound **coerces** (the ladder's numeric pair) ✓ | the values' own form ✓ | the tree order is **still lexicographic** — the same-type rule outranks the look |
 | **enum** | ✓ both forms (the constant and its name) | ✓ the constants; ✗ the name strings answer **silently empty** | ✗ not served: enum bounds answer **silently empty**; string bounds fail **loudly** (the designed mixed-type refusal) |
 | **null-valued records** | not in the index (the write side skips them); the full `load` serves the record | — | — |
+| **through a child** (`XdStorageChildCriterion`) | `CONTAINS` only — the exact String equality on BOTH sides (no enum/numeric normalization, no ladder) | the enum constants ✓; the name strings ✗ silently empty | ✗ no range operators exist on the child path |
+
+The child-join row is an operator-family switch, not a field type: the criterion
+reaches through the parent's child field into the child's own index declaration, and
+the parent answers when ANY child matches. The full semantics — the flattened-copy
+model, the id dance, the policies, the propagation caveat — in §5.
 
 The mixed-content worked example — the seeded tree's string order is
 `100 < 200 < 300 < 400 < Alpha < alpha < alpha < beta` (uppercase sorts before
@@ -328,7 +334,185 @@ assertEquals(1, count(storage, Doc.class, "code_idx",
 (The ladder's numeric pair — the task-70 fix in `XdStorageSearchIndexKey.compareValues`;
 pinned by the runner, `SearchGuideExamplesTest.numericFormMatchesAcrossTypes`.)
 
-## 5. The enum semantics — read this before indexing an enum
+## 5. Searching through children
+
+The parent's index can **join with an index declared on a child class**: a criterion
+reaches through the parent's child field, and a parent answers when at least one of
+its children satisfies it. The declaration:
+
+```java
+@XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsClassObjects)
+@XdStorageObjectSearchIndex(indexName = "proj_idx", indexFieldNames = {"name"}, t = 16,
+        childrenIndexes = {@XdStorageObjectChildSearchIndex(childFieldName = "tasks",
+                childClassIndexName = "task_idx")})
+public class ChildJoinProject {
+    @XdStorageObjectId
+    private Long id;
+    private String name;
+    private List<ChildJoinTask> tasks = new ArrayList<>();
+    // getters and setters, addTask …
+}
+
+@XdStorageObjectPolicy(policy = XdStoragePolicy.StoreWithParentObject)
+@XdStorageObjectSearchIndex(indexName = "task_idx", indexFieldNames = {"title", "status", "points"}, t = 16)
+public class ChildJoinTask {
+    @XdStorageObjectId
+    private Long id;
+    private String title;
+    private ChildJoinStatus status;   // an enum — see the matrix below: the child path is String-exact
+    private Long points;
+    // getters and setters
+}
+```
+
+(The declarations quote the suite's entity files
+`io.github.xdstorage.docs.ChildJoinProject` / `.ChildJoinTask` modulo the field
+abbreviations — the annotation lines are verbatim. The entities are TOP-LEVEL on
+purpose: a nested parent with a collection-typed child field breaks the runtime
+wrapper codegen — the `Outer$Inner` binary name leaks into the generated generic
+signature.)
+
+Both names are required and must exist: `childFieldName` is the parent's field holding
+the children (a collection, an array, a Map, or a single reference); `childClassIndexName`
+is the `indexName` of a `@XdStorageObjectSearchIndex` declared on the CHILD class. The
+child's declaration doubles as **the schema of the join**: the child's declared
+simple-typed fields are what the parent's index sees. The engine flattens those values
+into the **parent's index record** at the parent's save — the child criterion evaluates
+that copy, not the child's own tree at query time. (For an embedded child —
+`StoreWithParentObject` — the own-index declaration produces no files of its own: it is
+the copy schema, verified by the probe's folder walk.)
+
+### 5.1 The query: ANY matched child answers the parent once
+
+```java
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            final XdStorageChildCriterion byTask = new XdStorageChildCriterion(
+                    "tasks", ChildJoinTask.class, "title",
+                    IXdStorageChildCriterionOperator.CONTAINS, "alpha");
+            final List<ChildJoinProject> hits = new ArrayList<>(storage.load(
+                    ChildJoinProject.class, "proj_idx", new XdStorageSearchQuery(null, byTask), tx));
+            tx.rollback();
+            assertEquals(1, hits.size(), "two children match — the parent answers once");
+            assertEquals("alpha-project", hits.get(0).getName());
+            
+```
+
+- **ANY semantics**: one matching child out of N is enough; two children matching the
+  same value still answer the parent **once** (the child ids deduplicate in the
+  parent's record).
+- A parent with no children (or no matching children) never answers.
+- The child criterion rides as the **AND post-filter**: pair it with a primary
+  criterion to walk straight to the answer, or leave the primary `null` and scan the
+  whole index through the children (the cost = the full index scan — `explain()` shows
+  it).
+- The exact answer is observable, pinned cell by cell:
+  `XdStorageChildSearchJoinMatrixTest.joinAnyChildAnswersOnce`, `.joinNoMatchEmpty`.
+
+### 5.2 The child path is String-exact — on both sides
+
+```java
+            // an enum child field: NEITHER the constant nor the name-string matches
+            assertEquals(0, count(storage, ChildJoinProject.class, "proj_idx",
+                    childTaskCriterion("status", ChildJoinStatus.OPEN)));
+            assertEquals(0, count(storage, ChildJoinProject.class, "proj_idx",
+                    childTaskCriterion("status", "OPEN")));
+            // a numeric child field: no numeric operator exists on the child path
+            assertEquals(0, count(storage, ChildJoinProject.class, "proj_idx",
+                    childTaskCriterion("points", 10L)));
+            
+```
+
+The one operator is `IXdStorageChildCriterionOperator.CONTAINS`, and despite the name
+it is **exact String equality** evaluated per child — with a raw
+`instanceof String` check on BOTH the field value and the criterion value. None of the
+primary path's machinery (§4's ladder) applies:
+
+- an **enum** child field answers empty in BOTH forms (the constant is not a String;
+  the name-string criterion value is, but the field value is the live enum) — the
+  primary path answers both forms (§6); the child path answers neither. The
+  normalization fork = [76](tasks/2.2.0/76-child-criterion-gaps.md);
+- a **numeric** child field answers empty (no numeric operator exists on the child
+  path), and a numeric-typed criterion value on a String child field answers empty
+  (no numeric pair — the primary path would have coerced);
+- an unknown `childFieldName` answers silently empty (the unknown parent index name
+  refuses loudly — the asymmetry; also filed in 76).
+
+The practical recipe: index the child field you will filter through **as a String**
+(or filter by a String projection), and keep the enum/numeric filtering on the
+primary path until [76](tasks/2.2.0/76-child-criterion-gaps.md) lands.
+
+### 5.3 The id dance — a child whose id is not assigned yet
+
+An auto-generated child id lands at the commit — possibly AFTER the parent's index
+record was assembled. The engine defers such a child's part of the record
+(`XdStorageSearchIndexRecordConfermer`): an observer reports the id when it arrives,
+and the record is stamped only when every deferred child is identified. The explicit,
+the deferred and the mixed orders all serve — live and after a reopen:
+
+```java
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            final ChildJoinProject deferred = new ChildJoinProject();
+            deferred.setName("dance-project");
+            deferred.addTask(task(null, "dance-alpha", ChildJoinStatus.OPEN, 1L));
+            deferred.addTask(task(500L, "dance-explicit", ChildJoinStatus.OPEN, 2L));
+            storage.save(deferred, tx);
+            storage.commitTransaction(tx);
+
+            assertEquals(1, joinProjectOnce(storage, "dance-alpha", "dance-project"),
+                    "the deferred child id conferred at the commit");
+            assertEquals(1, joinProjectOnce(storage, "dance-explicit", "dance-project"),
+                    "the explicit child id served");
+            
+```
+
+(`XdStorageChildSearchJoinMatrixTest.idDanceLiveAndPostReopen` — all three orders,
+both phases.)
+
+### 5.4 The policies and the maintenance
+
+- **Embedded children** (`StoreWithParentObject`): the fully working path — the join,
+  the maintenance (a child's field change rides the parent's update and the parent's
+  answer moves; the parent's delete silences the join),
+  `XdStorageChildSearchJoinMatrixTest.maintenanceMovesAndSilences`.
+- **Independent children** (`StoreAsClassObjects`, typically cascaded through
+  `@XdStorageAutoSave`): the join attaches since this round — the class-index builder
+  previously attached the join ONLY for the embedded children and silently dropped
+  the independent ones forever (the silent-empty trap class; the red-before pins live
+  in `XdStorageChildSearchJoinMatrixTest.independentCollectionChildrenJoin` /
+  `.autoSaveCascadeJoin`). The save-time join and the deferred-id cascade serve
+  (`.autoSaveCascadeJoin`).
+- **The propagation caveat (filed [77](tasks/2.2.0/77-child-join-propagation.md))**:
+  updating an independent child through ITS OWN `update` does not rebuild the
+  parents' flattened copies — the parent keeps answering the old value and misses the
+  new one; the parent's own update path drops the copies as well. The embedded
+  children are unaffected. Until 77 lands, treat the independent-children join as
+  **write-once** (index the values that do not change, or re-create the parent).
+
+### 5.5 The durability and the MVCC
+
+- The join survives the reopen, and a **torn parent search tree self-heals** at the
+  first find (the 62 rebuild — §9.7) with the join answering again
+  (`XdStorageChildSearchJoinMatrixTest.reopenAndTornRebuildServeTheJoin`).
+- The MVCC posture of §8 applies through the join: the settled writes are exact
+  (`XdStorageChildSearchJoinMatrixTest.mvccSettledWritesExact`); a staged foreign
+  write can surface in a concurrent find (the documented READ COMMITTED posture).
+
+### 5.6 The child join vs the FK navigation trees — when to use which
+
+| | the FK navigation trees (EMBEDDING § Cascade save, foreign keys) | the child search join (this section) |
+|---|---|---|
+| The question it answers | "load the children of P" / "load the parent of C" | "find the parents whose children match a value" |
+| The machinery | the front/reverse B+trees per relation (`enableForeignKeys`) | the flattened child copies inside the parent's index record |
+| The direction | parent ↔ child by identity | parent ← filter by the children's indexed values |
+| The vetoes | the referential-integrity vetoes at commit | none |
+| The declaration | `@XdStorageAutoSave` + `@XdStorageParentObject` | `childrenIndexes` on the parent's index + the child's own index |
+
+The two families coexist: the FK trees navigate what exists; the child join finds by
+what the children contain. Declaring `childrenIndexes` does NOT enable the FK
+enforcement, and the FK relation does NOT make the join work — they are declared
+separately.
+
+## 6. The enum semantics — read this before indexing an enum
 
 An enum field is stored with its **constant name**; the tree's order is
 **alphabetical by name, never the declaration order** (`DONE < IN_PROGRESS < TODO`
@@ -388,7 +572,7 @@ and the name-alphabetical range bounds first-class is filed as
 [73](tasks/2.2.0/73-search-enum-bounds.md) — the runner pins today's exact behavior
 (`SearchGuideExamplesTest.enumEqualsAnswersBothForms`, `.enumRangeBoundsAreNotServed`).
 
-## 6. Null values
+## 7. Null values
 
 A record whose indexed field is `null` is **not in the index** — the write side skips
 it, and no criterion counts it. The record itself is intact:
@@ -406,7 +590,7 @@ all.rollback();
 A null-valued field that should be searchable is a modeling decision — index a
 non-null projection of it, or find those records through the full load + a predicate.
 
-## 7. The MVCC posture — what a concurrent find may include
+## 8. The MVCC posture — what a concurrent find may include
 
 **Search fetches are READ COMMITTED over uncommitted foreign writes.** A `find`/`count`
 evaluates the entries through the live search tree and serves each match's record — a
@@ -451,12 +635,12 @@ assertEquals(3, count(storage, Task.class, "by_status",
 commit joins. A rolled-back write also leaves **no index dirt**:
 `XdStorageSearchPolicyLifecycleTest.rollback_NoIndexDirt`.)
 
-## 8. The lifecycle recipes
+## 9. The lifecycle recipes
 
 Each recipe = the runnable snippet + the pinned expectation. The storage in all of
 them is the task-manager domain of §2.
 
-### 8.1 An index on an empty class
+### 9.1 An index on an empty class
 
 ```java
 assertEquals(0, find(storage, Task.class, "by_status",
@@ -479,7 +663,7 @@ assertEquals(1, find(storage, Task.class, "by_status",
 (`XdStorageSearchCoverageMatrixTest.emptyTree_FindAnswersEmpty`.) You may query a
 class that has no records yet; the first write joins the index.
 
-### 8.2 An index added to an existing class
+### 9.2 An index added to an existing class
 
 Change the annotations (add `@XdStorageObjectSearchIndex`), reopen the folder with the
 new code, and run the structure update — the engine detects the persisted-structure
@@ -497,7 +681,7 @@ index → add the annotation → the update → the finds serve the old records)
 [74](tasks/2.2.0/74-search-reindex-e2e-pin.md) — until it lands, this recipe cites the
 machinery pins, not an end-to-end run.
 
-### 8.3 update / delete — no ghosts
+### 9.3 update / delete — no ghosts
 
 ```java
 final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
@@ -523,7 +707,7 @@ untouched records keep theirs
 (`XdStorageSearchPolicyLifecycleTest.classObjects_UpdateWithoutGhosts`,
 `.singleObject_DurableFind_UpdateDelete` — both storage policies).
 
-### 8.4 delete — the entry leaves the index
+### 9.4 delete — the entry leaves the index
 
 ```java
             final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
@@ -545,7 +729,7 @@ untouched records keep theirs
 (`XdStorageSearchPolicyLifecycleTest.singleObject_DurableFind_UpdateDelete` — the
 delete cell, both storage policies.)
 
-### 8.5 rollback — no dirt
+### 9.5 rollback — no dirt
 
 ```java
             final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
@@ -565,7 +749,7 @@ delete cell, both storage policies.)
 A save that ends in `rollback()` never entered the index; the committed records keep
 answering (`XdStorageSearchPolicyLifecycleTest.rollback_NoIndexDirt`).
 
-### 8.6 reopen — the index is durable
+### 9.6 reopen — the index is durable
 
 ```java
 assertEquals(2, count(storage, Task.class, "by_status",
@@ -578,7 +762,7 @@ The search state survives the close/open cycle on both storage policies
 the CANYAML-form files read and search after the reopen —
 `XdStorageSearchMvccCompatTest.canyamlFiles_ReadAndSearch_TheFastPathTransparent`).
 
-### 8.7 A torn search tree self-heals at the first find
+### 9.7 A torn search tree self-heals at the first find
 
 The crash can truncate a search-tree header. **The first `find()` detects the torn-IO
 family and rebuilds the tree pair from the data fragments** — walk-first (a destroyed
@@ -597,7 +781,7 @@ assertEquals(2, count(storage, Task.class, "by_status",
 manual repair, no backup restore for the search side — the data fragments are the
 truth.
 
-### 8.8 The journal posture
+### 9.8 The journal posture
 
 The commit journals (the data journal, the id-index journal — both default ON; the
 search-key journal, `searchIndexJournalWrites`, default OFF in 2.2.0) live under
@@ -609,7 +793,7 @@ its durability contract honors `durableWrites`
 loss is never data loss — the journal is an accelerator over a derivable structure**
 ([EMBEDDING.md](EMBEDDING.md) § Files and durability).
 
-## 9. The worked example — the task manager, end to end
+## 10. The worked example — the task manager, end to end
 
 One small domain carried through the whole flow: declare (§1), save and search (the
 enum forms, §5), move a task (§8.3), reopen (§8.6). The full walkthrough, in two
@@ -660,10 +844,10 @@ assertEquals(2, count(storage, Task.class, "by_status",
 ```
 
 Between the two blocks the storage is closed and reopened from the same folder — the
-second block answers from the restarted storage (the durability, §8.6). The whole flow
+second block answers from the restarted storage (the durability, §9.6). The whole flow
 runs as `SearchGuideExamplesTest.taskManagerWalkthrough`.
 
-## 10. The sources — every claim's pin
+## 11. The sources — every claim's pin
 
 The guide and the coverage matrix are two views of one truth. The pins, by claim:
 
@@ -688,6 +872,10 @@ The guide and the coverage matrix are two views of one truth. The pins, by claim
 | the search-key journal replay; the durability honor | `XdStorageSearchIndexJournalTest` · `XdStorageSearchJournalDurabilityPinTest` (task 48) |
 | the structure-update machinery (the re-index path) | `XdStorageSchemaEvolutionTest` (T-3a); the end-to-end pin filed: [74](tasks/2.2.0/74-search-reindex-e2e-pin.md) |
 | the query plans (seek / walk / scan, the fallback reasons) | `XdStorageQueryPlanTest` · [DECISION-GUIDE.md](DECISION-GUIDE.md) § Query plans |
+| the child join: the ANY semantics + the dedup; the String-exact contract; the id dance; the embedded maintenance; the independent attach (the policy gate fixed this round); the AutoSave cascade; the reopen + the torn rebuild; the MVCC settled cells; the unknown-name silence | `XdStorageChildSearchJoinMatrixTest` (all 11 methods — the child-join probe matrix, SRCHCHILD [75](tasks/2.2.0/75-child-search-guide.md)) · the runner's `.childJoin*` methods |
+| the enum/numeric child fields answer empty in every form; the unknown child field name is silent | the matrix's today's-shape pins — the normalization/validation fork filed: [76](tasks/2.2.0/76-child-criterion-gaps.md) |
+| the propagation caveat: the child-alone update leaves the parent's copy stale; the parent-update path drops the copies | `ChildJoinProbe`'s sequence (the 75 discovery) — filed with the mechanism: [77](tasks/2.2.0/77-child-join-propagation.md) |
+| the FK navigation trees vs the child join (the disambiguation) | [EMBEDDING.md](EMBEDDING.md) § Cascade save, foreign keys · [75](tasks/2.2.0/75-child-search-guide.md) |
 
 **Everything in this guide is pinned.** The two claims that cite the runner (not the
 70/71 estate) are marked "fresh" — the runner IS a suite test, so they are pinned too;
