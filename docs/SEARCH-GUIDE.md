@@ -672,19 +672,21 @@ class that has no records yet; the first write joins the index.
 
 Change the annotations (add `@XdStorageObjectSearchIndex`), reopen the folder with the
 new code, and run the structure update — the engine detects the persisted-structure
-drift and rebuilds the index records:
+drift, registers the built-in re-indexer and rebuilds the index records:
 
 ```java
-storage.registerStructureUpdater(new XdStorageSearchIndexStructureUpdater());
 List<IXdStorageStructureUpdater> executed = storage.executeStructureUpdate(Task.class);
 ```
 
 `XdStorageSearchIndexStructureUpdater` is built in and registers automatically during
-the structure check; the change-detection and the updater-ledger mechanics are pinned
-by `XdStorageSchemaEvolutionTest` (T-3a). The dedicated end-to-end pin (save with no
-index → add the annotation → the update → the finds serve the old records) is filed as
-[74](tasks/2.2.0/74-search-reindex-e2e-pin.md) — until it lands, this recipe cites the
-machinery pins, not an end-to-end run.
+the structure check (no manual registration needed). The end-to-end run is pinned:
+`XdStorageSearchReindexEndToEndTest` — save with no index → add the annotation → the
+pre-update finds answer empty → the update reports the re-indexer → the
+EQUALS/GTE/IN finds serve the pre-existing records (SRCHREINDEX
+[74](tasks/2.2.0/74-search-reindex-e2e-pin.md)). The change-detection and the
+updater-ledger mechanics are pinned by `XdStorageSchemaEvolutionTest` (T-3a). The
+reopen durability over a dual-classloader entity is the filed tail
+[2.3.0/03](tasks/2.3.0/03-btreeid-string-identity.md).
 
 ### 9.3 update / delete — no ghosts
 

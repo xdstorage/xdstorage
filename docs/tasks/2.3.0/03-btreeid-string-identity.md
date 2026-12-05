@@ -1,0 +1,60 @@
+---
+title: "[2.3.0][BTREEID] The BTreeId Class-object identity vs the persisted-id round-trip — a dual-classloader entity's search-tree lookup misses after the reopen (the BUG-B family; the structure records solved it with the FQCN string identity)"
+labels: [2.3.0-train, engine, search, bug]
+status: open (filed 2026-12-06 by SRCHREINDEX 74: the re-index e2e round landed the live re-index (the four fixed layers) and exposed this fifth layer with the repro; the @Disabled pin = XdStorageSearchReindexEndToEndTest.reopenServesTheRebuiltIndex)
+---
+
+## Summary
+
+A storage whose entity class was loaded through a CUSTOM CLASSLOADER (the dual-
+classloader evolution harness — the same-FQCN v1/v2 classes) loses its search-tree
+lookups across the reopen: the re-built tree FILES persist correctly (verified on
+disk — `indexes/XdStorageBTree/XdStorageBTree-<Class>-<index>.yaml`, the key tree,
+the node files), but the REOPEN's tree load answers null:
+
+1. `XdStorageBTreeId` carries a `Class<?> cl` field and its `equals`/`hashCode`
+   compare the Class objects — `Class.equals` is the loader-scoped identity.
+2. The tree's id-index KEY is the serialized `XdStorageBTreeId`; the YAML round-trip
+   resolves the `Class` field through a classloader that is not the one the live
+   entity was loaded from (and the generated entity class is not on the default
+   classpath at all) — the stored key never equals the live query key.
+3. The lookup misses → `storage.load(XdStorageBTree.class, treeId, tx)` = null → the
+   find/count treat the tree as absent → the reopened storage answers empty while the
+   files sit intact on disk.
+
+The exact same class of problem was already solved once for the structure records
+(BUG-B: "the record identity is the FQCN, not the Class object" —
+`XdStorageClassStructure.type` = the FQCN string).
+
+## The design space (the round's input)
+
+- **The string identity** (the BUG-B precedent): the persisted key form of
+  `XdStorageBTreeId` becomes the FQCN + the tree name (the `cl` field stays as the
+  live-side convenience or migrates to a `String className`); `equals`/`hashCode`
+  compare the names. Every tree lookup site keeps its API — only the identity
+  contract changes. The stored-id compatibility: the old storages' ids deserialize
+  with whatever Class resolves (or null) — the name-based equals makes the lookup
+  work for BOTH the old and the new key forms when the name resolves.
+- The single-classloader storages (the entire test suite minus the evolution
+  harnesses) are unaffected: the same Class object on both sides compares equal
+  either way.
+- The scan: every other Class-keyed persisted identity in the engine (the canonical
+  instances registry, the naming service ids) needs the same audit — the
+  TLAUDIT-style table (the field, the persisted form, the round-trip behavior).
+
+## Acceptance criteria
+
+- [ ] The identity decision recorded (the string-keyed form, the migration story for
+      the existing storages).
+- [ ] The implementation with the @Disabled pin flipped green
+      (`reopenServesTheRebuiltIndex` — the repro is complete: the seeding, the
+      re-index, the reopen, the finds).
+- [ ] The Class-keyed identity audit table (the other sites).
+
+Estimate: 1–2 sessions.
+
+## References
+
+- [../2.2.0/74-search-reindex-e2e-pin.md](../2.2.0/74-search-reindex-e2e-pin.md)
+  (the four fixed layers + this filed fifth), `XdStorageBTreeId` (the identity), the
+  BUG-B FQCN-identity precedent in `XdStorageStructureManager`.
