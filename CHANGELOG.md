@@ -161,6 +161,71 @@
 ## [Unreleased] — the 2.2.0 train
 
 ### Fixed
+- **The child-search join now follows the children's updates in BOTH directions**
+  (CHILDPROP, [77](docs/tasks/2.2.0/77-child-join-propagation.md)) — an independent
+  child's own update never reached the parents' flattened join copies (the old value
+  kept answering, the new never did), and re-saving the parent DROPPED the copies
+  (the loaded AutoSave collection materializes the children as id-only reference
+  stubs, and the index-record rebuild wrote their null fields over the copy). Fixed
+  with two mechanisms: the child-alone update refreshes the referencing parents via
+  the FK relation tree (child id → parent ids, the staged overlay included; per
+  parent: the fresh read + the own-index rebuild — one level, the reverse lookup
+  only, never a scan), and the reference stubs resolve to the real child records
+  (the transaction's staged state serves first) in all four child-element paths of
+  the index-record build. Deleting a child alone was probed and is correct by
+  design: the commit-time FK check vetoes loudly while the parent still references
+  it (pinned). The embedded children's path untouched. Pinned by
+  `XdStorageChildSearchJoinMatrixTest` (the propagation pins red→green, the matrix
+  14/14).
+- **The child-criterion path now normalizes like the primary path and refuses the
+  undeclared names loudly** (CHILDGAPS, [76](docs/tasks/2.2.0/76-child-criterion-gaps.md))
+  — the child compare ran through raw `instanceof String` checks on both sides: an
+  enum child field answered empty in BOTH forms, a numeric child field never
+  matched, a numeric-typed criterion value never coerced, and an unknown
+  childFieldName answered silently empty. Fixed with three engine moves: the ladder
+  `EQUALS` operator (the same normalization contract as the primary path — the
+  natural compare, the numeric pair, the `String.valueOf` fallback; the old
+  `CONTAINS` name survives as a deprecated alias — it always was exact equality),
+  the child-join attach gate widened to enum fields (the builder's isSimpleType gate
+  silently dropped every enum child field — the flattened copy never carried the
+  status at all), and the triple loud validation at `search`/`count`/`explain`: an
+  undeclared child field name, child class or child criterion field refuses before
+  any tree access, naming the part and the annotation to fix. The range/IN operator
+  expansion through children is filed for 2.3.0.
+  Pinned by `XdStorageChildSearchJoinMatrixTest`, the runner's child examples and
+  the operator unit pin (all flipped red→green).
+- **The enum criteria beyond EQUALS: IN answers both forms, RANGE refuses loudly in
+  both** (ENUMBOUNDS, [73](docs/tasks/2.2.0/73-search-enum-bounds.md)) — the IN
+  membership compared with the raw `equals`, so the name-string list answered
+  silently empty on an enum field (the restored enum value never equals a String);
+  the elements now compare through the same ladder as EQUALS and both the constant
+  list and the name-string list answer the same records (numeric-looking strings
+  coerce against numeric fields too). The RANGE family over an enum-declared field
+  refused inconsistently — the enum-object bounds answered silently EMPTY (the
+  tree's name-alphabetical key order vs the enum's declaration-ordinal filter order
+  disagreed), the string bounds loudly. Both forms now refuse LOUDLY with the reason
+  named: a range answer over an enum would guess an order; filter enums by
+  EQUALS/IN. The explicit order-contract range API is filed for 2.3.0. Pinned by
+  the runner's enum examples and the range-suite unit pin (flipped red→green).
+- **An index annotation added to an existing class now actually re-indexes**
+  (SRCHREINDEX, [74](docs/tasks/2.2.0/74-search-reindex-e2e-pin.md)) — the guide's
+  "add the annotation → run the structure update" recipe did not work end-to-end in
+  ANY layer: the ADDED-index drift registered no updater (the drift loop compared
+  only the old structure's index map, the drift consumed itself, the index stayed
+  empty forever); the update-first re-index primitive threw "does not exists in
+  index keys" for never-indexed records; the record walk hands the UNMODIFIABLE lazy
+  wrapper whose generated class carries no index annotations, so both search calls
+  silently no-oped against an empty index map while the updater reported SUCCESS;
+  and the search-tree writes staged into the migration's autonomous transaction did
+  not survive its commit. Fixed: the added-index branch registers the updaters, the
+  re-index primitive is insert-then-update, the watcher unwraps the wrapper to the
+  entity, and the whole re-index commits in the updater's own internal transaction
+  (the torn-tree-rebuild carrier); the structure updaters' new resources may join
+  the migration transaction again (the commit/rollback refusal stays). The e2e pin
+  (the dual-classloader harness, the search shape): the pre-update finds answer
+  empty, the update reports the re-indexer, the EQUALS/GTE/IN finds serve all
+  pre-existing records. The reopen durability over a dual-classloader entity is the
+  filed tail [2.3.0/03](docs/tasks/2.3.0/03-btreeid-string-identity.md).
 - **A torn search-index pair self-repairs from the data fragments at the first
   find** (SEARCHREBUILD, [62](docs/tasks/2.2.0/62-search-tree-rebuild.md)) — a
   search tree damaged outside a real power loss (a broken copy, a partial restore;
