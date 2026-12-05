@@ -481,12 +481,14 @@ both phases.)
   in `XdStorageChildSearchJoinMatrixTest.independentCollectionChildrenJoin` /
   `.autoSaveCascadeJoin`). The save-time join and the deferred-id cascade serve
   (`.autoSaveCascadeJoin`).
-- **The propagation caveat (filed [77](tasks/2.2.0/77-child-join-propagation.md))**:
-  updating an independent child through ITS OWN `update` does not rebuild the
-  parents' flattened copies — the parent keeps answering the old value and misses the
-  new one; the parent's own update path drops the copies as well. The embedded
-  children are unaffected. Until 77 lands, treat the independent-children join as
-  **write-once** (index the values that do not change, or re-create the parent).
+- **The propagation (CHILDPROP 77, landed)**: the join follows the children's updates
+  in BOTH directions — an independent child's own `update` refreshes the referencing
+  parents (the FK-reverse tree lookup, one level, never a scan), and the parent's own
+  re-save keeps the children's copies (the loaded AutoSave collection's id-only
+  reference stubs resolve to the real records in the index-record build). Deleting a
+  child through its own `delete` refuses loudly at the commit while the parent still
+  references it (the FK veto — remove children through the parent's update). Pinned:
+  `XdStorageChildSearchJoinMatrixTest` (the propagation pins, the matrix 14/14).
 
 ### 5.5 The durability and the MVCC
 

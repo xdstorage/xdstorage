@@ -352,13 +352,15 @@ the same triplet are rejected.
   (the overlay, § [Concurrency model](#concurrency-model-and-internals)).
 
 **The cost, honestly.** FK maintenance is proportional to the RELATION count per mutation,
-not to the dataset, and the FK **read** path is free — but the FK **write** shapes measure
-outside the engine's ≤2× constant-factor band at every size: cascade-save **23–160×**,
-child delete **12–73×**, parent update **1.4–12.5×** vs the same graph with FK off,
-scaling LINEARLY with the FK-tree size ([BENCHMARKS.md](BENCHMARKS.md) § FK A/B). Enable
-foreign keys for integrity-critical graphs; do not enable them on hot write loops that
-don't need the integrity. The O(relations) scan behind the linear scaling is the filed
-2.2.0 fix. The deep subsystem record for maintainers:
+not to the dataset, and the FK **read** path is free. The write shapes used to scale
+LINEARLY with the FK-tree size (the O(relations) position scan — cascade-save up to
+160× vs FK off); the task-21 keyed descent fixed the scan, and the degradation is now
+**FLAT in the tree size**: cascade-save **19.7–24.2×**, child delete **12.4–19.1×**,
+parent update **1.25–1.35×** (inside the ≤2× band at every size; 160.3× → 19.7× at
+100k relations, 8× faster — [BENCHMARKS.md](BENCHMARKS.md) § FK A/B, the post-fix set;
+the fresh bench220 FK walls ≥ the recorded). Enable foreign keys for integrity-critical
+graphs; do not enable them on hot write loops that don't need the integrity. The deep
+subsystem record for maintainers:
 [docs/analysis/FOREIGN_KEYS.md](analysis/FOREIGN_KEYS.md) — the user-facing text above
 stands alone without it.
 
@@ -1014,8 +1016,10 @@ JDK 21.0.7, quiet machine, 2026-11-21; full numbers and methodology there):
 - Foreign keys tax writes, not reads: cascade-save **23–160×**, child delete **12–73×**, parent
   update **1.4–12.5×** vs FK off (linear in the FK-tree size; reads ~1.0×) — enable FK for
   integrity-critical graphs, not hot write loops ([BENCHMARKS.md](BENCHMARKS.md) § FK A/B).
-- The read snapshot is captured eagerly: ~10–33% of load cost by graph size, measured and accepted
-  as the alias-safety net in 2.1.0; the lazy capture is a 2.2.0 candidate.
+- The read-snapshot eager clone is GONE (READSNAP-22): the restoration layer proved vestigial
+  (the wrapper registry is per-transaction, every load is a fresh clone, the isolation holds
+  by construction) — the reads allocate by construction, and the eager-capture cost the 2.1.x
+  guides carried (~10–33% by graph size) no longer exists.
 - A read-only transaction (begin → load → commit) is cheap at any residency: ~71k ops/s
   (~14 µs/op) cache-resident on the canonical baseline, and the config-sweep harness measures
   0.63–0.74 ms/op **flat from N=5000 to N=40000** with zero file write-outs — high-rate per-op

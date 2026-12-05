@@ -105,8 +105,9 @@ generate them while the application is built — the `xdstorage-codegen-maven-pl
   84–113 ms)** where 2.0.x collapsed the same load to ~1 tx/s through lock-timeout cycles.
 - **Foreign keys and cascade save.** `@XdStorageAutoSave` + `@XdStorageParentObject` buy the
   cascade upsert, persistent parent↔child navigation without a data scan, and delete vetoes.
-  The cost is measured, not marketing: FK **writes** run 1.4–160× slower than FK-off
-  (cascade-save 23–160×, child delete 12–73×, parent update 1.4–12.5×; reads free) —
+  The cost is measured, not marketing: FK **writes** run above FK-off but FLAT in the
+  tree size since the keyed descent (cascade-save 19.7–24.2×, child delete 12.4–19.1×,
+  parent update 1.25–1.35×; reads free) —
   [GUIDE § Foreign keys](docs/GUIDE.md#foreign-keys-and-the-secondary-keys) has the
   rules; enable FK for integrity-critical graphs, not hot write loops.
 - **Query power pack.** Range primaries (`GT`/`GTE`/`LT`/`LTE`/`BETWEEN`/`IN`), `ORDER BY`/
@@ -177,11 +178,13 @@ measure **~3.1k tx/s journal-off / ~8k tx/s journal-on** on data-heavy writes (w
 the 2.6× journal ratio re-confirmed on the 2026-11-21 baseline). That is still one to two orders
 below raw KV stores, and two frontiers remain: **concurrent** write throughput on the heavy
 indexed shapes (10 writers measure 121–158 tx/s aggregate — the 2.0.x convoy is fixed, the
-per-writer cost is the frontier), and **relation writes**: foreign-key maintenance costs up to
-160× vs FK-off (cascade-save 23–160×, child delete 12–73×, parent update 1.4–12.5×), scaling
-linearly with the tree size (GUIDE § Foreign keys) — enable FK for integrity, not for hot write
-loops. The indexed save+delete shape carries a
--24% correctness-wave cost, attributed honestly in BENCHMARKS.md § the honest delta.
+per-writer cost is the frontier), and **relation writes**: foreign-key maintenance costs above FK-off but
+FLAT in the tree size since the keyed descent (cascade-save 19.7–24.2×, child delete
+12.4–19.1×, parent update 1.25–1.35× — the linear O(relations) scan of the earlier rounds
+is fixed; 160.3× → 19.7× at 100k relations) — enable FK for integrity, not for hot write
+loops. The indexed save+delete shape carried a
+-24% correctness-wave cost on the 2026-11-21 baseline set (the JMH scenario; attributed
+honestly in BENCHMARKS.md § the honest delta).
 **The analysis, design, and measurements are public**:
 [docs/W4-DESIGN.md](docs/W4-DESIGN.md),
 [docs/perf/w4a-write-scaling.md](docs/perf/w4a-write-scaling.md), the full before/after
