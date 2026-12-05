@@ -34,6 +34,7 @@ import javax.tools.SimpleJavaFileObject;
 import javax.tools.StandardJavaFileManager;
 import javax.tools.ToolProvider;
 import java.lang.reflect.Method;
+import java.io.File;
 import java.net.URI;
 import java.net.URL;
 import java.net.URLClassLoader;
@@ -309,5 +310,66 @@ public class XdStorageSearchReindexEndToEndTest {
         } finally {
             storage.shutdown();
         }
+    }
+
+    @Test
+    @DisplayName("BTREEID: the cross-process reopen — a fresh JVM serves the finds and writes its own identity")
+    public void crossProcessReopenServesThroughFreshJvm() throws Exception {
+        // the writer = THIS JVM: the seed through the annotated entity (the same shape as
+        // the isolated reopen scenario), the records persisted, the storage released
+        final Class<?> writerClass = loadVersion(compileVersion("cp-v2", REOPEN_FQCN, REOPEN_V2_SOURCE),
+                REOPEN_FQCN);
+        final Path db = tempDir.resolve("cp");
+        IXdFileStorage storage = open("cp");
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        for (final long score : new long[]{100L, 200L, 300L}) {
+            final Object e = writerClass.getDeclaredConstructor().newInstance();
+            final Method setId = writerClass.getMethod("setId", String.class);
+            setId.invoke(e, "r-" + score);
+            writerClass.getMethod("setScore", Long.class).invoke(e, score);
+            storage.save(e, tx);
+        }
+        storage.commitTransaction(tx);
+        storage.shutdown();
+
+        // the reader = A FRESH JVM: the entity dir joins its classpath, the main class
+        // runs the whole read + write cycle, the exit code carries the verdict
+        final String javaHome = System.getProperty("java.home");
+        final Path javaExe = Paths.get(javaHome, "bin", "java");
+        final String classpath = System.getProperty("java.class.path") + File.pathSeparator
+                + Paths.get("target", "reindex74-cp-v2-" + findCompileStamp("cp-v2"));
+        final Process reader = new ProcessBuilder(javaExe.toString(), "-cp", classpath,
+                XdStorageBtreeIdCrossProcessMain.class.getName(), db.toString(), REOPEN_FQCN)
+                .redirectErrorStream(true)
+                .start();
+        final String output;
+        try (java.util.Scanner scanner = new java.util.Scanner(reader.getInputStream(),
+                java.nio.charset.StandardCharsets.UTF_8.name()).useDelimiter("\\A")) {
+            output = scanner.hasNext() ? scanner.next() : "";
+        }
+        final int exit = reader.waitFor();
+        assertTrue(exit == 0, "the fresh-JVM reader must exit 0; exit=" + exit + " output:\n" + output);
+        assertTrue(output.contains("[CP] OK"), "the reader's OK marker; output:\n" + output);
+    }
+
+    /** The compile-version directories are timestamp-suffixed; resolves the one this
+     * test just created (the latest matching the version tag). */
+    private long findCompileStamp(final String versionTag) throws Exception {
+        long latest = -1L;
+        try (java.util.stream.Stream<Path> entries = java.nio.file.Files.list(Paths.get("target"))) {
+            for (final java.util.Iterator<Path> it = entries.iterator(); it.hasNext(); ) {
+                final String name = it.next().getFileName().toString();
+                if (name.startsWith("reindex74-" + versionTag + "-")) {
+                    final long stamp = Long.parseLong(name.substring(("reindex74-" + versionTag + "-").length()));
+                    if (stamp > latest) {
+                        latest = stamp;
+                    }
+                }
+            }
+        }
+        if (latest < 0) {
+            throw new IllegalStateException("the compiled entity dir for " + versionTag + " not found");
+        }
+        return latest;
     }
 }
