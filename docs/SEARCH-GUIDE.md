@@ -1,0 +1,696 @@
+# XdStorage — the search engine guide
+
+How to **search** an XdStorage folder: declare an index, query it correctly, and know
+exactly what every answer means. The semantics documented here are **pinned** — every
+claim cites the test that pins it, and every code example in this guide runs in the
+test suite (`io.github.xdstorage.docs.SearchGuideExamplesTest`): a guide whose examples
+run cannot rot silently. The companion documents: [EMBEDDING.md](EMBEDDING.md) (adopt
+and operate the storage), [AGENTS-GUIDE.md](AGENTS-GUIDE.md) (the agent-facing tool
+recipes), [GUIDE.md](GUIDE.md) (the full reference manual), [BENCHMARKS.md](BENCHMARKS.md)
+(the measured numbers). This guide teaches the search engine; nothing else.
+
+The worked domain throughout: a tiny **task manager** (an enum status — the shape real
+users stumble on) plus a **mixed-content document** field (numeric-looking strings and
+words in one index — the other classic trap). Both come straight from the field feedback
+that produced tasks [70](tasks/2.2.0/70-searchfixes.md) and [71](tasks/2.2.0/71-search-coverage.md).
+
+## 1. The mental model
+
+**An index is one annotation on the entity class.** You never open, fill, or manage the
+index yourself — the engine maintains it in the SAME transaction as the data write:
+
+```java
+@XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsClassObjects)
+@XdStorageObjectSearchIndex(indexName = "by_status", indexFieldNames = {"status"}, t = 16)
+public static class Task {
+    @XdStorageObjectId
+    private Long id;
+    private String title;
+    private TaskStatus status;
+
+    public Long getId() { return id; }
+    public void setId(final Long id) { this.id = id; }
+    public String getTitle() { return title; }
+    public void setTitle(final String title) { this.title = title; }
+    public TaskStatus getStatus() { return status; }
+    public void setStatus(final TaskStatus status) { this.status = status; }
+}
+```
+
+- The **first** field of `indexFieldNames` is the *primary index value* — the queries
+  below run against it. The remaining entries become filterable secondary values (§3.5).
+- `indexName` is what you pass to every query — an unknown name throws `XdStorageException`.
+- `t` is the B+tree minimum degree (default 64; the configuration-study optimum —
+  [PERFORMANCE-RECOMMENDATIONS.md](PERFORMANCE-RECOMMENDATIONS.md)). Leave it alone
+  unless you have measured a reason.
+
+**Physically, one index = a pair of B+trees**, materialized as two files per index under
+`indexes/XdStorageBTree/`: the **search tree** (`<Class>-<index>.yaml`, keyed by the
+indexed value, then the object id) and the **key tree** (`<Class>-key_<index>.yaml`,
+keyed by the id). The engine reads and writes them itself; the names matter to you only
+for the recovery recipes (§8.7). The trees are **derivable structures**: they are built
+from the data fragments, so a lost or torn tree is never data loss — the engine rebuilds
+it (§8.7).
+
+**When is it created?** With the class's first record — and an index over a class with
+no records yet answers queries with the empty result, not an error (§8.1). The records
+saved before the index existed are covered too: the structure-update machinery rebuilds
+a changed index (§8.2).
+
+**Which storage policies can be searched?** The independently stored ones —
+`StoreAsClassObjects` (fragmented class files) and `StoreAsSingleObject` (one file per
+object). Both are pinned end-to-end: the save → find → reopen → update/delete contract
+holds on each (`XdStorageSearchPolicyLifecycleTest.classObjects_UpdateWithoutGhosts`,
+`.singleObject_DurableFind_UpdateDelete` — task 71). An embedded `StoreWithParentObject`
+class has no independent index; it is found through its parent, not searched.
+
+## 2. The plumbing every example uses
+
+The examples below share three helpers, quoted from the runner verbatim — every search
+runs inside a transaction, and `count` / `find` answer through the same query object:
+
+```java
+/** Every example runs inside a transaction — the count helper of the examples. */
+private long count(final IXdFileStorage storage, final Class<?> cl, final String index,
+                   final IXdStoragePrimaryCriterion criterion) throws Exception {
+    final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+    try {
+        return storage.count(cl, index, new XdStorageSearchQuery(criterion, null), tx);
+    } finally {
+        tx.rollback();
+    }
+}
+
+/** Every example runs inside a transaction — the find helper of the examples. */
+private <T> List<T> find(final IXdFileStorage storage, final Class<T> cl, final String index,
+                         final IXdStoragePrimaryCriterion criterion) throws Exception {
+    final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+    try {
+        return new ArrayList<>(storage.load(cl, index,
+                new XdStorageSearchQuery(criterion, null), tx));
+    } finally {
+        tx.rollback();
+    }
+}
+```
+
+The second reference domain: a document with a **mixed-content** code field and a
+numeric secondary — the shape that breaks naive expectations (§4):
+
+```java
+@XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsClassObjects)
+@XdStorageObjectSearchIndex(indexName = "code_idx", indexFieldNames = {"code", "amount"}, t = 16)
+public static class Doc {
+    @XdStorageObjectId
+    private Long id;
+    private String code;
+    private Long amount;
+
+    public Long getId() { return id; }
+    public void setId(final Long id) { this.id = id; }
+    public String getCode() { return code; }
+    public void setCode(final String code) { this.code = code; }
+    public Long getAmount() { return amount; }
+    public void setAmount(final Long amount) { this.amount = amount; }
+}
+```
+
+Its seed (ids in this order): `100·10, alpha·20, 200·30, Alpha·40, 300·40, alpha·50,
+400·60, beta·70` — deliberately mixing numeric-looking strings, words, and case variants.
+
+## 3. The query reference
+
+### 3.1 EQUALS — the exact match, case-sensitive
+
+```java
+assertEquals(2, count(storage, Doc.class, "code_idx",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, "alpha")));
+assertEquals(1, count(storage, Doc.class, "code_idx",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, "Alpha")));
+assertEquals(1, count(storage, Doc.class, "code_idx",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, "100")));
+assertEquals(0, count(storage, Doc.class, "code_idx",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, "ALPHA")));
+```
+
+The match is exact and case-sensitive — `"alpha"` and `"Alpha"` are different keys.
+`count` and `find` always agree (`count == find.size() == a brute-force in-memory
+filter` on every value — `XdStorageSearchCoverageMatrixTest.equalsCells_TheParity`,
+`XdStorageSearchPropertyTest` for the randomized version; the mixed-content tree holds
+the parity too — `XdStorageMixedParityReproTest.mixedParity_CountEqualsFindEqualsBruteForce`).
+
+### 3.2 RANGE — GT / GTE / LT / LTE / BETWEEN
+
+The bound semantics, on a tree whose values are numeric-looking strings of one width
+(`100, 200, 300, 400, 500`):
+
+```java
+assertEquals(3, count(storage, Doc.class, "code_idx", new XdStoragePrimaryCriterion(
+        IXdStorageCriterionOperator.BETWEEN, new XdStorageRange("200", "400"))),
+        "BETWEEN includes both bounds");
+assertEquals(3, count(storage, Doc.class, "code_idx", new XdStoragePrimaryCriterion(
+        IXdStorageCriterionOperator.GT, "200")), "GT excludes the lower bound");
+assertEquals(4, count(storage, Doc.class, "code_idx", new XdStoragePrimaryCriterion(
+        IXdStorageCriterionOperator.GTE, "200")), "GTE includes the lower bound");
+assertEquals(2, count(storage, Doc.class, "code_idx", new XdStoragePrimaryCriterion(
+        IXdStorageCriterionOperator.LT, "300")), "LT excludes the upper bound");
+assertEquals(3, count(storage, Doc.class, "code_idx", new XdStoragePrimaryCriterion(
+        IXdStorageCriterionOperator.LTE, "300")), "LTE includes the upper bound");
+```
+
+`BETWEEN` takes an inclusive `XdStorageRange(from, to)`; `from > to` matches nothing;
+`IN`'s bounds semantics and the null-bound loudness: see
+`XdStorageRangeSearchQueryTest.betweenSemantics` and `.nullsNeverSatisfyRangeOperators`
+(nulls never satisfy any range operator — `IS_NULL`/`IS_NOT_NULL` remain the null tests).
+A lower-bound-only `GT`/`GTE` walks everything after the bound; the measured costs live
+in [BENCHMARKS.md](BENCHMARKS.md), the plan/fallback matrix (including the "range on a
+class whose id index is Hash degrades to a scan" rule) in [GUIDE.md](GUIDE.md) § Search
+engine and in `explain()` (`XdStorageQueryPlanTest`).
+
+**Watch the field's storage type, not the values' look** — §4 is entirely about this.
+
+### 3.3 IN — the union of the per-value EQUALS
+
+```java
+assertEquals(3, count(storage, Doc.class, "code_idx", new XdStoragePrimaryCriterion(
+        IXdStorageCriterionOperator.IN, Arrays.asList("alpha", "beta"))));
+assertEquals(2, count(storage, Doc.class, "code_idx", new XdStoragePrimaryCriterion(
+        IXdStorageCriterionOperator.EQUALS, "alpha")));
+assertEquals(1, count(storage, Doc.class, "code_idx", new XdStoragePrimaryCriterion(
+        IXdStorageCriterionOperator.EQUALS, "beta")));
+```
+
+Duplicates in the list deduplicate; an empty list matches nothing; the array form works
+(`XdStorageRangeSearchQueryTest.inSemantics`). The union law:
+`XdStorageSearchCoverageMatrixTest.inCell_MatchesThePerValueEquals`.
+
+### 3.4 ORDER BY, offset, limit — the page
+
+```java
+final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+final XdStorageSearchQuery page2 = new XdStorageSearchQuery(
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.GTE, "100"), null)
+        .orderByPrimary(false)   // false = ascending
+        .limit(2)
+        .offset(1);
+final List<Doc> docs = new ArrayList<>(storage.load(Doc.class, "code_idx", page2, tx));
+tx.rollback();
+assertEquals(2, docs.size());
+assertEquals("200", docs.get(0).getCode(), "the offset skipped the first in order");
+assertEquals("300", docs.get(1).getCode());
+
+final IXdStorageTransaction tx0 = storage.beginTransaction(60_000L);
+final XdStorageSearchQuery emptyPage = new XdStorageSearchQuery(
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.GTE, "100"), null)
+        .orderByPrimary(false)
+        .limit(0);
+assertEquals(0, storage.load(Doc.class, "code_idx", emptyPage, tx0).size(),
+        "LIMIT 0 = the legal empty page");
+tx0.rollback();
+```
+
+The ordering is by the primary index value — ascending with `orderByPrimary(false)`,
+descending with `true`. The pages are exact; an offset past the end yields an empty
+page (`XdStorageQueryShapingTest.offsetAndLimitPages`, `.orderByAscendingOnBothIdIndexTypes`,
+`.orderByDescendingOnBothIdIndexTypes`). On a single-criterion ascending range the
+limit is **pushed down into the walk** — the walk stops when the page is full
+(`.limitTerminatesTheOrderedWalk`); `DESC` pages do not get this win (the leaf chain is
+singly linked). Without `ORDER BY`, the page order is deterministic within a snapshot,
+not an API contract.
+
+### 3.5 AND — the primary criterion + the secondary field criterion
+
+```java
+final XdStorageSearchQuery both = new XdStorageSearchQuery(
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, "alpha"),
+        new XdStorageCriterion("amount", IXdStorageCriterionOperator.EQUALS, 20L));
+final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+final List<Doc> docs = new ArrayList<>(storage.load(Doc.class, "code_idx", both, tx));
+tx.rollback();
+assertEquals(1, docs.size());
+assertEquals(20L, docs.get(0).getAmount());
+
+// the composite form: AND/OR/NOT over field criteria
+final XdStorageComplexCriterion midAmount =
+        new XdStorageComplexCriterion(new XdStorageCriterion(
+                "amount", IXdStorageCriterionOperator.GTE, 30L))
+                .and(new XdStorageCriterion("amount", IXdStorageCriterionOperator.LTE, 50L));
+final XdStorageSearchQuery composite = new XdStorageSearchQuery(
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.GTE, "100"), midAmount);
+final IXdStorageTransaction tx2 = storage.beginTransaction(60_000L);
+final List<Doc> mids = new ArrayList<>(storage.load(Doc.class, "code_idx", composite, tx2));
+tx2.rollback();
+assertEquals(4, mids.size(), "amounts 30, 40, 40, 50");
+```
+
+The secondary criterion evaluates on the already-fetched record — it is the AND over
+the primary answer. The composite `XdStorageComplexCriterion` (`and`/`or`) and
+`XdStorageCriterionNot` compose arbitrary shapes
+(`XdStorageRangeSearchQueryTest.compositionWithChildAndCompositeCriteria`); the
+child-criteria (`XdStorageChildCriterion`) and the OR-of-two-primaries query are in
+[GUIDE.md](GUIDE.md) § Search engine.
+
+### 3.6 count and explain
+
+`storage.count(cl, indexName, query[, tx])` counts the matches without building the
+result collection — the examples above use it interchangeably with `find`, and the
+matrix holds them equal in every cell. The query plan — seek vs range walk vs scan,
+the bound shape, the fallback reason — is a read-only call away:
+`storage.explain(cl, indexName, query)` (`XdStorageQueryPlanTest`), and
+[DECISION-GUIDE.md](DECISION-GUIDE.md) § Query plans narrates it.
+
+## 4. The type × criteria matrix — what each answer means
+
+The guide's centerpiece. The engine compares keys through a small ladder
+(`XdStorageSearchIndexKey.compareValues`, mirrored from the node level by the task-70
+fix — [70](tasks/2.2.0/70-searchfixes.md)):
+
+1. **Same runtime type** → the type's natural order: strings compare
+   **lexicographically** (so `"99"` sorts after `"100"` — digit-by-digit, not
+   numerically), numbers numerically, enums never reach this path as stored keys
+   (§5);
+2. **Different types, both parse as numbers** → the numeric pair (a `Long` criterion
+   of 300 matches a string-stored `"300"`);
+3. **Otherwise** → the `String.valueOf` fallback (an enum's string form is its
+   constant name; that is why the EQUALS enum criterion answers both forms, §5).
+
+The matrix (every ✓ cell = the pinned parity with the brute-force filter;
+`XdStorageSearchCoverageMatrixTest` is the exhaustive estate):
+
+| Indexed field | EQUALS | IN | RANGE (GT/GTE/LT/LTE/BETWEEN) |
+|---|---|---|---|
+| **String** (any content) | exact, case-sensitive ✓ | the union of the per-value answers ✓ | the **lexicographic** walk — the content's string order, always |
+| **Numeric** (`Long`/`Integer`/`int`) | numeric match ✓ | numeric ✓ | **numeric** bounds; the inclusive/exclusive per-operator contract (§3.2) ✓ |
+| **String field, numeric-looking values** | the string form ✓; a numeric-typed bound **coerces** (the ladder's numeric pair) ✓ | the values' own form ✓ | the tree order is **still lexicographic** — the same-type rule outranks the look |
+| **enum** | ✓ both forms (the constant and its name) | ✓ the constants; ✗ the name strings answer **silently empty** | ✗ not served: enum bounds answer **silently empty**; string bounds fail **loudly** (the designed mixed-type refusal) |
+| **null-valued records** | not in the index (the write side skips them); the full `load` serves the record | — | — |
+
+The mixed-content worked example — the seeded tree's string order is
+`100 < 200 < 300 < 400 < Alpha < alpha < alpha < beta` (uppercase sorts before
+lowercase), so a range bound on a mixed tree walks the *string* order, digits and
+words alike:
+
+```java
+// the string order of the seeded tree:
+//   100 < 200 < 300 < 400 < Alpha < alpha < alpha < beta
+assertEquals(6, count(storage, Doc.class, "code_idx", new XdStoragePrimaryCriterion(
+        IXdStorageCriterionOperator.GT, "200")),
+        "GT 200 = the string-order successors of \"200\" — digits and words alike");
+```
+
+(`XdStorageSearchCoverageMatrixTest.mixedTreeRange_TheTreeOrderSemantics` — the
+documented tree-order semantics; a strictly-numeric filter over such a tree = the
+caller's in-memory post-filter.)
+
+The cross-type cells, both directions:
+
+```java
+assertEquals(0, count(storage, Doc.class, "code_idx",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, 12345L)),
+        "a numeric bound over word-shaped strings matches nothing — the honest empty");
+assertEquals(1, find(storage, Doc.class, "code_idx",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, "alpha-3")).size(),
+        "the exact string match still serves after the numeric miss");
+```
+
+A foreign-typed bound that shares no numeric form answers the **honest empty** — never
+an NPE, and the miss does not poison the subsequent seeks
+(`XdStorageMixedTypeSeekPinTest`, both file formats, task [39](tasks/2.2.0/39-multi-index-point-search.md)).
+The coercion direction:
+
+```java
+// the tree stores the codes as STRINGS; the criterion is a Long — both
+// sides parse as numbers, so the ladder compares them numerically
+assertEquals(1, count(storage, Doc.class, "code_idx",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, 300L)));
+```
+
+(The ladder's numeric pair — the task-70 fix in `XdStorageSearchIndexKey.compareValues`;
+pinned by the runner, `SearchGuideExamplesTest.numericFormMatchesAcrossTypes`.)
+
+## 5. The enum semantics — read this before indexing an enum
+
+An enum field is stored with its **constant name**; the tree's order is
+**alphabetical by name, never the declaration order** (`DONE < IN_PROGRESS < TODO`
+for the task lifecycle — the task-70 record). The query contract, exactly as the
+engine answers today:
+
+```java
+assertEquals(2, find(storage, Task.class, "by_status",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, TaskStatus.TODO)).size(),
+        "the enum constant form");
+assertEquals(2, find(storage, Task.class, "by_status",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, "TODO")).size(),
+        "the name-string form — the same records");
+```
+
+- **EQUALS answers both forms** — the enum constant and its `.name()` string, live
+  and after a reopen (`XdStorageEnumCriterionReproTest.enumCriterionRepro_BothShapes`,
+  task [70](tasks/2.2.0/70-searchfixes.md)).
+- **IN answers the enum-constant list**:
+
+```java
+            assertEquals(4, count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
+                    IXdStorageCriterionOperator.IN,
+                    Arrays.asList(TaskStatus.TODO, TaskStatus.IN_PROGRESS, TaskStatus.DONE))),
+                    "the whole set answers through the enum IN");
+            
+```
+
+- **The name-string IN list answers silently empty** — the normalization that makes
+  the EQUALS string form work does not extend to the IN elements. Use the constants.
+- **RANGE bounds are NOT served on an enum index today**: an enum-object bound
+  answers empty (the silent trap), a name-string bound fails **loudly** (the designed
+  mixed-type refusal — the bound's normalized form is foreign to the declared enum
+  type; the same loudness the MIXEDKEY fix pinned for every typed range):
+
+```java
+            // RANGE bounds are NOT served on an enum index today: an enum-object bound
+            // answers empty (the silent trap), a name-string bound fails loudly (the
+            // designed mixed-type refusal — the bound's normalized form is foreign to
+            // the declared enum type). Filter enums by EQUALS / IN; the name-alphabetical
+            // order (DONE < IN_PROGRESS < TODO — never the declaration order) is the
+            // tree's internal order, visible through ORDER BY of a single-value answer.
+            assertEquals(0, count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
+                    IXdStorageCriterionOperator.GT, TaskStatus.DONE)),
+                    "the enum-object range bound answers empty — the documented trap (task 73)");
+            org.junit.jupiter.api.Assertions.assertThrows(
+                    io.github.xdstorage.exceptions.XdStorageRuntimeException.class,
+                    () -> count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
+                            IXdStorageCriterionOperator.GT, "DONE")),
+                    "the string range bound fails loudly — the designed mixed-type refusal");
+            
+```
+
+The practical recipe: **filter enums by EQUALS and IN** (the constant forms);
+ORDER BY over a single-value answer orders the ties by id. Making the name-string IN
+and the name-alphabetical range bounds first-class is filed as
+[73](tasks/2.2.0/73-search-enum-bounds.md) — the runner pins today's exact behavior
+(`SearchGuideExamplesTest.enumEqualsAnswersBothForms`, `.enumRangeBoundsAreNotServed`).
+
+## 6. Null values
+
+A record whose indexed field is `null` is **not in the index** — the write side skips
+it, and no criterion counts it. The record itself is intact:
+
+```java
+assertEquals(1, count(storage, Doc.class, "code_idx",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, "700")));
+final IXdStorageTransaction all = storage.beginTransaction(60_000L);
+assertEquals(2, storage.load(Doc.class, all).size(),
+        "the null-code record is not in the index — but the data side serves it");
+all.rollback();
+```
+
+(`XdStorageSearchCoverageMatrixTest.nullIndexedValues_SkippedFromSearch_TheLoadsServe`.)
+A null-valued field that should be searchable is a modeling decision — index a
+non-null projection of it, or find those records through the full load + a predicate.
+
+## 7. The MVCC posture — what a concurrent find may include
+
+**Search fetches are READ COMMITTED over uncommitted foreign writes.** A `find`/`count`
+evaluates the entries through the live search tree and serves each match's record — a
+record **staged** by another transaction can appear in the results (and the count)
+before its commit lands. The committed-state guarantee is exact after the writer
+settles (the commit or the rollback); for strictly-committed accounting under
+concurrent writers, count after the writers settle, or re-read the matched ids in a
+fresh transaction. (The posture is the maintainer's documented decision — 4d1482e,
+mirrored in [EMBEDDING.md](EMBEDDING.md) § Transactions; the finding and the probe =
+[71](tasks/2.2.0/71-search-coverage.md), where the lead stays `@Disabled` with the
+marker.)
+
+What is exact, and pinned green in the same class:
+
+```java
+// tx B stages a same-status task and rolls back — nothing inflates
+final IXdStorageTransaction staged = storage.beginTransaction(60_000L);
+final Task abandoned = new Task();
+abandoned.setId(9L);
+abandoned.setTitle("abandoned");
+abandoned.setStatus(TaskStatus.TODO);
+storage.save(abandoned, staged);
+staged.rollback();
+assertEquals(2, count(storage, Task.class, "by_status",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, TaskStatus.TODO)),
+        "the rollback added nothing");
+
+// tx B': stage + commit — the record joins the answers
+final IXdStorageTransaction committed = storage.beginTransaction(60_000L);
+final Task real = new Task();
+real.setId(10L);
+real.setTitle("real");
+real.setStatus(TaskStatus.TODO);
+storage.save(real, committed);
+storage.commitTransaction(committed);
+assertEquals(3, count(storage, Task.class, "by_status",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, TaskStatus.TODO)),
+        "the committed record joins the count");
+```
+
+(`XdStorageSearchMvccCompatTest` — the sibling cells; the rollback never inflates, the
+commit joins. A rolled-back write also leaves **no index dirt**:
+`XdStorageSearchPolicyLifecycleTest.rollback_NoIndexDirt`.)
+
+## 8. The lifecycle recipes
+
+Each recipe = the runnable snippet + the pinned expectation. The storage in all of
+them is the task-manager domain of §2.
+
+### 8.1 An index on an empty class
+
+```java
+assertEquals(0, find(storage, Task.class, "by_status",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, TaskStatus.TODO)).size(),
+        "the empty tree answers empty — not an error, not a scan");
+
+final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+final Task first = new Task();
+first.setId(1L);
+first.setTitle("first");
+first.setStatus(TaskStatus.TODO);
+storage.save(first, tx);
+storage.commitTransaction(tx);
+
+assertEquals(1, find(storage, Task.class, "by_status",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, TaskStatus.TODO)).size(),
+        "the first record is indexed");
+```
+
+(`XdStorageSearchCoverageMatrixTest.emptyTree_FindAnswersEmpty`.) You may query a
+class that has no records yet; the first write joins the index.
+
+### 8.2 An index added to an existing class
+
+Change the annotations (add `@XdStorageObjectSearchIndex`), reopen the folder with the
+new code, and run the structure update — the engine detects the persisted-structure
+drift and rebuilds the index records:
+
+```java
+storage.registerStructureUpdater(new XdStorageSearchIndexStructureUpdater());
+List<IXdStorageStructureUpdater> executed = storage.executeStructureUpdate(Task.class);
+```
+
+`XdStorageSearchIndexStructureUpdater` is built in and registers automatically during
+the structure check; the change-detection and the updater-ledger mechanics are pinned
+by `XdStorageSchemaEvolutionTest` (T-3a). The dedicated end-to-end pin (save with no
+index → add the annotation → the update → the finds serve the old records) is filed as
+[74](tasks/2.2.0/74-search-reindex-e2e-pin.md) — until it lands, this recipe cites the
+machinery pins, not an end-to-end run.
+
+### 8.3 update / delete — no ghosts
+
+```java
+final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+final Task task = storage.load(Task.class, 1L, tx);
+task.setStatus(TaskStatus.DONE);
+storage.update(task, tx);
+storage.commitTransaction(tx);
+
+assertEquals(1, count(storage, Task.class, "by_status",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, TaskStatus.TODO)),
+        "one TODO remains — the moved entry left the old value");
+assertEquals(1, count(storage, Task.class, "by_status",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, TaskStatus.IN_PROGRESS)),
+        "the untouched record keeps its entry");
+assertEquals(2, count(storage, Task.class, "by_status",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, TaskStatus.DONE)),
+        "the moved entry serves under the new value");
+```
+
+The renamed record answers under the new value and stops answering under the old one —
+no duplicate, no ghost. Deletion removes the entry in the same transaction; the
+untouched records keep theirs
+(`XdStorageSearchPolicyLifecycleTest.classObjects_UpdateWithoutGhosts`,
+`.singleObject_DurableFind_UpdateDelete` — both storage policies).
+
+### 8.4 delete — the entry leaves the index
+
+```java
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            final Task doomed = new Task();
+            doomed.setId(4L);
+            storage.delete(doomed, tx);
+            storage.commitTransaction(tx);
+
+            assertEquals(0, count(storage, Task.class, "by_status",
+                    new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, TaskStatus.DONE)),
+                    "the deleted record is out of the index");
+            assertEquals(3, count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
+                    IXdStorageCriterionOperator.IN, Arrays.asList(
+                            TaskStatus.TODO, TaskStatus.IN_PROGRESS, TaskStatus.DONE))),
+                    "the untouched records keep their entries");
+            
+```
+
+(`XdStorageSearchPolicyLifecycleTest.singleObject_DurableFind_UpdateDelete` — the
+delete cell, both storage policies.)
+
+### 8.5 rollback — no dirt
+
+```java
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            final Task ghost = new Task();
+            ghost.setId(9L);
+            ghost.setTitle("ghost");
+            ghost.setStatus(TaskStatus.TODO);
+            storage.save(ghost, tx);
+            storage.rollbackTransaction(tx);
+
+            assertEquals(2, count(storage, Task.class, "by_status",
+                    new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, TaskStatus.TODO)),
+                    "the rolled-back record never entered the index");
+            
+```
+
+A save that ends in `rollback()` never entered the index; the committed records keep
+answering (`XdStorageSearchPolicyLifecycleTest.rollback_NoIndexDirt`).
+
+### 8.6 reopen — the index is durable
+
+```java
+assertEquals(2, count(storage, Task.class, "by_status",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, TaskStatus.TODO)),
+        "the index serves after the restart");
+```
+
+The search state survives the close/open cycle on both storage policies
+(`XdStorageSearchPolicyLifecycleTest.singleObject_DurableFind_UpdateDelete`;
+the CANYAML-form files read and search after the reopen —
+`XdStorageSearchMvccCompatTest.canyamlFiles_ReadAndSearch_TheFastPathTransparent`).
+
+### 8.7 A torn search tree self-heals at the first find
+
+The crash can truncate a search-tree header. **The first `find()` detects the torn-IO
+family and rebuilds the tree pair from the data fragments** — walk-first (a destroyed
+*data* side still refuses loudly; the trees are the derivable side), the pair rule
+(either tree torn = both reset), durable across the following reopens:
+
+```java
+assertEquals(2, count(storage, Task.class, "by_status",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, TaskStatus.TODO)),
+        "the first find detects the torn tree and rebuilds it from the data");
+```
+
+(`XdStorageSearchPolicyLifecycleTest.tornPair_TheRebuildServes_TheSameSession`, task
+[62](tasks/2.2.0/62-search-tree-rebuild.md); the power-loss matrix row in
+[EMBEDDING.md](EMBEDDING.md) § After a power loss carries the same contract.) No
+manual repair, no backup restore for the search side — the data fragments are the
+truth.
+
+### 8.8 The journal posture
+
+The commit journals (the data journal, the id-index journal — both default ON; the
+search-key journal, `searchIndexJournalWrites`, default OFF in 2.2.0) live under
+`data/<Class>/journal/`. The search-key journal replay is unit-pinned
+(`XdStorageSearchIndexJournalTest` — add/delete/idempotent/split-rebalance replays) and
+its durability contract honors `durableWrites`
+(`XdStorageSearchJournalDurabilityPinTest`, task 48). The posture statement, exactly:
+**the search trees are derivable from the data records (the rebuild path), so a journal
+loss is never data loss — the journal is an accelerator over a derivable structure**
+([EMBEDDING.md](EMBEDDING.md) § Files and durability).
+
+## 9. The worked example — the task manager, end to end
+
+One small domain carried through the whole flow: declare (§1), save and search (the
+enum forms, §5), move a task (§8.3), reopen (§8.6). The full walkthrough, in two
+blocks:
+
+```java
+final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+for (final Object[] t : new Object[][]{
+        {1L, "write the guide", TaskStatus.TODO},
+        {2L, "review the pins", TaskStatus.TODO},
+        {3L, "file the matrix", TaskStatus.IN_PROGRESS},
+        {4L, "ship 2.1", TaskStatus.DONE}}) {
+    final Task task = new Task();
+    task.setId((Long) t[0]);
+    task.setTitle((String) t[1]);
+    task.setStatus((TaskStatus) t[2]);
+    storage.save(task, tx);
+}
+tx.commit();
+
+// the board: every task, IN over the enum constants = the whole set
+final IXdStorageTransaction query = storage.beginTransaction(60_000L);
+final long total = storage.count(Task.class, "by_status",
+        new XdStorageSearchQuery(new XdStoragePrimaryCriterion(
+                IXdStorageCriterionOperator.IN, Arrays.asList(
+                        TaskStatus.TODO, TaskStatus.IN_PROGRESS, TaskStatus.DONE)), null), query);
+query.rollback();
+assertEquals(4, total, "the whole set answers through the enum IN");
+// how many are still open? (the enum constant or its name — both answer)
+assertEquals(2, count(storage, Task.class, "by_status",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, "TODO")));
+```
+
+```java
+// a task moves on: TODO → DONE (the index entry moves with it)
+final IXdStorageTransaction work = storage.beginTransaction(60_000L);
+final Task done = storage.load(Task.class, 1L, work);
+done.setStatus(TaskStatus.DONE);
+storage.update(done, work);
+storage.commitTransaction(work);
+
+assertEquals(1, count(storage, Task.class, "by_status",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, TaskStatus.TODO)),
+        "one TODO left");
+assertEquals(2, count(storage, Task.class, "by_status",
+        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, TaskStatus.DONE)),
+        "two DONE now — the moved entry serves");
+```
+
+Between the two blocks the storage is closed and reopened from the same folder — the
+second block answers from the restarted storage (the durability, §8.6). The whole flow
+runs as `SearchGuideExamplesTest.taskManagerWalkthrough`.
+
+## 10. The sources — every claim's pin
+
+The guide and the coverage matrix are two views of one truth. The pins, by claim:
+
+| Claim | Pinning test |
+|---|---|
+| EQUALS parity: `count == find == brute-force`, case-sensitive | `XdStorageSearchCoverageMatrixTest.equalsCells_TheParity` · `XdStorageMixedParityReproTest.mixedParity_CountEqualsFindEqualsBruteForce` · `XdStorageSearchPropertyTest` (randomized) |
+| RANGE bounds inclusive/exclusive; BETWEEN degenerate; IN dedup/empty; null bounds loud | `XdStorageRangeSearchQueryTest.openAndClosedBoundCombinations` · `.betweenSemantics` · `.inSemantics` · `.nullsNeverSatisfyRangeOperators` · `.mixedTypeFailsLoudly` |
+| RANGE bounds on the numeric-looking and the mixed trees | `XdStorageSearchCoverageMatrixTest.homogeneousNumericRange_TheBoundsSemantics` · `.mixedTreeRange_TheTreeOrderSemantics` |
+| IN = the union of the per-value EQUALS | `XdStorageSearchCoverageMatrixTest.inCell_MatchesThePerValueEquals` |
+| ORDER BY / offset / limit / LIMIT 0; the pushed-down limit | `XdStorageQueryShapingTest` (all four methods) · `XdStorageSearchCoverageMatrixTest.shapingCells_ThePagingAndOrder` |
+| AND: the primary + the field criterion; the composite AND/OR/NOT | `XdStorageRangeSearchQueryTest.compositionWithChildAndCompositeCriteria` |
+| enum: EQUALS both forms; the name-alphabetical tree order | `XdStorageEnumCriterionReproTest.enumCriterionRepro_BothShapes` · [70](tasks/2.2.0/70-searchfixes.md) (the record) · the runner's `.enumEqualsAnswersBothForms` |
+| enum: IN-constants serve; IN-strings empty; RANGE not served (the loud string-bound refusal) | the runner `.enumRangeBoundsAreNotServed` (fresh) · filed: [73](tasks/2.2.0/73-search-enum-bounds.md) |
+| the mixed ladder: the same-type path → the numeric pair → the string fallback | `XdStorageSearchIndexKey.compareValues` (the 70 fix) · the runner `.numericFormMatchesAcrossTypes` |
+| the foreign-typed seek = the honest empty, both formats | `XdStorageMixedTypeSeekPinTest` (all three) · [39](tasks/2.2.0/39-multi-index-point-search.md) |
+| null values skip the search, the load serves | `XdStorageSearchCoverageMatrixTest.nullIndexedValues_SkippedFromSearch_TheLoadsServe` |
+| the empty tree answers empty; the first record is indexed | `XdStorageSearchCoverageMatrixTest.emptyTree_FindAnswersEmpty` · the runner `.indexOnEmptyClassAnswersEmpty` |
+| the policies × lifecycle: update/delete no ghosts; the SingleObject contract; rollback; reopen | `XdStorageSearchPolicyLifecycleTest` (all four methods) |
+| the torn tree self-heals at the first find | `XdStorageSearchPolicyLifecycleTest.tornPair_TheRebuildServes_TheSameSession` · [62](tasks/2.2.0/62-search-tree-rebuild.md) · EMBEDDING § After a power loss |
+| unicode keys; the CANYAML files read and search | `XdStorageSearchMvccCompatTest.unicodeKeys_IndexedAndFetched` · `.canyamlFiles_ReadAndSearch_TheFastPathTransparent` |
+| the MVCC posture: the search fetches READ COMMITTED; the settled writes exact | 4d1482e (the maintainer's decision, mirrored in EMBEDDING § Transactions) · `XdStorageSearchMvccCompatTest` · the runner `.mvccSettledWritesAreExact` |
+| the search-key journal replay; the durability honor | `XdStorageSearchIndexJournalTest` · `XdStorageSearchJournalDurabilityPinTest` (task 48) |
+| the structure-update machinery (the re-index path) | `XdStorageSchemaEvolutionTest` (T-3a); the end-to-end pin filed: [74](tasks/2.2.0/74-search-reindex-e2e-pin.md) |
+| the query plans (seek / walk / scan, the fallback reasons) | `XdStorageQueryPlanTest` · [DECISION-GUIDE.md](DECISION-GUIDE.md) § Query plans |
+
+**Everything in this guide is pinned.** The two claims that cite the runner (not the
+70/71 estate) are marked "fresh" — the runner IS a suite test, so they are pinned too;
+the follow-up tasks [73](tasks/2.2.0/73-search-enum-bounds.md) and
+[74](tasks/2.2.0/74-search-reindex-e2e-pin.md) own the engine-side decisions and the
+end-to-end re-index pin. When a pin changes, this guide changes with it.
