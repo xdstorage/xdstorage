@@ -53,6 +53,15 @@ current code, stated so embedding surprises are design-time, not production-time
   acquisition order is total — concurrent transactions queue instead of deadlocking on the
   class-level trees (10 concurrent writers measured 121–158 tx/s with p99 84–113 ms;
   the 2.0.0-era behavior collapsed the same load through lock-timeout cycles).
+- **Search fetches are READ COMMITTED over uncommitted foreign writes (2.2.0, documented):**
+  a `find`/`count` over a search index evaluates the entries through the live search tree
+  and serves each match's record — a record STAGED by another transaction can appear in
+  the results (and the count) before its commit lands. The committed-state guarantee is
+  exact after the writer settles (the commit or the rollback); for the strictly-committed
+  accounting under concurrent writers, count after the writers settle or re-read the
+  matched ids in a fresh transaction. This mirrors the engine's infrastructure READ
+  COMMITTED posture (the search tree = the live structure, mutations in-place); the
+  finding and the probe = [task 71](tasks/2.2.0/71-search-coverage.md).
 - **Conflicts are re-validated at commit time (2.1.0):** first-committer-wins covers the
   whole stage→commit window — if a foreign transaction committed a change to a record this
   transaction read, the loser's commit fails **loudly** (the conflict names the record) with
