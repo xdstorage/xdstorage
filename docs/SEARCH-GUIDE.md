@@ -282,7 +282,7 @@ The matrix (every ✓ cell = the pinned parity with the brute-force filter;
 | **String** (any content) | exact, case-sensitive ✓ | the union of the per-value answers ✓ | the **lexicographic** walk — the content's string order, always |
 | **Numeric** (`Long`/`Integer`/`int`) | numeric match ✓ | numeric ✓ | **numeric** bounds; the inclusive/exclusive per-operator contract (§3.2) ✓ |
 | **String field, numeric-looking values** | the string form ✓; a numeric-typed bound **coerces** (the ladder's numeric pair) ✓ | the values' own form ✓ | the tree order is **still lexicographic** — the same-type rule outranks the look |
-| **enum** | ✓ both forms (the constant and its name) | ✓ the constants; ✗ the name strings answer **silently empty** (the IN normalization = [73](tasks/2.2.0/73-search-enum-bounds.md)) | ✗ not served: enum bounds answer **silently empty**; string bounds fail **loudly** (the designed mixed-type refusal) |
+| **enum** | ✓ both forms (the constant and its name) | ✓ both forms (ENUMBOUNDS [73](tasks/2.2.0/73-search-enum-bounds.md): the elements compare through the same ladder — the constants and the name strings serve alike) | ✗ **refused loudly in BOTH forms** (73: the tree's name-alphabetical key order and the enum's declaration-ordinal compareTo disagree — the explicit-order range API = the 2.3.0 design, [2.3.0/01](tasks/2.3.0/01-enum-range-api.md)) |
 | **null-valued records** | not in the index (the write side skips them); the full `load` serves the record | — | — |
 | **through a child** (`XdStorageChildCriterion`) | `EQUALS` (the deprecated `CONTAINS` alias) — the ladder compare, the SAME normalization as the primary path (§4): the enum ✓ both forms, the numeric ✓, the numeric-typed value coerces | — (no IN exists on the child path — the 2.3.0 tail) | ✗ no range operators exist on the child path (the 2.3.0 tail) |
 
@@ -527,45 +527,54 @@ assertEquals(2, find(storage, Task.class, "by_status",
 - **EQUALS answers both forms** — the enum constant and its `.name()` string, live
   and after a reopen (`XdStorageEnumCriterionReproTest.enumCriterionRepro_BothShapes`,
   task [70](tasks/2.2.0/70-searchfixes.md)).
-- **IN answers the enum-constant list**:
+- **IN answers BOTH forms** (ENUMBOUNDS 73: the elements compare through the same
+  ladder as EQUALS — the constant list and the name-string list answer the same
+  records, live and after a reopen):
 
 ```java
             assertEquals(4, count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
                     IXdStorageCriterionOperator.IN,
                     Arrays.asList(TaskStatus.TODO, TaskStatus.IN_PROGRESS, TaskStatus.DONE))),
                     "the whole set answers through the enum IN");
+            assertEquals(4, count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
+                    IXdStorageCriterionOperator.IN,
+                    Arrays.asList("TODO", "IN_PROGRESS", "DONE"))),
+                    "the name-string IN list answers the same records (the ladder — task 73)");
             
 ```
 
-- **The name-string IN list answers silently empty** — the normalization that makes
-  the EQUALS string form work does not extend to the IN elements. Use the constants.
-- **RANGE bounds are NOT served on an enum index today**: an enum-object bound
-  answers empty (the silent trap), a name-string bound fails **loudly** (the designed
-  mixed-type refusal — the bound's normalized form is foreign to the declared enum
-  type; the same loudness the MIXEDKEY fix pinned for every typed range):
+- **RANGE bounds refuse LOUDLY in BOTH forms** (ENUMBOUNDS 73): the tree orders the
+  enum keys by NAME alphabetically while the enum's natural `compareTo` orders by
+  declaration ordinal — a range answer depends on which order the caller expects, so
+  the engine refuses instead of guessing (before 73 the enum-object bounds answered
+  silently empty — the walk's name order and the record filter's ordinal order
+  disagreed):
 
 ```java
-            // RANGE bounds are NOT served on an enum index today: an enum-object bound
-            // answers empty (the silent trap), a name-string bound fails loudly (the
-            // designed mixed-type refusal — the bound's normalized form is foreign to
-            // the declared enum type). Filter enums by EQUALS / IN; the name-alphabetical
-            // order (DONE < IN_PROGRESS < TODO — never the declaration order) is the
-            // tree's internal order, visible through ORDER BY of a single-value answer.
-            assertEquals(0, count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
-                    IXdStorageCriterionOperator.GT, TaskStatus.DONE)),
-                    "the enum-object range bound answers empty — the documented trap (task 73)");
+            // RANGE bounds refuse LOUDLY on an enum index in BOTH forms (ENUMBOUNDS 73):
+            // the tree orders the enum keys by NAME alphabetically while the enum's
+            // natural compareTo orders by declaration ordinal — a range answer depends
+            // on which order the caller expects, so the engine refuses instead of
+            // guessing. Filter enums by EQUALS / IN (both forms serve); the explicit
+            // order-contract range API = the 2.3.0 design (tasks/2.3.0/01).
+            org.junit.jupiter.api.Assertions.assertThrows(
+                    io.github.xdstorage.exceptions.XdStorageRuntimeException.class,
+                    () -> count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
+                            IXdStorageCriterionOperator.GT, TaskStatus.DONE)),
+                    "the enum-object range bound refuses loudly — the orders disagree (task 73)");
             org.junit.jupiter.api.Assertions.assertThrows(
                     io.github.xdstorage.exceptions.XdStorageRuntimeException.class,
                     () -> count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
                             IXdStorageCriterionOperator.GT, "DONE")),
-                    "the string range bound fails loudly — the designed mixed-type refusal");
+                    "the string range bound refuses loudly — the same refusal in both forms");
             
 ```
 
-The practical recipe: **filter enums by EQUALS and IN** (the constant forms);
-ORDER BY over a single-value answer orders the ties by id. Making the name-string IN
-and the name-alphabetical range bounds first-class is filed as
-[73](tasks/2.2.0/73-search-enum-bounds.md) — the runner pins today's exact behavior
+The practical recipe: **filter enums by EQUALS and IN** (both bound forms serve);
+ORDER BY over a single-value answer orders the ties by id. An explicit order
+contract for the enum ranges (the name-alphabetical vs the declaration ordinal) is
+the 2.3.0 design work — [2.3.0/01-enum-range-api.md](tasks/2.3.0/01-enum-range-api.md);
+the runner pins the landed behavior
 (`SearchGuideExamplesTest.enumEqualsAnswersBothForms`, `.enumRangeBoundsAreNotServed`).
 
 ## 7. Null values

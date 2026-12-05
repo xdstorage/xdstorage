@@ -398,7 +398,7 @@ public class SearchGuideExamplesTest {
     }
 
     @Test
-    @DisplayName("the enum bounds beyond EQUALS: the documented asymmetry")
+    @DisplayName("the enum bounds beyond EQUALS: IN answers both forms, RANGE refuses loudly in both (ENUMBOUNDS 73)")
     public void enumRangeBoundsAreNotServed() throws Exception {
         final IXdFileStorage storage = seededTasks("enum-range");
         try {
@@ -410,22 +410,28 @@ public class SearchGuideExamplesTest {
                     IXdStorageCriterionOperator.IN,
                     Arrays.asList(TaskStatus.TODO, TaskStatus.IN_PROGRESS, TaskStatus.DONE))),
                     "the whole set answers through the enum IN");
+            assertEquals(4, count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
+                    IXdStorageCriterionOperator.IN,
+                    Arrays.asList("TODO", "IN_PROGRESS", "DONE"))),
+                    "the name-string IN list answers the same records (the ladder — task 73)");
             // [guide: enum-in]
             // [guide: enum-range-trap]
-            // RANGE bounds are NOT served on an enum index today: an enum-object bound
-            // answers empty (the silent trap), a name-string bound fails loudly (the
-            // designed mixed-type refusal — the bound's normalized form is foreign to
-            // the declared enum type). Filter enums by EQUALS / IN; the name-alphabetical
-            // order (DONE < IN_PROGRESS < TODO — never the declaration order) is the
-            // tree's internal order, visible through ORDER BY of a single-value answer.
-            assertEquals(0, count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
-                    IXdStorageCriterionOperator.GT, TaskStatus.DONE)),
-                    "the enum-object range bound answers empty — the documented trap (task 73)");
+            // RANGE bounds refuse LOUDLY on an enum index in BOTH forms (ENUMBOUNDS 73):
+            // the tree orders the enum keys by NAME alphabetically while the enum's
+            // natural compareTo orders by declaration ordinal — a range answer depends
+            // on which order the caller expects, so the engine refuses instead of
+            // guessing. Filter enums by EQUALS / IN (both forms serve); the explicit
+            // order-contract range API = the 2.3.0 design (tasks/2.3.0/01).
+            org.junit.jupiter.api.Assertions.assertThrows(
+                    io.github.xdstorage.exceptions.XdStorageRuntimeException.class,
+                    () -> count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
+                            IXdStorageCriterionOperator.GT, TaskStatus.DONE)),
+                    "the enum-object range bound refuses loudly — the orders disagree (task 73)");
             org.junit.jupiter.api.Assertions.assertThrows(
                     io.github.xdstorage.exceptions.XdStorageRuntimeException.class,
                     () -> count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
                             IXdStorageCriterionOperator.GT, "DONE")),
-                    "the string range bound fails loudly — the designed mixed-type refusal");
+                    "the string range bound refuses loudly — the same refusal in both forms");
             // [guide: enum-range-trap]
         } finally {
             storage.shutdown();

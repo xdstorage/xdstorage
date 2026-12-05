@@ -180,7 +180,7 @@ public class XdStorageRangeSearchQueryTest {
     }
 
     @Test
-    @DisplayName("mixed-type order comparison fails loudly; IN membership simply never matches")
+    @DisplayName("mixed-type order comparison fails loudly; IN membership goes through the ladder (ENUMBOUNDS 73)")
     public void mixedTypeFailsLoudly() {
         assertThrows(XdStorageRuntimeException.class, () -> searchIdsUnchecked(new XdStorageSearchQuery(
                 new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.BETWEEN, new XdStorageRange("10", "20")),
@@ -189,10 +189,17 @@ public class XdStorageRangeSearchQueryTest {
         assertThrows(XdStorageRuntimeException.class, () -> searchIdsUnchecked(new XdStorageSearchQuery(
                 new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.GT, "abc"), null)),
                 "a String GT bound against a Long field must fail loudly");
+        // ENUMBOUNDS 73: the IN membership goes through the ladder — the numeric-looking
+        // strings coerce against the Long field (the completion of the EQUALS contract;
+        // the raw equals answered the string list silently empty); the genuinely foreign
+        // strings still never match
+        assertEquals(new HashSet<>(Arrays.asList("id-10", "id-20")), searchIdsUnchecked(new XdStorageSearchQuery(
+                new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.IN, Arrays.asList("10", "20")), null)),
+                "IN is ladder-membership: the numeric-looking strings coerce (task 73)");
         assertTrue(searchIdsUnchecked(new XdStorageSearchQuery(
-                new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.IN, Arrays.asList("10", "20")), null))
+                new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.IN, Arrays.asList("abc", "xyz")), null))
                         .isEmpty(),
-                "IN is equals-membership: a foreign type simply never matches");
+                "IN: genuinely foreign strings still never match the Long field");
     }
 
     @Test
