@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][XPROC] Cross-process consistency coordination (HA deployments)"
 labels: [2.2.0-train, P3, engine, durability]
-status: open
+status: open — P3, 2.3.0 design round; SCOPE RE-CUT 2026-12/06 (the verification vs the landed work: **the point (b) read-only second process = DELIVERED by task 59** — the N-agent topology (one writer + N lock-free CLI inspectors on a live folder), the live-counts fix (estimatedRecords = the journal replay-net, never undercounted), the automated scenario script, documented EMBEDDING § N-agent + AGENTS-GUIDE; the issue's premise «even a read-only second process is impossible» is STALE. **The (a) backup driver = served by task 15 backupTo + task 16 TOOLSCLI backup** (the issue itself names 15 as the safe alternative). THE REMAINING KERNEL: the file-level fsync coordination for a second process that DOES NOT RUN THE ENGINE (a non-JVM sidecar — the WAL-tail follow / checkpoint-aware raw reads; the backup API requires the JVM engine, so the raw-file story is the genuinely open design question). The design round must: drop the read-only-reader option (delivered), justify the fsync coordination AGAINST the landed backup API (when raw-file-level beats `backup`), keep the single-writer guard. GitHub issue #182.)
 ---
 
 ## Summary
