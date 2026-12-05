@@ -161,6 +161,29 @@
 ## [Unreleased] — the 2.2.0 train
 
 ### Fixed
+- **The exception surface is now a guaranteed contract** (EXSURF,
+  [78](docs/tasks/2.2.0/78-exception-surface-contract.md)) — a pre-release breaking
+  hardening: `save`/`update`/`load`/`delete` and every read throw ONLY the checked
+  `XdStorageException`; `commitTransaction`/`rollbackTransaction` and the lifecycle
+  (`beginTransaction`/`shutdown`/`close`) throw ONLY the unchecked
+  `XdStorageRuntimeException`; every collection-returning load/find answers an EMPTY
+  collection, never null; and after any failed operation inside a transaction the
+  transaction stays cleanly rollback-able (the catch → rollback flow pinned). The
+  enforcement = one boundary: the provider wraps every storage instance in the
+  exception-surface proxy (the operations wrap any runtime escape cause-chained; the
+  unchecked bucket normalizes; the already-checked named failures pass unchanged).
+  The type tree consolidated: `XdStorageConnectionException`,
+  `XdStorageTrustBoundaryException` and `XdStorageWrapperGenerationException` moved
+  under the checked root (the consumers catching these specific types keep working;
+  the consumers catching `Exception` are unaffected; the consumers who relied on the
+  UNCHECKED escapes of these types through the operations must catch
+  `XdStorageException` now — the pre-release moment is exactly when this is free).
+  The dual `throws XdStorageException, XdStorageConnectionException` clauses
+  collapsed across the API; the raw-throw census (39 sites) classified and the
+  operation-reachable sites retyped cause-chained. Pinned by
+  `XdStorageExceptionSurfaceContractTest` ×11 (the signatures, the bucket hierarchy,
+  the behavioral families, the empty collections, the rollback flow — red-before on
+  the violated cells).
 - **The child-search join now follows the children's updates in BOTH directions**
   (CHILDPROP, [77](docs/tasks/2.2.0/77-child-join-propagation.md)) — an independent
   child's own update never reached the parents' flattened join copies (the old value

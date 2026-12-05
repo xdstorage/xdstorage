@@ -14,6 +14,10 @@ users stumble on) plus a **mixed-content document** field (numeric-looking strin
 words in one index — the other classic trap). Both come straight from the field feedback
 that produced tasks [70](tasks/2.2.0/70-searchfixes.md) and [71](tasks/2.2.0/71-search-coverage.md).
 
+All the thrown types are guaranteed by the exception-surface contract (the checked
+`XdStorageException` bucket for every operation — see EMBEDDING § The exception-surface
+contract, EXSURF 78); the guide describes semantics, the surface guarantees the types.
+
 ## 1. The mental model
 
 **An index is one annotation on the entity class.** You never open, fill, or manage the
@@ -557,13 +561,14 @@ assertEquals(2, find(storage, Task.class, "by_status",
             // on which order the caller expects, so the engine refuses instead of
             // guessing. Filter enums by EQUALS / IN (both forms serve); the explicit
             // order-contract range API = the 2.3.0 design (tasks/2.3.0/01).
+            // EXSURF 78: the range refusal = an OPERATION failure — the checked bucket
             org.junit.jupiter.api.Assertions.assertThrows(
-                    io.github.xdstorage.exceptions.XdStorageRuntimeException.class,
+                    io.github.xdstorage.exceptions.XdStorageException.class,
                     () -> count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
                             IXdStorageCriterionOperator.GT, TaskStatus.DONE)),
                     "the enum-object range bound refuses loudly — the orders disagree (task 73)");
             org.junit.jupiter.api.Assertions.assertThrows(
-                    io.github.xdstorage.exceptions.XdStorageRuntimeException.class,
+                    io.github.xdstorage.exceptions.XdStorageException.class,
                     () -> count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
                             IXdStorageCriterionOperator.GT, "DONE")),
                     "the string range bound refuses loudly — the same refusal in both forms");

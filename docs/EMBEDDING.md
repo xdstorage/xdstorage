@@ -13,8 +13,11 @@ current code, stated so embedding surprises are design-time, not production-time
   storage's lifetime. A second opener — another process or another instance in this JVM — gets
   `XdStorageFolderLock.XdStorageInUseException` (unchecked; the provider API predates the lock and
   cannot add a checked exception).
-- **`shutdown()` is idempotent.** After it every storage call throws
-  `XdStorageRuntimeException("storage ... is shut down")` — the transaction's own `commit()` too.
+- **`shutdown()` is idempotent.** After it the *lifecycle* calls (`beginTransaction`/`commitTransaction`/
+  `rollbackTransaction`/`shutdown`/`close`) throw
+  `XdStorageRuntimeException("storage ... is shut down")`; the *operations* (`save`/`update`/`load`/`delete`
+  and the reads) throw the checked `XdStorageException` with the same message — the exception-surface
+  contract below.
   The shutdown first lets the WRITES in flight finish (commits, and the saves, updates and
   deletes staging their changes): it waits for them up to the default transaction timeout
   (15 s) before its checkpoint, so a commit that overlapped the shutdown is in the folder —
@@ -29,6 +32,34 @@ current code, stated so embedding surprises are design-time, not production-time
   workers: hooks run only after the last non-daemon thread exits).
 - **Timeouts are enforced lazily:** a timed-out transaction is actually rolled back when a lock wait,
   record latch, or the rollback-only sweeper trips — not by an independent expiry timer.
+
+## The exception-surface contract (EXSURF 78)
+
+The library guarantees an unambiguous exception surface — the consumer's catch → rollback flow works
+by contract, enforced at one boundary (the facade proxy installed at `XdStorageProvider`):
+
+| Method family | The guaranteed type | Notes |
+|---|---|---|
+| `save` / `update` / `load` / `delete`, `has`, the search loads, `count` | **`XdStorageException`** (checked) | any internal failure (a raw runtime, the IO codec errors, the codegen at the first save, the closed-storage refusal) arrives wrapped cause-chained; the named subtypes (`XdStorageConnectionException`, `XdStorageReferenceInvisibleException`, `XdStorageTrustBoundaryException`, `XdStorageWrapperGenerationException`) pass through as-is — they ARE the bucket |
+| `commitTransaction` / `rollbackTransaction` | **`XdStorageRuntimeException`** (unchecked) | the FK veto, the rollback-only commit refusal, the shutdown race refusals — always this type |
+| `beginTransaction` / `shutdown` / `close` | **`XdStorageRuntimeException`** (unchecked) | the lifecycle: a consumer's `finally { rollback }`/shutdown never masks the original failure with a checked exception |
+| `executeStructureUpdate`, `verify`, `backupTo` | **`XdStorageException`** (checked) | the same operation bucket |
+| `explain` | **`XdStorageException`** (checked) | works without a transaction by design |
+| Every collection-returning load/find | empty collection, **never `null`** | `load(Class, id)` returns null for a missing id — the documented single-object contract |
+
+**The documented exceptions to the operation guarantee** (NOT reachable through the storage
+operations, each its own named contract):
+- `IllegalArgumentException` from the **`XdStorageConfig` builder** (the config validation, before
+  any storage exists);
+- `IllegalArgumentException` from the **`XdAgentJson`** parser/filler (the agent facade's malformed
+  input);
+- `IllegalStateException` from the **AOT pregeneration tool** (`XdStoragePreGeneratedWrappers` —
+  the build-time manifest flow);
+- the JVM `Error`s — never promised.
+
+The enforcement is mechanical: `XdStorageExceptionSurfaceContractTest` pins the signatures, the
+bucket hierarchy, the behavioral families (the null args, the closed storage, the FK veto, the trust
+refusal), the empty collections and the catch → rollback flow.
 
 ## Transactions and threads
 

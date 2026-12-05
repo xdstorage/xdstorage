@@ -1,7 +1,8 @@
 ---
 title: "[2.2.0][EXSURF] The exception-surface contract: save/update/load/delete throw ONLY XdStorageException, commit throws ONLY XdStorageRuntimeException, the collection loads NEVER return null — guaranteed and pinned"
 labels: [2.2.0-train, P0, engine, api-contract]
-status: open (2026-12/06: filed from the maintainer's contract demand — «в try-catch блоках нам нужно обрабатывать однозначные исключения... библиотека должна гарантировать это»; the recon already found the leaks: XdStorage:213/227 raw IllegalArgumentException on a null tx, ForeignKeyChangeRegistry raw RuntimeException(e) ×4+, the codegen ISE reachable through the first save)
+status: done (fixed 2026-12/06, feature/2.2.0-exsurf: the two-bucket contract enforced at the provider proxy; the type tree consolidated under the checked root; the census classified; the pins 11/11 red-before→green; the suite 1990/0f/0e/9s ×3; javadoc -Prelease clean)
+--- — «в try-catch блоках нам нужно обрабатывать однозначные исключения... библиотека должна гарантировать это»; the recon already found the leaks: XdStorage:213/227 raw IllegalArgumentException on a null tx, ForeignKeyChangeRegistry raw RuntimeException(e) ×4+, the codegen ISE reachable through the first save)
 ---
 
 ## Summary
@@ -176,3 +177,80 @@ types' semantics); the signature test (a) + the behavioral probes (b) are the
 guarantee's enforcement.
 
 ## References (the phase-0 tail — kept from the original filing)
+
+---
+
+## PHASE 1–4 — THE RESOLUTION (2026-12/06, feature/2.2.0-exsurf)
+
+### The enforcement architecture
+
+**The one-point boundary**: `XdStorageProvider` wraps every storage instance at creation in
+`XdStorageExceptionSurface` (the JDK-proxy InvocationHandler — one instance, one proxy for the
+registry's life):
+- **the operations** (everything except the lifecycle) — any runtime/checked-non-bucket escape
+  wraps into `XdStorageException(operation + " failed: " + cause-message, cause)`; the
+  already-checked failures (the named subtypes) pass UNCHANGED — single wrap, the outermost
+  layer;
+- **the unchecked bucket** = `commitTransaction`/`rollbackTransaction` (the contract line 2) +
+  the lifecycle `beginTransaction`/`shutdown`/`close` (the sweep's decision: a consumer's
+  finally-rollback/shutdown never masks the original failure with a checked exception) — the
+  runtime escapes normalize into `XdStorageRuntimeException`, the `XdStorageRuntimeException`s
+  pass;
+- the JVM `Error`s pass untouched.
+
+Why the proxy and not the per-method wraps: ~60 public methods × the extraction churn vs ONE
+handler; the complete guarantee for the FUTURE leaks (a new engine throw cannot break the
+surface); zero double-wrap (the handler is the outermost layer by construction). The price = one
+reflective hop per facade call (the operation cost dwarfs it — noted for the perf ledger).
+
+### The fixes landed
+
+1. **The type tree**: `XdStorageConnectionException`, `XdStorageTrustBoundaryException`,
+   `XdStorageWrapperGenerationException` → `extends XdStorageException`; the dual throws
+   clauses collapsed across 27 files (+ the multi-catch normalizations, + the generated-wrapper
+   template — the generated `catch(Connection | Exception)` would not compile after the
+   re-parent). The generated wrappers' lazy-load catch = the base type now.
+2. **The commit bucket**: the dead `throws XdStorageException` on `commitTransaction` dropped
+   (the manager's commit path declares no checked — the clause was unreachable); the null-tx
+   guards (:213/:227) → `XdStorageRuntimeException`.
+3. **The census retypes**: the FK change-registry ×7 + the FK resource ×6 raw
+   `RuntimeException(e)` → `XdStorageRuntimeException(msg, e)`; the codegen
+   `ISE`/`RuntimeException` → `XdStorageWrapperGenerationException` (the checked chain through
+   the generator SPI — the AOT tool catches it into its own IOException bucket; the OPEN-time
+   supply check wraps into the unchecked open bucket — the lifecycle). The ObjectUtils NPE
+   guards stay (the internal defense — the facade/proxy covers the caller-facing nulls).
+4. **The null-vs-empty**: zero violated cells found (the sweep's result); the pins lock it.
+
+### The pins (XdStorageExceptionSurfaceContractTest ×11)
+
+Red-before (the run on the pre-fix tree): 3 red — the signatures (the 18 dual clauses on
+IXdFileStorage), the type-tree (3 re-parents missing), the closed-storage save (unchecked).
+Green after: 11/11. The families: the signatures (a) ×2 (the iteration = getDeclaredMethods,
+NO order assumption), the type-tree ×1, the behavioral (b) ×5 (the closed-storage save/commit,
+the null-tx through save, the null-object, the FK veto at commit), the empty collections (c) ×2,
+the rollback flow (d) ×1.
+
+### The consciously flipped tests (the old-type expectations through the surface)
+
+| Test | Was → Became |
+|---|---|
+| `XdStorageTransactionTest.testTransaction_CommitRollback_WithNull…` | IAE → `XdStorageRuntimeException` (the commit/rollback null-tx = the unchecked bucket) |
+| `XdStorageBackupToTest` ×4 (the closed-storage backup/begin) | `XdStorageRuntimeException` → the checked bucket for backupTo; `beginTransaction` stays unchecked (the lifecycle) |
+| `XdStorageS4LifecycleTest.testUseAfterShutdownFailsLoudly` | the raw RuntimeException → `XdStorageException` for save-after-shutdown (the operation bucket) |
+| `XdStorageS4LifecycleTest` readField + `XdStorageResourceRetentionTest.managerOf` | the reflection now unwraps the proxy to the raw impl (the fields live on XdStorage) |
+| `XdStoragePowerLossRecoveryMatrixTest.tornIdIndexTreeFailsLoud` | the accept-mode's raw-NPE rough edge → the wrapped `XdStorageException` (the contract removes the raw escapes; the marker text updated) |
+| `XdStorageRangeSearchQueryTest.mixedTypeFailsLoudly` | the range loudness RE → `XdStorageException` (the operation bucket; the helper unwrapped) |
+| `SearchGuideExamplesTest.enumRangeBoundsAreNotServed` + the guide block | the range-gate asserts RE → `XdStorageException` (the sync) |
+| `XdStorageWrapperJavaBeansContractTest.simpleWrapperGenerationWithoutObjectIdFailsLoudly` | ISE → `XdStorageWrapperGenerationException` |
+| `XdStorageChildSearchJoinMatrixTest.childAloneDeleteRefusedByForeignKeyVeto` | unchanged (the FK veto at commit = the unchecked bucket — the contract confirms it) |
+
+The manager-level tests (`XdStorageTransactionTest.testStartCriticalSection…` and the manager's
+own null-guards) = the INTERNAL surface — NOT the facade contract; unchanged (the sweep's
+scope line).
+
+### The gates
+
+- The full suite: 1990 tests / 0f / 0e / 9s — ×3 BUILD SUCCESS (the rounds 4–6; the flip
+  inventory came from the rounds 1–3: 13 failures → 6 → 4 → 0).
+- `javadoc:jar -Prelease`: BUILD SUCCESS, 0 warnings.
+- The checkstyle gate green at every commit step.
