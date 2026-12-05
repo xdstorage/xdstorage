@@ -1,0 +1,16 @@
+{
+  "set": "bench220-final-2026-12",
+  "date": "2026-12-06",
+  "tree": "feature/2.2.0-bench220 from main 5fdd208 (the RC candidate: the full train merged — exsurf/btreeid/searchfix2/srchguide/btreeid-crossprocess included)",
+  "jdk": "21.0.7 (openjdk 21.0.7 2025-04-15)",
+  "cpuCores": 24,
+  "load": "the writer run at ~2.4-2.9 loadavg; a foreign runaway process (TestFx5, another session's, 2h05m at 99.8% CPU) SUSPENDED via kill -STOP for the measurement window (resumable); a local llama process (~0.5 core) left running and recorded here",
+  "protocol": {
+    "coreWalls": "XdStorageProfilingDriver <scenario> <N> 12 — the window TOTALS printed; the ops/s = the totals / 12 (the 68 walls' unit)",
+    "repeats": "each wall x2 runs, the median+spread in the digest",
+    "fkWalls": "JMH XdStorageForeignKeyBenchmark -f 1 -wi 2 -w 2s -i 3 -r 5s -Xmx2g, fkEnabled=true atomicCommits=false, childrenPerParent x parents per the leafscan cells",
+    "oneScenarioPerJvm": true,
+    "foreground": true
+  },
+  "note": "the numbers = the same-machine fresh pair vs the 68 walls (the SAME driver, the SAME units) — no cross-tree raw comparisons"
+}
