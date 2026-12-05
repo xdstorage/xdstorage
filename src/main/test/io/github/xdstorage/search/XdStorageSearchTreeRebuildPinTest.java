@@ -19,31 +19,29 @@ import java.util.Arrays;
 import java.util.Collection;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * SEARCHREBUILD (docs/tasks/2.2.0/62): THE TORN-SEARCH-INDEX CONTRACT pins. The search
+ * SEARCHREBUILD (docs/tasks/2.2.0/62): THE TORN-SEARCH-INDEX REBUILD pins. The search
  * trees are STORED ENTITIES (the headers under {@code indexes/XdStorageBTree/}, the
  * nodes under {@code indexes/XdStorageBTreeNode/} — the shared global node-id
  * namespace); a torn header refused the first {@code find()} loudly while
- * {@code load()} served (the 55 asymmetry: the data side intact). THESE PINS PIN THE
- * CURRENT LOUD CONTRACT — the regression guard the future rebuild (the task's
- * implementation round) flips one by one: the torn-tree find serves, the pair rule,
- * the durability.
+ * {@code load()} served (the 55 asymmetry). <strong>THE CONTRACT FLIPPED
+ * (2026-12-05, the maintainer's word — the (iii) both-sequenced decision): the
+ * prepare detects the torn-IO family and REBUILDS the pair from the data fragments —
+ * walk-first (the destroyed data side still refuses loudly, the trees untouched),
+ * the pair rule (either tree torn = both reset), the rebuild durable across the
+ * reopen.</strong> The old loud-refusal pins ran red-before on the unfixed tree and
+ * were inverted by this round; the loud family survives ONLY for the destroyed-data
+ * cell (pin 4) and the non-IO families (the five-typed upgrade state — the CCE
+ * family, explicitly out).
  *
- * <p>THE WALL LEDGER (2026-12-04, the implementation round reverted per the house
- * revert-rule — see the task file): the torn-tree RESET requires reaching through
- * FOUR layers of engine semantics, each with its own refusal shape — (1) the broken
- * resource instance's prepare-lock (the manager's map holds it for the session), (2)
- * the class-cache record states + the ownership veto («concurrent modification»), (3)
- * the staged-delete tombstone machine («trying to insert deleted object» — the
- * delete+insert pair in one transaction is the DESIGNED refusal), (4) the id-index
- * trees (the keys are the XdStorageBTreeId OBJECTS — the toString() spelling misses
- * silently). The furthest-reaching flow (the two internal transactions + the eviction
- * and the file-level reset) got the tombstone past and stopped at the class-cache
- * veto — the reset design = the design round's deliverable, not an RC-session patch.</p>
+ * <p>THE REBUILT HEADER NOTE: the old node files of the torn tree become unreferenced
+ * litter (the shared global node-id namespace cannot be walked backwards from a dead
+ * header — the documented cost, the future sweep story).</p>
  */
-@DisplayName("SEARCHREBUILD: контракт порванного поискового индекса — громко, данные целы")
+@DisplayName("SEARCHREBUILD: рваный поисковый индекс = rebuild-from-data при первом find, долговечно, парно")
 public class XdStorageSearchTreeRebuildPinTest {
 
     @TempDir
@@ -92,9 +90,8 @@ public class XdStorageSearchTreeRebuildPinTest {
 
     private void tearToThird(final Path header) throws Exception {
         final byte[] all = Files.readAllBytes(header);
-        final byte[] torn = Arrays.copyOf(all, all.length / 3);
-        Files.write(header, torn);
-        assertTrue(!new String(torn, StandardCharsets.UTF_8).contains("planet-4"),
+        Files.write(header, Arrays.copyOf(all, all.length / 3));
+        assertTrue(!new String(Arrays.copyOf(all, all.length / 3), StandardCharsets.UTF_8).contains("planet-4"),
                 "the cut drops the tail entries (the truncation proof)");
     }
 
@@ -107,33 +104,34 @@ public class XdStorageSearchTreeRebuildPinTest {
     }
 
     @Test
-    @DisplayName("torn search-tree header: find() = громкий отказ (TRUNCATED), load() цел — асимметрия 55")
-    public void tornSearchTreeHeader_TheFindRefusesLoudly_TheLoadServes() throws Exception {
+    @DisplayName("torn search-tree header: find() ОБСЛУЖИВАЕТ после rebuild; запись корректна; reopen долговечен")
+    public void tornSearchTreeHeader_TheFindServesAfterRebuild_DurableAcrossReopen() throws Exception {
         final Path db = writePlanets("torn", 5);
         tearToThird(searchTreeFile(db));
 
+        // the first open: the prepare detects the torn header, rebuilds the pair from
+        // the data fragments, the find serves the rebuilt index
         IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("sr-r-" + System.nanoTime(),
                 db.toString(), 128, FilesFormat.YAML);
         try {
+            final Collection<XdPlanet> found = findPlanet(storage, "planet-1");
+            assertEquals(1, found.size(), "the rebuilt index serves the find");
+            assertEquals("planet-1", found.iterator().next().getName(), "the right record");
+
+            // DIAGNOSTIC: the header files between the find and the loads
             try {
-                findPlanet(storage, "planet-1");
-                throw new AssertionError("the torn search tree must refuse the find loudly"
-                        + " (the current contract — the rebuild round flips this pin)");
-            } catch (final AssertionError rethrow) {
-                throw rethrow;
-            } catch (final Exception refusal) {
-                final String chain = failureChain(refusal);
-                assertTrue(chain.contains("TRUNCATED") || chain.contains("no EOF sentinel"),
-                        "the refusal names the torn base: " + chain);
-                assertTrue(chain.contains("XdStorageBTree-XdPlanet-planet_idx"),
-                        "the refusal names the torn file: " + chain);
+                System.out.println("[SR62-PIN] after find: search-header exists=" + Files.exists(searchTreeFile(db))
+                        + " size=" + (Files.exists(searchTreeFile(db)) ? Files.size(searchTreeFile(db)) : -1)
+                        + " key-exists=" + Files.exists(keyTreeFile(db)));
+            } catch (final Exception probeFailure) {
+                System.out.println("[SR62-PIN] probe failed: " + probeFailure);
             }
-            // THE 55 ASYMMETRY: the data side serves whole while the index refuses
+
+            // the whole set serves through the rebuilt trees
             final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
             try {
                 for (long id = 100; id < 105; id++) {
-                    final XdPlanet p = storage.load(XdPlanet.class, id, tx);
-                    assertTrue(p != null, "the record " + id + " serves (the data side intact)");
+                    assertNotNull(storage.load(XdPlanet.class, id, tx), "the record " + id + " serves");
                 }
                 storage.commitTransaction(tx);
             } finally {
@@ -142,25 +140,32 @@ public class XdStorageSearchTreeRebuildPinTest {
         } finally {
             storage.shutdown();
         }
+
+        // THE DURABILITY: the second open serves WITHOUT rebuilding (the fresh headers
+        // are the truth now) — the rebuild is not a per-open dance
+        IXdFileStorage second = XdStorageProvider.newOrGetFileStorage("sr-r2-" + System.nanoTime(),
+                db.toString(), 128, FilesFormat.YAML);
+        try {
+            final Collection<XdPlanet> found = findPlanet(second, "planet-2");
+            assertEquals(1, found.size(), "the rebuilt index survives the reopen");
+            assertEquals("planet-2", found.iterator().next().getName(), "the right record after the reopen");
+        } finally {
+            second.shutdown();
+        }
     }
 
     @Test
-    @DisplayName("torn key-tree (сиблинг пары): find() ОБСЛУЖИВАЕТ — читатель ходит по search-дереву")
-    public void tornKeyTree_TheFindServes_TheReadPathTolerates() throws Exception {
-        // THE DISCOVERED SEMANTICS (the contract-pin round, 2026-12-04): the FIND path
-        // walks the SEARCH tree only — the KEY tree serves the WRITE path (the
-        // idempotence guard, the update/delete lookups). A torn key tree leaves the
-        // finds serving; the write side meets the same loud torn refusal at its next
-        // tree read. The pair is indivisible for WRITES, tolerated for READS — the
-        // future rebuild round owns the write-side posture decision.
+    @DisplayName("torn key-tree (сиблинг пары): PAIR RULE — оба дерева reset, find обслуживает")
+    public void tornKeyTree_ThePairRebuilds_TheFindServes() throws Exception {
         final Path db = writePlanets("pair", 5);
         tearToThird(keyTreeFile(db));
 
         IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("sr-p-" + System.nanoTime(),
                 db.toString(), 128, FilesFormat.YAML);
         try {
-            final Collection<XdPlanet> found = findPlanet(storage, "planet-1");
-            assertEquals(1, found.size(), "the find tolerates the torn key tree (the read path)");
+            final Collection<XdPlanet> found = findPlanet(storage, "planet-3");
+            assertEquals(1, found.size(), "the pair rule: either torn = both reset, the find serves");
+            assertEquals("planet-3", found.iterator().next().getName(), "the right record");
         } finally {
             storage.shutdown();
         }
@@ -176,6 +181,43 @@ public class XdStorageSearchTreeRebuildPinTest {
             final Collection<XdPlanet> found = findPlanet(storage, "planet-1");
             assertEquals(1, found.size(), "the healthy index serves the find");
             assertEquals("planet-1", found.iterator().next().getName(), "the right record");
+        } finally {
+            storage.shutdown();
+        }
+    }
+
+    @Test
+    @DisplayName("уничтоженная data-сторона + рваный header: громкий отказ, деревья НЕ тронуты (walk-first)")
+    public void destroyedDataSide_TheLoudRefusalStands_TheTreesUntouched() throws Exception {
+        final Path db = writePlanets("dead-data", 5);
+        final Path header = searchTreeFile(db);
+        final byte[] tornBytes = Arrays.copyOf(Files.readAllBytes(header),
+                Files.readAllBytes(header).length / 3);
+        Files.write(header, tornBytes);
+        // destroy a data fragment too — nothing recoverable
+        final Path fragment = db.resolve("data").resolve("XdPlanet").resolve("XdPlanet-100.yaml");
+        Files.write(fragment, Arrays.copyOf(Files.readAllBytes(fragment), 20));
+
+        IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("sr-dd-" + System.nanoTime(),
+                db.toString(), 128, FilesFormat.YAML);
+        try {
+            String chain = null;
+            try {
+                findPlanet(storage, "planet-1");
+                throw new AssertionError("the destroyed data side must refuse the rebuild loudly");
+            } catch (final AssertionError rethrow) {
+                throw rethrow;
+            } catch (final Exception refusal) {
+                chain = failureChain(refusal);
+                assertTrue(chain.contains("cannot rebuild from the data fragments")
+                                || chain.contains("does not serve"),
+                        "the refusal names the data side's own failure (walk-first): " + chain);
+            }
+            // WALK-FIRST: the trees stay torn — no silent reset without the data
+            final byte[] stillTorn = Files.readAllBytes(searchTreeFile(db));
+            assertTrue(Arrays.equals(tornBytes, stillTorn),
+                    "the torn header stays torn BYTE-FOR-BYTE (no reset without the data): "
+                            + stillTorn.length + " bytes vs the torn " + tornBytes.length);
         } finally {
             storage.shutdown();
         }

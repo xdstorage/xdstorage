@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][IDXREC] The INDEX resources have no torn-base recovery — a power loss at the wrong moment leaves the folder's id-index unopenable"
 labels: [2.2.0-train, P2, engine, durability]
-status: done (2026-12-04: the rebuild-from-data LANDED by the maintainer's word («правим и доделываем все новые находки»); the pins flipped; the FLAKY row closed; the search trees = the recorded follow-up)
+status: done (2026-12-04: the rebuild-from-data LANDED by the maintainer's word («правим и доделываем все новые находки»); the pins flipped; the FLAKY row closed; **the search trees follow-up CLOSED 2026-12-05 (task 62 SEARCHREBUILD: the torn-IO trigger rebuilds the pair from the data fragments at the first find — see docs/tasks/2.2.0/62-search-tree-rebuild.md)**)
 ---
 
 ## Summary

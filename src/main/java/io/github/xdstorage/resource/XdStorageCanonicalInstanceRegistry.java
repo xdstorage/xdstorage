@@ -83,4 +83,21 @@ public class XdStorageCanonicalInstanceRegistry {
     public void clear() {
         instances.clear();
     }
+
+    /**
+     * SEARCHREBUILD (docs/tasks/2.2.0/62): drops ONE registration so the next load
+     * re-parses and re-adopts a fresh canonical. The references-resource prepare adopts
+     * the reference wrappers as canonicals (the references' records and the real trees
+     * share the id spelling); the torn-tree recovery must drop the poisoned id_index
+     * entry before the next tree load re-parses the REAL tree file.
+     *
+     * @param clazz the infrastructure class
+     * @param id    the object id of the registration to drop
+     */
+    public void unregister(final Class<?> clazz, final Object id) {
+        if (clazz == null || id == null) {
+            return;
+        }
+        instances.remove(clazz.getName() + "#" + id);
+    }
 }

@@ -2,8 +2,16 @@ package io.github.xdstorage.search;
 
 import org.slf4j.LoggerFactory;
 import org.slf4j.Logger;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 
 import io.github.xdstorage.IXdStorage;
+import io.github.xdstorage.transaction.IXdStorageTransaction;
 import io.github.xdstorage.IXdStorageWatcher;
 import io.github.xdstorage.XdStoragePolicy;
 import io.github.xdstorage.btree.XdStorageBTree;
@@ -379,6 +387,201 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         }
     }
 
+    /**
+     * SEARCHREBUILD (docs/tasks/2.2.0/62): the tree load with the torn-base recovery.
+     * The BTree entities are StoreAsSingleObject — their id IS the header file's
+     * spelling — and a torn header refuses the record-level load (the storage-IO
+     * family: TRUNCATED / no EOF sentinel). On that family this helper REBUILDS the
+     * torn pair from the data fragments (walk-first: the destroyed data side refuses
+     * loudly with the trees untouched; the pair rule: either tree torn = both reset)
+     * and retries the load, which now serves the fresh rebuilt tree. The non-IO
+     * families (the five-typed upgrade state — the CCE family) are NOT ours: rethrown.
+     */
+    private XdStorageBTree loadTreeServingRebuild(final XdStorageBTreeId treeId, final XdStorageClassInfo clInfo,
+                                                  final String indexName, final IXdStorage storage,
+                                                  final IXdStorageTransaction transaction) throws
+            XdStorageException, XdStorageConnectionException {
+        try {
+            return storage.load(XdStorageBTree.class, treeId, transaction);
+        } catch (final XdStorageException torn) {
+            if (!isStorageIoTornFamily(torn)) {
+                throw torn;
+            }
+            rebuildTornTreePair(clInfo.getClazz(), indexName);
+            return storage.load(XdStorageBTree.class, treeId, transaction);
+        }
+    }
+
+    /** SEARCHREBUILD 62: the storage-IO torn family marker walk (TRUNCATED / no EOF sentinel). */
+    static boolean isStorageIoTornFamily(final Throwable failure) {
+        for (Throwable c = failure; c != null; c = c.getCause()) {
+            final String message = String.valueOf(c.getMessage());
+            if (message.contains("TRUNCATED") || message.contains("no EOF sentinel")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * SEARCHREBUILD 62: THE PAIR REBUILD-FROM-DATA (walk-first; the pair rule; the
+     * internal transaction — the caller's tx may roll back, the rebuild must not).
+     * The class-cache records of the torn class were never loaded in this session
+     * (the record-level read IS the refusal), so the fresh same-id saves take the
+     * clean insert path — the insert-purity veto never fires: no record exists to
+     * veto. The old node files of the torn trees become unreferenced litter (the
+     * documented cost).
+     */
+    void rebuildTornTreePair(final Class<?> cl, final String indexName) throws XdStorageException {
+        final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
+        final XdStorageBTreeId searchBTreeId = new XdStorageBTreeId(cl, indexName);
+        final XdStorageBTreeId keyBTreeId = new XdStorageBTreeId(cl, "key_" + indexName);
+        // THE RECOVERY = THE WALL LADDER IN REVERSE. THE ORDER IS THE CONTRACT:
+        // (1) WALK-FIRST — the data fragments are read through the engine's own
+        // data-resource machinery (the 55 walk) in a read-only internal transaction;
+        // a destroyed data side refuses HERE, loudly, with the torn trees untouched
+        // (nothing recoverable = no reset). (2) THE TORN HEADER FILES are deleted
+        // (the file-level reset — the record-level reads then see the missing files,
+        // which is the clean state). (3) THE CACHE EVICTIONS: the per-id header
+        // resources (their dead in-memory states die) and the REFERENCES records (the
+        // reference insert would veto on them — the ARM-3 stack: the creator =
+        // insertReference). (4) THE FRESH SAVES + THE RE-INSERTS commit in an internal
+        // transaction (the caller's find tx may roll back; the rebuild survives it).
+        // The entity-level deletes are NOT used at all: they would read the torn
+        // files and their tombstones would block the fresh same-id saves (the ARM-1
+        // finding). The old node files = the documented litter.
+        final io.github.xdstorage.transaction.IXdStorageTransactionManager txManager =
+                services.getTransactionsManager();
+        final int filling = clInfo.getIndexes().get(indexName).getIndexFillingValue();
+        final XdStorageSearchIndex index = clInfo.getIndexes().get(indexName);
+
+        // ── 1. WALK-FIRST (the read-only internal tx; the loud gate)
+        final List<Object> records = new ArrayList<>();
+        final Map<Object, String> tails = new HashMap<>();
+        io.github.xdstorage.transaction.XdStorageTransaction walk =
+                (io.github.xdstorage.transaction.XdStorageTransaction) txManager.beginTransaction(60_000L);
+        try {
+            final io.github.xdstorage.resource.IXdStorageResourceNamingService naming = services.getNamingService();
+            final String dataClassJournalDir = String.valueOf(naming.toFileName(
+                    naming.getDataClassJournalDir(clInfo.getClazz()), clInfo.getClazz()));
+            final File dataClassDir = new File(dataClassJournalDir).getParentFile();
+            if (dataClassDir != null && dataClassDir.isDirectory()) {
+                final File[] fragments = dataClassDir.listFiles((dir, name) -> name.endsWith(".yaml"));
+                if (fragments != null) {
+                    java.util.Arrays.sort(fragments);
+                    final java.nio.file.Path anchor = java.nio.file.Paths.get(naming.getStorageAnchor());
+                    for (final File fragment : fragments) {
+                        final String tail = anchor.relativize(fragment.toPath().toAbsolutePath()).toString()
+                                .replace(File.separatorChar, '/');
+                        final io.github.xdstorage.resource.IXdStorageDaoResource data =
+                                services.getResourcesManager().lockResource(tail, clInfo, walk);
+                        for (final Object record : data.read(walk)) {
+                            records.add(record);
+                            // the fragment's tail = the record's resourceId (the
+                            // StoreAsClassObjects fetch path reads it from the index record)
+                            final Object rawId = clInfo.getIdField().get(record);
+                            if (rawId != null) {
+                                final Object restored = io.github.xdstorage.utils.XdStorageKeyTypeRestore.restore(
+                                        rawId, clInfo.getIdField().field.getType());
+                                tails.put(restored, tail);
+                            }
+                        }
+                    }
+                }
+            }
+            txManager.commitTransaction(walk);
+        } catch (final Exception walkFailure) {
+            try {
+                txManager.rollbackTransaction(walk);
+            } catch (final Exception ignored) {
+                // the loud failure below carries the real cause
+            }
+            throw new XdStorageException("invalid state of database: search index '" + indexName + "' of "
+                    + cl.getName() + " cannot rebuild from the data fragments — the data side does not serve"
+                    + " (nothing recoverable)", walkFailure);
+        }
+
+        // ── 2. THE TORN HEADER FILES DELETED (the record-level reads now see the clean state)
+        try {
+            Files.deleteIfExists(treeHeaderFile(searchBTreeId));
+            Files.deleteIfExists(treeHeaderFile(keyBTreeId));
+        } catch (final IOException deleteFailure) {
+            throw new XdStorageException("invalid state of database: search index '" + indexName + "' of "
+                    + cl.getName() + " cannot reset the torn tree headers for the rebuild", deleteFailure);
+        }
+
+        // ── 3+4. THE EVICTIONS + THE FRESH SAVES + THE RE-INSERTS (the internal tx)
+        io.github.xdstorage.transaction.XdStorageTransaction internal =
+                (io.github.xdstorage.transaction.XdStorageTransaction) txManager.beginTransaction(60_000L);
+        try {
+            services.getResourcesManager().evictBTreeHeaderResourcesForRebuild(
+                    java.util.Arrays.asList(searchBTreeId, keyBTreeId));
+            // the references = the BTREE CLASS's id-index (the BTree entities are the
+            // stored ones — their references file), NOT the entity class's
+            services.getResourcesManager().evictReferencesForRebuild(
+                    io.github.xdstorage.utils.XdStorageObjectUtils.getClassInfo(XdStorageBTree.class),
+                    java.util.Arrays.asList(searchBTreeId, keyBTreeId), internal);
+            // SEARCHREBUILD 62: the references prepare (above) adopts the reference
+            // wrappers as canonicals — the id_index tree's canonical = a lazy wrapper
+            // whose find answers empty (the poisoned entry). Drop it: the next load
+            // re-parses the REAL id_index tree file.
+            services.getCanonicalInstances().unregister(XdStorageBTree.class,
+                    new XdStorageBTreeId(cl, "id_index"));
+            final IXdStorage storage = services.getStorage();
+            final XdStorageBTree freshSearch = new XdStorageBTree(searchBTreeId, false, filling);
+            services.getCanonicalInstances().register(XdStorageBTree.class, searchBTreeId, freshSearch);
+            storage.save(freshSearch, internal);
+            final XdStorageBTree freshKey = new XdStorageBTree(keyBTreeId, false, filling);
+            services.getCanonicalInstances().register(XdStorageBTree.class, keyBTreeId, freshKey);
+            storage.save(freshKey, internal);
+
+            final io.github.xdstorage.search.IXdStorageSearchIndexDaoResource indexResource =
+                    services.getResourcesManager().lockSearchIndexResource(clInfo, indexName, internal);
+            int rebuilt = 0;
+            for (final Object record : records) {
+                // BUG-C/E: the walk's raw-parsed entities carry the raw id-field values
+                // (the YAML round-trip: the Long ids come back as Strings) — restore the
+                // id to the entity's id-field type BEFORE the re-insert, otherwise the
+                // rebuilt trees hold the mis-typed ids and the find's record fetch
+                // misses (the null-resourceId NPE downstream).
+                final Object entityId = clInfo.getIdField().get(record);
+                final Object restoredId = io.github.xdstorage.utils.XdStorageKeyTypeRestore.restore(
+                        entityId, clInfo.getIdField().field.getType());
+                if (restoredId != entityId) {
+                    clInfo.getIdField().set(record, restoredId);
+                }
+                final XdStorageSearchIndexRecord indexRecord =
+                        buildIndexRecord(index, record, internal);
+                // StoreAsClassObjects: the fetch reads the record's own resourceId tail —
+                // set it from the walk (the fresh in-memory object has no file history)
+                final String tail = tails.get(restoredId);
+                if (tail != null) {
+                    indexRecord.setResourceId(tail);
+                }
+                indexResource.insert(indexRecord, internal);
+                rebuilt++;
+            }
+            txManager.commitTransaction(internal);
+            log.warn("search index '{}' of {}: the torn tree pair REBUILT from the data fragments: {} record{} "
+                            + "re-indexed; the old tree node files are unreferenced litter",
+                    indexName, cl.getName(), rebuilt, rebuilt == 1 ? "" : "s");
+        } catch (final Exception rebuildFailure) {
+            try {
+                txManager.rollbackTransaction(internal);
+            } catch (final Exception ignored) {
+                // the loud failure below carries the real cause
+            }
+            throw new XdStorageException("invalid state of database: search index '" + indexName + "' of "
+                    + cl.getName() + " rebuild from the data fragments failed (the pair reset; the next find "
+                    + "retries)", rebuildFailure);
+        }
+    }
+
+    private java.nio.file.Path treeHeaderFile(final XdStorageBTreeId id) {
+        return java.nio.file.Paths.get(services.getNamingService().getStorageAnchor(),
+                "indexes", "XdStorageBTree", "XdStorageBTree-" + id + ".yaml");
+    }
+
     @Override
     public void insert(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException {
@@ -502,7 +705,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
 
         final XdStorageBTreeId searchBTreeId = new XdStorageBTreeId(clInfo.getClazz(), indexName);
 
-        final XdStorageBTree tree = storage.load(XdStorageBTree.class, searchBTreeId, transaction);
+        final XdStorageBTree tree = loadTreeServingRebuild(searchBTreeId, clInfo, indexName, storage, transaction);
         if (tree != null) {
             restoreSearchKeyTypesIfNeeded(tree, clInfo, index, storage, transaction);
             // FP-1b: ORDER BY / LIMIT / OFFSET request the shaping-aware evaluation, which
@@ -536,8 +739,8 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
 
         final XdStoragePolicy policy = clInfo.getPolicy();
         final IXdStorage storage = services.getStorage();
-        final XdStorageBTree tree = storage.load(XdStorageBTree.class, new XdStorageBTreeId(clInfo.getClazz(),
-                indexName), transaction);
+        final XdStorageBTree tree = loadTreeServingRebuild(new XdStorageBTreeId(clInfo.getClazz(), indexName),
+                clInfo, indexName, storage, transaction);
         if (tree == null) {
             return 0L;
         }
@@ -725,8 +928,8 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         boolean treeAvailable = true;
         if (transaction != null) {
             final IXdStorage storage = services.getStorage();
-            final XdStorageBTree tree = storage.load(XdStorageBTree.class,
-                    new XdStorageBTreeId(clInfo.getClazz(), indexName), transaction);
+            final XdStorageBTree tree = loadTreeServingRebuild(new XdStorageBTreeId(clInfo.getClazz(), indexName),
+                    clInfo, indexName, storage, transaction);
             treeAvailable = tree != null;
         }
         return buildQueryPlan(clInfo, indexName, query, treeAvailable);
