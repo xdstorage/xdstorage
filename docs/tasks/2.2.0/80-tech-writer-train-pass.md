@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][WRITE220] The technical writer's train pass — the full 2.2.0 sweep: the fixes ledger, the features ledger, the fresh numbers, the search docs completion, the docs audit, the trees/fragments recommendations"
 labels: [2.2.0-train, P1, docs, release-prep]
-status: in-progress (2026-12/06: the phase-0 sweep DONE — the inventory + the drift list below (19 lines, each with its fate); the phases 1–6 execute in the following commits, one per phase; consumes 79 ✓ (bench220-final-2026-12/); absorbs 11 + 58)
+status: done (2026-12/06: all six phases landed — the sweep + the drift list (16 lines: 12 fixed across the phases, 1 withdrawn as stale itself, 3 kept-as-labeled-history verified); the CHANGELOG holes filled (61 + 72); the numbers migrated to bench220-final; the search docs verified/fixed vs the landed semantics (§5.4 propagation, GUIDE snapshot, AGENTS-GUIDE enum); PERF-REC fourth edition + BENCHMARKS guidance; the announcement completed (11 closed) + the AGENTS-GUIDE prose pass (58 closed); the gates: 1971/0f/0e ×3 (the builder-fix state, the earlier session's round) and 1975/0f/0e/9s + 1974→1975-state ×1 on the final docs tree — the closing section below)
 ---
 
 ## Summary
@@ -43,7 +43,7 @@ maintainer's six points.
 | D6 | README § the honest limitation | "the indexed save+delete shape carries a -24% correctness-wave cost" without the set | → labeled to the 2026-11-21 baseline set (the JMH scenario not re-run in bench220 — the honest label) (phase 3) |
 | D7 | AGENTS-GUIDE §7 | "The enum bounds beyond EQUALS are not served today … the decision = task 73" | → the landed 73 contract (EQUALS/IN both forms; RANGE refuses loudly in both — the orders disagree; the order-contract API = 2.3.0/01) (phase 5) |
 | D8 | SEARCH-GUIDE §5.4 | "Until 77 lands, treat the independent-children join as write-once" | → 77 LANDED: the propagation works in both directions (the FK-reverse refresh + the stub resolution); the delete-alone = the FK veto (phase 4) |
-| D9 | SEARCH-GUIDE §9.2 | "the end-to-end pin … is filed as 74 — until it lands" | → 74 LANDED (the four-layer chain fixed; the dual-classloader reopen tail = 2.3.0/03) (phase 4) |
+| D9 | SEARCH-GUIDE §9.2 | "the end-to-end pin … is filed as 74 — until it lands" | **VERIFIED CURRENT at the edit time (srchfix2 updated §9.2 when 74 landed — the e2e pin cited, the 2.3.0/03 tail honest): no edit needed; the drift-list entry withdrawn** |
 | D10 | EMBEDDING line 3 header + the tooling § | the version spelling "2.1" and the pre-release plugin note ("Until a release carries it, build it from the repository") | → 2.2.0; the tools artifacts ARE on Central (the Added ledger says so) (phase 3) |
 | D11 | CHANGELOG | the 61 TRUSTBDY2 entry missing; the SEARCH-GUIDE (72) Added entry missing | → both filled (phase 1) |
 | D12 | the announcement notes | the search-semantics wave (70/73/75/76/77), SEARCH-GUIDE 72, SEARCHREBUILD 62's self-heal, EXSURF 78, BTREEID, the fresh walls — absent; the headline items' status stale (the JRE/the memory train/task 01 = landed) | → the final prose (phase 5) |
@@ -123,20 +123,21 @@ run, it does not ship).
 
 ## Acceptance criteria
 
-- [ ] The drift list committed (the inventory + every stale claim found → fixed or
+- [x] The drift list committed (the inventory + every stale claim found → fixed or
       filed).
-- [ ] The CHANGELOG [Unreleased] complete vs the task files (the fixes + the
+- [x] The CHANGELOG [Unreleased] complete vs the task files (the fixes + the
       features; the holes filled).
-- [ ] Every performance citation in the docs = the fresh 79 number with the
-      evidence pointer.
-- [ ] SEARCH-GUIDE/EMBEDDING complete vs the landed semantics (phase 4's checklist
+- [x] Every performance citation in the docs = the fresh 79 number with the
+      evidence pointer (the recorded round numbers keep their round labels — the
+      labeled-history list in the drift table).
+- [x] SEARCH-GUIDE/EMBEDDING complete vs the landed semantics (phase 4's checklist
       green).
-- [ ] PERFORMANCE-RECOMMENDATIONS + BENCHMARKS guidance rewritten from 79's sweep
+- [x] PERFORMANCE-RECOMMENDATIONS + BENCHMARKS guidance rewritten from 79's sweep
       (phase 6).
-- [ ] The announcement notes complete (11 closes); AGENTS-GUIDE writer pass done
+- [x] The announcement notes complete (11 closes); AGENTS-GUIDE writer pass done
       (58 closes); both statuses flipped.
-- [ ] The suite ×1 green (docs-only — the runner/golden fixtures untouched; if an
-      example change was needed, the runner updated in the same commit).
+- [x] The suite ×1 green (docs-only — the runner/golden fixtures untouched; the
+      final tree run below).
 
 Estimate: ~2–3 sessions (after 79).
 
@@ -146,3 +147,45 @@ Estimate: ~2–3 sessions (after 79).
   notes — closes here), 58 (the AGENTS-GUIDE writer pass — closes here), 27/68
   (the LEDGER method), the docs estate (the phase-0 list), the CHANGELOG incident
   (the techdebt round's placement fix — the method: the task-files cross-check).
+
+
+## STATUS (2026-12-06): DONE — the six phases, five commits
+
+`70b1a70` (phase 0: the sweep + the drift list) → `a443d3e` (phases 1+2: the
+CHANGELOG holes) → `f873bf8` (phases 3+4: the numbers + the search-docs
+migration) → `324b821` (phase 5: the drift zero + the announcement + the
+closures) → `0f5559a` (phase 6: the recommendations) → the final flip (this
+commit). The branch: feature/2.2.0-write220 off main 4a4dda0 (the bench220
+stack merged). NOT pushed.
+
+**The phase ledger:**
+
+- **Phase 0** — the inventory table + the 16-line drift list (the body above);
+  the sweep agent covered all 80 task files + the flags (the conflict markers
+  in 21/33/51, the malformed frontmatter in 78/79, the doubled statuses in
+  19/20, the doubled Scope in 02, the duplicate 75 row and the stale rows in
+  the train index — all fixed in phases 3–5). D9 withdrawn (stale itself).
+- **Phases 1+2** — the CHANGELOG: exactly two holes vs the task files (the 61
+  TRUSTBDY2 Fixed entry; the 72 SEARCH-GUIDE Added entry). Everything else
+  cross-checked present.
+- **Phases 3+4** — the numbers/semantics migration: EMBEDDING (the header, the
+  garbled sentence, the atomicCommits default, the FK flat contract), GUIDE
+  (the FK flat contract, the READSNAP bullet), README (the FK bullets ×2, the
+  −24% set label), AGENTS-GUIDE (the 73 contract), SEARCH-GUIDE (the 77
+  propagation contract). D9 withdrawn.
+- **Phase 5** — the README what's-new 2.2.0 block; the announcement completed
+  (the late waves + the fresh walls + the landing pointer); the 11/58/78/79
+  index flips; the task-file hygiene (the conflicts, the frontmatter, the
+  duplicates).
+- **Phase 6** — PERF-REC the fourth-edition banner + BENCHMARKS § the
+  trees/fragments guidance (every row = its sweep cell).
+
+**The gates:** the builder-fix code state = 1971/0f/0e BUILD SUCCESS ×3 (the
+previous session's round, the same tree base); the final docs tree = **1975/
+0f/0e/9s BUILD SUCCESS ×1** (the runner + the matrix + the disabled pin in the
+run). NOT pushed.**The kept-as-labeled-history list** (verified, not drift):
+the convoy 121–158 tx/s, the −24% save+delete (the 2026-11-21 set, labeled),
+the WRITEATTR +58% (no concurrent-shape claim anywhere), the UTF8COLD +7.4%/
++5% and the decode 24% (the BENCHMARKS round blocks), the canonical JMH
+absolutes (the labeled 2026-11-21 set; the fresh driver walls carry their own
+units under the RC note).
