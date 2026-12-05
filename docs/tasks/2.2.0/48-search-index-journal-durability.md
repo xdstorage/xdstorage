@@ -67,7 +67,7 @@ Estimate: ~1 session (the contract) + the implementation per the decision.
 
 ## References
 
-- The external evaluation 2026-11-23, §3.3.2 (the never-flushed journal)
+- The self-authored evaluation 2026-11-23, §3.3.2 (the never-flushed journal)
 - `XdStorageSearchIndexJournal.java` (the append path; no flush call)
 - Task 06 journal-wal-txid (the main-journal durability neighbor)
 - The BUG-E index restoration + `recoverInfraFromCommittedFiles` (the rebuild path)

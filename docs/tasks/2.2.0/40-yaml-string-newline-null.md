@@ -170,7 +170,7 @@ quoted value on read. No benchmark claim is made; the write path itself is untou
 
 ## References
 
-- The external evaluation 2026-11-23, §3.3.6 (both defects; verified against main)
+- The self-authored evaluation 2026-11-23, §3.3.6 (both defects; verified against main)
 - `XdStorageYamlBlockObjectsWriter.java:231–241` (encode), `XdStorageYamlBlockObjectsReader.java:137` (null)
 - `src/main/test/io/github/xdstorage/properties/PropModel.java:17–21` (the disclosed avoidance)
 - Task 02 loud-failures (the loud-rejection posture for the save-time option)

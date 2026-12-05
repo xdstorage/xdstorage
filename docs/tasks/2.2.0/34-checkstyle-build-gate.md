@@ -7,7 +7,7 @@ status: done (2026-12-02: phase-2b COMPLETE — the gate enforces; the half-flip
 ## Summary
 
 The build has JaCoCo (measure-only) and the enforcer, but NO static analysis. The
-external evaluation (2026-11-23, §3.4) makes this the headline quality ask. The
+self-authored evaluation (2026-11-23, §3.4) makes this the headline quality ask. The
 measured baseline it cites: 240 lines >160 chars, 75 methods >60 lines, 14 >100,
 ~1270 fully-qualified names in code, 11 `System.err/out.println` in main, 138 of 227
 core files carrying the executable bit. None of this is visible to the build today.
@@ -108,7 +108,7 @@ checkstyle-report upload.
 
 ## References
 
-- The external evaluation 2026-11-23, §3.4 (the metrics table) and §4.3 (the process
+- The self-authored evaluation 2026-11-23, §3.4 (the metrics table) and §4.3 (the process
   critique motivating the machine enforcement)
 - The javadoc campaign (2.1.0, task 28): the ratchet + the gate mechanics precedent
 - Task 43 VERIFYAPI — clears the 11 existing stderr sites (the regex ban's prerequisite)

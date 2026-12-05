@@ -23,7 +23,7 @@ recipe's precision.
 
 Estimate: ~1 session.
 
-## Scope amendment (2026-11-23, the external-evaluation intake §3.3.11 — verified against main)
+## Scope amendment (2026-11-23, the self-authored-evaluation intake §3.3.11 — verified against main)
 
 The replay's catch sits around the WHOLE read loop
 (`XdStorageYamlCommitJournal.readForReplay`, lines ~572–599): a parse error MID-FILE —

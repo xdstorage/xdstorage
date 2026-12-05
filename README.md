@@ -285,3 +285,10 @@ Notes:
 | [docs/FLAKY.md](docs/FLAKY.md) | known flaky test families and quarantine conventions |
 | [docs/RELEASE-PLAN.md](docs/RELEASE-PLAN.md) | release engineering |
 | [examples/quickstart](examples/quickstart/README.md) | the runnable end-to-end sample (the code behind the example) |
+
+## Contributing
+
+Inbound contributions are licensed under the project's Apache-2.0 license (the
+inbound=outbound default; no CLA). Pull requests welcome: keep the change
+focused, add or pin a test for the behavior, and run `mvn clean test` before
+opening. The DCO `Signed-off-by` line is appreciated but not required.

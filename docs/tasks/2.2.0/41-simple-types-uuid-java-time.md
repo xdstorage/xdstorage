@@ -108,7 +108,7 @@ finds nothing to update — checked).
 
 ## References
 
-- The external evaluation 2026-11-23, §3.3.8 (verified against main: the
+- The self-authored evaluation 2026-11-23, §3.3.8 (verified against main: the
   `isSimpleType` whitelist; the unreachable ctor fallback at
   `XdStorageDefaultSimpleTypeHelper.java:82–88`)
 - The PROPTEST estate (the seed-model pattern the pins follow)

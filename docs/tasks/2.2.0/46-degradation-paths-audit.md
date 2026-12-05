@@ -48,7 +48,7 @@ Estimate: ~1–2 sessions (the ledger only).
 
 ## References
 
-- The external evaluation 2026-11-23, §3.4 (the counts)
+- The self-authored evaluation 2026-11-23, §3.4 (the counts)
 - Task 02 loud-failures (the LOUD / KEEP+count / KEEP+WARN policy the SWALLOW class follows)
 - Task 01 consistency-core (the primitive migration that may absorb the sleep sites)
 - `XdStorageBTree.java:1519–1528` (the documented-deliberate sleep — the ledger's example row)

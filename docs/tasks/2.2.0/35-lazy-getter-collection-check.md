@@ -129,7 +129,7 @@ such a fix rides both lines; the 2.1.4 cut itself is the maintainer's call.
 
 ## References
 
-- The external evaluation 2026-11-23, §3.3.12 (verified against main: the inverted
+- The self-authored evaluation 2026-11-23, §3.3.12 (verified against main: the inverted
   checks are at lines 100/103 of `XdStorageWrapperBlockGettersGenerator.java`)
 - Task 22 lazy-read-snapshot (the lazy-load contract neighbor)
 

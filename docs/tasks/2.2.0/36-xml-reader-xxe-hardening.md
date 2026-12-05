@@ -115,7 +115,7 @@ the maintainer's call.
 
 ## References
 
-- The external evaluation 2026-11-23, §3.3.9 (verified against main: the four bare
+- The self-authored evaluation 2026-11-23, §3.3.9 (verified against main: the four bare
   factory sites)
 - Task 02 loud-failures (the refusal posture the pin follows)
 - Task 37 TRUSTBDY (the sibling design round)

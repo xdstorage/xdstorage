@@ -53,7 +53,7 @@ Estimate: ~2–3 sessions.
 
 ## References
 
-- The external evaluation 2026-11-23, §3.3.4 (+ BENCHMARKS.md § N50k, their line refs)
+- The self-authored evaluation 2026-11-23, §3.3.4 (+ BENCHMARKS.md § N50k, their line refs)
 - `XdStorageBTree.java:1394–1441` — the javadoc + the R-46 ban comment
 - Task 32 DUPRACE (the chain-walk machinery + its locking argument)
 - Task 21 FKWRITE (the keyed-descent precedent on the FK paths)

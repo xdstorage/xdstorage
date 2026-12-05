@@ -6,7 +6,7 @@ status: done (2026-12-02, lane-B: the triage executed — the claim 1 DISPROVEN 
 
 ## Summary
 
-The external evaluation (§3.3.14) carries three claims its own author did NOT verify
+The self-authored evaluation (§3.3.14) carries three claims its own author did NOT verify
 (they came from a timed-out sub-audit). The house rule — verify before filing — applies
 to them literally: this task is the verification round, and its deliverable is the
 triage report with confirmed/dismissed verdicts plus the spun tasks for whatever
@@ -51,7 +51,7 @@ Estimate: ~1 session.
 
 ## References
 
-- The external evaluation 2026-11-23, §3.3.14 (explicitly marked "не перепроверено")
+- The self-authored evaluation 2026-11-23, §3.3.14 (explicitly marked "не перепроверено")
 - Task 07 indexes-subdirectory (the migration-pattern template)
 - Tasks 02/06 (the recovery posture the XML verdict aligns to)
 

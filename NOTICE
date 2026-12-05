@@ -1,0 +1,21 @@
+XdStorage
+Copyright 2026 Evgeny Korolev
+
+This product includes software developed as part of the XdStorage project
+(https://github.com/xdstorage/xdstorage), licensed under the Apache License,
+Version 2.0 (the "License"); you may not use this product except in compliance
+with the License. A copy of the License ships with this distribution as the
+LICENSE file and is also available at http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, the software is
+distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,
+either express or implied.
+
+Third-party runtime dependencies (carried, not modified):
+- org.slf4j:slf4j-api — MIT license (the slf4j project)
+- org.apache.commons:commons-lang3 — Apache License, Version 2.0
+
+The Java wrapper classes the build-time generator (xdstorage-codegen-maven-
+plugin) writes into a consumer's build belong to that consumer's project; the
+Apache-2.0 license on the generator imposes no obligations on the generated
+output.

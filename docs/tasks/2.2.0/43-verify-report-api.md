@@ -49,7 +49,7 @@ Estimate: ~1 session.
 
 ## References
 
-- The external evaluation 2026-11-23, §3.3.13 (their refs: FolderVerifier 272–321;
+- The self-authored evaluation 2026-11-23, §3.3.13 (their refs: FolderVerifier 272–321;
   the Compact sites found by the intake sweep)
 - Task 34 CHECKSTYLE (the regex ban this task unblocks)
 - Task 16 tools-cli (the report's consumer)

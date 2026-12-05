@@ -1,5 +1,14 @@
 # XdStorage — Architect's Evaluation & Feature Proposal
 
+---
+
+**Origin note (2026-12-06):** this review was written by the project's own assistant
+session in the outside-architect perspective — it is self-authored, not an external
+reviewer's report. The "reviewer role" framing below is the stance the analysis was
+written in (kept because it made the critique concrete); the authorship is the
+project's.
+
+---
 Perspective: an outside Java architect discovers XdStorage on GitHub while choosing an embedded
 store for a JVM application, reads the documentation, compares it against the usual candidates,
 and writes down the verdict — including what would have to change for XdStorage to win more of
