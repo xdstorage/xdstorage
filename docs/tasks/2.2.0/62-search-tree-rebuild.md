@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][SEARCHREBUILD] The SEARCH trees' torn-base rebuild-from-data — the IDXREC-55 generalization to the search indexes (the loud family stands today; the trees are derivable)"
 labels: [2.2.0-train, P2, engine, durability]
-status: in-progress (2026-12-05: the PHASE-1 PROBE RAN — the (a)-internal-tx question ANSWERED: **RED — the veto survives, AND a NEW WALL LAYER 0 discovered**: the class-cache prepare of XdStorageBTree reads ALL the class's files, so the torn file POISONS THE WHOLE CLASS for the session — the deletes cannot even reach the tombstone stage (the round 6's «the deletes commit» = the file-deleted-first variant where missing ≠ torn). The decisive ulika: «INSERT refused: concurrent modification … record owner is NULL» — the veto fires on the LIVE committed record without any concurrency: it is the DESIGNED insert-purity (save = insert; the existing id refuses forever — the record is never evicted) wearing a misleading message. The BONUS FINDING (the probe arm 1, the plain data): the committed delete → the same-id re-insert through the public save() = vetoed TODAY — the CacheRecord:955-962 «транзакции из будущего могут повторно использовать этот ID» comment = a dead letter through the public path. THE VERDICT FORK TAKEN: RED → PHASE 3 (the design read, NO code) — the design note below; THE STOP-POINT STANDS: the implementation = only after the maintainer's word)
+status: done (2026-12-05: THE MAINTAINER'S WORD — «(iii) оба последовательно» — the implementation LANDED after the phase-1 probe = RED. THE WALL LADDER WALKED IN REVERSE, each layer with its named counter-move: (0) the torn-file poisoning of the class-cache prepare → the trigger moved to the SearchManager's tree-load sites (loadTreeServingRebuild), OUTSIDE the poisoned prepare; (1) the resource-instance state → evictCacheForRebuild (the cache records + the prepare-once flag reset, the broken-only contract); (2) the REFERENCES records (the ARM-3 stack's creator = insertReference!) → evictReferencesForRebuild (the per-id reference records die on the references resource AFTER its prepare/fillCache) + the CANONICAL UNREGISTER of the id_index tree (the references prepare adopts the reference wrappers as canonicals — the poisoned id_index canonical = the lazy wrapper whose find answers empty; the unregister forces the re-parse of the REAL tree file); (3) the tombstone machine → the entity deletes are NOT used at all (the files die, the records die by eviction — no delete = no tombstone = no ARM-1 block); (4) the id-index entries → the fresh saves re-create them (the reference insert = clean after (2)). THE ORDER = THE CONTRACT: walk-first (the destroyed data refuses loudly, nothing reset), the file deletions, the evictions, the fresh saves + the re-inserts commit in an INTERNAL transaction (the caller's find tx may roll back). THE PINS ×4 (the flipped 3 + the destroyed-data guard) GREEN; red-before = 2/4 red on the unfixed tree (the served-find pins) + the guard green. THE BUG-C/E id-restore on the walk's records (the raw YAML ids → the entity types, the 55's restoreKeyValueType machinery reused) + the StoreAsClassObjects resourceId tails per re-indexed record. THE SUITE ×3 = 1920/0f/0e/7s ×3 (1916 + the 4 pins), BUILD SUCCESS ×3. THE FIVE-TYPED upgrade state = explicitly NOT the trigger (the CCE family out). THE NODE-FILE litter = documented (the future sweep story).)
 ---
 
 ## Summary
@@ -356,3 +356,38 @@ candidate fixes this round creates the decision space for:
 (ii) the plain-data tombstone re-use fix (the ARM 1 app-flow finding — the separate
 task if the maintainer takes it);
 (iii) both, sequenced.
+
+
+## THE IMPLEMENTATION ROUND (2026-12-05, the maintainer's word — LANDED)
+
+### The wall walked in reverse (each layer → its counter-move)
+
+| the wall layer | the counter-move |
+|---|---|
+| 0. the class-cache prepare poisoning (NEW in the phase-1 probe: the prepare reads the class's files alphabetically and dies on the torn one) | the trigger moved OUT of the poisoned prepare: `XdStorageSearchManager.loadTreeServingRebuild` wraps the tree loads (the search, the count, the plan sites); the torn-IO family caught there |
+| 1. the broken resource instance / the dead in-memory state | `evictBTreeHeaderResourcesForRebuild` — the per-id header resources evicted (`evictCacheForRebuild`: the records cleared + the prepare-once flag reset) |
+| 2. the REFERENCES records (the phase-1 stack's creator = `insertReference` — the veto lived on the reference record, not the tree record!) | `evictReferencesForRebuild` — the reference records evicted on the references resource AFTER its prepare/fillCache; **+ the canonical unregister of the id_index tree** (the references prepare adopts the reference wrappers as canonicals — the poisoned canonical = a lazy wrapper whose find answers empty; the unregister forces the re-parse of the real tree file) |
+| 3. the tombstone machine | the entity deletes NOT used at all — the files die, the records die by eviction; no delete = no tombstone |
+| 4. the id-index/reference entries | the fresh saves re-create them (the clean reference insert after (2)) |
+
+THE ORDER = THE CONTRACT: **walk-first** (the destroyed data refuses loudly BEFORE anything is reset — the data fragments read through the 55's machinery in a read-only internal tx), then the file deletions, the evictions, then the fresh saves + the re-inserts (the re-inserts = the PUBLIC path: `buildIndexRecord` reused + the resource's dao insert) commit in an INTERNAL transaction (the caller's find tx may roll back — the rebuild survives it).
+
+### The rebuild's correctness details (each earned by a red run)
+
+- **The BUG-C/E id-restore**: the walk's raw-parsed entities carry the raw id-field values; the re-insert restores them (the 55's `XdStorageKeyTypeRestore` machinery) — otherwise the rebuilt trees hold the mis-typed ids and the fetch misses.
+- **The StoreAsClassObjects resourceId tails**: the re-indexed records carry their fragment tails (from the walk) — the fetch path reads the record's own resourceId.
+- **The canonical pollution fix**: the references prepare adopts the reference wrappers as canonicals; the recovery unregisters the poisoned id_index canonical so the next tree load re-parses the REAL file.
+- **The five-typed upgrade state** (the CCE family) = NOT this trigger — the IO-family marker walk (TRUNCATED / no EOF sentinel) only; that row's manual recipe stands.
+
+### The pins (XdStorageSearchTreeRebuildPinTest ×4)
+
+1. the torn search header → the find SERVES the rebuilt index (the right record, the whole set); DURABLE across the reopen (the second open serves without rebuilding);
+2. the torn key tree → the PAIR RULE (both reset, the find serves);
+3. the healthy control (no over-recovery);
+4. the destroyed data side → the LOUD refusal (the walk-first), the torn header stays torn BYTE-FOR-BYTE.
+
+RED-BEFORE: the inverted pins 1–2 ran RED on the unfixed tree (the loud TRUNCATED refusal; the old contract's pins) — flipped by the implementation.
+
+### The gates
+
+The full suite ×3 = **1920/0f/0e/7s, BUILD SUCCESS ×3** (1916 + the 4 pins). The checkstyle screen = clean (the pom-bound gate).

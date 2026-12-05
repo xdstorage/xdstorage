@@ -261,6 +261,36 @@ public class XdStorageResource extends XdStorageAbstractResource implements IXdS
         return resolveFileName();
     }
 
+    /**
+     * SEARCHREBUILD (docs/tasks/2.2.0/62, the broken-only reset contract): discards this
+     * resource's in-memory class-cache records and resets the once-flag so the next touch
+     * re-prepares from the (already reset) files. NOT transactional — called only by the
+     * torn-tree recovery between the walk and the fresh saves; the healthy paths never
+     * enter it. The torn session's cache can hold PARTIAL records (the prepare reads the
+     * class's files alphabetically and dies on the torn one — the files read before it
+     * are already cached), which is exactly what the fresh same-id saves must not meet.
+     */
+    public void evictCacheForRebuild() {
+        cache.records().clear();
+        prepared.set(false);
+    }
+
+    /**
+     * SEARCHREBUILD 62: evicts ONE record from the class cache (the references-resource
+     * variant of the broken-only reset: the reference entry of a torn tree must die
+     * before the fresh same-id tree save — otherwise the reference insert vetoes).
+     *
+     * @param id the record's id to evict
+     */
+    public void evictRecordForRebuild(final Object id) {
+        cache.records().remove(id);
+    }
+
+    /** SEARCHREBUILD 62 probe: the cache view for the eviction diagnostics (removed with the probe). */
+    XdStorageResourceCache cacheForRebuild() {
+        return cache;
+    }
+
     private Collection<Object> readAsObjects() throws XdStorageException {
         Collection<Object> objects = null;
         try {

@@ -36,6 +36,9 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public abstract class XdStorageAbstractResourcesManager {
 
+    private static final org.slf4j.Logger SRLOG =
+            org.slf4j.LoggerFactory.getLogger(XdStorageAbstractResourcesManager.class);
+
     /** Engine services shared with collaborators (storage, config, naming, transactions manager). */
     protected final XdStorageServicesLocator services;
 
@@ -140,6 +143,60 @@ public abstract class XdStorageAbstractResourcesManager {
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
      */
+    /**
+     * SEARCHREBUILD (docs/tasks/2.2.0/62, the broken-only reset contract): evicts the
+     * per-id XdStorageBTree resources' in-memory caches and resets their prepare-once
+     * flags, so the torn-tree recovery's fresh saves meet clean, record-free resources.
+     * The SingleObject policy = a resource PER tree id: the first find's failed load
+     * leaves the torn tree's resource in the manager's map with a dead in-memory state.
+     * No-op for the ids never touched this session.
+     *
+     * @param treeIds the tree identities whose resources are evicted
+     */
+    /**
+     * SEARCHREBUILD (docs/tasks/2.2.0/62): evicts the torn trees' REFERENCE records
+     * (the SingleObject class's references file = the record id registry) from the
+     * references resource's cache, so the recovery's fresh same-id tree saves pass the
+     * reference insert. The references file itself stays untouched (the stale entries
+     * on disk = harmless litter: the entry's spelling = the id's spelling = correct
+     * after the rebuild).
+     *
+     * @param btreeClInfo the XdStorageBTree class info
+     * @param treeIds     the torn trees' identities
+     * @param transaction the recovery's internal transaction
+     */
+    public void evictReferencesForRebuild(final XdStorageClassInfo btreeClInfo,
+                                          final java.util.List<io.github.xdstorage.btree.XdStorageBTreeId> treeIds,
+                                          final io.github.xdstorage.transaction.XdStorageTransaction transaction)
+            throws io.github.xdstorage.exceptions.XdStorageException {
+        try {
+            final IXdStorageDaoResource references = lockReferencesResource(btreeClInfo, transaction);
+            for (final io.github.xdstorage.btree.XdStorageBTreeId treeId : treeIds) {
+                ((XdStorageResource) references).evictRecordForRebuild(treeId);
+            }
+        } catch (final io.github.xdstorage.exceptions.XdStorageConnectionException swallow) {
+            // best-effort: an unreachable references resource = nothing to evict
+        }
+    }
+
+    public void evictBTreeHeaderResourcesForRebuild(
+            final java.util.List<io.github.xdstorage.btree.XdStorageBTreeId> treeIds) {
+        for (final io.github.xdstorage.btree.XdStorageBTreeId treeId : treeIds) {
+            try {
+                final Object resourceId = getNamingService().getResourceId(
+                        io.github.xdstorage.XdStoragePolicy.StoreAsSingleObject,
+                        io.github.xdstorage.btree.XdStorageBTree.class,
+                        null, treeId);
+                final IXdStorageResourceObject<?> resource = resources.get(resourceId);
+                if (resource instanceof XdStorageResource) {
+                    ((XdStorageResource) resource).evictCacheForRebuild();
+                }
+            } catch (final io.github.xdstorage.exceptions.XdStorageException swallow) {
+                // best-effort: an unresolvable id means the tree was never touched this session
+            }
+        }
+    }
+
     public IXdStorageDaoResource lockResource(final Object resourceId, final XdStorageClassInfo clInfo,
                                               final XdStorageTransaction transaction) throws XdStorageException,
                                                       XdStorageConnectionException {
