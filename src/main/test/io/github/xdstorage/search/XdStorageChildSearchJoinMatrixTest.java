@@ -313,13 +313,6 @@ public class XdStorageChildSearchJoinMatrixTest {
     }
 
     @Test
-    @org.junit.jupiter.api.Disabled("CHILDPROP 77 (filed by 75): the propagation is BROKEN for the "
-            + "independent children — the child-alone update leaves the parent's flattened copy STALE "
-            + "(the old value answers, the new never does, live == post-reopen) AND the parent-update "
-            + "path drops the copies (the join 1 → 0 across the parent's own re-save). The red-before "
-            + "pin for the desired contract: the child-alone update must move the parent's answer. "
-            + "The mechanism + the design round = task 77; the today's shapes documented in "
-            + "SEARCH-GUIDE §5 and pinned by the sibling tests.")
     @DisplayName("CHILDPROP 77 red-before: the child-alone update moves the parent's answer")
     public void childAloneUpdateMovesTheParentAnswer() throws Exception {
         final Path db = folder.resolve("prop");
@@ -343,6 +336,35 @@ public class XdStorageChildSearchJoinMatrixTest {
 
         assertEquals(0, joinBoards(storage, "before-label"), "the old value stops answering");
         assertEquals(1, joinBoards(storage, "after-label"), "the new value answers");
+        storage.shutdown();
+    }
+
+    @Test
+    @DisplayName("CHILDPROP 77 red-before: the parent's own update keeps the children's copies")
+    public void parentUpdateKeepsTheChildCopies() throws Exception {
+        final Path db = folder.resolve("prop-parent");
+        IXdFileStorage storage = openAt(db, "prop-parent-w");
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        final ChildJoinBoard b = new ChildJoinBoard();
+        b.setId(1L);
+        b.setName("prop-parent-board");
+        final ChildJoinIssue i1 = new ChildJoinIssue();
+        i1.setId(100L);
+        i1.setLabel("kept-label");
+        b.getIssues().add(i1);
+        storage.save(b, tx);
+        storage.commitTransaction(tx);
+        assertEquals(1, joinBoards(storage, "kept-label"), "the save indexed the copy");
+
+        // the parent's own re-save: the load materializes the children as the id-only
+        // REFERENCE STUBS (the null fields — the observed drop shape), the update
+        // rebuilds the record through them — the copy must survive the rebuild
+        final IXdStorageTransaction utx = storage.beginTransaction(60_000L);
+        final ChildJoinBoard loaded = storage.load(ChildJoinBoard.class, 1L, utx);
+        storage.update(loaded, utx);
+        storage.commitTransaction(utx);
+
+        assertEquals(1, joinBoards(storage, "kept-label"), "the parent's own update keeps the copy");
         storage.shutdown();
     }
 

@@ -32,6 +32,8 @@ import io.github.xdstorage.btree.XdStorageBTreeId;
 import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.exceptions.XdStorageRuntimeException;
+import io.github.xdstorage.foreignkey.IXdStorageForeignKeyEngine;
+import io.github.xdstorage.foreignkey.IXdStorageForeignKeyResource;
 import io.github.xdstorage.index.IXdStorageIndexDaoResource;
 import io.github.xdstorage.observing.IXdStorageIdObservableWrapper;
 import io.github.xdstorage.observing.XdStorageAbstractIdObserver;
@@ -205,6 +207,38 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         record.setId(id);
     }
 
+    /**
+     * CHILDPROP 77 (docs/tasks/2.2.0/77): resolves a child-element REFERENCE STUB to the
+     * real child record read through the owning transaction. A loaded parent's AutoSave
+     * collection materializes the stored {@code reference:} items as id-only stubs (the
+     * generated wrappers / the R-53 parser placeholders) — the parent's index-record
+     * rebuild read the stub's null fields and wrote the flattened copy EMPTY: the join
+     * answered at the save and went silent at the parent's own update (the parent-update
+     * drop), and the child-alone refresh ({@link #updateParentJoinRecords}) would have
+     * written the same empties. The plain transaction read serves the staged child state
+     * first (the read-your-own-writes), so every rebuild carries the children's current
+     * values. A real object (the in-memory cascade children) or a stub whose record is
+     * absent (the child deleted in this transaction — today's null-valued copy shape
+     * kept) returns unchanged.
+     */
+    private Object resolveChildReference(final Object childObject, final Class<?> cl,
+                                         final XdStorageTransaction transaction) throws XdStorageException,
+            XdStorageConnectionException {
+        if (childObject == null || !XdStorageObjectUtils.isReference(childObject)) {
+            return childObject;
+        }
+        final XdStorageObjectIdField childIdField = XdStorageObjectUtils.getClassInfo(cl).getIdField();
+        if (childIdField == null) {
+            return childObject;
+        }
+        final Object referenceId = childIdField.get(childObject);
+        if (referenceId == null) {
+            return childObject;
+        }
+        final Object resolved = services.getStorage().load(cl, referenceId, transaction);
+        return resolved != null ? resolved : childObject;
+    }
+
     private IXdStorageIdObservableWrapper addCollectionObjectsPropertiesToIndex(final String childFieldName, final
             XdStorageSearchIndex index,
                                                                                 final XdStorageSearchIndexRecord record,
@@ -215,26 +249,28 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                                                                                 final Object rootObject, final
                                                                 XdStorageObjectIdField rootObjectIdField,
                                                                                 final XdStorageTransaction transaction)
-                                                                {
+                                                                throws XdStorageException,
+                                                                XdStorageConnectionException {
         IXdStorageIdObservableWrapper recordWrapper = wrapper;
         for (final Object object : collection) {
             final Class<?> cl = XdStorageObjectUtils.getEntityClass(object.getClass());
+            final Object childObject = resolveChildReference(object, cl, transaction);
 
             final XdStorageObjectIdField idField = index.getChildIdField(cl);
             final Map<String, XdStorageObjectField> accessors = index.getChildFieldAccesors(cl);
 
-            final Object objectId = idField.get(object);
+            final Object objectId = idField.get(childObject);
             if(objectId == null) {
-                confermer.registerObjectWithoutIdentifier(object);
+                confermer.registerObjectWithoutIdentifier(childObject);
 
                 if(recordWrapper == null) {
                     recordWrapper = createRecordWrapper(rootObject, transaction, record, rootObjectIdField, confermer);
                 }
 
-                createChildWrapper(childFieldName, record, confermer, transaction, object, cl, rootObject,
+                createChildWrapper(childFieldName, record, confermer, transaction, childObject, cl, rootObject,
                         rootObjectIdField, accessors);
             } else {
-                setChildInformation(childFieldName, record, object, cl, accessors, objectId);
+                setChildInformation(childFieldName, record, childObject, cl, accessors, objectId);
             }
         }
 
@@ -251,26 +287,28 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                                                                 final XdStorageSearchIndexRecordConfermer confermer,
                                                                          final Object rootObject, final
                                                                 XdStorageObjectIdField rootObjectIdField,
-                                                                         final XdStorageTransaction transaction) {
+                                                                         final XdStorageTransaction transaction) throws
+                                                                XdStorageException, XdStorageConnectionException {
         IXdStorageIdObservableWrapper recordWrapper = wrapper;
         for (final Object object : map.values()) {
             final Class<?> cl = XdStorageObjectUtils.getEntityClass(object.getClass());
+            final Object childObject = resolveChildReference(object, cl, transaction);
 
             final XdStorageObjectIdField idField = index.getChildIdField(cl);
             final Map<String, XdStorageObjectField> accessors = index.getChildFieldAccesors(cl);
 
-            final Object objectId = idField.get(object);
+            final Object objectId = idField.get(childObject);
             if(objectId == null) {
-                confermer.registerObjectWithoutIdentifier(object);
+                confermer.registerObjectWithoutIdentifier(childObject);
 
                 if(recordWrapper == null) {
                     recordWrapper = createRecordWrapper(rootObject, transaction, record, rootObjectIdField, confermer);
                 }
 
-                createChildWrapper(childFieldName, record, confermer, transaction, object, cl, rootObject,
+                createChildWrapper(childFieldName, record, confermer, transaction, childObject, cl, rootObject,
                         rootObjectIdField, accessors);
             } else {
-                setChildInformation(childFieldName, record, object, cl, accessors, objectId);
+                setChildInformation(childFieldName, record, childObject, cl, accessors, objectId);
             }
         }
 
@@ -285,24 +323,27 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                                                                 final XdStorageSearchIndexRecordConfermer confermer,
                                                                            final Object rootObject, final
                                                                 XdStorageObjectIdField rootObjectIdField,
-                                                                           final XdStorageTransaction transaction) {
+                                                                           final XdStorageTransaction transaction)
+                                                                throws XdStorageException,
+                                                                XdStorageConnectionException {
         IXdStorageIdObservableWrapper recordWrapper = wrapper;
 
         final XdStorageObjectIdField idField = index.getChildIdField(cl);
         final Map<String, XdStorageObjectField> accessors = index.getChildFieldAccesors(cl);
         for (final Object object : arr) {
-            final Object objectId = idField.get(object);
+            final Object childObject = resolveChildReference(object, cl, transaction);
+            final Object objectId = idField.get(childObject);
             if(objectId == null) {
-                confermer.registerObjectWithoutIdentifier(object);
+                confermer.registerObjectWithoutIdentifier(childObject);
 
                 if(recordWrapper == null) {
                     recordWrapper = createRecordWrapper(rootObject, transaction, record, rootObjectIdField, confermer);
                 }
 
-                createChildWrapper(childFieldName, record, confermer, transaction, object, cl, rootObject,
+                createChildWrapper(childFieldName, record, confermer, transaction, childObject, cl, rootObject,
                         rootObjectIdField, accessors);
             } else {
-                setChildInformation(childFieldName, record, object, cl, accessors, objectId);
+                setChildInformation(childFieldName, record, childObject, cl, accessors, objectId);
             }
         }
 
@@ -317,24 +358,27 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                                                                 XdStorageSearchIndexRecordConfermer confermer,
                                                                      final Object rootObject, final
                                                                 XdStorageObjectIdField rootObjectIdField,
-                                                                     final XdStorageTransaction transaction) {
+                                                                     final XdStorageTransaction transaction) throws
+                                                                XdStorageException, XdStorageConnectionException {
         IXdStorageIdObservableWrapper recordWrapper = wrapper;
 
+        final Object childObject = resolveChildReference(object, cl, transaction);
+
         final XdStorageObjectIdField idField = index.getChildIdField(cl);
-        final Object objectId = idField.get(object);
+        final Object objectId = idField.get(childObject);
 
         final Map<String, XdStorageObjectField> accessors = index.getChildFieldAccesors(cl);
         if(objectId == null) {
-            confermer.registerObjectWithoutIdentifier(object);
+            confermer.registerObjectWithoutIdentifier(childObject);
 
             if(recordWrapper == null) {
                 recordWrapper = createRecordWrapper(rootObject, transaction, record, rootObjectIdField, confermer);
             }
 
-            createChildWrapper(childFieldName, record, confermer, transaction, object, cl, rootObject,
+            createChildWrapper(childFieldName, record, confermer, transaction, childObject, cl, rootObject,
                     rootObjectIdField, accessors);
         } else {
-            setChildInformation(childFieldName, record, object, cl, accessors, objectId);
+            setChildInformation(childFieldName, record, childObject, cl, accessors, objectId);
         }
 
         return recordWrapper;
@@ -655,12 +699,104 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
             XdStorageConnectionException {
         final Class<?> cl = object.getClass();
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
+        updateOwnIndexes(clInfo, object, transaction);
+        updateParentJoinRecords(clInfo, object, transaction);
+    }
+
+    /**
+     * Rebuilds the object's own index records (one per declared index) from its current
+     * state. The shared body of the update entry point and the parent refresh below —
+     * deliberately WITHOUT the parent propagation: the refreshed parent's own rebuild must
+     * not re-enter the propagation (the flattened copy is one level deep, so a
+     * grandchild's change can never be visible in a grandparent's record anyway).
+     */
+    private void updateOwnIndexes(final XdStorageClassInfo clInfo, final Object object,
+                                  final XdStorageTransaction transaction) throws XdStorageException,
+            XdStorageConnectionException {
         final Map<String, XdStorageSearchIndex> indexes = clInfo.getIndexes();
 
         for (XdStorageSearchIndex index : indexes.values()) {
             final IXdStorageSearchIndexDaoResource searchIndexResource = services.getResourcesManager()
                     .lockSearchIndexResource(clInfo, index.getName(), transaction);
             searchIndexResource.update(buildIndexRecord(index, object, transaction), transaction);
+        }
+    }
+
+    /**
+     * CHILDPROP 77 (docs/tasks/2.2.0/77): the child-alone update propagates to the parents'
+     * flattened join copies. An independent child (@code @XdStorageParentObject) updates its
+     * own index above — nothing mapped "this child id is embedded in THOSE parent records",
+     * so the parents kept answering the old value and never answered the new one. The
+     * carrier is the FK relation tree that already exists for the declared relation
+     * (child id {@code ->} parent id, maintained by the FK engine's pair registration): the
+     * child's reverse read resolves the referencing parents, and every referenced parent
+     * gets its own index records rebuilt from a FRESH read in this transaction — the
+     * AutoSave collection materializes as the children's id-reference stubs and
+     * {@link #resolveChildReference} restores their real (staged) state into the copy.
+     *
+     * <p>Scoped deliberately: one level (the copy is flat), the reverse-tree lookup only
+     * (never a scan — the parents of THIS child), a no-op without the FK-declared relation
+     * (the canonical pair-bearing resource is spelled with the parent's AutoSave field —
+     * the FNKEY 42 ownership), and silent for classes without a parent field.
+     */
+    private void updateParentJoinRecords(final XdStorageClassInfo childClInfo, final Object childObject,
+                                         final XdStorageTransaction transaction) throws XdStorageException,
+            XdStorageConnectionException {
+        final XdStorageObjectIdField childIdField = childClInfo.getIdField();
+        if (childIdField == null) {
+            return;
+        }
+        final Object childObjectId = childIdField.get(childObject);
+        if (childObjectId == null) {
+            return;
+        }
+        final IXdStorageForeignKeyEngine foreignKeyEngine = services.getForeignKeyEngine();
+        if (foreignKeyEngine == null) {
+            return;
+        }
+
+        for (final XdStorageObjectField parentField : childClInfo.getFields().values()) {
+            if (!parentField.isParent()) {
+                continue;
+            }
+            final Class<?> parentClass = parentField.getFieldInfo().getValueClass();
+            if (parentClass == null) {
+                continue;
+            }
+            final XdStorageClassInfo parentClInfo = XdStorageObjectUtils.getClassInfo(parentClass);
+            if (parentClInfo.getIndexes().isEmpty()) {
+                continue;
+            }
+
+            // FNKEY 42: the canonical not-reverse relation belongs to the AutoSave side —
+            // the pair-bearing FK resource is the one spelled with the parent's field name
+            XdStorageObjectField parentAutoSaveField = null;
+            for (final XdStorageAutoSaveFieldInfo autoSaveInfo : parentClInfo.getAutoSaveFields()) {
+                final Class<?> autoSaveChildClass = autoSaveInfo.getAccessor().getFieldInfo().getValueClass();
+                if (autoSaveChildClass == childClInfo.getClazz()) {
+                    parentAutoSaveField = autoSaveInfo.getAccessor();
+                    break;
+                }
+            }
+            if (parentAutoSaveField == null) {
+                continue;
+            }
+
+            final IXdStorageForeignKeyResource foreignKeyResource = foreignKeyEngine.getForeignKeyResourcesManager()
+                    .lockForeignKeyResource(parentClInfo, childClInfo, parentAutoSaveField, transaction);
+            final Collection<Object> parentIds = foreignKeyResource.readByChildObjectId(
+                    (Comparable<?>) childObjectId, transaction);
+            for (final Object parentId : parentIds) {
+                // the fresh read serves the transaction's staged parent state; the AutoSave
+                // collection materializes as reference stubs resolved by the rebuild below
+                final Object parentObject = services.getStorage().load(parentClInfo.getClazz(), parentId,
+                        transaction);
+                if (parentObject == null) {
+                    // the parent is deleted in this transaction — no record to refresh
+                    continue;
+                }
+                updateOwnIndexes(parentClInfo, parentObject, transaction);
+            }
         }
     }
 

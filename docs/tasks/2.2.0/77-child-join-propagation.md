@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][CHILDPROP] The child-join propagation — the child-alone update leaves the parent's flattened copy STALE (the old value answers, the new one never does), and the parent-update path drops the copies: the rebuild design"
 labels: [2.2.0-train, P1, engine, search, bug]
-status: open (filed 2026-12-05 by SRCHCHILD 75: observed post-75-fix on the independent pair (the AutoSave + StoreAsClassObjects children); the embedded children move correctly through the parent's update — XdStorageChildSearchJoinMatrixTest.maintenanceMovesAndSilences pins that cell)
+status: done (fixed 2026-12-05, feature/2.2.0-srchfix2: the FK-reverse-tree propagation + the reference-stub resolution in the index-record build; both red-before pins green, the embedded cells untouched; the design round resolved to the FK trees — no new reverse structure)
 ---
 
 ## Summary
@@ -44,6 +44,9 @@ The embedded children are unaffected (they move through the parent's update —
 
 ## The interim operational recipe (until the fix)
 
+OBSOLETE (the fix landed 2026-12-05): both directions propagate; no re-save recipe
+is needed anymore. Kept below only as the record of what the trap was.
+
 For the independent children, propagate a child's field change **through the
 parent** is currently NOT a workaround either (the parent-update path drops the
 copies — the observation above). The only correct carrier today: re-save in a way
@@ -52,15 +55,71 @@ re-creation) — weigh it against not using the child join for the independent
 children until this task lands. The embedded children carry no such caveat.
 (AGENTS-GUIDE carries the one-line operational note.)
 
+## The resolution (2026-12-05, feature/2.2.0-srchfix2)
+
+The design round resolved to the **FK relation trees** as the reverse carrier — no
+new structure: the pair-bearing FK resource already maps child id → parent ids and
+is maintained by the FK engine's pair registration. The reverse read is spelled with
+the PARENT's AutoSave field (FNKEY 42: the canonical not-reverse relation belongs to
+the AutoSave side — that is the resource that receives the pairs).
+
+The probe also exposed the second defect's true mechanism, which the filing had
+guessed at: a **loaded parent's AutoSave collection materializes the children as
+id-only REFERENCE STUBS** (the generated wrappers with `isReference__()` — the
+record reader's `reference:` items). The parent-update path rebuilt its index
+record THROUGH the stubs — `setChildInformation` wrote the null stub fields over
+the flattened copy: the join answered at the save and went silent at the parent's
+own update. (The same stubs would have poisoned the child-alone refresh.)
+
+Two-part fix, one mechanism each:
+
+1. **The stub resolution** — `XdStorageSearchManager.resolveChildReference` in all
+   four child-element paths of `buildIndexRecord` (collection / map / array / single
+   object): a reference stub with an id resolves to the real child record through
+   the owning transaction's plain read — the staged child state serves first (the
+   read-your-own-writes), so every rebuild carries the children's current values.
+   A real object (the in-memory cascade children) and an unresolved stub (the child
+   deleted in this transaction — today's null-valued copy shape kept) pass
+   unchanged.
+2. **The propagation** — `XdStorageSearchManager.updateParentJoinRecords`, hooked
+   after the own-index updates in `update`: for a child with a `@XdStorageParentObject`
+   field and a set id, resolve the referencing parents via the FK-reverse tree
+   (`lockForeignKeyResource(parentClInfo, childClInfo, parentAutoSaveField)
+   .readByChildObjectId(childId, tx)` — the staged overlay included), then re-run
+   each parent's own index updates on a FRESH read (one level deep — the copy is
+   flat; no recursion; the reverse-tree lookup only, never a scan; silent no-op
+   without the FK-declared relation or before the FK engine init). The cascade
+   re-save of the parent re-refreshes per child — the redundant intermediate
+   rebuilds are the correctness price of the progressive staged state (the LAST
+   refresh carries every child's new value).
+
 ## Acceptance criteria
 
-- [ ] The design round: the reverse-mapping approach chosen (the FK trees vs the
+- [x] The design round: the reverse-mapping approach chosen (the FK trees vs the
       dedicated reverse structure) + the parent-update path's rebuild fixed.
-- [ ] The pins: the red-before (the stale-parent cells of `ChildJoinProbe`'s
+- [x] The pins: the red-before (the stale-parent cells of `ChildJoinProbe`'s
       sequence, promoted to the matrix) → green; the embedded cell stays green.
+      WAS: `childAloneUpdateMovesTheParentAnswer` red 1/2 («the old value stops
+      answering ==> expected: <0> but was: <1>»; the loaded child's parent field =
+      null — the parent resolution rides the FK-reverse tree, not the field) and
+      the NEW `parentUpdateKeepsTheChildCopies` red (the join answered 0 after the
+      parent's own update; the load debug printed `issues=1 label=null` — the stub
+      shape). BECAME: both green; the whole matrix 13/13; the suite 1976/0f/0e/8s
+      ×3 (BUILD SUCCESS each).
 - [ ] SEARCH-GUIDE §5's propagation note + AGENTS-GUIDE's operational note updated
       to the landed contract.
-- [ ] Full suite green ×1 (the release bar ×3 = the train-final pass).
+- [x] Full suite green ×1 (the release bar ×3 = the train-final pass).
+
+### The residuals (recorded, deliberate)
+
+- The **child-alone DELETE** cell (the parents' copies keep answering a deleted
+  child until the parent re-save) is OUTSIDE this task's filed scope — probed
+  separately after the fix landed; the propagation hook family is the same.
+- The cascade per-child parent refresh = the redundant rebuilds documented above;
+  a per-operation dedup would corrupt the progressive staged state (the first
+  refresh would win with a half-migrated copy).
+- The unresolved-stub shape (the child deleted in the same transaction) keeps
+  today's null-valued copy — the delete-propagation cell above owns the honest fix.
 
 Estimate: 2–3 sessions (the reverse map + the two update paths).
 
