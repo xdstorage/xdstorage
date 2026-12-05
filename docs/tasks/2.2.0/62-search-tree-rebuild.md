@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][SEARCHREBUILD] The SEARCH trees' torn-base rebuild-from-data — the IDXREC-55 generalization to the search indexes (the loud family stands today; the trees are derivable)"
 labels: [2.2.0-train, P2, engine, durability]
-status: in-progress (2026-12-04: the RC-session round REVERTED THE IMPLEMENTATION per the house revert-rule — the torn-tree RESET requires reaching through four layers of engine semantics (the wall ledger below); the design advanced materially: the probe, the red-before pins (now the CONTRACT pins), the discovered read/write pair asymmetry, the internal-tx pattern proven; the reset design = the design round's deliverable. The estimate: the design round ~1 sess + the implementation ~1–2 sess)
+status: in-progress (2026-12-05: the PHASE-1 PROBE RAN — the (a)-internal-tx question ANSWERED: **RED — the veto survives, AND a NEW WALL LAYER 0 discovered**: the class-cache prepare of XdStorageBTree reads ALL the class's files, so the torn file POISONS THE WHOLE CLASS for the session — the deletes cannot even reach the tombstone stage (the round 6's «the deletes commit» = the file-deleted-first variant where missing ≠ torn). The decisive ulika: «INSERT refused: concurrent modification … record owner is NULL» — the veto fires on the LIVE committed record without any concurrency: it is the DESIGNED insert-purity (save = insert; the existing id refuses forever — the record is never evicted) wearing a misleading message. The BONUS FINDING (the probe arm 1, the plain data): the committed delete → the same-id re-insert through the public save() = vetoed TODAY — the CacheRecord:955-962 «транзакции из будущего могут повторно использовать этот ID» comment = a dead letter through the public path. THE VERDICT FORK TAKEN: RED → PHASE 3 (the design read, NO code) — the design note below; THE STOP-POINT STANDS: the implementation = only after the maintainer's word)
 ---
 
 ## Summary
@@ -244,3 +244,115 @@ if the internal-tx owns the class-cache semantics, (a) completes in ~1 more sess
 (a)-internal-tx probe NOW (~0.5 session, the outcome uncertain), (iii) the (c)
 root-cause round NOW (~1 session). The EMBEDDING matrix row = already the documented
 limitation (no doc change needed for the defer).
+
+
+## THE PHASE-1 PROBE (2026-12-05, the (a)-internal-tx experiment — XdStorageSearchTreeInternalTxProbeTest, three arms, the verdict: RED)
+
+THE QUESTION (the round 6's stop): after a COMMITTED delete of the tree-header
+entities, does a fresh-tx save of the SAME id still hit the class-cache veto? THE
+ANSWER: **RED — and the wall is DEEPER than the ledger recorded: the deletes
+themselves cannot commit in the torn session.**
+
+### THE ARMS' EVIDENCE (the [PROBE-*] lines + the mutator's ERROR lines, the run 2026-12-05)
+
+- **ARM 1 — the plain-data micro-probe** (no trees): `save(100) → commit →
+  delete(100) → commit → save(100, the fresh tx)` → **RED:
+  «concurrent modification one object of XdPlanet with id 100»**. THE BONUS FINDING:
+  the serial delete→re-insert of the same id through the public `save()` = vetoed
+  TODAY — the CacheRecord:955–962 re-use comment («транзакции из будущего могут
+  повторно использовать этот ID для вставок») = a DEAD LETTER through the public path
+  (the id survives only via DB_GENERATOR, which never re-uses; the manual-id
+  delete→recreate app flow = broken as written).
+- **ARM 2 — the tree-header micro-probe** (the files INTACT): the delete committed ✓
+  → the fresh-tx same-`XdStorageBTreeId` save → **RED: the same veto**. The infra
+  cache = no exception to the rule.
+- **ARM 3 — the full torn arc**: A: the find refuses (the TRUNCATED chain ✓ the pin
+  1's contract). **B: the deletes REFUSED — at the CLASS-CACHE PREPARE: the prepare
+  reads ALL the class's files, the torn file refuses the prepare, the delete never
+  reaches the tombstone stage.** C: RED — the veto. D: the find still refused.
+
+### THE NEW WALL LAYER 0 (the ledger's discovery of this round)
+
+**The class-cache prepare of `XdStorageBTree` poisons the whole class for the
+session.** The first touch of the class (any find/delete/save) runs the resource
+prepare = the full file-set read; the torn file = the prepare refusal; every
+subsequent operation of the class refuses WITHOUT reaching its own semantics. The
+round 6's «the deletes commit» = the FILE-DELETED-FIRST variant (the ledger's #3):
+the missing file is tolerated by the prepare where the TORN file is not — missing ≠
+torn. The wall ledger's six layers sit BEHIND this one.
+
+### THE DECISIVE ULICA (the C arm's mutator line)
+
+```
+INSERT refused: concurrent modification of object XdStorageBTree id XdPlanet-planet_idx — record owner is null
+```
+
+**The veto fires on the LIVE committed record (the fill's insert, the owner = null
+post-commit) with NO concurrency and NO delete.** The re-creation veto = the DESIGNED
+INSERT-PURITY: `save` = insert; an existing id refuses — forever, because the record
+is never evicted from `cache.records()` (the commit finalize has no eviction; the
+only removes = the rollback paths + the delete-of-own-insert). The «concurrent
+modification» message = the exists-family mislabeled (the owner = null = the proof).
+
+## THE PHASE-3 DESIGN READ (2026-12-05 — the class-cache/ownership semantics, NO code)
+
+### Why the veto is shaped as it is (the designed posture, read from the code)
+
+The mutator's insert branch distinguishes exactly three cases for an existing record
+(XdStorageCacheMutator:140–166): (i) this tx changed it — the tombstone/double-insert/
+exists refusals; (ii) a foreign tx staged a change — «concurrent modification» (the
+true FCW case); (iii) nothing staged by anyone — **the SAME «concurrent modification»
+message**, which is really «the id already exists (forever)». The record's post-commit
+shape (state=committed, change=undefined, owner=null, object=the live body) carries NO
+marker distinguishing «the live record» from «the committed-deleted tombstone» — the
+tombstone marker EXISTS in the model (`previousChange = delete`, set at :961) but NO
+branch on the insert path reads it. The CacheRecord:955–962 comment promises the
+future-tx re-use; the insert path never implements it. **The gap = the model has the
+tombstone state, the mutator does not consume it.**
+
+### The refined layer map (the complete wall, 2026-12-05)
+
+- **Layer 0 (NEW)**: the class-cache prepare poisoning — the torn file refuses ALL
+  the class's operations for the session (the delete never reaches its semantics).
+- Layer 1: the broken resource instance in the manager's map (the prepare-lock).
+- Layer 2: the insert-purity veto (the existing id = the refusal; the record never
+  evicted; the tombstone marker unread).
+- Layer 3: the tombstone machine (the delete+insert in one tx = the designed refusal).
+- Layer 4: the references/id-index (the XdStorageBTreeId object keys — the toString
+  spelling misses).
+
+### The recommendation (the design deliverable — THE MAINTAINER'S WORD GATES THE CODE)
+
+**The manager-level tree-drop API (the (a) path), now with the complete layer map:**
+
+1. **Layer 0 unlock**: the drop API works at the RESOURCE level, BEFORE/OUTSIDE the
+   class-cache prepare: it evicts the class's records DIRECTLY
+   (`cache.records().remove(id)` — the eviction primitive exists in the mutator at
+   :446 for the delete-of-own-insert; the API reuses it for the broken-only scope) +
+   the canonical-instance registry entry + the manager's resource map entry + the
+   file-level reset. The documented contract = **broken only** (the torn-shape
+   detection = the prepare's IO-family refusal — NOT the CCE family, NOT healthy).
+2. **Layer 2 bypass**: the drop removes the records — the fresh same-id insert then
+   takes the clean `record == null` branch. NO insert-semantics change; the
+   insert-purity stands for everything healthy. The tombstone-marker consumption
+   (the 955–962 promise) = a SEPARATE question — a candidate fix for the plain-data
+   delete→recreate app flow (the ARM 1 finding is its evidence) — **filed as the
+   maintainer's decision, not bundled** (the different scope: the app-facing
+   semantics vs the engine's self-repair).
+3. **Layer 1**: the drop evicts the resource instance; the next find re-prepares
+   against the fresh trees.
+4. **Layer 3**: untouched (the drop = no same-tx delete+insert — the evictions are
+   not staged deletes).
+5. **Layer 4**: the drop removes the id-index/reference entries for the dropped ids
+   (the manager-level access — the object-key discipline from the wall ledger's #4).
+
+**The estimate**: the API + the trigger wiring + the pins ≈ 1 session (the design is
+now layer-complete; the reverted round's pieces — the walk, the public re-insert, the
+internal-tx pattern — were proven reachable and are preserved in this file).
+
+**THE STOP-POINT STANDS**: no implementation without the maintainer's word. The
+candidate fixes this round creates the decision space for:
+(i) the tree-drop API as scoped above (the self-repair story);
+(ii) the plain-data tombstone re-use fix (the ARM 1 app-flow finding — the separate
+task if the maintainer takes it);
+(iii) both, sequenced.
