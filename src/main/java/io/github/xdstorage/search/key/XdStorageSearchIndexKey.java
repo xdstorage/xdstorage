@@ -126,8 +126,8 @@ public class XdStorageSearchIndexKey implements Comparable<XdStorageSearchIndexK
         // === АЛГОРИТМИЧЕСКОЕ ИСПРАВЛЕНИЕ СУБД (Корень всех сбоев маршрутизации Б+ Дерева): ===
         // Гарантируем абсолютную симметричность контракта compareTo для всех типов операций (Insert/Search/Update)!
         // Сначала сравниваем ключи по первичному значению индексируемого поля 'value'.
-        int result = this.value == null ? (o.value == null ? 0 : -1) : (o.value == null ? 1 : ((Comparable) this.value)
-                .compareTo(o.value));
+        int result = this.value == null ? (o.value == null ? 0 : -1) : (o.value == null ? 1
+                : compareValues((Comparable) this.value, (Comparable) o.value));
 
         // Если первичные значения равны, и у ОБЕИХ сравниваемых записей присутствуют идентификаторы объектов objectId,
         // мы ОБЯЗАНЫ выполнить строгое уточняющее сравнение по objectId (ID планеты), вне зависимости от флагов
@@ -139,6 +139,44 @@ public class XdStorageSearchIndexKey implements Comparable<XdStorageSearchIndexK
         }
 
         return result;
+    }
+
+    /**
+     * SEARCHFIX 70 (BUG-3): the value compare with the SAME mixed ladder as the node-level
+     * {@code compareMixedKeys} — the same-type fast path, then the numeric-coercion pair,
+     * then the String.valueOf fallback. The raw {@code value.compareTo(o.value)} threw
+     * ClassCastException whenever the seek/criterion form differed from the stored form
+     * (the live enum object vs its .name() string after the YAML round-trip, the string
+     * criterion vs the live-enum keys) — the enum-object criterion worked while its own
+     * .name()-string form answered empty. The ladder makes every form pair comparable
+     * (the enum values compare by their NAME via the string fallback — the documented
+     * RANGE order for the enums: alphabetical by name, NOT the declaration order).
+     *
+     * @param a the left value
+     * @param b the right value
+     * @return the mixed-ladder comparison result
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static int compareValues(final Comparable a, final Comparable b) {
+        try {
+            return a.compareTo(b);
+        } catch (final ClassCastException ignored) {
+            // the different runtime types — fall through to the ladders
+        }
+        final Long aLong = tryParseLong(a);
+        final Long bLong = tryParseLong(b);
+        if (aLong != null && bLong != null) {
+            return aLong.compareTo(bLong);
+        }
+        return String.valueOf(a).compareTo(String.valueOf(b));
+    }
+
+    private static Long tryParseLong(final Comparable value) {
+        try {
+            return Long.parseLong(String.valueOf(value));
+        } catch (final NumberFormatException notNumeric) {
+            return null;
+        }
     }
 
 
