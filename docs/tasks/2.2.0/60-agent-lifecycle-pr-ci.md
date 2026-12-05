@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][AGELIFECI] The agent-lifecycle script wired into the PR pipeline — the scenario tests run automated on every PR"
 labels: [2.2.0-train, P2, testing, ci]
-status: in-progress (2026-12-04: the `agent-lifecycle` job LANDED in ci.yml (1a36679) — checkout + JDK 17 + the self-contained script, the failure artifact = the log + the scratch dir; the local fidelity green (ALL PHASES GREEN, 18/18); the proof-once (the deliberate break) and the first PR run AWAIT THE USER'S PUSH (no push credentials in the agent env — the exact commands handed over)
+status: in-progress — ONE CELL LEFT (2026-12/06 verification: the CI-green cell VERIFIED — run 47567758214 (main, 9c0aacd, 2026-12-05T20:50Z): `agent-lifecycle: success` alongside gate/windows/jdk21; the public-API scan of the 40 most recent runs = ZERO failures, ZERO agelife/proof branches; the job runs on every push/PR since 1a36679 and passes). THE ONLY REMAINING CELL = THE PROOF-ONCE — the deliberate break was NEVER pushed (no `ci/agelife-proof` branch ever existed; a green job never seen red proves the wiring, not the catch). THE RECIPE IS READY in the acceptance section below — THE MAINTAINER'S 10-MINUTE ACTION (2026-12-04 note: the exact commands were handed over; the agent env has no push credentials). After the red-with-artifact run + the revert: flip to done.
 ---
 
 ## Summary
