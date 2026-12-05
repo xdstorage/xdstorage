@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][ENUMBOUNDS] The enum bounds beyond EQUALS — IN-by-name-strings answers silently empty and the RANGE bounds are not served (enum = silently empty, strings = loudly refused): the semantics decision + the pins"
 labels: [2.2.0-train, P1, engine, search, bug]
-status: open (filed 2026-12-05 by SRCHGUIDE 72: the probed asymmetry is documented in docs/SEARCH-GUIDE.md §5 and pinned by SearchGuideExamplesTest.enumEqualsAnswersBothForms/.enumRangeBoundsAreNotServed — this task owns the engine-side decision and the fix or the loudness)
+status: done (fixed 2026-12-05, feature/2.2.0-srchfix2: the decision = the hybrid — IN normalizes (the ladder), RANGE refuses LOUDLY in both forms (the order question = the 2.3.0 design, filed 2.3.0/01); the pins flipped red→green in the same commit)
 ---
 
 ## Summary
@@ -43,14 +43,44 @@ about, one operator over.
 3. **Document as-is**: the guide already documents the exact behavior (§5); this
    option only re-labels the task as wontfix — the silent cells stay traps.
 
+## The resolution (2026-12-05, feature/2.2.0-srchfix2)
+
+The decision = **the hybrid** (a better fork per the acceptance): **IN normalizes** —
+the completion of the task-70 contract (IN = the union of the per-value EQUALS, and
+the EQUALS string form already served; the elements now compare through the same
+ladder `IXdStorageCriterionOperator.compareValues`: the natural compare → the numeric
+pair → the `String.valueOf` name fallback — the enum field answers BOTH the constant
+list and the name-string list); **RANGE refuses LOUDLY in BOTH forms** — the enum
+gate in `XdStorageSearchManager.validateOrderBound` (BEFORE the isInstance check, so
+the constant bound joins the string bound's loudness): the tree's NAME-alphabetical
+key order and the enum's declaration-ordinal compareTo disagree, a range answer would
+guess an order, and guessing silently was exactly the pre-73 trap (the walk served
+the name order while the record filter compared ordinally — the silent empty). The
+loud message names the reason, the EQUALS/IN alternative, and the 2.3.0 tail
+([2.3.0/01-enum-range-api.md](../2.3.0/01-enum-range-api.md) — the explicit
+order-contract range API). The genuinely foreign bounds (a numeric bound on an enum
+tree) keep refusing under the same gate's fallthrough.
+
 ## Acceptance criteria
 
-- [ ] The decision recorded here (the fork above, or a better one).
-- [ ] The chosen behavior implemented (or the wontfix re-label) with red-before pins:
+- [x] The decision recorded here (the fork above, or a better one).
+- [x] The chosen behavior implemented (or the wontfix re-label) with red-before pins:
       the current silent cells asserted as the trap, then flipped/kept per the decision
       (the runner's `.enumRangeBoundsAreNotServed` updates in the same commit).
-- [ ] docs/SEARCH-GUIDE.md §5 and `XdStorageSearchCoverageMatrixTest`'s enum cells
-      synced with the decision (the guide ↔ the matrix ↔ the pins = one truth).
+      WAS: the today-shape pin green (the string GT loud ✓, the enum-object GT = 0 —
+      the silent trap, the IN-constants = 4); the flipped pin ran RED against the
+      pre-fix engine (the IN-string list answered 0, expected 4). BECAME: the IN
+      both forms = 4; the RANGE both forms = the loud refusal (assertThrows ×2).
+      The operator's own unit pin `XdStorageRangeSearchQueryTest.mixedTypeFailsLoudly`
+      flipped too (the "IN is equals-membership: a foreign type simply never
+      matches" cell — the numeric-looking strings now coerce against the Long
+      field = {id-10, id-20}; the genuinely foreign strings still never match) —
+      caught by the first ×3 run as the deterministic 1f, flipped consciously.
+- [x] docs/SEARCH-GUIDE.md §6 and §4's enum row synced (the IN both-forms block, the
+      RANGE both-loud block, the practical recipe + the 2.3.0 pointer); the runner's
+      `[guide: enum-in]` / `[guide: enum-range-trap]` blocks verbatim. The coverage
+      matrix carries no enum cells (its CODES set is the string/word domain) — the
+      enum cells live in the runner + the 70 repro pin, both updated.
 - [ ] Full suite green ×1 (the release bar ×3 = the train-final pass).
 
 Estimate: 0.5–1 session (the decision + the normalization pin; the range-walk

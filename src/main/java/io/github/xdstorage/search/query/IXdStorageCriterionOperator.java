@@ -225,8 +225,12 @@ public interface IXdStorageCriterionOperator {
         }
     };
 
-    /** Equals-membership against a Collection or array criterion value (anything else
-     * fails loudly); {@code null} field values never pass. */
+    /** Ladder-membership against a Collection or array criterion value (anything else
+     * fails loudly); {@code null} field values never pass. ENUMBOUNDS 73: the
+     * membership compare runs through {@link #compareValues} — the same normalization
+     * as the EQUALS seek (the task-70 fix) — so an enum field answers BOTH the
+     * constant list and the name-string list (the raw {@code equals} answered the
+     * string list silently empty: the restored enum value never equals a String). */
     IXdStorageCriterionOperator IN = new IXdStorageCriterionOperator() {
         @Override
         public boolean passed(final XdStorageSearchIndexRecord record, final String fieldName, final Object value) {
@@ -240,13 +244,58 @@ public interface IXdStorageCriterionOperator {
                 return false;
             }
             for (final Object candidate : valuesOf(criterionValue)) {
-                if (objectValue.equals(candidate)) {
+                if (candidate == null) {
+                    continue;
+                }
+                if (compareValues(objectValue, candidate) == 0) {
                     return true;
                 }
             }
             return false;
         }
     };
+
+    /**
+     * ENUMBOUNDS 73: the normalization ladder of the IN membership compare — the SAME
+     * contract as the EQUALS seek's {@code XdStorageSearchIndexKey.compareValues} and
+     * the child path's ladder (CHILDGAPS 76): the natural compare first (a
+     * {@link ClassCastException} from a foreign-type pair falls through), then the
+     * numeric-coercion pair, then the {@code String.valueOf} fallback (an enum's
+     * string form is its constant name — the name-string IN list answers the same
+     * records as the constant list). One comparison contract across all surfaces.
+     *
+     * @param a the left value (non-null)
+     * @param b the right value (non-null)
+     * @return a negative/zero/positive integer as {@code a} orders before/equal/after {@code b}
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static int compareValues(final Object a, final Object b) {
+        try {
+            return ((Comparable) a).compareTo(b);
+        } catch (final ClassCastException ignored) {
+            // the different runtime types — fall through to the ladders
+        }
+        final Long aLong = tryParseLong(a);
+        final Long bLong = tryParseLong(b);
+        if (aLong != null && bLong != null) {
+            return aLong.compareTo(bLong);
+        }
+        return String.valueOf(a).compareTo(String.valueOf(b));
+    }
+
+    /**
+     * The numeric-coercion probe of {@link #compareValues}.
+     *
+     * @param value the value to probe (non-null)
+     * @return the parsed {@code long}, or {@code null} when the value is not numeric-looking
+     */
+    static Long tryParseLong(final Object value) {
+        try {
+            return Long.parseLong(String.valueOf(value));
+        } catch (final NumberFormatException notNumeric) {
+            return null;
+        }
+    }
 
     /**
      * Comparison core of the range family: the caller guarantees a non-null

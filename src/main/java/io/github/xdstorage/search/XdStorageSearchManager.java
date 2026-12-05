@@ -1643,6 +1643,23 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
             return; // null bounds are refused by searchBoundKey; Object-typed fields are not pre-validatable
         }
         final Class<?> declared = boxedType(primaryFieldType);
+        // ENUMBOUNDS 73: the enum-declared primary field refuses the whole range family
+        // in BOTH bound forms (the constant and the name string). The tree orders the
+        // enum keys by NAME alphabetically (the shared ladder's string fallback) while
+        // the enum's natural compareTo orders by declaration ordinal — a range answer
+        // depends on which order the caller expects, so the engine refuses instead of
+        // guessing (the pre-73 enum-object bounds answered silently empty because the
+        // walk's name order and the record filter's ordinal order disagreed). The
+        // explicit order-contract range API = the 2.3.0 design
+        // (docs/tasks/2.3.0/01-enum-range-api.md).
+        if (declared.isEnum()) {
+            throw new XdStorageRuntimeException("range operator " + operator
+                    + " over the enum-typed indexed field of " + clInfo.getClazz().getName()
+                    + " is not served in 2.2.0: the tree's NAME-alphabetical key order and the enum's "
+                    + "declaration-ordinal compareTo disagree, so a range answer would guess an order. "
+                    + "Filter enums by EQUALS / IN (both bound forms serve); the explicit-order range API "
+                    + "is planned for 2.3.0 (docs/tasks/2.3.0/01-enum-range-api.md)");
+        }
         if (!declared.isInstance(bound)) {
             throw new XdStorageRuntimeException("range operator " + operator + ": criterion bound of type "
                     + bound.getClass().getName() +
