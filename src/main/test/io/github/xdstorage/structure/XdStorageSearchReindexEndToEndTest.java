@@ -73,12 +73,42 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * below.</p>
  */
 @DisplayName("SRCHREINDEX 74: the added search index — the drift, the re-index, the finds serve")
+@SuppressWarnings({"unchecked", "rawtypes"})
 public class XdStorageSearchReindexEndToEndTest {
 
     @TempDir
     Path tempDir;
 
     private static final String FQCN = "reindex74.e2e.ReindexEntity";
+
+    /** The reopen scenario's OWN FQCN (the BUG-A discipline: the per-scenario package —
+     * one shared FQCN across the tests = the static class-metadata registry returns the
+     * FIRST test's loader Class for the name, poisoning every later scenario). */
+    private static final String REOPEN_FQCN = "reindex74.reopen.ReindexEntity";
+    private static final String REOPEN_V1_SOURCE = "package reindex74.reopen;\n"
+            + "import io.github.xdstorage.XdStoragePolicy;\n"
+            + "import io.github.xdstorage.annotations.XdStorageObjectId;\n"
+            + "import io.github.xdstorage.annotations.XdStorageObjectPolicy;\n"
+            + "@XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsClassObjects)\n"
+            + "public class ReindexEntity {\n"
+            + "    @XdStorageObjectId\n"
+            + "    private String id;\n"
+            + "    private Long score;\n"
+            + "    private String label;\n"
+            + "    public String getId() { return id; }\n    public void setId(String id) { this.id = id; }\n"
+            + "    public Long getScore() { return score; }\n    public void setScore(Long score) { this.score = "
+            + "score; }\n"
+            + "    public String getLabel() { return label; }\n    public void setLabel(String label) { this.label "
+            + "= label; }\n"
+            + "}\n";
+    private static final String REOPEN_V2_SOURCE = REOPEN_V1_SOURCE
+            .replace("import io.github.xdstorage.annotations.XdStorageObjectPolicy;\n",
+                    "import io.github.xdstorage.annotations.XdStorageObjectPolicy;\n"
+                            + "import io.github.xdstorage.annotations.XdStorageObjectSearchIndex;\n")
+            .replace("@XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsClassObjects)\n",
+                    "@XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsClassObjects)\n"
+                            + "@XdStorageObjectSearchIndex(indexName = \"reindex_idx\", indexFieldNames = "
+                            + "{\"score\"}, t = 8)\n");
 
     private static final String V1_SOURCE = "package reindex74.e2e;\n"
             + "import io.github.xdstorage.XdStoragePolicy;\n"
@@ -250,18 +280,10 @@ public class XdStorageSearchReindexEndToEndTest {
     }
 
     @Test
-    @org.junit.jupiter.api.Disabled("SRCHREINDEX 74 tail (2.3.0/03): the reopen durability over a "
-            + "dual-classloader entity — the re-built tree files persist, but the reopen's tree LOOKUP "
-            + "misses: XdStorageBTreeId keys the id-index by the CLASS OBJECT (equals = Class identity), "
-            + "and the persisted id-index keys round-trip through the YAML into a different classloader's "
-            + "Class — the lookup answers null and the reopened storage cannot serve the re-built index. "
-            + "The BUG-B family (the structure records solved the same class of problem with the FQCN "
-            + "string identity). Filed with the repro: docs/tasks/2.3.0/03-btreeid-string-identity.md")
-    @DisplayName("SRCHREINDEX 74 tail (2.3.0/03): the reopen serves the re-built index (the BTreeId "
-            + "string-identity tail)")
+    @DisplayName("BTREEID 2.3.0/03: the reopen serves the re-built index (the string identity)")
     public void reopenServesTheRebuiltIndex() throws Exception {
         // the identical seeding flow
-        final Class<?> v1Class = loadVersion(compileVersion("reopen-v1", FQCN, V1_SOURCE), FQCN);
+        final Class<?> v1Class = loadVersion(compileVersion("reopen-v1", REOPEN_FQCN, REOPEN_V1_SOURCE), REOPEN_FQCN);
         IXdFileStorage storage = open("re74-reopen");
         final IXdStorageTransaction tx = storage.beginTransaction(60000L);
         for (final long score : new long[]{100L, 200L, 300L}) {
@@ -271,14 +293,17 @@ public class XdStorageSearchReindexEndToEndTest {
         assertTrue(executeUpdate(storage, v1Class).isEmpty(), "the v1 structure baseline is inserted");
         storage.shutdown();
 
-        final Class<?> v2Class = loadVersion(compileVersion("reopen-v2", FQCN, V2_SOURCE), FQCN);
+        final Class<?> v2Class = loadVersion(compileVersion("reopen-v2", REOPEN_FQCN, REOPEN_V2_SOURCE), REOPEN_FQCN);
         storage = open("re74-reopen");
         executeUpdate(storage, v2Class);
         assertFindsServeAllPreExisting(storage, v2Class);
         storage.shutdown();
 
-        // THE REOPEN CELL (today: the tree lookup misses — the BTreeId Class identity)
-        storage = open("re74-reopen2");
+        // THE REOPEN CELL — THE SAME FOLDER (the artifact found 2026-12/06: this cell used
+        // to open a DIFFERENT ("re74-reopen2") folder — an empty storage — and the whole
+        // "the reopen misses" premise was that artifact; the real reopen serves once the
+        // folder is correct)
+        storage = open("re74-reopen");
         try {
             assertFindsServeAllPreExisting(storage, v2Class);
         } finally {
