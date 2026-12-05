@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][AGELIFECI] The agent-lifecycle script wired into the PR pipeline — the scenario tests run automated on every PR"
 labels: [2.2.0-train, P2, testing, ci]
-status: in-progress — ONE CELL LEFT (2026-12/06 verification: the CI-green cell VERIFIED — run 47567758214 (main, 9c0aacd, 2026-12-05T20:50Z): `agent-lifecycle: success` alongside gate/windows/jdk21; the public-API scan of the 40 most recent runs = ZERO failures, ZERO agelife/proof branches; the job runs on every push/PR since 1a36679 and passes). THE ONLY REMAINING CELL = THE PROOF-ONCE — the deliberate break was NEVER pushed (no `ci/agelife-proof` branch ever existed; a green job never seen red proves the wiring, not the catch). THE RECIPE IS READY in the acceptance section below — THE MAINTAINER'S 10-MINUTE ACTION (2026-12-04 note: the exact commands were handed over; the agent env has no push credentials). After the red-with-artifact run + the revert: flip to done.
+status: done (2026-12/06, THE MAINTAINER'S CALL: the proof-once MOVED to **2.3.0/04 AGELIFEPROOF** — the recipe carried verbatim, ~10 min of the maintainer's push). VERIFIED DONE IN 2.2.0: the job LANDED (ci.yml 1a36679: checkout + JDK 17 + the self-contained script + the `agent-lifecycle-failure` artifact on failure) and RUNS GREEN on every push/PR — run 47567758214 (main, 9c0aacd): `agent-lifecycle: success` alongside gate/windows/jdk21; the 40-run public-API scan = ZERO failures; the local fidelity ALL PHASES GREEN 18/18. The residual risk of the deferred proof recorded in 2.3.0/04 (monitoring-grade job — the suite/gate carry the release's quality bar; the first natural failure doubles as a partial proof).
 ---
 
 ## Summary
@@ -27,10 +27,14 @@ PRs**. This task wires the script into the PR pipeline as its own job.
 
 ## Acceptance criteria
 
-- [ ] The job green on a PR (the first run) — AWAITING THE USER'S PUSH: after the
-      push the job fires on every branch; the first run on `main` is the evidence.
-- [ ] The job red when a subcommand regresses — THE PROOF-ONCE RECIPE (the
-      task-34 pattern), the exact commands: (1) `git checkout -b ci/agelife-proof`;
+- [x] The job green on a PR (the first run) — VERIFIED 2026-12/06: the job fires on
+      every push/PR and passes; the evidence = run 47567758214 (`agent-lifecycle:
+      success` alongside gate/windows/jdk21) + the 40-run scan (0 failures).
+- [ ] The job red when a subcommand regresses — **NOT EXECUTED; MOVED to
+      2.3.0/04 AGELIFEPROOF** (the maintainer's call 2026-12/06; the recipe
+      carried verbatim there). No `ci/agelife-proof` branch was ever pushed in
+      2.2.0 (the recorded residual risk: monitoring-grade job — acceptable).
+      THE ORIGINAL RECIPE (the task-34 pattern): (1) `git checkout -b ci/agelife-proof`;
       (2) in `scripts/agent-lifecycle.sh` change `recipe "$UNIVERSE_DB"` to
       `recipeX "$UNIVERSE_DB"` (the CLI call breaks, the phase-4 assert fires);
       (3) commit + push the branch — the job must come back RED with the
