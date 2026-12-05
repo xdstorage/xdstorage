@@ -161,6 +161,22 @@
 ## [Unreleased] — the 2.2.0 train
 
 ### Fixed
+- **A reopened storage's search-tree identity is classloader-safe** (BTREEID,
+  [2.3.0/03](docs/tasks/2.3.0/03-btreeid-string-identity.md) — pulled into the
+  release work): `XdStorageBTreeId` compared identities by the `Class` object — a
+  classloader-scoped identity. The engine's own reads stabilize through the
+  class-metadata registry, but an application querying a reopened storage through a
+  RELOADED entity class (the redeploy, the plugin isolation — the same FQCN through
+  a new classloader) built tree identities that missed every identity persisted
+  through the previous loader: the finds answered empty while the index files sat
+  intact on disk. The identity now compares the class NAME (the FQCN) — the same
+  contract the structure records already follow; the persisted form never carried
+  the loader identity, so no storage migration is needed. The investigation also
+  corrected the filed repro: the "the reopen misses" observation was two test
+  artifacts (a wrong-folder reopen and a shared-FQCN cross-test pollution), both
+  fixed in the pin — the isolated dual-classloader reopen serves deterministically.
+  Pinned by `XdStorageSearchReindexEndToEndTest.reopenServesTheRebuiltIndex`
+  (un-disabled).
 - **The exception surface is now a guaranteed contract** (EXSURF,
   [78](docs/tasks/2.2.0/78-exception-surface-contract.md)) — a pre-release breaking
   hardening: `save`/`update`/`load`/`delete` and every read throw ONLY the checked

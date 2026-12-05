@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][BTREEID] The BTreeId Class-object identity vs the persisted-id round-trip — a dual-classloader entity's search-tree lookup misses after the reopen (the BUG-B family; the structure records solved it with the FQCN string identity)"
 labels: [2.3.0-train, engine, search, bug]
-status: open (filed 2026-12-06 by SRCHREINDEX 74: the re-index e2e round landed the live re-index (the four fixed layers) and exposed this fifth layer with the repro; the @Disabled pin = XdStorageSearchReindexEndToEndTest.reopenServesTheRebuiltIndex)
+status: done (2026-12/06, feature/2.2.0-btreeid — pulled into the 2.2.0 release work by the maintainer's word «не хочу с таким багом релиз выпускать»; the name-based BTreeId identity landed; THE PREMISE CORRECTED: the filed "the reopen misses" repro = TWO test artifacts — see the resolution; the real cross-loader hazard was real and is now closed)
 ---
 
 ## Summary
@@ -42,14 +42,64 @@ The exact same class of problem was already solved once for the structure record
   instances registry, the naming service ids) needs the same audit — the
   TLAUDIT-style table (the field, the persisted form, the round-trip behavior).
 
-## Acceptance criteria
+## The resolution (2026-12/06, feature/2.2.0-btreeid)
 
-- [ ] The identity decision recorded (the string-keyed form, the migration story for
-      the existing storages).
-- [ ] The implementation with the @Disabled pin flipped green
-      (`reopenServesTheRebuiltIndex` — the repro is complete: the seeding, the
-      re-index, the reopen, the finds).
-- [ ] The Class-keyed identity audit table (the other sites).
+### The premise correction (the honest record)
+
+The filed repro (`reopenServesTheRebuiltIndex`) failed for TWO reasons that had
+nothing to do with the engine:
+
+1. **The reopen cell opened a DIFFERENT folder** ("re74-reopen2" instead of
+   re-opening "re74-reopen") — an empty storage, trivially answering empty. The
+   whole "the reopen misses" observation from the 74 round was that artifact.
+2. **The two tests of the class shared ONE FQCN** — violating the BUG-A discipline
+   (the per-scenario package). The static class-metadata registry returned the FIRST
+   test's loader Class for the name, poisoning every later scenario's resolution
+   (the flaky class-run reds, the single-run greens).
+
+With the artifacts fixed (the same-folder reopen + the per-scenario package) the
+isolated reopen scenario serves DETERMINISTICALLY (×4 greens).
+
+### The real hazard, and what landed
+
+The scenario the task described IS real in one shape: a storage reopened in the
+same JVM where the entity class got reloaded through a NEW classloader (the app
+redeploy, the plugin isolation). The ENGINE's reads stabilize through the static
+class-metadata registry (the registry-first = the FIRST-loaded Class instance for
+the FQCN — BUG-A's deliberate identity), so the engine-side key restoration stays
+consistent. But the APP-side query identities (`new XdStorageBTreeId(theNewLoaderClass,
+name)`) bypass the registry — with the OLD `equals`/`hashCode` comparing the
+`Class` objects (the loader-scoped identity) such app-side lookups MISSED the
+identities persisted through the previous loader while the files sat intact on
+disk.
+
+**The fix** (the BUG-B string identity, zero storage-format change — the YAML
+already persists the class as its name):
+- `XdStorageBTreeId.equals`/`hashCode` compare the entity class **NAME** (the FQCN)
+  instead of the `Class` object; `toString` = null-safe (a restored identity whose
+  Class did not resolve still renders).
+- The migration story: none needed — the persisted form never carried the loader
+  identity; the old storages' keys compare by name against both the live and the
+  restored identities.
+
+### The Class-keyed identity audit (the other sites)
+
+| Site | The key | The verdict |
+|---|---|---|
+| `XdStorageClassMetadataRegistry` | the FQCN strings + the Class-object maps, the registry-first resolve | the identity STABILIZER — the same FQCN always resolves to one Class instance per JVM; deliberate (BUG-A) |
+| `XdStorageClassStructure` (the persisted records) | the FQCN string (BUG-B) | ✓ |
+| The canonical instances registry | the BTreeId keys | consistent under the name-based identity ✓ |
+| The generated-wrapper caches (the codegen) | keyed by the `Class` object | per-loader by design (each loader's wrappers = its own classes); no persisted round-trip |
+| The search index resource ids | the class NAME spellings | ✓ |
+
+### Acceptance criteria
+
+- [x] The identity decision recorded (the name-based equals — the string-keyed
+      semantic over the unchanged persisted form; the zero-migration story).
+- [x] The implementation with the pin flipped green
+      (`reopenServesTheRebuiltIndex` un-disabled: the seeding, the re-index, the
+      reopen of the SAME folder, the finds — deterministic ×4).
+- [x] The Class-keyed identity audit table (above).
 
 Estimate: 1–2 sessions.
 

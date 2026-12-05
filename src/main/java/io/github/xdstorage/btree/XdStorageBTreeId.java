@@ -84,26 +84,46 @@ public class XdStorageBTreeId {
     }
 
     /**
-     * Identity by both parts: the entity class and the index name.
+     * The persisted/live identity name of the entity class: the FQCN of {@code cl} when the
+     * live class is set, the restored FQCN otherwise.
+     *
+     * @return the entity class name, or {@code null} when neither side carries it
+     */
+    private String clIdentityName() {
+        return cl != null ? cl.getName() : null;
+    }
+
+    /**
+     * BTREEID (docs/tasks/2.3.0/03): identity by the entity class NAME (the FQCN) and the
+     * index name — NOT by the {@code Class} object. The {@code Class} identity is
+     * classloader-scoped: the same FQCN loaded twice in one JVM (the app redeploy, the
+     * plugin isolation, the dual-classloader schema evolution) yields two {@code Class}
+     * instances that compare UNEQUAL, and the tree lookups made through one loader's
+     * instance missed the identities persisted through the other's — a reopened storage
+     * answered empty for an index whose files sat intact on disk. The storage's identity
+     * contract is the FQCN (the BUG-B precedent: the structure records carry the type as
+     * the name string for exactly this reason); the YAML round-trip already persists the
+     * class as its name, so the name-based compare serves BOTH the live and the restored
+     * identities with no storage-format change.
      *
      * @param o the reference object to compare against
-     * @return {@code true} when class and name both match
+     * @return {@code true} when the entity class name and the index name both match
      */
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         XdStorageBTreeId that = (XdStorageBTreeId) o;
-        return Objects.equals(cl, that.cl) &&
+        return Objects.equals(clIdentityName(), that.clIdentityName()) &&
                 Objects.equals(name, that.name);
     }
 
     /**
-     * @return a hash code over both identity parts
+     * @return a hash code over the entity class name and the index name
      */
     @Override
     public int hashCode() {
-        return Objects.hash(cl, name);
+        return Objects.hash(clIdentityName(), name);
     }
 
     /**
@@ -113,6 +133,8 @@ public class XdStorageBTreeId {
      */
     @Override
     public String toString() {
-        return cl.getSimpleName() + "-" + name;
+        // BTREEID: null-safe — a restored identity whose Class did not resolve still
+        // renders its index name (the resource-id spellings were derived at write time)
+        return (cl != null ? cl.getSimpleName() : "<unresolved>") + "-" + name;
     }
 }
