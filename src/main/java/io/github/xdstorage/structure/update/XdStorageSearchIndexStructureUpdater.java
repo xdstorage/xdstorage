@@ -15,7 +15,6 @@ package io.github.xdstorage.structure.update;
 
 import io.github.xdstorage.IXdStorageWatcher;
 import io.github.xdstorage.XdStoragePolicy;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.exceptions.XdStorageRuntimeException;
 import io.github.xdstorage.index.IXdStorageIndexDaoResource;
@@ -108,13 +107,13 @@ public class XdStorageSearchIndexStructureUpdater extends XdStorageAbstractStruc
      * @param transaction      the caller's transaction (the re-index does NOT stage into
      *                         it — see the internal-transaction note above)
      * @return {@code SUCCESSFULLY} when the re-index completed
-     * @throws XdStorageConnectionException when the storage connection fails
+     * @throws XdStorageException when the storage connection fails
      * @throws XdStorageRuntimeException    (unchecked) when the index cannot be refreshed,
      *                                      including any storage error wrapped from below
      */
     @Override
     public XdStorageUpdateStructureResult execute(final XdStorageAbstractResourcesManager resourcesManager, final
-            XdStorageTransaction transaction) throws XdStorageConnectionException {
+            XdStorageTransaction transaction) throws XdStorageException {
         // SRCHREINDEX 74: the whole re-index (the walk, the tree creation, the record
         // writes) commits in its OWN internal transaction — see the javadoc above.
         final XdStorageTransaction internalTx =
@@ -150,7 +149,7 @@ public class XdStorageSearchIndexStructureUpdater extends XdStorageAbstractStruc
                         // the whole re-index produced nothing (the 74 pin's red shape).
                         searchManager.insert(entity, internalTx);
                         searchManager.update(entity, internalTx);
-                    } catch (final XdStorageException | XdStorageConnectionException e) {
+                    } catch (final XdStorageException e) {
                         throw new XdStorageRuntimeException("cannot update search index record for object " + idField
                                 .get(object) + " of " + cl, e);
                     }
@@ -172,7 +171,7 @@ public class XdStorageSearchIndexStructureUpdater extends XdStorageAbstractStruc
                             final IXdStorageDaoResource objectResource = resourcesManager.lockObjectResource(object,
                                     internalTx);
                             objectResource.watch(internalTx, watcher);
-                        } catch (final XdStorageException | XdStorageConnectionException e) {
+                        } catch (final XdStorageException e) {
                             throw new XdStorageRuntimeException(e);
                         }
                     }

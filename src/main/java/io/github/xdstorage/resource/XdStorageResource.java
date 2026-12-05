@@ -583,9 +583,8 @@ public class XdStorageResource extends XdStorageAbstractResource implements IXdS
             try {
                 io.github.xdstorage.btree.XdStorageBTree.applyAllOverlays(transaction, services.getStorage());
             } catch (final XdStorageException e) {
+                // EXSURF 78: the ConnectionException is a subtype now — covered above
                 throw e;
-            } catch (final io.github.xdstorage.exceptions.XdStorageConnectionException e) {
-                throw new XdStorageException(e);
             }
         }
         if (cache.hasChanges(transaction)) {

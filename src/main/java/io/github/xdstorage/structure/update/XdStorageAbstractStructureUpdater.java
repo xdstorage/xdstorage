@@ -130,7 +130,7 @@ public abstract class XdStorageAbstractStructureUpdater<T> implements IXdStorage
      * @return {@code SUCCESSFULLY} when every stored record was migrated, {@code FAILURE}
      *         when the storage policy is unsupported or a record migration failed
      * @throws XdStorageException           when the migration fails with a storage error
-     * @throws XdStorageConnectionException when the storage connection fails
+     * @throws XdStorageException when the storage connection fails
      */
     @Override
     public XdStorageUpdateStructureResult execute(final XdStorageAbstractResourcesManager resourcesManager,
@@ -167,13 +167,13 @@ public abstract class XdStorageAbstractStructureUpdater<T> implements IXdStorage
                                 final T convertedObject = transform(data);
                                 try {
                                     objectsResource.update(convertedObject, transaction);
-                                } catch (final XdStorageException | XdStorageConnectionException e1) {
+                                } catch (final XdStorageException e1) {
                                     success.set(false);
                                     e = e1;
                                 }
                             });
                         }
-                    } catch (final XdStorageException | XdStorageConnectionException e1) {
+                    } catch (final XdStorageException e1) {
                         e = e1;
                         success.set(false);
                     }
@@ -196,12 +196,12 @@ public abstract class XdStorageAbstractStructureUpdater<T> implements IXdStorage
                         final T convertedObject = transform(data);
                         try {
                             objectResource.update(convertedObject, transaction);
-                        } catch (final XdStorageException | XdStorageConnectionException e1) {
+                        } catch (final XdStorageException e1) {
                             success.set(false);
                             e = e1;
                         }
                     });
-                } catch (final XdStorageException | XdStorageConnectionException e1) {
+                } catch (final XdStorageException e1) {
                     success.set(false);
                     e = e1;
                 }

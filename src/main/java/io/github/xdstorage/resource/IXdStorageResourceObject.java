@@ -72,9 +72,9 @@ public interface IXdStorageResourceObject<DaoInterface> extends IXdStorageListen
      *
      * @param transaction the transaction the resource is prepared for
      * @throws XdStorageException          when the resource state cannot be loaded
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
-    void prepare(XdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException;
+    void prepare(XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Compensates an already-persisted phase-1 record after the overall commit failed: rolls
@@ -84,10 +84,10 @@ public interface IXdStorageResourceObject<DaoInterface> extends IXdStorageListen
      * @param transaction the failed transaction
      * @param changes     the staged changes the first phase persisted
      * @throws XdStorageException          on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     void rollbackPerformingFirstPhaseCommit(XdStorageTransaction transaction, Collection<XdStorageObjectChange> changes)
-            throws XdStorageException, XdStorageConnectionException;
+            throws XdStorageException;
 
     /**
      * Phase 1 of the two-phase commit: durably persists the transaction's changes for this
@@ -98,7 +98,7 @@ public interface IXdStorageResourceObject<DaoInterface> extends IXdStorageListen
      * @param transaction the committing transaction
      * @param record      the collector the phase fills with the staged changes (type, id,
      *                    old and new object) for phase 2 and compensation
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      * @throws XdStorageException           on a storage-level failure
      */
     void performFirstPhaseCommit(XdStorageTransaction transaction, XdStorageTransactionResourceChanges record) throws
@@ -111,7 +111,7 @@ public interface IXdStorageResourceObject<DaoInterface> extends IXdStorageListen
      *
      * @param transaction the committing transaction
      * @param record      the collector filled by phase 1
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      * @throws XdStorageException           on a storage-level failure
      */
     void performSecondPhaseCommit(XdStorageTransaction transaction, XdStorageTransactionResourceChanges record) throws

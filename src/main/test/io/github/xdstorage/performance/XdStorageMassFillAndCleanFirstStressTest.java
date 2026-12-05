@@ -17,7 +17,6 @@ import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.XdStorageConfig;
 import io.github.xdstorage.XdStorageProvider;
 import io.github.xdstorage.performance.entities.*;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.serialization.FilesFormat;
 import io.github.xdstorage.transaction.IXdStorageTransaction;
@@ -191,11 +190,11 @@ public class XdStorageMassFillAndCleanFirstStressTest {
                                             storage.update(s, delTx);
                                             storage.delete(p, delTx);
                                         }
-                                            } catch (XdStorageException | XdStorageConnectionException e) {
+                                            } catch (XdStorageException e) {
                                                 throw new RuntimeException(e);
                                             }
                                         });
-                                    } catch (XdStorageException | XdStorageConnectionException e) {
+                                    } catch (XdStorageException e) {
                                         throw new RuntimeException(e);
                                     }
                                 });

@@ -13,7 +13,6 @@
 
 package io.github.xdstorage.foreignkey;
 
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.observing.IXdStorageIdObservableWrapper;
 import io.github.xdstorage.observing.XdStorageObserverService;
@@ -88,7 +87,7 @@ public class XdStorageForeignKeyEngine implements IXdStorageForeignKeyEngine {
 
     @Override
     public void process(Object object, XdStorageForeignKeyObjectChangeType type, XdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
 
         if (!enabled) return;
 
@@ -109,7 +108,7 @@ public class XdStorageForeignKeyEngine implements IXdStorageForeignKeyEngine {
             type,
                                         Collection<XdStorageForeignKeyRelation> incomeRelations, XdStorageTransaction
                                                 transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
 
         Comparable<?> childObjectId = clInfo.getIdField().get(object);
         if (type == XdStorageForeignKeyObjectChangeType.INSERT) {
@@ -242,7 +241,7 @@ public class XdStorageForeignKeyEngine implements IXdStorageForeignKeyEngine {
             type,
                                          Collection<XdStorageForeignKeyRelation> outcomeRelations, XdStorageTransaction
                                                  transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
 
         if (type == XdStorageForeignKeyObjectChangeType.INSERT) {
             for (XdStorageForeignKeyRelation relation : outcomeRelations) {
@@ -301,7 +300,7 @@ public class XdStorageForeignKeyEngine implements IXdStorageForeignKeyEngine {
     private void processInsertParentObjectWithChildren(XdStorageClassInfo clInfo, Object childObject,
                                                        XdStorageClassInfo clInfoTo, XdStorageObjectField clField,
                                                        Object objectByField, XdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
 
         XdStorageObjectFieldInfo fieldInfo = clField.getFieldInfo();
         if (fieldInfo.isArray()) {
@@ -334,7 +333,7 @@ public class XdStorageForeignKeyEngine implements IXdStorageForeignKeyEngine {
     private void processInsertParentObjectWithChildObject(XdStorageClassInfo clInfo, Object childObject,
                                                           XdStorageClassInfo clInfoTo, XdStorageObjectField clField,
                                                           Object parentObject, XdStorageTransaction transaction)
-            throws XdStorageConnectionException, XdStorageException {
+            throws XdStorageException {
 
         if (parentObject == null) return;
 
@@ -388,14 +387,14 @@ public class XdStorageForeignKeyEngine implements IXdStorageForeignKeyEngine {
      * (children removed from the parent's collection). */
     private Collection<?> readForeignKeyChildrenRaw(IXdStorageForeignKeyResource resource,
                                                     Comparable<?> parentObjectId, XdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         return resource.readByParentObjectIdRaw(parentObjectId, transaction);
     }
 
     private void processUpdateParentObjectWithChildren(XdStorageClassInfo clInfo, Object parentObject,
                                                        XdStorageClassInfo clInfoTo, XdStorageObjectField clField,
                                                        XdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
 
         IXdStorageForeignKeyResource resource = foreignKeyResourcesManager.lockForeignKeyResource(
                 clInfo, clInfoTo, clField, transaction
@@ -478,7 +477,7 @@ public class XdStorageForeignKeyEngine implements IXdStorageForeignKeyEngine {
                                                           Object childObject, Collection<?> childIds,
                                                           IXdStorageForeignKeyResource resource, XdStorageTransaction
                                                                 transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
 
         if (childObject == null) return;
 

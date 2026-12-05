@@ -13,6 +13,7 @@
 
 package io.github.xdstorage;
 
+import io.github.xdstorage.exceptions.XdStorageWrapperGenerationException;
 import org.slf4j.LoggerFactory;
 import org.slf4j.Logger;
 
@@ -72,7 +73,7 @@ public class XdStorageProvider {
         return XdStorageVersion.getVersion();
     }
 
-    private static Map<String, XdStorage> storages = new ConcurrentHashMap<>();
+    private static Map<String, IXdFileStorage> storages = new ConcurrentHashMap<>();
 
     private static Lock lock = new ReentrantLock();
 
@@ -216,7 +217,10 @@ public class XdStorageProvider {
     private static void ensureWrapperSupply() {
         try {
             XdStorageProxyCompilationEngine.ensureWrapperSupply(XdStorageIdentifiableObject.class);
-        } catch (final XdStorageRuntimeException e) {
+        } catch (final XdStorageRuntimeException | XdStorageWrapperGenerationException e) {
+            // EXSURF 78: the OPEN bucket stays unchecked (the lifecycle refusal — the
+            // checked codegen type arrives at the open as the wrapped unchecked refusal;
+            // the OPERATION bucket is the checked one and is enforced at the facade proxy)
             throw new XdStorageRuntimeException("XdStorage cannot open a storage here", e);
         }
     }
@@ -261,7 +265,7 @@ public class XdStorageProvider {
     public static IXdFileStorage newOrGetFileStorage(final String name, final String folder, final int fragmentSize,
                                                      final FilesFormat format, final XdStorageConfig config) {
         final XdStorageConfig cfg = config == null ? XdStorageConfig.defaults() : config;
-        XdStorage storage = storages.get(name);
+        IXdFileStorage storage = storages.get(name);
         if (storage == null) {
             lock.lock();
             try {
@@ -284,8 +288,13 @@ public class XdStorageProvider {
                         // is built — announces "opened storage X, format vN", initializes the marker
                         // on a fresh folder, flags a legacy 1.x folder, rejects a newer-format folder.
                         XdStorageFormatMeta.onOpen(new File(folder), name, format.name());
-                        storage = new XdStorage(name, folder, fragmentSize, format, cfg);
-                        storage.attachFolderLock(folderLock);
+                        final XdStorage raw = new XdStorage(name, folder, fragmentSize, format, cfg);
+                        raw.attachFolderLock(folderLock);
+                        // EXSURF 78: the exception-surface boundary wraps the instance ONCE at
+                        // creation — the registry holds the proxy, every return hands out the
+                        // same contract-enforcing view (the identity stays stable for the life
+                        // of the storage)
+                        storage = io.github.xdstorage.exceptions.XdStorageExceptionSurface.wrap(raw);
                         created = true;
                     } finally {
                         if (!created)

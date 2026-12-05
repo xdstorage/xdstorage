@@ -50,7 +50,7 @@ public interface IXdStorageSearchManager {
      * @param object      the object to index
      * @param transaction the caller's transaction
      * @throws XdStorageException           on an indexing or storage failure
-     * @throws XdStorageConnectionException on a storage I/O failure (a retry may help)
+     * @throws XdStorageException on a storage I/O failure (a retry may help)
      */
     void insert(Object object, XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -62,7 +62,7 @@ public interface IXdStorageSearchManager {
      * @param objects     the objects to index (non-empty, one entity class)
      * @param transaction the caller's transaction
      * @throws XdStorageException           on an indexing or storage failure
-     * @throws XdStorageConnectionException on a storage I/O failure (a retry may help)
+     * @throws XdStorageException on a storage I/O failure (a retry may help)
      */
     void insert(Collection<?> objects, XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -74,7 +74,7 @@ public interface IXdStorageSearchManager {
      * @param object      the changed object to re-index
      * @param transaction the caller's transaction
      * @throws XdStorageException           when the object is not indexed, or on a storage failure
-     * @throws XdStorageConnectionException on a storage I/O failure (a retry may help)
+     * @throws XdStorageException on a storage I/O failure (a retry may help)
      */
     void update(Object object, XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -86,7 +86,7 @@ public interface IXdStorageSearchManager {
      * @param reference   the object to de-index
      * @param transaction the caller's transaction
      * @throws XdStorageException           on a de-indexing or storage failure
-     * @throws XdStorageConnectionException on a storage I/O failure (a retry may help)
+     * @throws XdStorageException on a storage I/O failure (a retry may help)
      */
     void delete(Object reference, XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -98,7 +98,7 @@ public interface IXdStorageSearchManager {
      * @param references  the objects to de-index (non-empty, one entity class)
      * @param transaction the caller's transaction
      * @throws XdStorageException           on a de-indexing or storage failure
-     * @throws XdStorageConnectionException on a storage I/O failure (a retry may help)
+     * @throws XdStorageException on a storage I/O failure (a retry may help)
      */
     void delete(Collection<?> references, XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -117,10 +117,10 @@ public interface IXdStorageSearchManager {
      * @return the matching objects (empty when nothing matches or the index is empty);
      *         ordered only when the query requests ORDER BY
      * @throws XdStorageException           when the index does not exist for the class, or on a storage failure
-     * @throws XdStorageConnectionException on a storage I/O failure (a retry may help)
+     * @throws XdStorageException on a storage I/O failure (a retry may help)
      */
     <T> Collection<T> search(Class<T> cl, String indexName, XdStorageSearchQuery query,
-                             XdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException;
+                             XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * FP-1b (docs/tasks/2.1.0/10): record-level count of the query's snapshot-visible matches.
@@ -134,10 +134,10 @@ public interface IXdStorageSearchManager {
      * @param transaction the caller's transaction (defines the snapshot)
      * @return the number of snapshot-visible records satisfying the query's criteria
      * @throws XdStorageException           when the index does not exist for the class, or on a storage failure
-     * @throws XdStorageConnectionException on a storage I/O failure (a retry may help)
+     * @throws XdStorageException on a storage I/O failure (a retry may help)
      */
     long count(Class<?> cl, String indexName, XdStorageSearchQuery query,
-               XdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException;
+               XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * EXPLAIN (docs/tasks/2.1.0/25): the read-only query plan — the path the engine would
@@ -153,10 +153,10 @@ public interface IXdStorageSearchManager {
      * @param transaction the caller's transaction ({@code null} — an internal probe)
      * @return the query plan value object
      * @throws XdStorageException          when the index does not exist for the class
-     * @throws XdStorageConnectionException on a connection-level failure
+     * @throws XdStorageException on a connection-level failure
      */
     io.github.xdstorage.search.query.XdStorageQueryPlan explain(Class<?> cl, String indexName,
                                                                 XdStorageSearchQuery query,
                                                                 XdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException;
+            throws XdStorageException;
 }

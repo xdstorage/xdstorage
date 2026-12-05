@@ -210,10 +210,10 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
      * canonical tree and are journaled.
      *
      * @throws XdStorageException when the journal cannot be replayed
-     * @throws XdStorageConnectionException when tree persistence fails
+     * @throws XdStorageException when tree persistence fails
      */
     public void prepare(final XdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         if (prepared.get()) {
             return;
         }
@@ -279,10 +279,10 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
      * duplicates silently).
      *
      * @throws XdStorageException when the journal cannot be read
-     * @throws XdStorageConnectionException when tree I/O fails
+     * @throws XdStorageException when tree I/O fails
      */
     private void replaySearchIndexJournal(final IXdStorage storage)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         final XdStorageBTreeId searchBTreeId = new XdStorageBTreeId(objectClInfo.getClazz(), indexName);
         final XdStorageBTreeId keyBTreeId = new XdStorageBTreeId(objectClInfo.getClazz(), "key_" + indexName);
 
@@ -403,18 +403,12 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
                 } catch (final XdStorageException e) {
                     log.warn("search-index resource {} shutdown checkpoint tree save failed (safe): {}",
                             getFileName(), e.getMessage());
-                } catch (final XdStorageConnectionException e) {
-                    log.warn("search-index resource {} shutdown checkpoint tree save failed (safe): {}",
-                            getFileName(), e.getMessage());
                 }
             }
             if (keyTree != null) {
                 try {
                     services.getStorage().save(keyTree, null);
                 } catch (final XdStorageException e) {
-                    log.warn("search-index resource {} shutdown checkpoint tree save failed (safe): {}",
-                            getFileName(), e.getMessage());
-                } catch (final XdStorageConnectionException e) {
                     log.warn("search-index resource {} shutdown checkpoint tree save failed (safe): {}",
                             getFileName(), e.getMessage());
                 }
@@ -832,7 +826,7 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
      */
     private void restoreSearchKeyTypesIfNeeded(final XdStorageBTree tree, final IXdStorage storage,
                                                final XdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         final XdStorageSearchIndex searchIndex = objectClInfo.getIndexes().get(indexName);
         if (searchIndex == null || searchIndex.getPrimaryField() == null) {
             return;

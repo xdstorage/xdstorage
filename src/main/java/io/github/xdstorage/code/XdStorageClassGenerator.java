@@ -64,7 +64,7 @@ public class XdStorageClassGenerator {
      */
     private static volatile BridgingURLClassLoader sharedClassLoader;
 
-    private static BridgingURLClassLoader sharedClassLoader() {
+    private static BridgingURLClassLoader sharedClassLoader() throws XdStorageWrapperGenerationException {
         BridgingURLClassLoader loader = sharedClassLoader;
         if (loader == null) {
             synchronized (XdStorageClassGenerator.class) {
@@ -77,7 +77,8 @@ public class XdStorageClassGenerator {
                                 XdStorageClassGenerator.class.getClassLoader());
                         sharedClassLoader = loader;
                     } catch (final IOException | RuntimeException e) {
-                        throw new RuntimeException("Критическая ошибка инициализации транзакционного ClassLoader СУБД ("
+                        throw new XdStorageWrapperGenerationException("Критическая ошибка инициализации "
+                                + "транзакционного ClassLoader СУБД ("
                                 + CODE_DIRECTORY + " under " + new File(".").getAbsolutePath() + ")", e);
                     }
                 }
@@ -95,7 +96,7 @@ public class XdStorageClassGenerator {
      *
      * @throws XdStorageWrapperGenerationException when the directory cannot be created
      */
-    public static void ensureCodeDirectory() {
+    public static void ensureCodeDirectory() throws XdStorageWrapperGenerationException {
         final File path = new File(CODE_DIRECTORY, CLASSES_PACKAGE.replace('.', '/'));
         if (!path.exists() && !path.mkdirs() && !path.exists()) {
             throw XdStorageWrapperGenerationException.noWritableDirectory(path,
@@ -114,7 +115,8 @@ public class XdStorageClassGenerator {
      * @throws io.github.xdstorage.exceptions.XdStorageWrapperGenerationException when this
      *         runtime has no compiler, or the wrapper does not compile or load
      */
-    public static synchronized Map<Class<?>, Class<?>> generateUnmodifiableWrapper(final Class<?> cl) throws IOException
+    public static synchronized Map<Class<?>, Class<?>> generateUnmodifiableWrapper(final Class<?> cl) throws
+            IOException, XdStorageWrapperGenerationException
             {
         final Map<String, String> generatedCode = new HashMap<>();
         unmodifiableWrapperSource(cl, generatedCode);
@@ -143,7 +145,8 @@ public class XdStorageClassGenerator {
      * @param cl the entity class to wrap
      * @param generatedCode accumulator map keyed by fully-qualified generated class name
      */
-    public static void simpleWrapperSource(final Class<?> cl, final Map<String, String> generatedCode) {
+    public static void simpleWrapperSource(final Class<?> cl, final Map<String, String> generatedCode) throws
+            XdStorageWrapperGenerationException {
         new XdStorageSimpleWrapperClassCodeGenerator().generate(CLASSES_PACKAGE, cl, generatedCode);
     }
 
@@ -167,7 +170,8 @@ public class XdStorageClassGenerator {
      * @throws io.github.xdstorage.exceptions.XdStorageWrapperGenerationException when this
      *         runtime has no compiler, or the wrapper does not compile or load
      */
-    public static synchronized Map<Class<?>, Class<?>> generateSimpleWrapper(final Class<?> cl) throws IOException {
+    public static synchronized Map<Class<?>, Class<?>> generateSimpleWrapper(final Class<?> cl) throws IOException,
+            XdStorageWrapperGenerationException {
         final Map<String, String> generatedCode = new HashMap<>();
         simpleWrapperSource(cl, generatedCode);
         return compileGeneratedClassesCode(cl, generatedCode);
@@ -184,14 +188,14 @@ public class XdStorageClassGenerator {
      *         runtime has no compiler, or the wrapper does not compile or load
      */
     public static synchronized Map<Class<?>, Class<?>> generateObservableWrapper(final Class<?> cl) throws
-            IOException {
+            IOException, XdStorageWrapperGenerationException {
         final Map<String, String> generatedCode = new HashMap<>();
         observableWrapperSource(cl, generatedCode);
         return compileGeneratedClassesCode(cl, generatedCode);
     }
 
     private static Map<Class<?>, Class<?>> compileGeneratedClassesCode(final Class<?> cl, final Map<String, String>
-            generatedCode) throws IOException {
+            generatedCode) throws IOException, XdStorageWrapperGenerationException {
         final JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         if (compiler == null) {
             // FP-3 (docs/tasks/2.2.0/08): until 2.2.0 this logged one ERROR and went on with

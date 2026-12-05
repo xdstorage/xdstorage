@@ -551,7 +551,9 @@ public class XdStorageWrapperJavaBeansContractTest {
 
     @Test
     public void simpleWrapperGenerationWithoutObjectIdFailsLoudly() {
-        final IllegalStateException ex = assertThrows(IllegalStateException.class,
+        // EXSURF 78: the codegen family = the checked bucket (the WrapperGeneration type)
+        final io.github.xdstorage.exceptions.XdStorageWrapperGenerationException ex =
+                assertThrows(io.github.xdstorage.exceptions.XdStorageWrapperGenerationException.class,
                 () -> XdStorageClassGenerator.generateSimpleWrapper(NoIdBean.class));
         assertTrue(ex.getMessage().contains("NoIdBean"),
                 "failure must name the offending class, got: " + ex.getMessage());

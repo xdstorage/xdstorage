@@ -214,7 +214,7 @@ public class XdStorageForeignKeyChangeRegistry {
                             registry.unregisterForeignKey(parentObjectId, childObjectId, transaction);
                             resolveArmedDeletePair(transaction, parentObjectId, childObjectId);
                         } catch (XdStorageException e) {
-                            throw new RuntimeException(e);
+                            throw new XdStorageRuntimeException("foreign-key change-registry step failed", e);
                         }
                     }
                 }
@@ -256,7 +256,7 @@ public class XdStorageForeignKeyChangeRegistry {
                             registry.unregisterForeignKey(parentObjectId, childObjectId, transaction);
                             resolveArmedDeletePair(transaction, parentObjectId, childObjectId);
                         } catch (XdStorageException e) {
-                            throw new RuntimeException(e);
+                            throw new XdStorageRuntimeException("foreign-key change-registry step failed", e);
                         }
                     }
                 }
@@ -298,7 +298,7 @@ public class XdStorageForeignKeyChangeRegistry {
                             registry.unregisterForeignKey(parentObjectId, childObjectId, transaction);
                             resolveArmedDeletePair(transaction, parentObjectId, childObjectId);
                         } catch (XdStorageException e) {
-                            throw new RuntimeException(e);
+                            throw new XdStorageRuntimeException("foreign-key change-registry step failed", e);
                         }
                     }
                 }
@@ -380,7 +380,7 @@ public class XdStorageForeignKeyChangeRegistry {
                             registry.unregisterForeignKey(parentObjectId, childObjectId, transaction);
                             resolveArmedDeletePair(transaction, parentObjectId, childObjectId);
                         } catch (XdStorageException e) {
-                            throw new RuntimeException(e);
+                            throw new XdStorageRuntimeException("foreign-key change-registry step failed", e);
                         }
                     }
                 }
@@ -419,7 +419,7 @@ public class XdStorageForeignKeyChangeRegistry {
                             registry.unregisterForeignKey(parentObjectId, childObjectId, transaction);
                             resolveArmedDeletePair(transaction, parentObjectId, childObjectId);
                         } catch (XdStorageException e) {
-                            throw new RuntimeException(e);
+                            throw new XdStorageRuntimeException("foreign-key change-registry step failed", e);
                         }
                     }
                 }
@@ -459,7 +459,7 @@ public class XdStorageForeignKeyChangeRegistry {
                             registry.unregisterForeignKey(parentObjectId, childObjectId, transaction);
                             resolveArmedDeletePair(transaction, parentObjectId, childObjectId);
                         } catch (XdStorageException e) {
-                            throw new RuntimeException(e);
+                            throw new XdStorageRuntimeException("foreign-key change-registry step failed", e);
                         }
                     }
                 }
@@ -516,7 +516,7 @@ public class XdStorageForeignKeyChangeRegistry {
                         registry.unregisterForeignKey(parentObjectId, childObjectId, transaction);
                         resolveArmedDeletePair(transaction, parentObjectId, childObjectId);
                     } catch (XdStorageException e) {
-                        throw new RuntimeException(e);
+                        throw new XdStorageRuntimeException("foreign-key change-registry step failed", e);
                     }
                 }
             }

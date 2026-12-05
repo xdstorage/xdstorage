@@ -13,9 +13,9 @@
 
 package io.github.xdstorage.search;
 
+import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.XdStorageProvider;
-import io.github.xdstorage.exceptions.XdStorageRuntimeException;
 import io.github.xdstorage.search.query.IXdStorageCriterionOperator;
 import io.github.xdstorage.search.query.XdStorageComplexCriterion;
 import io.github.xdstorage.search.query.XdStorageCriterion;
@@ -182,11 +182,12 @@ public class XdStorageRangeSearchQueryTest {
     @Test
     @DisplayName("mixed-type order comparison fails loudly; IN membership goes through the ladder (ENUMBOUNDS 73)")
     public void mixedTypeFailsLoudly() {
-        assertThrows(XdStorageRuntimeException.class, () -> searchIdsUnchecked(new XdStorageSearchQuery(
+        // EXSURF 78: the range loudness = an OPERATION failure — the checked bucket
+        assertThrows(XdStorageException.class, () -> searchIds(new XdStorageSearchQuery(
                 new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.BETWEEN, new XdStorageRange("10", "20")),
                         null)),
                 "String bounds against a Long field must fail loudly, not silently-empty");
-        assertThrows(XdStorageRuntimeException.class, () -> searchIdsUnchecked(new XdStorageSearchQuery(
+        assertThrows(XdStorageException.class, () -> searchIds(new XdStorageSearchQuery(
                 new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.GT, "abc"), null)),
                 "a String GT bound against a Long field must fail loudly");
         // ENUMBOUNDS 73: the IN membership goes through the ladder — the numeric-looking

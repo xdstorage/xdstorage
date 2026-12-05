@@ -18,7 +18,7 @@ package io.github.xdstorage.exceptions;
  * every CRUD method declared on {@link io.github.xdstorage.IXdStorage} alongside
  * {@link XdStorageException}, which it does NOT extend — catch both (or catch this
  * first: it means "retry may help", not "your data is wrong"). */
-public class XdStorageConnectionException extends Exception {
+public class XdStorageConnectionException extends XdStorageException {
 
     /** Creates an exception without a message or cause. */
     public XdStorageConnectionException() {

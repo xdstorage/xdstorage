@@ -998,7 +998,8 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
 
     private Object readObjectDataReference(final String fieldName[], final XMLStreamReader xmlReader) throws
             InstantiationException, IllegalAccessException, ClassNotFoundException,
-            NoSuchMethodException, SecurityException, IllegalArgumentException, InvocationTargetException {
+            NoSuchMethodException, SecurityException, IllegalArgumentException, InvocationTargetException,
+            io.github.xdstorage.exceptions.XdStorageTrustBoundaryException {
         final int count = xmlReader.getAttributeCount();
         String className = null, idValue = null, classObjectId = null;
         for (int i = 0; i < count; ++i) {

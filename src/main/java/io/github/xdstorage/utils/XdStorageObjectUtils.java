@@ -95,8 +95,6 @@ public final class XdStorageObjectUtils {
             final Class<?> w = XdStorageProxyCompilationEngine.getClassUnmodifiableWrapper(getEntityClass(object
                     .getClass()));
             return !((Boolean) XdStorageProxyCompilationEngine.getCheckingWrappableMethod(w).invoke(w));
-        } catch (final io.github.xdstorage.exceptions.XdStorageWrapperGenerationException unavailable) {
-            throw unavailable;
         } catch (Exception e) { return true; }
     }
 
@@ -115,8 +113,6 @@ public final class XdStorageObjectUtils {
             return (IXdStorageIdObservableWrapper) XdStorageProxyCompilationEngine.getClassObservableWrapper(object
                     .getClass())
                     .getConstructor(object.getClass()).newInstance(object);
-        } catch (final io.github.xdstorage.exceptions.XdStorageWrapperGenerationException unavailable) {
-            throw unavailable;    // FP-3: no wrapper at all is not "not wrappable" — it is loud
         } catch (Exception e) { return null; }
     }
 
@@ -234,8 +230,6 @@ public final class XdStorageObjectUtils {
             if ((Boolean) XdStorageProxyCompilationEngine.getCheckingWrappableMethod(w).invoke(w)) return null;
             return (TObject) w.getConstructor(Object.class, toWrapCl, IXdStorage.class, IXdStorageTransaction.class)
                     .newInstance(parent, object, storage, transaction);
-        } catch (final io.github.xdstorage.exceptions.XdStorageWrapperGenerationException unavailable) {
-            throw unavailable;    // FP-3: no wrapper at all is not "not wrappable" — it is loud
         } catch (Exception e) { return null; }
     }
 

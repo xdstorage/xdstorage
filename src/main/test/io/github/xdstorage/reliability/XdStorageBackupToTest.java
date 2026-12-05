@@ -19,7 +19,6 @@ import io.github.xdstorage.XdStorageVerifyReport;
 import io.github.xdstorage.entities.XdStar;
 import io.github.xdstorage.entities.XdStarSystem;
 import io.github.xdstorage.entities.map.ObjectsMapObject;
-import io.github.xdstorage.exceptions.XdStorageRuntimeException;
 import io.github.xdstorage.search.RangeOpsEntity;
 import io.github.xdstorage.search.query.IXdStorageCriterionOperator;
 import io.github.xdstorage.search.query.XdStoragePrimaryCriterion;
@@ -164,7 +163,9 @@ class XdStorageBackupToTest {
         final Path backup = tempDir.resolve("backup-of-open");
         storage.backupTo(backup);
 
-        final XdStorageRuntimeException closed = assertThrows(XdStorageRuntimeException.class,
+        // EXSURF 78: beginTransaction = the lifecycle (the unchecked bucket)
+        final io.github.xdstorage.exceptions.XdStorageRuntimeException closed =
+                assertThrows(io.github.xdstorage.exceptions.XdStorageRuntimeException.class,
                 storage::beginTransaction, "the storage is shut down by the call");
         assertTrue(closed.getMessage().contains("is shut down"), closed.getMessage());
         final IXdFileStorage copy = open("backup-open-copy-" + System.nanoTime(), backup.toString());
@@ -185,7 +186,8 @@ class XdStorageBackupToTest {
         Files.createDirectories(original);
         final IXdFileStorage storage = open("backup-inside-" + System.nanoTime(), original.toString());
 
-        final XdStorageRuntimeException refused = assertThrows(XdStorageRuntimeException.class,
+        final io.github.xdstorage.exceptions.XdStorageException refused =
+                assertThrows(io.github.xdstorage.exceptions.XdStorageException.class,
                 () -> storage.backupTo(original.resolve("backup")));
 
         assertTrue(refused.getMessage().contains("is inside the storage folder"), refused.getMessage());
@@ -203,7 +205,8 @@ class XdStorageBackupToTest {
         Files.createDirectories(destination);
         Files.write(destination.resolve("mine.txt"), "keep me".getBytes(StandardCharsets.UTF_8));
 
-        final XdStorageRuntimeException refused = assertThrows(XdStorageRuntimeException.class,
+        final io.github.xdstorage.exceptions.XdStorageException refused =
+                assertThrows(io.github.xdstorage.exceptions.XdStorageException.class,
                 () -> storage.backupTo(destination));
 
         assertTrue(refused.getMessage().contains("not empty"), refused.getMessage());
@@ -224,7 +227,8 @@ class XdStorageBackupToTest {
         final IXdFileStorage storage = open("backup-closed-" + System.nanoTime(), original.toString());
         storage.shutdown();
 
-        assertThrows(XdStorageRuntimeException.class, () -> storage.backupTo(tempDir.resolve("backup-of-closed")));
+        assertThrows(io.github.xdstorage.exceptions.XdStorageException.class,
+                () -> storage.backupTo(tempDir.resolve("backup-of-closed")));
         assertFalse(Files.exists(tempDir.resolve("backup-of-closed")));
     }
 

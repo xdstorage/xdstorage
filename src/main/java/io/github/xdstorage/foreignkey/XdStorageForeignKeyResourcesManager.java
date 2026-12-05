@@ -140,13 +140,13 @@ public class XdStorageForeignKeyResourcesManager {
      * @param clParentField the parent's referencing field
      * @param transaction  the transaction to lock and prepare the resource for
      * @return the locked, registered and prepared FK resource
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      * @throws XdStorageException          on a storage-level failure
      */
     public IXdStorageForeignKeyResource lockForeignKeyResource(XdStorageClassInfo clParentInfo, XdStorageClassInfo
             clChildInfo,
                                                                XdStorageObjectField clParentField, XdStorageTransaction
-                                                                transaction) throws XdStorageConnectionException,
+                                                                transaction) throws XdStorageException,
                                                                 XdStorageException {
         final Object resourceId = services.getNamingService().getForeignKeyResourceId("fk", clParentInfo.getClazz(),
                 clChildInfo.getClazz(), clParentField.getName());
@@ -196,7 +196,7 @@ public class XdStorageForeignKeyResourcesManager {
      * @param transaction the transaction to register and prepare the resource for
      * @return the locked, registered and prepared resource
      * @throws XdStorageException          on a storage-level failure (including preparation)
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     protected final <T extends IXdStorageForeignKeyResource> T internalLockResource(final IResourceFactory factory,
                                                                                     final XdStorageTransaction

@@ -105,7 +105,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
      * @param transaction the caller's transaction (used to resolve the object's resource id)
      * @return the assembled record, possibly wrapped while an id is still pending
      * @throws XdStorageException           when the object's resource id cannot be resolved
-     * @throws XdStorageConnectionException on a storage I/O failure (a retry may help)
+     * @throws XdStorageException on a storage I/O failure (a retry may help)
      */
     protected XdStorageSearchIndexRecord buildIndexRecord(final XdStorageSearchIndex index, final Object object,
                                                           final XdStorageTransaction transaction) throws
@@ -186,7 +186,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                                 finalRecordWrapper;
                         try {
                             setIdentifyableInformation(wrappedRecord, id, object, idField, transaction);
-                        } catch (final XdStorageException | XdStorageConnectionException e) {
+                        } catch (final XdStorageException e) {
                             throw new XdStorageRuntimeException(e);
                         }
                     } else {
@@ -426,7 +426,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                         final Object objectId = confermer.getIdForRootObject() != null ? confermer.getIdForRootObject()
                                 : wrappedRecord.getId();
                         setIdentifyableInformation(wrappedRecord, objectId, rootObject, rootObjectIdField, transaction);
-                    } catch (final XdStorageException | XdStorageConnectionException e) {
+                    } catch (final XdStorageException e) {
                         throw new XdStorageRuntimeException(e);
                     }
                 }
@@ -658,7 +658,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
     }
 
     private void insert(final Class<?> cl, final Map<String, XdStorageSearchIndex> indexes, final Object object,
-                        final XdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException
+                        final XdStorageTransaction transaction) throws XdStorageException
                                 {
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
         for (XdStorageSearchIndex index : indexes.values()) {
@@ -812,7 +812,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
     }
 
     private void delete(final Class<?> cl, final Map<String, XdStorageSearchIndex> indexes, final Object reference,
-                        final XdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException
+                        final XdStorageTransaction transaction) throws XdStorageException
                                 {
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
         log.debug("search-index delete for {} ({} index(es)) by tx {}", cl.getName(), indexes.size(), transaction
@@ -932,7 +932,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
      */
     @Override
     public long count(final Class<?> cl, final String indexName, final XdStorageSearchQuery query,
-                      final XdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException {
+                      final XdStorageTransaction transaction) throws XdStorageException {
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
         final XdStorageSearchIndex index = clInfo.getIndexes().get(indexName);
         if (index == null) {
@@ -988,10 +988,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                 } catch (final XdStorageException e) {
                     failed.set(true);
                     ex[0] = e;
-                } catch (final XdStorageConnectionException e) {
-                    failed.set(true);
-                    ex[0] = new XdStorageException(e);
-                }
+}
             } else if (pair.a != null && isRangeOperator(pair.a.getOperator())) {
                 // FP-1a: GT/GTE/LT/LTE/BETWEEN/IN — bounded ordered walk on the search tree
                 ranges.add(pair);
@@ -1025,7 +1022,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
     private void restoreSearchKeyTypesIfNeeded(final XdStorageBTree tree, final XdStorageClassInfo clInfo,
                                                final XdStorageSearchIndex index, final IXdStorage storage,
                                                final XdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         final Class<?> keyValueType = index.getPrimaryField().field.getType();
         final Class<?> objectIdType = clInfo.getIdField().field.getType();
         tree.restoreSearchKeyTypes(
@@ -1120,7 +1117,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
     public io.github.xdstorage.search.query.XdStorageQueryPlan explain(final Class<?> cl, final String indexName,
                                                                        final XdStorageSearchQuery query,
                                                                        final XdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
         final XdStorageSearchIndex index = clInfo.getIndexes().get(indexName);
         if (index == null) {
@@ -1237,14 +1234,14 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
 
     /** Per-matched-record processor shared by the shaped load and the count paths. */
     private interface MatchProcessor {
-        void match(XdStorageSearchIndexRecord record) throws XdStorageException, XdStorageConnectionException;
+        void match(XdStorageSearchIndexRecord record) throws XdStorageException;
     }
 
     private <T> List<T> evaluateShapedQuery(final XdStorageSearchQuery query, final XdStorageTransaction transaction,
                                             final XdStorageClassInfo clInfo, final XdStorageSearchIndex index,
                                             final XdStoragePolicy policy, final IXdStorage storage, final XdStorageBTree
                                                     tree)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         final List<T> page = new ArrayList<>();
 
         // LIMIT pushdown: only for a SINGLE range criterion walking ASC — the one plan where
@@ -1414,7 +1411,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                                     final Class<?> primaryFieldType,
                                     final IXdStoragePrimaryCriterion primaryCriterion,
                                     final IXdStorageCriterion criterion, final MatchProcessor processor)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         final IXdStorageCriterionOperator operator = primaryCriterion.getOperator();
         final Object value = primaryCriterion.getValue();
         Comparable fromKey = null;
@@ -1492,7 +1489,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                                                 tree,
                                         final IXdStoragePrimaryCriterion primaryCriterion,
                                         final IXdStorageCriterion criterion, final MatchProcessor processor)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         final XdStorageSearchIndexKey key = new XdStorageSearchIndexKey(primaryCriterion.getValue(), null,
                 XdStorageSearchIndexOperationType.Search);
         final List<Object> records = tree.find(key, storage, transaction);
@@ -1526,7 +1523,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                     if (criterion == null || criterion.passed(object)) {
                         try {
                             processor.match(object);
-                        } catch (final XdStorageException | XdStorageConnectionException e) {
+                        } catch (final XdStorageException e) {
                             throw new XdStorageRuntimeException(e);
                         }
                         break;
@@ -1733,7 +1730,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                 return resource.read(objectId, transaction);
             }
             return null;
-        } catch (final XdStorageException | XdStorageConnectionException e) {
+        } catch (final XdStorageException e) {
             // RBCAUSE: the search-read failure is the first-cause descriptor of the mark
             transaction.markRollbackOnly("search-read failure of " + clInfo.getClazz().getSimpleName(), e);
             throw new XdStorageRuntimeException(e);
@@ -1746,7 +1743,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                                                       final Map<Object, T> result, final
                                                               List<XdStoragePair<IXdStoragePrimaryCriterion,
                                                               IXdStorageCriterion>> notEquals)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         final IXdStorageSearchIndexDaoResource resource = services.getResourcesManager().lockSearchIndexResource(clInfo,
                 index.getName(), transaction);
         resource.watch(transaction, new IXdStorageWatcher<XdStorageSearchIndexRecord>() {
@@ -1773,7 +1770,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                                 result.put(objectId, (T) resource.read(objectId, transaction));
                                 break;
                             }
-                        } catch (final XdStorageException | XdStorageConnectionException e) {
+                        } catch (final XdStorageException e) {
                             throw new XdStorageRuntimeException(e);
                         }
                     }
@@ -1806,7 +1803,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                                 objectId, transaction);
                         result.put(objectId, (T) resource.read(objectId, transaction));
                     }
-                } catch (final XdStorageException | XdStorageConnectionException e) {
+                } catch (final XdStorageException e) {
                     // RBCAUSE: the search-read failure is the first-cause descriptor of the mark
                     transaction.markRollbackOnly("search-read failure of " + clInfo.getClazz().getSimpleName(), e);
                     throw new XdStorageRuntimeException(e);

@@ -14,6 +14,7 @@
 package io.github.xdstorage.code;
 
 import io.github.xdstorage.IXdStorage;
+import io.github.xdstorage.exceptions.XdStorageWrapperGenerationException;
 import java.util.Map;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
@@ -40,12 +41,13 @@ public class XdStorageSimpleWrapperClassCodeGenerator extends XdStorageAbstractC
      *                       declare an {@code XdStorageObjectId}-annotated field
      * @param code           accumulator map keyed by fully-qualified generated class name
      * @return the same accumulator map with the generated source added
-     * @throws IllegalStateException when the entity hierarchy has no id field (a wrapper
-     *         without id plumbing would silently degrade)
+     * @throws XdStorageWrapperGenerationException when the entity hierarchy has no id
+     *         field (a wrapper without id plumbing would silently degrade) — EXSURF 78:
+     *         the checked codegen family, reachable through the first save
      */
     @Override
     public Map<String, String> generate(final String classesPackage, final Class<?> cl, final Map<String, String> code)
-            {
+            throws XdStorageWrapperGenerationException {
         final GenerationContext ctx = collectMethodsAndClasses(cl);
 
         final StringBuilder builder = new StringBuilder();
@@ -104,7 +106,8 @@ public class XdStorageSimpleWrapperClassCodeGenerator extends XdStorageAbstractC
         builder.append("\r\n\tpublic static boolean isDummySimpleWrapper() {\r\n\t\treturn false;\r\n\t}\r\n");
     }
 
-    private void generateSimpleWrapperMethods(final StringBuilder builder, final Class<?> cl) {
+    private void generateSimpleWrapperMethods(final StringBuilder builder, final Class<?> cl) throws
+            XdStorageWrapperGenerationException {
         builder.append("\r\n\t@Override\r\n\tpublic Object getObjectId__() {");
         builder.append("\r\n\t\treturn object.").append(getObjectGetIdMethodName(cl)).append("();\r\n\t}\r\n");
 
@@ -121,12 +124,12 @@ public class XdStorageSimpleWrapperClassCodeGenerator extends XdStorageAbstractC
         builder.append("\r\n\t\tlock__.unlock();\r\n\t}\r\n");
     }
 
-    private String getObjectGetIdMethodName(final Class<?> cl) {
+    private String getObjectGetIdMethodName(final Class<?> cl) throws XdStorageWrapperGenerationException {
         final String idFieldName = getIdFieldName(cl);
         if (idFieldName == null) {
             // SILENT-LOSS BARRIER: раньше это падало голым NPE, а отсутствие геттера id
             // молча деградировало обертку в dummy — роняем генерацию с внятной причиной.
-            throw new IllegalStateException("cannot generate simple wrapper for " + cl.getName()
+            throw new XdStorageWrapperGenerationException("cannot generate simple wrapper for " + cl.getName()
                     + ": no field annotated with @XdStorageObjectId");
         }
         return "get" + Character.toUpperCase(idFieldName.charAt(0)) + idFieldName.substring(1);

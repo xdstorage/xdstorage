@@ -313,7 +313,7 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
      *         does not exist
      * @throws XdStorageRuntimeException when the file exists but cannot be parsed — treated
      *         as an invalid database state
-     * @throws XdStorageConnectionException on an I/O error reading the backing file (a retry may help)
+     * @throws XdStorageException on an I/O error reading the backing file (a retry may help)
      */
     public Collection<XdStorageIdentifiableObject> readAsData(XdStorageTransaction transaction) throws
             XdStorageConnectionException {
@@ -486,10 +486,6 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
             throw new XdStorageException("invalid state of database: index resource " + resourceId
                     + " cannot rebuild from the data fragments — the data side does not serve"
                     + " (nothing recoverable)", dataSideFailure);
-        } catch (final XdStorageConnectionException dataSideConnection) {
-            throw new XdStorageException("invalid state of database: index resource " + resourceId
-                    + " cannot rebuild from the data fragments — the data side does not serve"
-                    + " (nothing recoverable)", dataSideConnection);
         } catch (final RuntimeException dataSideRuntime) {
             throw new XdStorageException("invalid state of database: index resource " + resourceId
                     + " cannot rebuild from the data fragments — the data side does not serve"
@@ -530,7 +526,7 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
      *         invalid database state
      */
     public void performFirstPhaseCommit(final XdStorageTransaction transaction, final
-            XdStorageTransactionResourceChanges record) throws XdStorageException, XdStorageConnectionException {
+            XdStorageTransactionResourceChanges record) throws XdStorageException {
         if (cache.hasChanges(transaction)) {
             if (indexJournal && yamlJournalFactory != null) {
                 // W-4a: O(delta) journal append instead of the O(N) full-file rewrite — the
@@ -584,7 +580,7 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
      *         treated as an invalid database state
      */
     public void rollbackPerformingFirstPhaseCommit(final XdStorageTransaction transaction, final
-            Collection<XdStorageObjectChange> changes) throws XdStorageException, XdStorageConnectionException {
+            Collection<XdStorageObjectChange> changes) throws XdStorageException {
         cache.rollbackFailedCommit(transaction, changes);
         if (indexJournal && yamlJournalFactory != null) {
             // W-4a: compensation — the restored (pre-tx committed) state per changed id, so a
@@ -812,7 +808,7 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
      * @param transaction the transaction the insert is staged into
      * @throws XdStorageException           when the object's id is already indexed, or on a
      *         storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure (a retry may help)
+     * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     @Override
     public void insert(final Object object, final XdStorageTransaction transaction) throws XdStorageException,

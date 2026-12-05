@@ -629,9 +629,9 @@ public class XdStorageTransaction implements IXdStorageTransaction {
         try {
             io.github.xdstorage.btree.XdStorageBTree.applyAllOverlays(this);
         } catch (final XdStorageException e) {
+            // EXSURF 78: the ConnectionException is a subtype now — this catch covers it;
+            // the checked failure flows to the commit path's single normalization point
             throw e;
-        } catch (final io.github.xdstorage.exceptions.XdStorageConnectionException e) {
-            throw new XdStorageRuntimeException(e);
         }
 
         // Переводим транзакцию в состояние подготовки коммита (Phase 1 Commit)

@@ -503,7 +503,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
      * @param transaction the owning transaction (the overlay source)
      * @return Returns collection of child identifiers.
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure
+     * @throws XdStorageException on a connection-level failure
      */
     @Override
     public Collection<Object> readByParentObjectId(Comparable<?> objectId, XdStorageTransaction transaction) throws
@@ -566,7 +566,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
                                                     final XdStorageClassInfo keySide,
                                                     final XdStorageClassInfo valueSide,
                                                     final IXdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         tree.restoreSearchKeyTypes(raw -> restoreIdValue(raw, keySide, valueSide),
                 services.getStorage(), (XdStorageTransaction) transaction);
     }
@@ -633,7 +633,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
      * @param transaction the owning transaction (the overlay source)
      * @return Returns collection of parent identifiers.
      * @throws XdStorageException           on a storage-level failure
-     * @throws XdStorageConnectionException on a connection-level failure
+     * @throws XdStorageException on a connection-level failure
      */
     @Override
     public Collection<Object> readByChildObjectId(Comparable<?> objectId, XdStorageTransaction transaction) throws
@@ -656,13 +656,13 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
 
     @Override
     public void insert(Comparable<?> parentObjectId, Comparable<?> childObjectId, XdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         registerForeignKey(parentObjectId, childObjectId, transaction);
     }
 
     @Override
     public void insert(IXdStorageIdObservableWrapper parentObject, Comparable<?> childObjectId, XdStorageTransaction
-            transaction) throws XdStorageException, XdStorageConnectionException {
+            transaction) throws XdStorageException {
         XdStorageObjectIdField parentIdField = clParentInfo.getIdField();
 
         Comparable<?> parentObjectId = parentIdField.get(parentObject);
@@ -688,7 +688,9 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
                                 // Read the child's ID from the observable (it may have changed)
                                 Comparable<?> resolvedChildId = capturedChildId;
                                 registerForeignKey(resolvedParentId, resolvedChildId, tx2);
-                            } catch (Exception e) { throw new RuntimeException(e); }
+                            } catch (Exception e) {
+                                throw new XdStorageRuntimeException("foreign-key deferred registration failed", e);
+                            }
                         });
             } else {
                 // Parent not persisted — register as pending FK via FK cache
@@ -701,7 +703,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
 
     @Override
     public void insert(Comparable<?> parentObjectId, IXdStorageIdObservableWrapper childObject, XdStorageTransaction
-            transaction) throws XdStorageException, XdStorageConnectionException {
+            transaction) throws XdStorageException {
         XdStorageObjectIdField childIdField = clChildInfo.getIdField();
 
         Comparable<?> childObjectId = childIdField.get(XdStorageObjectUtils.getWrappedObjectOrSameObject(childObject));
@@ -723,14 +725,16 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
                                 // Remove the incomplete pair from write-set and add the resolved one
                                 fkCache.removePairForTransaction(tx2, pair);
                                 registerForeignKey(capturedParentId, resolvedChildId, tx2);
-                            } catch (Exception e) { throw new RuntimeException(e); }
+                            } catch (Exception e) {
+                                throw new XdStorageRuntimeException("foreign-key deferred registration failed", e);
+                            }
                         });
         }
     }
 
     @Override
     public void insert(IXdStorageIdObservableWrapper parentObject, IXdStorageIdObservableWrapper childObject,
-            XdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException {
+            XdStorageTransaction transaction) throws XdStorageException {
         XdStorageObjectIdField parentIdField = clParentInfo.getIdField();
         XdStorageObjectIdField childIdField = clChildInfo.getIdField();
 
@@ -748,7 +752,9 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
                         XdStorageForeignKeyObjectChangeType.INSERT);
                 fkCache.cacheInsertWithDeferredId(pair, childObject, (XdStorageTransaction) transaction, "reverse",
                         (resolvedChildId, tx2) -> { try { registerForeignKey(parentObjectId, resolvedChildId, tx2); }
-                                catch (Exception e) { throw new RuntimeException(e); } });
+                                catch (Exception e) {
+                                throw new XdStorageRuntimeException("foreign-key deferred registration failed", e);
+                            } });
             }
         } else {
             if (childObjectId != null) {
@@ -781,7 +787,9 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
                                     // Also write to trees (the FK cache alone doesn't do this)
                                     registerForeignKey(resolvedParentId, resolvedChildId, tx2);
                                 }
-                            } catch (Exception e) { throw new RuntimeException(e); }
+                            } catch (Exception e) {
+                                throw new XdStorageRuntimeException("foreign-key deferred registration failed", e);
+                            }
                         });
             } else {
                 // Both IDs pending — register deferred-ID waiters for both.
@@ -806,7 +814,9 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
                                     fkCache.cacheInsert(resolved, tx2);
                                     registerForeignKey(resolvedParentId, resolvedChildId, tx2);
                                 }
-                            } catch (Exception e) { throw new RuntimeException(e); }
+                            } catch (Exception e) {
+                                throw new XdStorageRuntimeException("foreign-key deferred registration failed", e);
+                            }
                         });
                 XdStorageForeignKeyPair pair2 = new XdStorageForeignKeyPair(
                         null, null, clParentInfo, clChildInfo, clParentField,
@@ -824,7 +834,9 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
                                     fkCache.cacheInsert(resolved, tx2);
                                     registerForeignKey(resolvedParentId, resolvedChildId, tx2);
                                 }
-                            } catch (Exception e) { throw new RuntimeException(e); }
+                            } catch (Exception e) {
+                                throw new XdStorageRuntimeException("foreign-key deferred registration failed", e);
+                            }
                         });
             }
         }
@@ -833,7 +845,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
     @Override
     public void update(Object parentObject, Comparable<?> parentObjectId, Object childObject, Comparable<?>
             childObjectId,
-                       XdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException {
+                       XdStorageTransaction transaction) throws XdStorageException {
 
         IXdStorage storage = services.getStorage();
         XdStorageBTree treeParentChild = storage.load(XdStorageBTree.class, bTreeParentChildId, transaction);
@@ -963,7 +975,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
     private void waitForParentUpdate(Comparable<?> parentObjectId, Comparable<?> childObjectId, XdStorageTransaction
             transaction,
                                      IXdStorage storage, XdStorageBTree treeParentChild, XdStorageBTree treeChildParent)
-                                             throws XdStorageException, XdStorageConnectionException {
+                                             throws XdStorageException {
 
         XdStoragePolicy policy = clParentInfo.getPolicy();
         XdStorageObjectIdField parentIdField = clParentInfo.getIdField();
@@ -1025,7 +1037,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
     @Override
     public void delete(Object parentObject, Comparable<?> parentObjectId, Object childObject, Comparable<?>
             childObjectId,
-                       XdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException {
+                       XdStorageTransaction transaction) throws XdStorageException {
 
         IXdStorage storage = services.getStorage();
         XdStorageBTree treeParentChild = storage.load(XdStorageBTree.class, bTreeParentChildId, transaction);
@@ -1068,7 +1080,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
     public void armChildDeleteWaiterForParentRemoval(final Object parentObject, final Comparable<?> parentObjectId,
                                                      final Comparable<?> childObjectId,
                                                      final IXdStorageTransaction transaction)
-            throws XdStorageException, XdStorageConnectionException {
+            throws XdStorageException {
         IXdStorage storage = services.getStorage();
         final XdStorageTransaction tx = (XdStorageTransaction) transaction;
         XdStorageBTree treeParentChild = storage.load(XdStorageBTree.class, bTreeParentChildId, tx);
@@ -1085,7 +1097,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
 
     private void waitForChildDelete(Comparable<?> parentObjectId, Comparable<?> childObjectId, XdStorageTransaction
             transaction, IXdStorage storage, XdStorageBTree treeParentChild, XdStorageBTree treeChildParent, final
-            boolean parentRemoval) throws XdStorageException, XdStorageConnectionException {
+            boolean parentRemoval) throws XdStorageException {
         // FNKEY: check if the child's FK pair is still active in the FK tree AND
         // the pair was registered by THIS transaction (not a committed-from-another-tx pair).
         // The FK engine's processUpdateParentObjectWithChildren arms waiters for children
@@ -1935,7 +1947,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
 
     @Override
     public boolean childExists(Comparable<?> parentObjectId, Comparable<?> childObjectId,
-                               XdStorageTransaction transaction) throws XdStorageException, XdStorageConnectionException
+                               XdStorageTransaction transaction) throws XdStorageException
                                        {
         // FNKEY: Check the actual id-index (NOT the seenKeysByTransaction cache)
         // because the cache is NEVER cleaned up on delete — a deleted object's id may still

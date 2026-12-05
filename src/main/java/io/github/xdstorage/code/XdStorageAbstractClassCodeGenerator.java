@@ -13,6 +13,8 @@
 
 package io.github.xdstorage.code;
 
+import io.github.xdstorage.exceptions.XdStorageWrapperGenerationException;
+
 import org.slf4j.LoggerFactory;
 import org.slf4j.Logger;
 import io.github.xdstorage.annotations.XdStorageLoadByGetMethod;
@@ -95,7 +97,7 @@ public abstract class XdStorageAbstractClassCodeGenerator {
      * @return the same accumulator map with the generated source added
      */
     public abstract Map<String, String> generate(final String classesPackage, final Class<?> cl, final Map<String,
-            String> code);
+            String> code) throws XdStorageWrapperGenerationException;
 
     /**
      * Возвращает имя класса в форме, пригодной для подстановки в генерируемый исходный код Java.

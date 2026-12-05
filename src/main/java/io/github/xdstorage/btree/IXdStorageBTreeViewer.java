@@ -13,7 +13,6 @@
 
 package io.github.xdstorage.btree;
 
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 
 /**
@@ -35,8 +34,8 @@ public interface IXdStorageBTreeViewer<TKey extends Comparable, TObject> {
      * @param key   the entry's key, in the tree's ascending key order
      * @param value the record stored under the key
      * @throws XdStorageException to fail the walk loudly; propagates to the walk's caller
-     * @throws XdStorageConnectionException when the walk's lazy node loads hit a storage failure
+     * @throws XdStorageException when the walk's lazy node loads hit a storage failure
      */
-    void look(TKey key, TObject value) throws XdStorageException, XdStorageConnectionException;
+    void look(TKey key, TObject value) throws XdStorageException;
 
 }
