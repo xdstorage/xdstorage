@@ -300,7 +300,30 @@ public class XdStorageStructureManager {
                         && !Objects.equals(indexStructure.getValue(), newIndexes.get(indexName))) {
                     final XdStorageSearchIndex index = XdStorageObjectUtils.getClassInfo(cl).getIndexes()
                             .get(indexName);
-                    registerUpdater(new XdStorageSearchIndexStructureUpdater(services.getSearchManager(), cl, index));
+                    registerUpdater(new XdStorageSearchIndexStructureUpdater(services.getSearchManager(),
+                            services.getTransactionsManager(), cl, index));
+                }
+            }
+        }
+        // SRCHREINDEX 74: the ADDED indexes — the new map's entries absent from the old
+        // map. The loop above compares only the OLD map's entries, so a class that
+        // GAINED @XdStorageObjectSearchIndex (the guide's §9.2 recipe: records saved
+        // under an un-annotated class, then the annotation added) registered NO
+        // updater: updateStructure executed nothing, the structure record still
+        // committed with the new shape, and the drift consumed itself with the index
+        // records never built — the index stayed empty forever. The added entries now
+        // register their updaters like the changed ones (the REMOVED indexes = the
+        // deliberate residual: dropping an index's trees is the index-drop design,
+        // not a structure-update side effect).
+        final Map<String, XdStorageClassIndexStructure> newIndexes = currentStructure.getIndexes();
+        if (newIndexes != null) {
+            for (final Map.Entry<String, XdStorageClassIndexStructure> indexStructure : newIndexes.entrySet()) {
+                final String indexName = indexStructure.getKey();
+                if (oldIndexes == null || !oldIndexes.containsKey(indexName)) {
+                    final XdStorageSearchIndex index = XdStorageObjectUtils.getClassInfo(cl).getIndexes()
+                            .get(indexName);
+                    registerUpdater(new XdStorageSearchIndexStructureUpdater(services.getSearchManager(),
+                            services.getTransactionsManager(), cl, index));
                 }
             }
         }
