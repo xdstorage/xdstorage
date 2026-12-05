@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][LICNOTICE] The NOTICE file + the Apache-2.0 license headers — the attribution conventions"
 labels: [2.2.0-train, P3, chore, docs]
-status: open (2026-12-03: filed from the maintainer's license Q&A — the Apache-2.0 works from the root LICENSE + the pom declaration alone; this task adds the ecosystem conventions, optional but cheap)
+status: done (2026-12-06: NOTICE at the root (the copyright = Evgeny Korolev per the pom developers entry — FLAGGED to the maintainer: the git signature carries a different email, the holder form is the maintainer's final call); the Apache-2.0 headers swept onto all 787 source files (the sweep commit = pure line-shifts, .git-blame-ignore-revs prepared); the enforcement decision = the explicit NO-GATE (the grep-proof is the check; the checkstyle Header rule would pin the exact template — not worth the build coupling, recorded); the generated-wrappers attribution in EMBEDDING + NOTICE; the contribution note in README (inbound=outbound, no CLA, DCO appreciated); the suite ×1 = 1922/0f/0e/7s, javadoc:jar -Prelease green (the headers change nothing for javadoc))
 ---
 
 ## Summary
