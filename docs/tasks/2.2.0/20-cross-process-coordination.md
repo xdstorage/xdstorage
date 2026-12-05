@@ -2,7 +2,6 @@
 title: "[2.2.0][XPROC] Cross-process consistency coordination (HA deployments)"
 labels: [2.2.0-train, P3, engine, durability]
 status: open
-status: open
 ---
 
 ## Summary

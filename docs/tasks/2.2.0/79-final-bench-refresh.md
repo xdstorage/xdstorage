@@ -2,7 +2,9 @@
 title: "[2.2.0][BENCH220] The final pre-release benchmark pass — one coherent, current, honest number set for the whole train + the trees/fragments tuning sweep"
 labels: [2.2.0-train, P1, engine, performance, release-prep]
 status: done (2026-12/06, feature/2.2.0-bench220 — 4 phase commits: the walls (the 6 scenarios × 5k/50k ×2 + the 12 FK JMH cells), the claims table ×20 (CONSISTENT-BASELINE/CONSISTENT+/MOVED/N-A/UNMEASURABLE; NO regressions — the EXSURF proxy measured +1% = clean), the sweeps (t=128 the read optimum, frag 512–2048 the plateau, the small-t/frag-8 catastrophic cells quantified), BENCHMARKS.md carries the 2.2.0 release note + the evidence dir; the suite not run — no code touched; the gates: the fresh pair vs the 68 walls = +1…+8.5%)
---- — the docs need CURRENT numbers; the train's optimization claims were measured on SIX different tree states across six weeks and BENCHMARKS.md still leads with the 2026-10/11 canonical baselines; runs FIRST — the writer task 80 consumes this)
+---
+
+> The maintainer's demand: the docs need CURRENT numbers; the train's optimization claims were measured on SIX different tree states across six weeks and BENCHMARKS.md still leads with the 2026-10/11 canonical baselines; runs FIRST — the writer task 80 consumes this)
 ---
 
 ## Summary

@@ -2,7 +2,9 @@
 title: "[2.2.0][EXSURF] The exception-surface contract: save/update/load/delete throw ONLY XdStorageException, commit throws ONLY XdStorageRuntimeException, the collection loads NEVER return null — guaranteed and pinned"
 labels: [2.2.0-train, P0, engine, api-contract]
 status: done (fixed 2026-12/06, feature/2.2.0-exsurf: the two-bucket contract enforced at the provider proxy; the type tree consolidated under the checked root; the census classified; the pins 11/11 red-before→green; the suite 1990/0f/0e/9s ×3; javadoc -Prelease clean)
---- — «в try-catch блоках нам нужно обрабатывать однозначные исключения... библиотека должна гарантировать это»; the recon already found the leaks: XdStorage:213/227 raw IllegalArgumentException on a null tx, ForeignKeyChangeRegistry raw RuntimeException(e) ×4+, the codegen ISE reachable through the first save)
+---
+
+> The maintainer's demand: «в try-catch блоках нам нужно обрабатывать однозначные исключения... библиотека должна гарантировать это». The recon already found the leaks: XdStorage:213/227 raw IllegalArgumentException on a null tx, ForeignKeyChangeRegistry raw RuntimeException(e) ×4+, the codegen ISE reachable through the first save)
 ---
 
 ## Summary

@@ -1,7 +1,7 @@
 ---
 title: "[2.2.0][AGENTSGUIDE] The AI-agent guide: the tools, the recipes, the JSON reading guide, the trust model, the limitations — written FOR the technical writer"
 labels: [2.2.0-train, P2, docs]
-status: in-progress (2026-12-04: docs/AGENTS-GUIDE.md WRITTEN — all seven sections of the prepared structure filled with the pinned facts (the walkthrough, the 9-command catalog + the exit contract, the honest JSON reading incl. the 59 live-counts fix (the limitation LIFTED — the guide reflects the fixed state), the trust model incl. the 61 landed state (the findings = FIXED, not the known limitations), the concurrency story, the recovery recipes, the honest limitations); the README docs-table row added; THE DRIFT CLAIM DISPROVED: the README snippet compiles against the current jar — the (String, String, int, FilesFormat) overload EXISTS (the 2026-12-03 probe was stale); the remaining = the writer's prose pass over the structure)
+status: done (2026-12/06: the prose pass closed by WRITE220 80 — the guide verified current through EXSURF 78 / CHILDPROP 77 / SEARCHREBUILD 62; §7's stale enum limitation replaced with the landed 73 contract; the guide pointers to SEARCH-GUIDE in place), the trust model incl. the 61 landed state (the findings = FIXED, not the known limitations), the concurrency story, the recovery recipes, the honest limitations); the README docs-table row added; THE DRIFT CLAIM DISPROVED: the README snippet compiles against the current jar — the (String, String, int, FilesFormat) overload EXISTS (the 2026-12-03 probe was stale); the remaining = the writer's prose pass over the structure)
 ---
 
 ## Summary
