@@ -103,6 +103,12 @@ folder and get findings, not code execution.
 - **The second writer refuses loudly** with the holder's identity:
   `XdStorageInUseException: … locked by another process (lock file says: pid=…)`. That
   pid is the coordination signal: wait for the holder's close, retry.
+- **The exception surface is contracted (EXSURF 78):** the storage operations
+  (`save`/`update`/`load`/`delete` and the reads) throw ONLY the checked
+  `XdStorageException`; `commit`/`rollback` and the lifecycle throw ONLY the unchecked
+  `XdStorageRuntimeException`; the collection loads answer an empty collection, never null.
+  Catch `XdStorageException` around the operations and roll back — the flow works by contract.
+  The full table: [EMBEDDING.md](EMBEDDING.md) § The exception-surface contract.
 - **Search reads are READ COMMITTED over concurrent writes (2.2.0):** a `find`/`count`
   may include a record another agent has saved but not yet committed. For the
   strictly-committed state, search after the other agent's save settles (the folder
