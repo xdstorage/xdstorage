@@ -2616,6 +2616,20 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
     /** Package-private: the tree-level compare sites (the viewer find, the range walk) reuse the same tolerant
      * policy. */
     static int compareMixedKeys(final Comparable a, final Comparable b) {
+        // TME9 (docs/tasks/2.3.0/07): an enum's natural compareTo is the DECLARATION
+        // order, while the documented search order for the enum keys is ALPHABETICAL BY
+        // NAME (the task-70 contract; the persisted form is the name string). The
+        // natural-order fast path silently served the declaration order for the
+        // live-enum pairs: a tree built live (ordinal order — OPEN before DONE) was
+        // navigated by the name-strings after the reload (alphabetical — DONE before
+        // OPEN), so the descend routed the seeks into the wrong leaf and the inserts
+        // landed in the wrong region — the first-inserted entries fell BEHIND the
+        // walk's entry point and every single-key seek lost them while the multi-value
+        // IN (whose lower bound routes to the chain head) saw everything. The enum
+        // keys take the string fallback unconditionally, live or restored.
+        if (a instanceof Enum || b instanceof Enum) {
+            return String.valueOf(a).compareTo(String.valueOf(b));
+        }
         // the fast path: the same types
         try {
             return a.compareTo(b);

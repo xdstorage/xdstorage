@@ -270,6 +270,14 @@ public interface IXdStorageCriterionOperator {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     static int compareValues(final Object a, final Object b) {
+        // TME9 (docs/tasks/2.3.0/07): an enum's natural compareTo is the DECLARATION
+        // order; the documented search order for the enum keys is alphabetical by name.
+        // The fast path silently served the declaration order for the live-enum pairs —
+        // the same tree compared by two orders across the reload. The enum keys take
+        // the string fallback unconditionally, live or restored.
+        if (a instanceof Enum || b instanceof Enum) {
+            return String.valueOf(a).compareTo(String.valueOf(b));
+        }
         try {
             return ((Comparable) a).compareTo(b);
         } catch (final ClassCastException ignored) {
