@@ -181,7 +181,7 @@ public class XdStorageTmeE2TagMatrixTest {
     @Test
     @DisplayName("T7: the cascade tag; the new task attached IN A PROJECT (the parent reference)")
     public void t7AttachInProject() throws Exception {
-        IXdFileStorage s = open(System.getProperty("e2.t7.folder", "t7"));
+        IXdFileStorage s = open("t7");
         IXdStorageTransaction tx = s.beginTransaction(60_000L);
         final E2Task a = new E2Task("A");
         a.addTag(new E2Tag("t1"));
@@ -190,7 +190,7 @@ public class XdStorageTmeE2TagMatrixTest {
         s.commitTransaction(tx);
         shutdownQuietly(s);
 
-        s = open(System.getProperty("e2.t7.folder", "t7"));
+        s = open("t7");
         try {
             tx = s.beginTransaction(60_000L);
             E2Project p = null;
