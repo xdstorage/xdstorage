@@ -112,6 +112,13 @@ final class Schema {
                 "addTags", "[name]; attaches, creating a missing tag",
                 "removeTags", "[name]; detaches",
                 "unknownField", "USAGE"));
+        root.put("editItem", ordered(
+                "form", "the array `edit --input` takes: [{id, fields…}, …] — every item names its task,"
+                        + " so no id stands on the command line",
+                "id", "the task: an integer, or a string of digits",
+                "fields", "what taskInput lists, except tags (the creation form)",
+                "options", "the command line completes every item, and what it says wins over the JSON",
+                "answer", "{\"updated\": [task, …]} — each task once, in the order of its first mention"));
         root.put("globalOptions", options(Globals.OPTIONS));
         root.put("wordAliases", ordered("projects", "project list", "tags", "tag list"));
         root.put("holdsDataFolder", "true for a command that holds the data folder while it runs — it answers"

@@ -2,6 +2,7 @@ package taskmgr.json;
 
 import taskmgr.core.AppException;
 import taskmgr.core.Dashboard;
+import taskmgr.core.TaskChange;
 import taskmgr.core.TaskInput;
 import taskmgr.model.Project;
 import taskmgr.model.Tag;
@@ -187,7 +188,8 @@ public final class JsonCodec {
 
     /**
      * Turns a parsed {@code --input} document into task inputs: one object is one task, an array
-     * is many.
+     * is many. For a change the document is one object — the array a bulk edit takes is
+     * {@link #changes}.
      *
      * @param parsed   the parsed JSON document
      * @param creating whether the inputs create tasks ({@code true}) or change one ({@code false} —
@@ -221,6 +223,53 @@ public final class JsonCodec {
             throw new AppException.Usage("the input array is empty");
         }
         return inputs;
+    }
+
+    /**
+     * Turns the array a bulk edit takes into the changes: every item names its task by
+     * {@code id} and carries the fields of a change — {@code [{"id": 7, "title": "…"}, …]}.
+     *
+     * @param parsed the parsed JSON array
+     * @param today  the day the relative due dates count from
+     * @return the changes, in the order given
+     * @throws AppException.Usage when the document is not an array of objects, an item has no
+     *                            {@code id}, or a field is unknown or has the wrong kind of value
+     */
+    public static List<TaskChange> changes(final Object parsed, final LocalDate today) {
+        if (!(parsed instanceof List)) {
+            throw new AppException.Usage("the input is " + Json.describe(parsed) + " — expected an array of objects");
+        }
+        final List<?> items = (List<?>) parsed;
+        if (items.isEmpty()) {
+            throw new AppException.Usage("the input array is empty");
+        }
+        final List<TaskChange> changes = new ArrayList<>(items.size());
+        for (int i = 0; i < items.size(); i++) {
+            final Object item = items.get(i);
+            if (!(item instanceof Map)) {
+                throw new AppException.Usage("item " + i + " of the input array is " + Json.describe(item)
+                        + ", not an object");
+            }
+            final Map<String, Object> object = Json.castMap(item);
+            if (!object.containsKey("id")) {
+                throw new AppException.Usage("item " + i + " of the edit array has no id");
+            }
+            final Map<String, Object> fields = new LinkedHashMap<>(object);
+            fields.remove("id");
+            changes.add(new TaskChange(itemId(object.get("id"), i), input(fields, false, today)));
+        }
+        return changes;
+    }
+
+    private static long itemId(final Object value, final int item) {
+        if (value instanceof Long || value instanceof Integer) {
+            return ((Number) value).longValue();
+        }
+        if (value instanceof String && ((String) value).matches("[0-9]{1,18}")) {
+            return Long.parseLong((String) value);
+        }
+        throw new AppException.Usage("item " + item + " of the edit array: id '" + value
+                + "' — expected a whole number as `list` prints it");
     }
 
     /**

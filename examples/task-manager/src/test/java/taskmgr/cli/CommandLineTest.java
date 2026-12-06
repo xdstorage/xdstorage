@@ -57,7 +57,13 @@ class CommandLineTest extends CliTestBase {
         assertEquals(1, run("list", "x"));
         assertTrue(err().contains("`list` takes no operands — got 1"), err());
         assertEquals(1, run("edit"));
-        assertTrue(err().contains("`edit` takes ID — got 0"), err());
+        assertTrue(err().contains("`edit` takes ID… — got 0"), err());
+        assertEquals(1, run("edit", "--title", "x"));
+        assertTrue(err().contains("`edit` takes ID… — got 0"), err());
+        // an array on --input names its tasks itself, and several ids are one command
+        assertEquals(List.of(), CommandLine.parse(new String[] {"edit", "--input", "-"}).options().operands());
+        assertEquals(List.of("7", "8"),
+                CommandLine.parse(new String[] {"edit", "7", "8", "-P", "2"}).options().operands());
         assertEquals(1, run("project", "rename", "a"));
         assertTrue(err().contains("`project rename` takes ID|NAME NEW-NAME — got 1"), err());
         assertEquals(1, run("help", "a", "b", "c"));
