@@ -57,7 +57,8 @@ What a data folder holds:
 storage/
 ├── .xdstorage.lock          held while a process has the folder open
 ├── .xdstorage.meta
-├── data/                    one YAML file per record — readable with any editor
+├── data/                    the records in YAML, readable with any editor — by default 128
+│                            records to a file: Task-1.yaml is the class's first file, not task #1
 │   ├── Project/Project-1.yaml
 │   ├── Tag/Tag-1.yaml
 │   └── Task/Task-1.yaml
