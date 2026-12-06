@@ -355,8 +355,11 @@ the same triplet are rejected.
 not to the dataset, and the FK **read** path is free. The write shapes used to scale
 LINEARLY with the FK-tree size (the O(relations) position scan — cascade-save up to
 160× vs FK off); the task-21 keyed descent fixed the scan, and the degradation is now
-**FLAT in the tree size**: cascade-save **19.7–24.2×**, child delete **12.4–19.1×**,
-parent update **1.25–1.35×** (inside the ≤2× band at every size; 160.3× → 19.7× at
+**FLAT in the tree size** (the fresh head-to-head v2.1.5 → 2.2.0: cascade-save ×2.2–2.5,
+child delete ×1.2–1.3, parent update ×1.2–1.4 — docs/perf/bench-220-h2h-2026-12/; the
+historical rows below = the older-era claims): cascade-save **19.7–24.2×**, child
+delete **12.4–19.1×**, parent update **1.25–1.35×** (inside the ≤2× band at every
+size; 160.3× → 19.7× at
 100k relations, 8× faster — [BENCHMARKS.md](BENCHMARKS.md) § FK A/B, the post-fix set;
 the fresh bench220 FK walls ≥ the recorded). Enable foreign keys for integrity-critical
 graphs; do not enable them on hot write loops that don't need the integrity. The deep

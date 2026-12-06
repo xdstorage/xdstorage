@@ -401,8 +401,11 @@ GUIDE (docs/GUIDE.md) § Cascade save; executable proof: `XdStorageAutoSaveCasca
   per-transaction staged).
 - **The cost is real and measured**: the FK writes cost above FK-off but FLAT in the tree
   size since the task-21 keyed descent (the linear O(relations) scan is gone — 160.3× →
-  19.7× at 100k relations, 8× faster): cascade-save 19.7–24.2×, child delete 12.4–19.1×,
-  parent update 1.25–1.35× (inside the ≤2× band at every size); FK reads are free. Enable
+  19.7× at 100k relations, 8× faster): the head-to-head fresh pair v2.1.5 → 2.2.0
+  (the same JMH instrument, docs/perf/bench-220-h2h-2026-12/): cascade-save **×2.2–2.5**,
+  child delete **×1.2–1.3**, parent update **×1.2–1.4** (the historical
+  19.7–24.2× / 12.4–19.1× / 1.25–1.35× rows = the older-era claims — see
+  BENCHMARKS-HISTORY); FK reads are free. Enable
   FK for integrity-critical graphs, not hot write loops (BENCHMARKS § FK A/B — the
   post-fix set; GUIDE § Foreign keys for the full rules).
 - **The other child-index family — searching parents THROUGH their children** (the child
