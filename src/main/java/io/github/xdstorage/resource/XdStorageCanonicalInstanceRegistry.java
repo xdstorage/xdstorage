@@ -52,6 +52,22 @@ public class XdStorageCanonicalInstanceRegistry {
         if (clazz == null || id == null || candidate == null) {
             return candidate;
         }
+        // TMEFIX 82 E2 (docs/tasks/2.3.0/06): the registry holds only live/full instances
+        // (its own contract). The parser's reference stubs arrive as no-arg-constructed
+        // instances with only the id field set (YamlBlockObjectsReader.readReference); for
+        // the B+tree that means t=0 — the value the tree's own constructor forbids
+        // ("Parameter t of BTree cannot be less than or equal to 1"). The R-53 guard in
+        // the cache (XdStorageResourceCache.adoptCanonicalInstance) does not cover them:
+        // XdStorageBTree is not IXdStorageReferenceMarked — only the node is. A registered
+        // stub poisons every later cache-record restore (the loads hand back the t=0
+        // tree) and the commit's overlay apply then inserts into it — the first split
+        // computes keys.get(t-1) == get(-1): the filed «IndexOutOfBoundsException: Index:
+        // -1» (05 E1/E2, the SAME vector the task-manager hit across the board). A live
+        // tree always has t >= 2, so the invariant check cannot refuse a real instance.
+        if (clazz == io.github.xdstorage.btree.XdStorageBTree.class
+                && ((io.github.xdstorage.btree.XdStorageBTree) candidate).getT() <= 1) {
+            return candidate;
+        }
         return instances.computeIfAbsent(clazz.getName() + "#" + id, k -> candidate);
     }
 

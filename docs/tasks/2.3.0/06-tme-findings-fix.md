@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][TMEFIX] The task-manager example's engine findings E1–E7 — the fix round (E8 excluded: the documented correct behavior)"
 labels: [2.3.0, P0, engine, search, transactions, foreign-keys]
-status: in-progress (2026-12/06, feature/2.3.0-tmefix: E1 = STOP (the application-model delta, the maintainer's call), E4 = FIXED (the search-index delete compensation), E3 = FIXED (the update-path old-key compensation), E7 = FIXED (the registerForeignKey dissolve at the single choke point + the outcome INSERT/DELETE parentAnchored gate — the ghost-pair defect surfaced by the fix probe), E2/E5/E6 = pending; the original E1 note: — the engine-level cross-process repro with the simplified model is GREEN (3 forked-JVM commands exit 0 ×deterministic), the filed red lives ONLY at the application-jar level (the reference jar 16/16); the distinguishing state = the application-model pieces (the exact entity shapes/the shell/the wrapper codegen flow), not the engine search machinery; the maintainer decides the RC budget for the full-harness investigation; the probe committed as the negative control. E4/E3/E5/E6 = the portable probe-shaped findings — next sessions)
+status: in-progress (2026-12/06, feature/2.3.0-tmefix: E1 = the triage CORRECTED — E1 and E2 are ONE defect, the engine-level fix landed with the E2 commit, the filed red's verdict = the closing proof; E4 = FIXED (the search-index delete compensation); E3 = FIXED (the update-path old-key compensation); E7 = FIXED (the registerForeignKey ownership dissolve + the outcome DELETE orientation split + the UPDATE declaration-follow); E2 = FIXED (the canonical-registry admission guard — the tree-stub poisoning, the E1 signature's root); E5/E6 = pending)
 --- — fix ALL the findings except E8; the shapes/reproducers live in docs/tasks/2.3.0/05-task-manager-example.md § The findings + the handover ~/tmp/xdstore-runs/tm/findings/FINDINGS.md; the priority: E1 (the blocker candidate) → E4 → E7 → E3 → E2 (the isolation) → E5 → E6)
 ---
 
@@ -120,6 +120,21 @@ application-level E1 hunt, or the release ships with the example running
 index-less (the current обход). The probe + the negative control stay in the
 suite (the regression net for whichever fix lands later).
 
+### THE CORRECTION (2026-12/06, the E2 round — supersedes the triage above)
+
+The E2 isolation probe reproduced the E1 signature (`IndexOutOfBoundsException:
+Index: -1` at `splitAndCreateNewRoot` with the uninitialized tree) at the engine
+level WITHOUT indexes and WITHOUT the application model: the root = the canonical
+registry poisoning by the parser's tree stubs (see the E2 row — the full chain).
+E1 and E2 = ONE defect. The original triage's conclusion («the distinguishing
+state = the application-model pieces, not the engine machinery») was WRONG — the
+real distinguishing state = a tree create-save in a later session/command (the
+poisoning window); the E1 probe was green because its second session created no
+trees. The fix (the registry admission guard, one check) lands with the E2
+commit; the E1 STOP decision is superseded by the evidence — the final verdict
+on the FILED E1 red = the closing proof (the example takes its indexes back,
+CliFlowsTest 13/13, the soak).
+
 
 ---
 
@@ -128,7 +143,7 @@ suite (the regression net for whichever fix lands later).
 | # | Verdict | The evidence |
 |---|---|---|
 | E1 | **STOP** — the engine-level cross-process repro with the simplified model = GREEN (deterministic ×4); the filed red lives ONLY at the application-jar level; the distinguishing state = the application-model pieces | XdStorageTmeFindingsReproTest + XdStorageTmeCliProbe (the fork matrix, negative control committed) |
-| E2 | **PENDING** — the isolation check needs the relation model WITHOUT indexes (the reference jar from the handover); not probed this session | F11RawMatrixTest (the handover) |
+| E2 | **FIXED — THE ISOLATION VERDICT: E1's COAT** (one root defect behind both). The engine-level probe of the filed model MINUS the indexes (E2Tag/E2Task/E2Project = the exact reference-tags shapes: the AutoSave tag collection + the parent reference on Task, the AutoSave task list on Project; no search index) reproduces the filed crash cell T7 (the attach-in-project after a reopen): `IndexOutOfBoundsException: Index: -1` at `XdStorageBTreeNode.splitAndCreateNewRoot:1053` — **the E1 signature verbatim**. ROOT (proven by the probe stack): the canonical-instance registry poisoning — the references resource's prepare parses references.yaml into parser stubs (`readReference` = the no-arg constructor + the id only → a t=0 tree); the R-53 stub guard checks `IXdStorageReferenceMarked`, which **XdStorageBTree does not implement** (only the node does), so every tree stub passes; `adoptOrRegister` registers the t=0 stub as THE canonical instance for that tree id; any later cache-record restore hands the stub out; the commit's overlay apply inserts into it; the first split computes `keys.get(t-1)` == `get(-1)`. The on-disk files stay complete and correct the whole time (verified: the tree records carry t=500) — pure in-memory poisoning. THE TRIGGER ORDER in the repro: session 2's legitimate create-save of the project-relation trees → the shared XdStorageBTree references-prepare → the whole references.yaml re-parse → the tags trees' stubs registered → the post-poisoning loads return the stubs. THE E1 UNIFICATION: the filed E1 (the search-index red) is the SAME vector — the search-index trees are B+trees; the app's FK-tree create-saves trigger the poisoning session-wide, and the crash lands on whichever tree (an index tree included) gets its insert applied to a stub. The original E1 engine-level probe was GREEN because its second session created NO trees (no poisoning window) — the triage's «the distinguishing state = the application-model pieces» is hereby CORRECTED to: the distinguishing state = A TREE CREATE-SAVE IN A LATER SESSION/COMMAND (any flow whose first tree save happens while references.yaml already lists another tree). THE FIX: the registry admission guard — an instance violating its class's own construction invariant is not a live/full instance (a real tree always has t ≥ 2; the constructor itself forbids t ≤ 1), so the stub cannot displace or precede a live registration. The E1 STOP disposition (the maintainer's call) is superseded by this evidence: the engine-level fix exists; whether the FILED application-jar red (16/16) heals = THE CLOSING PROOF (the example takes its indexes back + CliFlowsTest) | XdStorageTmeE2TagMatrixTest ×8 GREEN (T7 red before the guard, on the pre-E7 base too — the defect predates TMEFIX); the FK package 390/0f/0e |
 | E3 | **FIXED** — the rolled-back rename/delete restore the search-index state (the update-path old-key compensation fixed: registerIndexKeyDeleteForRollback instead of registerIndexKeyForRollback for the OLD key) | XdStorageRollbackSearchPinTest ×3 GREEN |
 | E4 | **FIXED** — the veto-aftermath search-index delete compensation (the same root-cause family as E3: the DELETE path lacked the proper delete-compensation; the composite key was not compensated at all) | XdStorageVetoAftermathPinTest GREEN |
 | E5 | **PENDING** — the verify() same-JVM alignment; not probed this session | EngineFactsProbeTest (the handover) |
