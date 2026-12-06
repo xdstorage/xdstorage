@@ -1,27 +1,63 @@
 # XdStorage — Benchmarks
 
-## Current numbers — the 2.2.0 RC-candidate set (BENCH220, task 79, 2026-12-06)
+## 2.1.x → 2.2.0: the growth story (read this first)
+
+The train's measured wins, each an honest same-tree A/B from its own round; the
+fresh absolutes from the final-tree pass (the section below). **The net: the FK
+cascade ~2.5×, the write path +59% ops at −43% CPU/op, the cold load +61% and +7.4%
+with the leak ceiling lifted ~1.8×, the warm reads at the 3.4M ops/s structural
+floor — and ZERO regressions across the whole train** (the claims table: 18
+CONSISTENT rows, 1 MOVED → the 2.3.0 pool, the rest correctness/docs rows; the
+EXSURF facade proxy absorbed at +1%, inside the noise).
+
+| The family | Before | After | The delta | The round |
+|---|---|---|---|---|
+| FK cascadeSave (c10@1k) | 100.7 ops/s | **193.4 → 251.5 fresh** | **×1.9 → ×2.5 total**; the relation-count constant **33× → 17×** | 21 + 79 |
+| FK childDelete (c1@1k) | 272.9 ops/s | **392.0 fresh** | ×1.4 | 21 + 79 |
+| Write path (write_heavy) | the pre-24 arm | **11.72k ops/s** | **+59.2% ops, −43% CPU/op** (the realpath-per-append kill) | 24 |
+| Cold load (scan_cold) | the pre-25 arm | 104 rounds/12s (8.7 r/s) | **+61%** (25) **+7.4%/+5%** (63r2), the leak ceiling **233→419 rounds (~×1.8)** lifted (67) | 25 + 63r2 + 67 |
+| Warm reads (point_warm) | — | **3.42M ops/s** | the structural floor confirmed; the EXSURF proxy +1% = inside the noise | 68 + 78 |
+| batch_commit | 29.5k ops/s | **31.9k ops/s** | +8.5% | 68 → 79 |
+| search_equals | 522k ops/s | **531k ops/s** | +1.7% | 68 → 79 |
+| The readability price (CANYAML) | the cold load −11.7% | won back by the fast-path | the honest price, paid and recovered | 53 + 63r2 |
+| The emitter indent cache | +58% serial | MOVED on the concurrent shape (the 67 interaction) | the reducible lead → the 2.3.0 pool | 64 + 67 |
+
+Notes: every Before → After pair = the same-tree A/B measured in its own round
+(the fresh-pairs-only rule — the canonical JMH tables below are a DIFFERENT
+instrument and are never compared raw against these). The full 20-row claims
+table, the sweeps and the manifests: [`docs/perf/bench220-final-2026-12/`](perf/bench220-final-2026-12/).
+
+## The current walls — the 2.2.0 RC set (BENCH220, task 79, 2026-12-06)
 
 **This is the single source of truth for CURRENT performance numbers.** The final
 pre-release pass ran on the RC-candidate tree (every 2.2.0 round merged, the EXSURF
-facade proxy included — measured +1%, no regression). Evidence + the manifest:
-[`docs/perf/bench220-final-2026-12/`](perf/bench220-final-2026-12/) — the walls
-digest, the 20-row claims re-statement table (every recorded optimization claim
-re-stated on this tree), the trees/fragments sweeps (CSV + digest).
+facade proxy included). Evidence + the manifest:
+[`docs/perf/bench220-final-2026-12/`](perf/bench220-final-2026-12/).
 
-| The wall @5k | The number |
-|---|---|
-| point_warm | **3.42M ops/s** |
-| write_heavy | **11.72k ops/s** |
-| search_equals | **531k ops/s** |
-| batch_commit | **31.9k ops/s** |
-| FK cascadeSave (children=10) | **251.5 ops/s** (the flat ~17× vs FK-off — the leafscan economics; the fresh walls 235.8–324.5) |
+The walls (the driver's 12s windows, ×2 runs, the median; ops/s = the window total/12):
+
+| The wall | @5k | @50k | vs the 68 walls |
+|---|---|---|---|
+| point_warm | **3.42M ops/s** | 2.75M ops/s | +1% |
+| write_heavy | **11.72k ops/s** | 10.25k ops/s | +1% |
+| search_equals | **531k ops/s** | 185.5k ops/s | +1.7% |
+| batch_commit | **31.9k ops/s** | 28.1k ops/s | +8.5% |
+| save_delete | 12.12k ops/s | 10.76k ops/s | — |
+| scan_cold | 8.7 rounds/s (104/12s) | 0.75 rounds/s (9/12s) | the ceiling lifted (67) |
+
+The FK walls (JMH, fkEnabled=true, atomicCommits=false):
+
+| The benchmark | children@parents | Fresh | vs the recorded |
+|---|---|---|---|
+| cascadeSave | 10@1000 | **251.5 ops/s** | ≥ (consistent+) |
+| cascadeSave | 1@1000 | **324.5 ops/s** | ≥ |
+| childDelete | 1@1000 | **392.0 ops/s** | ≥ |
+| childDelete | 10@10000 | 253.1 ops/s | ≥ |
+| parentUpdate | 1@1000 | **17.1k ops/s** | consistent |
 
 The tuning guidance from the same pass: **t=128 for read-heavy domains** (never
 below t=8), **fragment 512–2048 = the plateau** (512 = the sweep's pick; the shipped
-default stays 128) — the recommendation cells in the section below. The engine's
-own read path went through the ASCII fast-path decode (63r2), the child-search join
-(75–77), and the exception-surface proxy (78) — all inside this measurement.
+default stays 128) — the recommendation cells in the section below.
 
 **The re-run rule:** any engine-code commit after the RC tag → re-run the walls
 (the fresh pair, the same protocol) before citing numbers.
@@ -257,19 +293,26 @@ would multiply the nightly smoke's runtime; see run-benchmarks.sh)
 JDK 21.0.7, 1 fork, 3×2s warmup + 5×2s measurement, WARN-console logging, YAML, the
 fragment 100, the disclosed protocol deviations in the task file).
 
-| Shape | children | parents (relations) | plain | fk OFF | fk ON | FK degradation |
-|---|---|---|---|---|---|---|
-| cascadeSave | 1 | 1000 (1k rel) | 5,558 | 5,422 | 258 | **21.0×** |
-| cascadeSave | 10 | 1000 (10k rel) | 1,984 | 2,304 | 105 | **22.0×** |
-| cascadeSave | 1 | 10000 (10k rel) | 5,895 | 5,714 | 236 | **24.2×** |
-| cascadeSave | 10 | 10000 (100k rel) | 1,987 | 2,026 | 103 | **19.7×** |
-| childDelete (the contract cycle) | 1 | 1000 (1k rel) | 4,290 | 4,143 | 333 | **12.4×** |
-| childDelete (the contract cycle) | 10 | 1000 (10k rel) | 4,281 | 3,679 | 229 | **16.1×** |
-| childDelete (the contract cycle) | 1 | 10000 (10k rel) | 4,160 | 4,281 | 225 | **19.1×** |
-| childDelete (the contract cycle) | 10 | 10000 (100k rel) | 3,961 | 3,646 | 224 | **16.3×** |
-| parentUpdate | 1 | 1000 (1k rel) | 15,253 | 14,616 | 11,036 | **1.32×** |
-| parentUpdate | 10 | 1000 (10k rel) | 11,873 | 12,054 | 9,656 | **1.25×** |
-| parentUpdate | 1 | 10000 (10k rel) | 15,064 | 14,990 | 11,090 | **1.35×** |
+| Shape | children | parents (relations) | plain | fk OFF | fk ON (2.1.x) | FK degradation | **fk ON (2.2.0 fresh)** | **2.1.x → 2.2.0** |
+|---|---|---|---|---|---|---|---|---|
+| cascadeSave | 1 | 1000 (1k rel) | 5,558 | 5,422 | 258 | **21.0×** | **324.5** | **×1.3** |
+| cascadeSave | 10 | 1000 (10k rel) | 1,984 | 2,304 | 105 | **22.0×** | **251.5** | **×2.4** |
+| cascadeSave | 1 | 10000 (10k rel) | 5,895 | 5,714 | 236 | **24.2×** | **318.2** | **×1.3** |
+| cascadeSave | 10 | 10000 (100k rel) | 1,987 | 2,026 | 103 | **19.7×** | **235.8** | **×2.3** |
+| childDelete (the contract cycle) | 1 | 1000 (1k rel) | 4,290 | 4,143 | 333 | **12.4×** | **392.0** | **×1.2** |
+| childDelete (the contract cycle) | 10 | 1000 (10k rel) | 4,281 | 3,679 | 229 | **16.1×** | **277.4** | **×1.2** |
+| childDelete (the contract cycle) | 1 | 10000 (10k rel) | 4,160 | 4,281 | 225 | **19.1×** | **272.6** | **×1.2** |
+| childDelete (the contract cycle) | 10 | 10000 (100k rel) | 3,961 | 3,646 | 224 | **16.3×** | **253.1** | **×1.1** |
+| parentUpdate | 1 | 1000 (1k rel) | 15,253 | 14,616 | 11,036 | **1.32×** | **17,113** | **×1.6** |
+| parentUpdate | 10 | 1000 (10k rel) | 11,873 | 12,054 | 9,656 | **1.25×** | **12,597** | **×1.3** |
+| parentUpdate | 1 | 10000 (10k rel) | 15,064 | 14,990 | 11,090 | **1.35×** | **16,203** | **×1.5** |
+
+The **fk ON (2.2.0 fresh)** column = the BENCH220 pass (2026-12-06, the same JMH
+instrument, the ±JMH CI in `bench220-final-2026-12/walls-digest.md`): the leafscan's
+O(N²)-kill lands exactly on the cascade shapes — the 10-children rows grew **×2.3–2.4**,
+the parentUpdate ×1.3–1.6 — while the FK degradation factor itself DROPPED (the same
+fresh tree: the flat constant ~17× vs the 20×+ here — the scan cost shrank faster
+than the FK overhead).
 
 **The 2.2.0 update (the fk-wall + the fk-leafscan rounds, 2026-12-04/05):** the
 linear-with-tree-size term KILLED (the keyed descent, task 21's first pass — the
