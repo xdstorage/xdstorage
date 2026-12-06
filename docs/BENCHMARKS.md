@@ -101,6 +101,26 @@ protocol at the 1000/tx shape — the single load path), the scanNotEquals ×0.8
 BENCHMARKS-HISTORY for the 2.1.x durable baseline context). The scans beyond the
 noise: the loadById_indexBaseline ×0.95, the searchByOr ×0.96 (±5% noise band).
 
+**The FK-cost fresh pair (fk OFF vs fk ON, both 2.2.0, the same protocol):**
+
+| benchmark | children | parents | fk OFF (2.2.0) | fk ON (2.2.0) | the FK cost |
+|---|---|---|---|---|---|
+| cascadeSave | 1 | 1000 | 9,842.2 | 328.5 | **×30.0** |
+| cascadeSave | 10 | 1000 | 2,607.3 | 263.1 | **×9.9** |
+| cascadeSave | 1 | 10000 | 9,678.1 | 321.1 | **×30.1** |
+| cascadeSave | 10 | 10000 | 2,389.4 | 237.9 | **×10.0** |
+| childDelete | 1 | 1000 | 8,010.0 | 393.1 | **×20.4** |
+| childDelete | 10 | 10000 | 6,062.9 | 250.8 | **×24.2** |
+| parentUpdate | 1 | 1000 | 22,882.3 | 16,503.8 | ×1.4 |
+| parentUpdate | 10 | 10000 | 16,833.7 | 11,515.1 | ×1.5 |
+
+(the full 12-cell set: [`perf/bench220-final-2026-12/fk-off-digest.md`](perf/bench220-final-2026-12/fk-off-digest.md).
+The reading: the parentUpdate band ×1.3–1.5 = the ≤2× band confirmed; the
+cascade/delete costs = ×10–30 — the fk-off writes grew ×1.8 vs 2.1.x (the engine
+journal/append fixes help the no-FK path too) while fk-on grew ×1.3, so the
+RELATIVE FK price on the cascade shapes grew. The guidance stands: FK for
+integrity-critical graphs, not hot write loops.)
+
 ## The head-to-head: the FK A/B (the relations)
 
 | benchmark | children | parents | v2.1.5 | 2.2.0 | delta |
