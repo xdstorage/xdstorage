@@ -19,6 +19,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -49,6 +50,26 @@ public class XdStorageSearchCoverageMatrixTest {
         public void setCode(final String code) { this.code = code; }
         public Long getAmount() { return amount; }
         public void setAmount(final Long amount) { this.amount = amount; }
+    }
+
+
+    /** TME9 (docs/tasks/2.3.0/07): the enum dimension — the declaration order (DRAFT, OPEN, WIP, DONE)
+     * differs from the name-alphabetical order (DRAFT, DONE, OPEN, WIP); the search contract = by name. */
+    public enum GrowthStatus {
+        DRAFT, OPEN, WIP, DONE
+    }
+
+    @XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsClassObjects)
+    @XdStorageObjectSearchIndex(indexName = "by_status", indexFieldNames = {"status"})
+    public static class GrowthRow {
+        @XdStorageObjectId
+        private Long id;
+        private GrowthStatus status;
+
+        public Long getId() { return id; }
+        public void setId(final Long id) { this.id = id; }
+        public GrowthStatus getStatus() { return status; }
+        public void setStatus(final GrowthStatus status) { this.status = status; }
     }
 
     @TempDir
@@ -287,6 +308,107 @@ public class XdStorageSearchCoverageMatrixTest {
             assertEquals(1, after.size(), "the first record IS indexed");
         } finally {
             storage.shutdown();
+        }
+    }
+
+    @Test
+    @DisplayName("TME9 coverage: ENUM + growth+reopen — IN == union(EQUALS) on every value")
+    public void enumGrowthReopen_TheParity() throws Exception {
+        // THE GAPPED CELL: the enum-keyed index grows through the transactions with the
+        // reopens between them (the app's one-process-per-command shape). The pre-TME9
+        // engine built the live tree in the enum declaration order and navigated the
+        // reloaded tree alphabetically — the single-key EQUALS lost the first-inserted
+        // entries while the IN union saw them.
+        final Path db = folder.resolve("growth");
+        IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("cov-growth-" + System.nanoTime(),
+                db.toString(), 64, FilesFormat.YAML);
+        IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        for (int i = 0; i < 56; i++) {
+            storage.save(growthRow(GrowthStatus.DONE), tx);
+        }
+        storage.commitTransaction(tx);
+        storage.shutdown();
+
+        storage = XdStorageProvider.newOrGetFileStorage("cov-growth-" + System.nanoTime(),
+                db.toString(), 64, FilesFormat.YAML);
+        tx = storage.beginTransaction(60_000L);
+        for (int i = 0; i < 82; i++) {
+            storage.save(growthRow(i % 9 == 0 || i % 21 == 0 ? GrowthStatus.OPEN : GrowthStatus.DONE), tx);
+        }
+        storage.commitTransaction(tx);
+        storage.shutdown();
+
+        storage = XdStorageProvider.newOrGetFileStorage("cov-growth-" + System.nanoTime(),
+                db.toString(), 64, FilesFormat.YAML);
+        tx = storage.beginTransaction(60_000L);
+        for (final GrowthStatus st : new GrowthStatus[]{GrowthStatus.OPEN, GrowthStatus.OPEN,
+                GrowthStatus.DONE, GrowthStatus.OPEN, GrowthStatus.DRAFT, GrowthStatus.WIP}) {
+            storage.save(growthRow(st), tx);
+        }
+        storage.commitTransaction(tx);
+        storage.shutdown();
+
+        storage = XdStorageProvider.newOrGetFileStorage("cov-growth-" + System.nanoTime(),
+                db.toString(), 64, FilesFormat.YAML);
+        try {
+            final List<GrowthStatus> values = Arrays.asList(GrowthStatus.DRAFT, GrowthStatus.OPEN,
+                    GrowthStatus.WIP, GrowthStatus.DONE);
+            for (final GrowthStatus value : values) {
+                final int viaEquals = findOfEnum(storage,
+                        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, value)).size();
+                final int viaInMember = findOfEnum(storage, new XdStoragePrimaryCriterion(
+                        IXdStorageCriterionOperator.IN, java.util.Collections.singletonList(value))).size();
+                final int brute = bruteForceEnum(storage, value);
+                assertEquals(brute, viaEquals,
+                        "EQUALS(" + value + ") must answer the brute-force count on the grown+reopened tree");
+                assertEquals(viaEquals, viaInMember,
+                        "the 71 parity: IN([" + value + "]) == EQUALS(" + value + ") on the grown+reopened tree");
+            }
+            final int unionArms = findOfEnum(storage, new XdStoragePrimaryCriterion(
+                    IXdStorageCriterionOperator.EQUALS, GrowthStatus.OPEN)).size()
+                    + findOfEnum(storage, new XdStoragePrimaryCriterion(
+                    IXdStorageCriterionOperator.EQUALS, GrowthStatus.WIP)).size()
+                    + findOfEnum(storage, new XdStoragePrimaryCriterion(
+                    IXdStorageCriterionOperator.EQUALS, GrowthStatus.DRAFT)).size();
+            final int viaIn = findOfEnum(storage, new XdStoragePrimaryCriterion(
+                    IXdStorageCriterionOperator.IN, Arrays.asList(GrowthStatus.OPEN, GrowthStatus.WIP,
+                    GrowthStatus.DRAFT))).size();
+            assertEquals(unionArms, viaIn, "the 71 parity: IN = the union of the per-value EQUALS");
+        } finally {
+            storage.shutdown();
+        }
+    }
+
+    private static GrowthRow growthRow(final GrowthStatus status) {
+        final GrowthRow row = new GrowthRow();
+        row.setStatus(status);
+        return row;
+    }
+
+    private java.util.List<GrowthRow> findOfEnum(final IXdFileStorage storage,
+                                                 final XdStoragePrimaryCriterion c) throws Exception {
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        try {
+            final java.util.List<GrowthRow> result = new java.util.ArrayList<>();
+            result.addAll(storage.load(GrowthRow.class, "by_status", new XdStorageSearchQuery(c, null), tx));
+            return result;
+        } finally {
+            tx.rollback();
+        }
+    }
+
+    private int bruteForceEnum(final IXdFileStorage storage, final GrowthStatus value) throws Exception {
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        try {
+            int n = 0;
+            for (final GrowthRow r : storage.load(GrowthRow.class, tx)) {
+                if (r.getStatus() == value) {
+                    n++;
+                }
+            }
+            return n;
+        } finally {
+            tx.rollback();
         }
     }
 }
