@@ -40,6 +40,17 @@ All on the engine 2.2.0 from `~/.m2`, YAML format, fragment size 128. E1–E4 we
 search index on the tags (`tag` on `name`) and on the projects (`proj` on `name`); E1 says
 exactly which index did what.
 
+**THE DISPOSITIONS (2026-12/06, the TMEFIX round — see 06-tme-findings-fix.md for the full
+evidence)**: E1 and E2 = ONE root defect (the canonical-registry tree-stub poisoning; the
+`Index: -1` signature — FIXED); E3 = FIXED (the rollback's index-state compensation); E4 =
+FIXED (the veto aftermath's delete compensation); E5 = FIXED (the same-JVM verify names its
+holder); E6 = FIXED (the scanner's loud signal reserved for data-shaped fields); E7 = FIXED
+(the FK pair follows the parent move + the phantom waiter + the declaration-follow + the
+stale-declaration self-heal the soak caught); E8 = EXCLUDED (the documented correct behavior).
+THE CLOSING PROOF EXECUTED: the example suite 185/0f/0e **with the `tag` and `proj` indexes
+back** — CliFlowsTest 13/13 (the four red cells green) and the soak 16 × 250 green
+(feature/task-manager 2d034c4, on the TMEFIX engine).
+
 ### E1 — a search index makes ordinary transactions fail, by the state the storage is in
 
 The shape that isolates it (the delivered model plus one index put back):
@@ -188,9 +199,10 @@ expects consecutive numbers should know it.
 
 ## What was not done, and why
 
-- **The indexes on the tags and the projects are gone, not fixed.** When E1 is fixed in the
-  engine, `Tag` and `Project` take their `@XdStorageObjectSearchIndex` back and the lookups by
-  name return to the index.
+- ~~**The indexes on the tags and the projects are gone, not fixed.**~~ DONE (2026-12/06): the
+  TMEFIX round fixed the root defect (E1 = E2 = the canonical-registry tree-stub poisoning),
+  and `Tag`/`Project` took their `@XdStorageObjectSearchIndex` back (feature/task-manager
+  2d034c4) — the suite is 185/0f/0e with the indexes on, CliFlowsTest 13/13, the soak green.
 - **The window was checked on a real display, not by eye.** The start-up check on the delivered
   build: the window appears, the folder is locked while it is open, the close path exits 0. A
   scripted tour (a task typed in the dialog and saved by *Save*) ran on the build before the

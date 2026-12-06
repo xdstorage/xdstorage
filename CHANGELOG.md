@@ -161,6 +161,32 @@
 ## [Unreleased] — the 2.2.0 train
 
 ### Fixed
+- **The task-manager example's engine findings are fixed** (TMEFIX,
+  [2.3.0/06](docs/tasks/2.3.0/06-tme-findings-fix.md); the shapes in
+  [05](docs/tasks/2.3.0/05-task-manager-example.md)): the example took its
+  search indexes back — the end-to-end suite runs 185/0 green with the `tag`
+  and `proj` indexes on (CliFlowsTest 13/13, the soak 16 seeds × 250 commands).
+  The findings: **E1+E2 (one defect)** — a B+tree parser stub (`readReference`:
+  the no-arg constructor, t=0) could be registered as the canonical tree
+  instance and poison every later cache-record restore; the commit's overlay
+  apply then inserted into the t=0 tree and the first split computed
+  `keys.get(t-1)` == `get(-1)` — the filed `IndexOutOfBoundsException: Index:
+  -1`. The registry now refuses instances violating their class's own
+  construction invariant. **E3+E4** — a rolled-back update/delete (and the
+  veto aftermath) now restore the search-index state: the DELETE and the
+  UPDATE's old-key paths register the proper delete-compensation
+  (`registerIndexKeyDeleteForRollback`) for both the key tree and the
+  search-tree composite key. **E7** — an FK pair no longer outlives the parent
+  move: the ownership dissolution at the `registerForeignKey` choke point
+  (one-parent-per-child only), the outcome DELETE orientation split (the
+  child-anchored relation dissolves blindly instead of arming a phantom
+  waiter), the declaration follows the move on update, and a stale declaration
+  self-heals at the referenced object's delete (the move-to-none edit).
+  **E5** — `verify()` on a folder held by THIS JVM names the holder and says
+  the results are a mid-write snapshot. **E6** — the persistence scanner's
+  loud «data loss on reload» warning now fires only for data-shaped fields; a
+  live-wiring shape (interface-typed, volatile) is quiet. E8 (the per-process
+  id blocks) = the documented correct behavior, excluded by the maintainer.
 - **A reopened storage's search-tree identity is classloader-safe** (BTREEID,
   [2.3.0/03](docs/tasks/2.3.0/03-btreeid-string-identity.md) — pulled into the
   release work): `XdStorageBTreeId` compared identities by the `Class` object — a
