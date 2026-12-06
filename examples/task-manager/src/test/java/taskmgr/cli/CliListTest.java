@@ -152,6 +152,50 @@ class CliListTest extends CliTestBase {
         assertEquals(List.of("ok", "command", "data", "page"), new ArrayList<>(empty.document().keySet()), out());
     }
 
+    @Test
+    void theQueryLooksIntoTheTitleAndTheDescription() {
+        createTask("Release notes", "-D", "stormfix lands here");
+        createTask("Stormfix the reader", "-D", "plain words");
+        createTask("Stormfix again", "-D", "and stormfix again");
+        createTask("Unrelated", "-D", "nothing to see");
+
+        // a word only a description has, a word only a title has
+        assertEquals(List.of("Release notes"), titles(json("list", "--sort", "id", "-q", "lands")));
+        assertEquals(List.of("Stormfix the reader"), titles(json("list", "--sort", "id", "-q", "reader")));
+
+        // a task that has the word in both is in the answer once, and the case does not matter
+        assertEquals(List.of("Release notes", "Stormfix the reader", "Stormfix again"),
+                titles(json("list", "--sort", "id", "-q", "stormfix")));
+        assertEquals(List.of("Release notes", "Stormfix the reader", "Stormfix again"),
+                titles(json("list", "--sort", "id", "-q", "STORMFIX")));
+        assertEquals(List.of("Release notes", "Stormfix the reader", "Stormfix again"),
+                titles(json("list", "--sort", "id", "--query=StormFix")));
+    }
+
+    @Test
+    void everyWordOfAQueryMustOccurInOneTask() {
+        createTask("Release notes", "-D", "stormfix lands here");
+        createTask("Stormfix the reader", "-D", "plain words");
+        createTask("Unrelated", "-D", "nothing to see");
+
+        // the words in any order — a task is found by what it says, not by how the query spells it
+        assertEquals(List.of("Release notes"), titles(json("list", "-q", "lands stormfix")));
+        assertEquals(List.of("Release notes"), titles(json("list", "-q", "  lands   stormfix  ")));
+        // one word in the title, the other in the description
+        assertEquals(List.of("Stormfix the reader"), titles(json("list", "-q", "reader plain")));
+        // the words must be in the SAME task: nothing has them both
+        assertTrue(titles(json("list", "-q", "reader lands")).isEmpty());
+        assertTrue(titles(json("list", "-q", "stormfix nowhere")).isEmpty());
+        // every form of the option
+        assertEquals(List.of("Release notes"), titles(json("list", "-q=lands")));
+        assertEquals(List.of("Release notes"), titles(json("list", "-qlands")));
+        assertEquals(List.of("Release notes"), titles(json("list", "--query", "lands")));
+
+        createTask("=quoted");
+        assertEquals(List.of("=quoted"), titles(json("list", "--query==quoted")));
+        assertEquals(List.of("=quoted"), titles(json("list", "-q", "=quoted")));
+    }
+
     private static Map<String, Object> pageOf(final Object total, final Object shown, final Object limit) {
         final Map<String, Object> page = new LinkedHashMap<>();
         page.put("total", total);

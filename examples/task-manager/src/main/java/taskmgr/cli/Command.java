@@ -63,8 +63,9 @@ public enum Command {
 
     LIST("list", "", new String[] {"ls"},
         "List tasks. Every filter narrows the list; the other criteria are exact (a project, a"
-                + " priority, a tag), the text is a case-insensitive substring of the title or the"
-                + " description. Sorted by due date by default, the tasks without one last.",
+                + " priority, a tag), the text is a search: every word of it must occur — in any case"
+                + " — in the title or the description of a task. Sorted by due date by default, the"
+                + " tasks without one last.",
         "[task, …]; the envelope carries page {total, shown, limit} next to data",
         new Option[] {
             Option.value("project", 'p', "ID|NAME", "the tasks of this project"),
@@ -74,7 +75,8 @@ public enum Command {
             Option.value("priority", 'P', "1-5", "this priority"),
             Option.value("tag", 't', "NAME", "the tasks carrying this tag"),
             Option.value("due", 'd', "WINDOW", "overdue, today, week, none, before:D, after:D or on:D"),
-            Option.value("query", 'q', "TEXT", "a case-insensitive substring of the title or description"),
+            Option.value("query", 'q', "TEXT", "every word of TEXT, in any case, must occur in the title or the"
+                    + " description"),
             Option.value("sort", Option.NONE, "SORT", "due, priority, status, title, id or updated (due)"),
             Option.flag("desc", Option.NONE, "reverse the sort"),
             Option.value("limit", Option.NONE, "N", "print the first N tasks — the answer says how many there are")},

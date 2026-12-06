@@ -36,6 +36,11 @@ class CommandLineTest extends CliTestBase {
         assertTrue(err().contains("option -s, --status needs a value: -s, --status STATUS"), err());
         assertEquals(1, run("list", "--json=x"));
         assertTrue(err().contains("option --json takes no value"), err());
+        // a value may hang on a short option, with an equals sign or without
+        assertEquals("stormfix", CommandLine.parse(new String[] {"list", "-q=stormfix"}).options().value("query"));
+        assertEquals("stormfix", CommandLine.parse(new String[] {"list", "-qstormfix"}).options().value("query"));
+        assertEquals("=quoted", CommandLine.parse(new String[] {"list", "--query==quoted"}).options().value("query"));
+        assertEquals("=quoted", CommandLine.parse(new String[] {"list", "-q", "=quoted"}).options().value("query"));
         assertEquals(1, run("rm", "7", "-yx"));
         assertTrue(err().contains("option -yx takes no value — short options are written one by one"), err());
         assertEquals(1, run("add", "x", "-s", "open", "--status", "wip"));

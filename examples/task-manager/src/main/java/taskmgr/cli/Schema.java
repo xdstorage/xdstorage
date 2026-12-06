@@ -30,7 +30,7 @@ final class Schema {
         root.put("synopsis", "task-manager [--data DIR] [--json] [--pretty] COMMAND [options] [operands]");
         root.put("optionSyntax", ordered(
                 "long", "--name VALUE, or --name=VALUE",
-                "short", "-n VALUE, or -nVALUE",
+                "short", "-n VALUE, -nVALUE, or -n=VALUE",
                 "endOfOptions", "-- : what follows is an operand, so a title may start with a dash",
                 "order", "a command's options stand after its command word; the global ones anywhere;"
                         + " operands and options may alternate"));
@@ -61,6 +61,11 @@ final class Schema {
                 "total", "how many tasks the filters select",
                 "shown", "how many the answer holds — fewer than total when --limit cut the page",
                 "limit", "the --limit that was given, or null"));
+        root.put("query", ordered(
+                "where", "the --query of `list`",
+                "words", "the text splits on blanks; every word, in any case, must occur in the task",
+                "scope", "the title and the description of the task, as one text — each word anywhere in it",
+                "answer", "a task that matches is listed once; a word that occurs nowhere makes the list empty"));
         root.put("exitStatuses", exitStatuses());
         root.put("errorCodes", errorCodes());
         root.put("statuses", names());

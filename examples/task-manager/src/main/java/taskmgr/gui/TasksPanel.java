@@ -177,8 +177,8 @@ final class TasksPanel extends JPanel {
                 refill(statuses, statusChoices(), selectedId(statuses));
                 refill(tags, tagChoices(), selectedId(tags));
                 final DueWindow due = dues.getItemAt(Math.max(0, dues.getSelectedIndex()));
-                final TaskFilter filter = new TaskFilter(statusSet(), selectedId(projects), null, selectedId(tags),
-                        due, query.getText());
+                final TaskFilter filter = TaskFilter.withText(statusSet(), selectedId(projects), null,
+                        selectedId(tags), due, query.getText());
                 table.setRows(manager.tasks(filter, sort, descending));
             });
         } finally {
