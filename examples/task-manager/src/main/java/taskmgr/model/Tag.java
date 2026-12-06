@@ -3,6 +3,7 @@ package taskmgr.model;
 import io.github.xdstorage.XdStoragePolicy;
 import io.github.xdstorage.annotations.XdStorageObjectId;
 import io.github.xdstorage.annotations.XdStorageObjectPolicy;
+import io.github.xdstorage.annotations.XdStorageObjectSearchIndex;
 
 /**
  * A label that any number of tasks can carry. A task keeps a tag by its {@code name}
@@ -10,12 +11,13 @@ import io.github.xdstorage.annotations.XdStorageObjectPolicy;
  * rename updates the tasks that carry the tag, and a tag is deleted in one transaction with the
  * tasks that named it.
  * <p>
- * No search index: a tracker has few tags, and the lookup by name reads them all. With the
- * engine 2.2.0 a search index here made ordinary commands fail at the commit — a new tag saved
- * in a transaction that also writes a task (docs/tasks/2.3.0/05-task-manager-example.md, the findings) — so the index
- * was taken out, not the commands.
+ * The lookup by name goes through the search index (the {@code tag} index on
+ * {@code name}). The index was taken out when the engine 2.2.0 made ordinary commands
+ * fail at the commit with an index here; the engine fix (docs/tasks/2.3.0/06-tme-findings-fix.md,
+ * the canonical-registry admission guard) removed the failure mode, and the index is back.
  */
 @XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsClassObjects)
+@XdStorageObjectSearchIndex(indexName = "tag", indexFieldNames = {"name"})
 public class Tag {
 
     @XdStorageObjectId

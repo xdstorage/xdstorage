@@ -4,6 +4,7 @@ import io.github.xdstorage.XdStoragePolicy;
 import io.github.xdstorage.annotations.XdStorageAutoSave;
 import io.github.xdstorage.annotations.XdStorageObjectId;
 import io.github.xdstorage.annotations.XdStorageObjectPolicy;
+import io.github.xdstorage.annotations.XdStorageObjectSearchIndex;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -23,11 +24,11 @@ import java.util.List;
  * transaction that read the project and hands out ready snapshots, so nothing depends on a
  * transaction being current at the moment of a getter call.
  * <p>
- * No search index either: a tracker has few projects, and the lookup by name reads them all.
- * With the engine 2.2.0 a search index here failed the first task joining a project — see
- * {@link Tag} for what was done about it.
+ * The lookup by name goes through the search index (the {@code proj} index on
+ * {@code name}); the index is back with the engine fix — see {@link Tag}.
  */
 @XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsClassObjects)
+@XdStorageObjectSearchIndex(indexName = "proj", indexFieldNames = {"name"})
 public class Project {
 
     @XdStorageObjectId
