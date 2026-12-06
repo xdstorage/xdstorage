@@ -158,6 +158,17 @@ public class XdStorageSearchIndexKey implements Comparable<XdStorageSearchIndexK
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static int compareValues(final Comparable a, final Comparable b) {
+        // TME9 (docs/tasks/2.3.0/07): an enum's natural compareTo is the DECLARATION
+        // order, while the documented RANGE order for the enum keys is alphabetical by
+        // name — this ladder's own contract comment below. The fast path silently
+        // bypassed it for the live-enum pairs (enum.compareTo(enum) throws no CCE), so
+        // the live-built tree ordered the keys by the declaration order and the
+        // reloaded (name-string) tree by the alphabet: one tree, two orders — the
+        // seeks routed into the wrong leaves. The enum keys take the string fallback
+        // unconditionally, live or restored.
+        if (a instanceof Enum || b instanceof Enum) {
+            return String.valueOf(a).compareTo(String.valueOf(b));
+        }
         try {
             return a.compareTo(b);
         } catch (final ClassCastException ignored) {
