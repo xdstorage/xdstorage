@@ -64,6 +64,27 @@ public final class XdStorageReflectionFieldScanner {
                             continue; // вычисляемый геттер без поля — не свойство персистентности
                         }
                         if (setter == null) {
+                            // TMEFIX 82 E6 (docs/tasks/2.3.0/06): a getter-only field whose shape is
+                            // LIVE WIRING — an interface-typed reference or a volatile field — is not
+                            // persistence data in any class, engine-internal or entity: the filed
+                            // noise was the B+tree's `volatile Runnable prewarmChinkGate` (a getter,
+                            // no setter) firing the loud entity signal 123 times per application log.
+                            // The loud "data loss on reload" signal stays for DATA-shaped fields
+                            // (a String/Number/container/enum reference without a setter) — there a
+                            // missing setter genuinely drops a persisted field. The discriminator is
+                            // the field's own shape, not the declaring namespace: the estate's test
+                            // fixtures live under the engine's package and must keep warning.
+                            final Class<?> fieldType = field.getType();
+                            final boolean liveWiring = fieldType.isInterface()
+                                    || java.lang.reflect.Modifier.isVolatile(field.getModifiers());
+                            if (liveWiring) {
+                                if (log.isDebugEnabled()) {
+                                    log.debug("field '{}' of class {} has a getter but no setter — the field is "
+                                            + "live wiring (an interface-typed or volatile field), not persistence "
+                                            + "data", fieldName, clazz.getName());
+                                }
+                                continue;
+                            }
                             // ГРОМКИЙ сигнал вместо былого молчаливого проглатывания: поле с геттером,
                             // но без парного setter'а выпадало из персистентности — потеря данных
                             // (пример: поле isActive + геттер getIsActive + setter setActive вместо setIsActive)
