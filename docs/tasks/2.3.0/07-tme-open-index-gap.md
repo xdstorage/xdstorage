@@ -54,6 +54,22 @@ machinery) or the engine fix of this root. The `recipe` output currently does NO
 flag the state (the id-count vs the per-status index sums diverge — inspect could
 self-detect this; see the app-improvement round).
 
+## THE WIDENED SHAPE (2026-12/07, the raw-layer forensics)
+
+Reading the FRAGMENTS directly (python-yaml + the sibling reconstruction — the
+data files hold ALL the records regardless of the index state) gives **150
+records** vs the app's 149 (147 + 401 + 601 created in the hands-on round; 501
+also exists). The by_status index is missing not 2 but **at least 5 entries**:
+209, 220 (in the big batch) AND **401 (DONE), 501 (OPEN), 601 (WIP) — every
+record created AFTER the four initial batch transactions** except the 2.3.0
+six-batch's OPEN entries (301–304, present). The dashboard's DONE 142 (not 143)
+confirms 401's DONE entry is lost too. The shape: after the OPEN/WIP trees'
+first-growth state broke (batch 2.2.0), the single-record transactions' inserts
+into those trees are ALSO lost, while the 2.3.0 batch's inserts survived — the
+tree-state divergence is transaction-pattern-sensitive. THE RAW LAYER IS THE
+TRUTH-SOURCE: the data fragments are complete; the INDEX layer diverges. This
+also gives the triage a clean instrument: fragment-scan vs index-query per status.
+
 ## Why it matters
 
 - The 71 parity contract (`IN` = the union of the per-value `EQUALS`) is pinned —
