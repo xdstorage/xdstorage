@@ -1,7 +1,8 @@
 ---
 title: "[2.3.0][TMEFIX] The task-manager example's engine findings E1–E7 — the fix round (E8 excluded: the documented correct behavior)"
 labels: [2.3.0, P0, engine, search, transactions, foreign-keys]
-status: open (2026-12/06: filed from the maintainer's word — fix ALL the findings except E8; the shapes/reproducers live in docs/tasks/2.3.0/05-task-manager-example.md § The findings + the handover ~/tmp/xdstore-runs/tm/findings/FINDINGS.md; the priority: E1 (the blocker candidate) → E4 → E7 → E3 → E2 (the isolation) → E5 → E6)
+status: in-progress (2026-12/06, feature/2.3.0-tmefix: E1 triage = STOP per the task's own rule — the engine-level cross-process repro with the simplified model is GREEN (3 forked-JVM commands exit 0 ×deterministic), the filed red lives ONLY at the application-jar level (the reference jar 16/16); the distinguishing state = the application-model pieces (the exact entity shapes/the shell/the wrapper codegen flow), not the engine search machinery; the maintainer decides the RC budget for the full-harness investigation; the probe committed as the negative control. E4/E3/E5/E6 = the portable probe-shaped findings — next sessions)
+--- — fix ALL the findings except E8; the shapes/reproducers live in docs/tasks/2.3.0/05-task-manager-example.md § The findings + the handover ~/tmp/xdstore-runs/tm/findings/FINDINGS.md; the priority: E1 (the blocker candidate) → E4 → E7 → E3 → E2 (the isolation) → E5 → E6)
 ---
 
 ## Summary
@@ -76,3 +77,45 @@ Estimate: ~3–5 sessions total (E1 alone may be 1–1.5 — the adoption path i
   the E1 tension), 77 (the propagation fix — the E7 context), the FK canonical
   estate (FK-6 ×14), SHUTCKPT-51 (the class-cache record lessons — the E4
   territory), NODESNAP-66 (the monitor discipline near any index-machinery touch).
+
+
+---
+
+## THE E1 TRIAGE RECORD (2026-12/06, feature/2.3.0-tmefix)
+
+### The probe
+
+`XdStorageTmeFindingsReproTest` (the engine suite) + `XdStorageTmeCliProbe` (the
+test-sources main): the cross-process fork matrix — three forked JVMs over one
+folder (`addTag t` → `addTask t` → `addTask t,u`), the model = Tag (the "tag"
+name index) + Task (the "by_status" index + the tags strings), top-level fixture
+classes (the nested classes break the wrapper codegen — the known trap).
+
+### The result
+
+**GREEN, deterministic.** All three forked commands exit 0. The simplified
+engine-level model does NOT reproduce the filed IOOBE (`Index: -1` at
+splitAndCreateNewRoot with getT()==0).
+
+### The state delta (what differs from the filed red)
+
+| Piece | The filed red (the reference jar / the task-manager) | The probe |
+|---|---|---|
+| The entity model | Task(tagNames, project) + Tag + Project + the shell/service layers | Tag + Task only (the minimal shape) |
+| The FK relations | Project–Task + Task–Tag created across the commands | no FK relations |
+| The wrapper codegen | at the app build time (the pre-generated wrappers) | the engine runtime codegen |
+| The JVM | fresh per command | fresh per command (forked) ✓ |
+| The result | 16/16 FAIL (the final jar) | 0/2 FAIL, deterministic |
+
+The distinguishing state = the APPLICATION-MODEL pieces (the exact entity graph +
+the FK relation shapes + the pre-generated wrappers), not the engine search
+machinery per se.
+
+### The disposition
+
+STOP per the task's rule (the fix deeper than one session: the full-harness
+investigation = the application jar + the 16-cell matrix + the exact-model
+debugging). THE MAINTAINER'S DECISION: whether the RC budget includes the
+application-level E1 hunt, or the release ships with the example running
+index-less (the current обход). The probe + the negative control stay in the
+suite (the regression net for whichever fix lands later).
