@@ -78,7 +78,8 @@ public final class Help {
         text.append("  1  a command, an option or a value is wrong\n");
         text.append("  2  no such task, project or tag\n");
         text.append("  3  refused: a name is in use, a project still holds tasks, the data folder is open elsewhere\n");
-        text.append("  4  the storage failed\n");
+        text.append("  4  the storage failed, or a record is unreachable through its search index"
+                + " (run recipe)\n");
         return text.toString();
     }
 

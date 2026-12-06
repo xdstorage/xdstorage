@@ -54,7 +54,12 @@ final class Schema {
                                 + " index disagreed with them (`list --status`, `dashboard`): run inspect —"
                                 + " absent otherwise"),
                 "failure", ordered("ok", false, "command", "<name, or null>",
-                        "error", ordered("code", "<errorCodes[].code>", "message", "<what is wrong>")),
+                        "error", ordered("code", "<errorCodes[].code>", "message", "<what is wrong>",
+                                "index", "INDEX_GAP only: the search index that does not reach the record, by its"
+                                        + " tree id",
+                                "unreachable", "INDEX_GAP only: [id, …] — the records of the write the index does"
+                                        + " not reach",
+                                "retried", "INDEX_GAP only: the write was tried once more on a reopened storage")),
                 "rules", List.of(
                         "with --json, stdout carries exactly one document per command and nothing else;"
                                 + " diagnostics go to stderr",

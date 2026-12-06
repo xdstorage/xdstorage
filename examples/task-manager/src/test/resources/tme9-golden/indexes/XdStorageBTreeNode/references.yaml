@@ -1,0 +1,21 @@
+references:
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+    objectId: '1'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+    objectId: '2'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+    objectId: '101'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+    objectId: '102'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+    objectId: '103'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+    objectId: '104'
+
+# xdstorage-eof

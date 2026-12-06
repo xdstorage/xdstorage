@@ -1,0 +1,1138 @@
+objects:
+  - object:
+    class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+    fields:
+      - field:
+        name: 'reference'
+        type: 'boolean'
+        value: 'false'
+      - field:
+        name: 'parent'
+        type: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+        value:
+          reference:
+            class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+            objectId: '101'
+      - field:
+        name: 'children'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+      - field:
+        name: 'keys'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+              - item:
+                type: 'java.lang.Long'
+                value: '1'
+              - item:
+                type: 'java.lang.Long'
+                value: '2'
+              - item:
+                type: 'java.lang.Long'
+                value: '3'
+              - item:
+                type: 'java.lang.Long'
+                value: '4'
+              - item:
+                type: 'java.lang.Long'
+                value: '5'
+              - item:
+                type: 'java.lang.Long'
+                value: '6'
+              - item:
+                type: 'java.lang.Long'
+                value: '7'
+              - item:
+                type: 'java.lang.Long'
+                value: '8'
+              - item:
+                type: 'java.lang.Long'
+                value: '9'
+              - item:
+                type: 'java.lang.Long'
+                value: '10'
+              - item:
+                type: 'java.lang.Long'
+                value: '11'
+              - item:
+                type: 'java.lang.Long'
+                value: '12'
+              - item:
+                type: 'java.lang.Long'
+                value: '13'
+              - item:
+                type: 'java.lang.Long'
+                value: '14'
+              - item:
+                type: 'java.lang.Long'
+                value: '15'
+              - item:
+                type: 'java.lang.Long'
+                value: '16'
+              - item:
+                type: 'java.lang.Long'
+                value: '17'
+              - item:
+                type: 'java.lang.Long'
+                value: '18'
+              - item:
+                type: 'java.lang.Long'
+                value: '19'
+              - item:
+                type: 'java.lang.Long'
+                value: '20'
+              - item:
+                type: 'java.lang.Long'
+                value: '21'
+              - item:
+                type: 'java.lang.Long'
+                value: '22'
+              - item:
+                type: 'java.lang.Long'
+                value: '23'
+              - item:
+                type: 'java.lang.Long'
+                value: '24'
+              - item:
+                type: 'java.lang.Long'
+                value: '25'
+              - item:
+                type: 'java.lang.Long'
+                value: '26'
+              - item:
+                type: 'java.lang.Long'
+                value: '27'
+              - item:
+                type: 'java.lang.Long'
+                value: '28'
+              - item:
+                type: 'java.lang.Long'
+                value: '29'
+              - item:
+                type: 'java.lang.Long'
+                value: '30'
+              - item:
+                type: 'java.lang.Long'
+                value: '31'
+              - item:
+                type: 'java.lang.Long'
+                value: '32'
+              - item:
+                type: 'java.lang.Long'
+                value: '33'
+              - item:
+                type: 'java.lang.Long'
+                value: '34'
+              - item:
+                type: 'java.lang.Long'
+                value: '35'
+              - item:
+                type: 'java.lang.Long'
+                value: '36'
+              - item:
+                type: 'java.lang.Long'
+                value: '37'
+              - item:
+                type: 'java.lang.Long'
+                value: '38'
+              - item:
+                type: 'java.lang.Long'
+                value: '39'
+              - item:
+                type: 'java.lang.Long'
+                value: '40'
+              - item:
+                type: 'java.lang.Long'
+                value: '41'
+              - item:
+                type: 'java.lang.Long'
+                value: '42'
+              - item:
+                type: 'java.lang.Long'
+                value: '43'
+              - item:
+                type: 'java.lang.Long'
+                value: '44'
+              - item:
+                type: 'java.lang.Long'
+                value: '45'
+              - item:
+                type: 'java.lang.Long'
+                value: '46'
+              - item:
+                type: 'java.lang.Long'
+                value: '47'
+              - item:
+                type: 'java.lang.Long'
+                value: '48'
+              - item:
+                type: 'java.lang.Long'
+                value: '49'
+              - item:
+                type: 'java.lang.Long'
+                value: '50'
+              - item:
+                type: 'java.lang.Long'
+                value: '51'
+              - item:
+                type: 'java.lang.Long'
+                value: '52'
+              - item:
+                type: 'java.lang.Long'
+                value: '53'
+              - item:
+                type: 'java.lang.Long'
+                value: '54'
+              - item:
+                type: 'java.lang.Long'
+                value: '55'
+              - item:
+                type: 'java.lang.Long'
+                value: '56'
+              - item:
+                type: 'java.lang.Long'
+                value: '101'
+              - item:
+                type: 'java.lang.Long'
+                value: '102'
+              - item:
+                type: 'java.lang.Long'
+                value: '103'
+              - item:
+                type: 'java.lang.Long'
+                value: '201'
+              - item:
+                type: 'java.lang.Long'
+                value: '202'
+              - item:
+                type: 'java.lang.Long'
+                value: '203'
+              - item:
+                type: 'java.lang.Long'
+                value: '204'
+      - field:
+        name: 'objects'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '1'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '2'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '3'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '4'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '5'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '6'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '7'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '8'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '9'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '10'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '11'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '12'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '13'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '14'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '15'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '16'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '17'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '18'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '19'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '20'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '21'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '22'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '23'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '24'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '25'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '26'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '27'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '28'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '29'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '30'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '31'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '32'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '33'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '34'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '35'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '36'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '37'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '38'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '39'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '40'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '41'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '42'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '43'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '44'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '45'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '46'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '47'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '48'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '49'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '50'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '51'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '52'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '53'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '54'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '55'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '56'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '101'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '102'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '103'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '201'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '202'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '203'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchKeyIndexRecord'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '204'
+      - field:
+        name: 'tree'
+        type: 'io.github.xdstorage.btree.XdStorageBTree'
+        value:
+          reference:
+            class: 'io.github.xdstorage.btree.XdStorageBTree'
+            objectId:
+              object:
+                class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+                fields:
+                  - field:
+                    name: 'name'
+                    type: 'java.lang.String'
+                    value: 'key_by_status'
+                  - field:
+                    name: 'cl'
+                    type: 'java.lang.Class'
+                    value: 'taskmgr.model.Task'
+      - field:
+        name: 'nextTreeNodeOnThisLevel'
+        type: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+        value:
+          reference:
+            class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+            objectId: '102'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '1'
+
+# xdstorage-eof

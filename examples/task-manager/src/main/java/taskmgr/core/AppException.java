@@ -1,5 +1,7 @@
 package taskmgr.core;
 
+import java.util.List;
+
 /**
  * The one unchecked exception the application reports: every refusal — a bad value, a missing
  * object, a conflict, a locked folder, a storage failure — is one of the nested types and carries
@@ -7,7 +9,8 @@ package taskmgr.core;
  * <p>
  * The contract: an application-level refusal ({@link Validation}, {@link NotFound},
  * {@link Conflict}) is raised BEFORE anything was written in the transaction, so nothing needs to
- * be undone; {@link InUse} and {@link Storage} come from the storage.
+ * be undone; {@link InUse} and {@link Storage} come from the storage. {@link IndexGap} comes from
+ * the storage too, and nothing was written either: it refused the records themselves.
  */
 public class AppException extends RuntimeException {
 
@@ -28,7 +31,10 @@ public class AppException extends RuntimeException {
         /** The data folder is open in another process. */
         IN_USE(3, "the data folder is open in another process — one writer at a time"),
         /** The storage failed. */
-        STORAGE(4, "the storage failed");
+        STORAGE(4, "the storage failed"),
+        /** A record is unreachable through a search index: the index is incomplete. */
+        INDEX_GAP(4, "a record is unreachable through its search index — the index is incomplete;"
+                + " run recipe");
 
         private final int exitStatus;
         private final String meaning;
@@ -133,6 +139,51 @@ public class AppException extends RuntimeException {
 
         public Storage(final String message, final Throwable cause) {
             super(Code.STORAGE, message, cause);
+        }
+    }
+
+    /**
+     * The storage refused to write records because its search index does not reach them: the
+     * index is incomplete, and no command can change these records until it is rebuilt
+     * (docs/tasks/2.3.0/07 — the zombie records). Nothing was written. The exit status is that of
+     * the storage failures; the message points at {@code recipe}.
+     */
+    public static final class IndexGap extends AppException {
+        private static final long serialVersionUID = 1L;
+
+        private final String index;
+        private final List<Long> unreachable;
+        private final boolean retried;
+
+        /**
+         * @param message     what is wrong, and what to do
+         * @param cause       the storage's refusal
+         * @param index       the index the storage named, by its tree id — {@code null} when it
+         *                    named none
+         * @param unreachable the records of the write that the index does not reach
+         * @param retried     whether the write was tried once more on a reopened storage
+         */
+        public IndexGap(final String message, final Throwable cause, final String index,
+                        final List<Long> unreachable, final boolean retried) {
+            super(Code.INDEX_GAP, message, cause);
+            this.index = index;
+            this.unreachable = List.copyOf(unreachable);
+            this.retried = retried;
+        }
+
+        /** The index the storage named, by its tree id; {@code null} when it named none. */
+        public String index() {
+            return index;
+        }
+
+        /** The records of the write that the index does not reach. */
+        public List<Long> unreachable() {
+            return unreachable;
+        }
+
+        /** Whether the write was tried once more on a reopened storage before this was raised. */
+        public boolean retried() {
+            return retried;
         }
     }
 }

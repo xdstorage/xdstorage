@@ -1,0 +1,7 @@
+#XdStorage on-disk format marker (generated; do not edit)
+#Mon Dec 07 01:36:10 NOVT 2026
+createdAt=2026-12-07T01\:36\:10.479981608+07\:00
+format=YAML
+formatVersion=3
+libraryVersion=2.2.0
+storage=task-manager-65d6133ca634bf58

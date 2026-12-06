@@ -41,6 +41,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 
 /**
@@ -71,6 +72,9 @@ public final class TaskManager implements AutoCloseable {
 
     /** The index on {@link Task#getStatus()}. */
     static final String STATUS_INDEX = "by_status";
+
+    /** How the engine names that index's tree — in its refusals, for one. */
+    static final String STATUS_TREE = "Task-" + STATUS_INDEX;
 
     /** The environment variable that overrides the data folder. */
     public static final String DATA_FOLDER_ENV = "TASK_MANAGER_DATA";
@@ -144,6 +148,20 @@ public final class TaskManager implements AutoCloseable {
      *                              storage cannot open
      */
     public static TaskManager open(final Path folder) {
+        return open(folder, storage -> storage);
+    }
+
+    /**
+     * Opens the data folder over a storage a test dresses up — one that fails a call the way the
+     * engine does, for example. Only the first open goes through {@code decorated}; a storage
+     * reopened after a failure is the plain one.
+     *
+     * @param folder    the folder
+     * @param decorated what to wrap the storage in
+     * @return the open task manager
+     * @see #open(Path)
+     */
+    static TaskManager open(final Path folder, final UnaryOperator<IXdFileStorage> decorated) {
         final Path absolute = folder.toAbsolutePath().normalize();
         if (!OPEN_FOLDERS.add(absolute)) {
             throw new AppException.InUse("the data folder " + absolute + " is already open in this process");
@@ -156,7 +174,7 @@ public final class TaskManager implements AutoCloseable {
                         + ": it is not a folder");
             }
             Files.createDirectories(absolute);
-            return new TaskManager(absolute, openStorage(absolute));
+            return new TaskManager(absolute, decorated.apply(openStorage(absolute)));
         } catch (final AppException e) {
             OPEN_FOLDERS.remove(absolute);
             throw e;
@@ -218,6 +236,14 @@ public final class TaskManager implements AutoCloseable {
     }
 
     /**
+     * How many times a failed write reopened the storage — the witness of a retry: one reopening
+     * per failed attempt, so a write refused by an index gap and tried again counts two.
+     */
+    synchronized int reopenings() {
+        return reopenings;
+    }
+
+    /**
      * Closes the storage and releases the folder. Idempotent.
      */
     @Override
@@ -268,21 +294,87 @@ public final class TaskManager implements AutoCloseable {
      * consistent again.
      */
     private <T> T write(final Work<T> work) {
-        IXdStorageTransaction tx = null;
-        try {
-            final IXdFileStorage s = storage();
-            tx = s.beginTransaction();
-            final T result = work.run(s, tx);
-            tx.commit();
-            return result;
-        } catch (final AppException e) {
-            rollback(tx);
-            throw e;
-        } catch (final XdStorageException | RuntimeException e) {
-            rollback(tx);
-            recover();
-            throw translate(e, null);
+        return write(work, null);
+    }
+
+    /**
+     * Runs a unit of work that writes, knowing the records it touches. When the storage refuses
+     * because an index does not reach one of them ({@link IndexRefusal}), the refusal may be a
+     * shape the reopen heals — an entry a rolled-back write took out of the open instance — so the
+     * work is tried ONCE more on the reopened storage. Failing again, the gap is on disk: the
+     * refusal becomes {@link AppException.IndexGap}, naming the records and the index, with the
+     * pointer to {@code recipe} — a record nobody can change must never fail silently.
+     *
+     * @param ids the records the work changes, or {@code null} when they are not known
+     */
+    private <T> T write(final Work<T> work, final Collection<Long> ids) {
+        for (int attempt = 1; ; attempt++) {
+            IXdStorageTransaction tx = null;
+            try {
+                final IXdFileStorage s = storage();
+                tx = s.beginTransaction();
+                final T result = work.run(s, tx);
+                tx.commit();
+                return result;
+            } catch (final AppException e) {
+                rollback(tx);
+                throw e;
+            } catch (final XdStorageException | RuntimeException e) {
+                rollback(tx);
+                recover();
+                if (!IndexRefusal.is(e)) {
+                    throw translate(e, null);
+                }
+                if (attempt == 1) {
+                    LOG.warn("the storage refused a write — an index does not reach a record;"
+                            + " trying once more on the reopened storage: {}", e.toString());
+                    continue;
+                }
+                throw indexGap(e, ids);
+            }
         }
+    }
+
+    /** The loud refusal: which records, which index, that nothing changed, and the way out. */
+    private AppException.IndexGap indexGap(final Throwable refusal, final Collection<Long> ids) {
+        String index = IndexRefusal.tree(refusal);
+        List<Long> unreachable = new ArrayList<>();
+        boolean byTheStatusIndex = false;
+        if (ids != null && storage != null) {
+            // the parity of the reopened storage says which of these records the index does not reach
+            IXdStorageTransaction tx = null;
+            try {
+                tx = storage.beginTransaction();
+                final Set<Long> gap = Parity.unreachableThroughTheStatusIndex(storage, tx);
+                final Set<Long> hit = new LinkedHashSet<>();
+                for (final Long id : ids) {
+                    if (gap.contains(id)) {
+                        hit.add(id);
+                    }
+                }
+                unreachable = new ArrayList<>(hit);
+                byTheStatusIndex = !hit.isEmpty();
+            } catch (final XdStorageException | RuntimeException e) {
+                LOG.warn("the parity after a refused write could not be read: {}", e.toString());
+            } finally {
+                rollback(tx);
+            }
+        }
+        if (unreachable.isEmpty() && ids != null) {
+            unreachable = new ArrayList<>(new LinkedHashSet<>(ids));
+        }
+        if ((index == null || index.isEmpty()) && byTheStatusIndex) {
+            index = STATUS_TREE;   // the refusal named no tree; the parity did
+        }
+        final int count = unreachable.size();
+        final String who = count == 1 ? "task #" + unreachable.get(0)
+                : count == 0 ? "the tasks" : count + " tasks (" + Parity.named(unreachable) + ")";
+        final String said = refusal.getMessage() == null ? refusal.toString() : refusal.getMessage();
+        return new AppException.IndexGap(who + " cannot be written: "
+                + (index == null || index.isEmpty() ? "a search index" : "the search index " + index)
+                + " does not reach " + (count == 1 ? "it" : "them") + " — the index is incomplete. Nothing was"
+                + " changed; the write was tried once more on a reopened storage. Run `task-manager recipe`:"
+                + " it lists the index rebuild. (" + said + ")", refusal, index, unreachable, true);
     }
 
     private static void rollback(final IXdStorageTransaction tx) {
@@ -296,8 +388,12 @@ public final class TaskManager implements AutoCloseable {
         }
     }
 
+    /** How many times a failed write reopened the storage — one per failed attempt. */
+    private int reopenings;
+
     /** Reopens the storage after a failed write; leaves it closed when the reopen fails too. */
     private synchronized void recover() {
+        reopenings++;
         final IXdFileStorage broken = storage;
         storage = null;
         if (broken != null) {
@@ -543,6 +639,8 @@ public final class TaskManager implements AutoCloseable {
      * @throws AppException.Usage      when nothing is to change
      * @throws AppException.Validation when a value is out of range
      * @throws AppException.NotFound   when there is no such task, or the named project does not exist
+     * @throws AppException.IndexGap   when the status index does not reach one of the records — nothing is
+     *                                 changed then; `recipe` says what to do
      */
     public Task updateTask(final long id, final TaskInput changes) {
         return updateTasks(List.of(new TaskChange(id, changes))).get(0);
@@ -559,6 +657,8 @@ public final class TaskManager implements AutoCloseable {
      * @throws AppException.Usage      when a change changes nothing
      * @throws AppException.Validation when a value is out of range
      * @throws AppException.NotFound   when there is no such task, or a named project does not exist
+     * @throws AppException.IndexGap   when the status index does not reach one of the records — nothing is
+     *                                 changed then; `recipe` says what to do
      */
     public List<Task> updateTasks(final List<TaskChange> changes) {
         if (changes == null || changes.isEmpty()) {
@@ -605,7 +705,7 @@ public final class TaskManager implements AutoCloseable {
                 result.add(hydrateTask(s, tx, task, tags));
             }
             return result;
-        });
+        }, ids);
     }
 
     /**
@@ -670,6 +770,8 @@ public final class TaskManager implements AutoCloseable {
      * @param status the status
      * @return the updated tasks, in the order given
      * @throws AppException.NotFound when one of the ids is not a task — nothing is changed then
+     * @throws AppException.IndexGap when the status index does not reach one of the records — nothing is
+     *                               changed then; `recipe` says what to do
      */
     public List<Task> setTasksStatus(final Collection<Long> ids, final TaskStatus status) {
         if (status == null) {
@@ -688,7 +790,7 @@ public final class TaskManager implements AutoCloseable {
                 hydrateTask(s, tx, task, tags);
             }
             return tasks;
-        });
+        }, new ArrayList<>(ids));
     }
 
     /**
@@ -697,6 +799,8 @@ public final class TaskManager implements AutoCloseable {
      *
      * @param ids the tasks
      * @throws AppException.NotFound when one of the ids is not a task — nothing is deleted then
+     * @throws AppException.IndexGap when the status index does not reach one of the records — nothing is
+     *                               changed then; `recipe` says what to do
      */
     public void deleteTasks(final Collection<Long> ids) {
         write((s, tx) -> {
@@ -710,7 +814,7 @@ public final class TaskManager implements AutoCloseable {
                 s.delete(task, tx);
             }
             return null;
-        });
+        }, new ArrayList<>(ids));
     }
 
     /**

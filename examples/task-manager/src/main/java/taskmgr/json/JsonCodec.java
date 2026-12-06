@@ -155,11 +155,19 @@ public final class JsonCodec {
         return json;
     }
 
-    /** The failure envelope: {@code {"ok":false,"command":…,"error":{"code":…,"message":…}}}. */
+    /**
+     * The failure envelope: {@code {"ok":false,"command":…,"error":{"code":…,"message":…}}} — and,
+     * for an index gap, the index, the records it does not reach, and whether the write was retried.
+     */
     public static Map<String, Object> failure(final String command, final AppException error) {
         final Map<String, Object> detail = new LinkedHashMap<>();
         detail.put("code", error.code().name());
         detail.put("message", error.getMessage());
+        if (error instanceof final AppException.IndexGap gap) {
+            detail.put("index", gap.index());
+            detail.put("unreachable", gap.unreachable());
+            detail.put("retried", gap.retried());
+        }
         final Map<String, Object> json = new LinkedHashMap<>();
         json.put("ok", Boolean.FALSE);
         json.put("command", command);

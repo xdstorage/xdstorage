@@ -1,0 +1,649 @@
+objects:
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:12.512798740'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '301'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't0'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'OPEN'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:12.512798740'
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '270'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't69'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'DONE'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:12.512798740'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '302'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't1'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'OPEN'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:12.512798740'
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '271'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't70'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'DONE'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:12.512798740'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '303'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't2'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'DONE'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:12.512798740'
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '272'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't71'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'DONE'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:12.512798740'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '304'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't3'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'OPEN'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:12.512798740'
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '273'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't72'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'DONE'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:12.512798740'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '305'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't4'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'DONE'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:12.512798740'
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '274'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't73'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'DONE'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:12.512798740'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '306'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't5'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'DONE'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:12.512798740'
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '275'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't74'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'DONE'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '276'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't75'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'DONE'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '277'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't76'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'DONE'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '278'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't77'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'DONE'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '279'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't78'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'DONE'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '280'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't79'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'DONE'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '281'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't80'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'DONE'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+  - object:
+    class: 'taskmgr.model.Task'
+    fields:
+      - field:
+        name: 'createdAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '282'
+      - field:
+        name: 'priority'
+        type: 'int'
+        value: '3'
+      - field:
+        name: 'title'
+        type: 'java.lang.String'
+        value: 't81'
+      - field:
+        name: 'tagNames'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$EmptyList'
+            items:
+      - field:
+        name: 'status'
+        type: 'taskmgr.model.TaskStatus'
+        value: 'DONE'
+      - field:
+        name: 'updatedAt'
+        type: 'java.time.LocalDateTime'
+        value: '2026-12-07T01:36:11.785285265'
+
+# xdstorage-eof
