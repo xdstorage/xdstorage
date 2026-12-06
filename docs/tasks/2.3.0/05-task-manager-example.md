@@ -47,6 +47,18 @@ FIXED (the veto aftermath's delete compensation); E5 = FIXED (the same-JVM verif
 holder); E6 = FIXED (the scanner's loud signal reserved for data-shaped fields); E7 = FIXED
 (the FK pair follows the parent move + the phantom waiter + the declaration-follow + the
 stale-declaration self-heal the soak caught); E8 = EXCLUDED (the documented correct behavior).
+**E9 (2026-12/07, [2.3.0/07](07-tme-open-index-gap.md) — the release blocker, FIXED on
+fix/2.3.0-tme9)**: the `by_status` enum index lost the first-inserted entries after the
+growth+reopen (the single-key EQUALS answered 3 of 5 — the union saw all 5, breaking the
+71 parity; the dashboard undercounted 145/3). THE ROOT: the enum-key double order across
+the reload — the ladders' natural-order fast path built the tree in the declaration
+order and the reloaded tree navigated alphabetically; one tree, two orders. THE FIX: the
+enum keys take the name-string order unconditionally in all four comparison ladders;
+the 71 matrix gained the enum growth+reopen coverage cell it lacked. THE CLOSING PROOF:
+the fresh re-population answers 147/142/5 [209,220,301,302,304]/5/147-5 — all the filed
+numbers green; the old-folder caveat (the pre-fix-built folders keep the misordered
+layout — re-populate or rebuild) recorded in 07 for the RC decision.
+
 THE CLOSING PROOF EXECUTED: the example suite 185/0f/0e **with the `tag` and `proj` indexes
 back** — CliFlowsTest 13/13 (the four red cells green) and the soak 16 × 250 green
 (feature/task-manager 2d034c4, on the TMEFIX engine).

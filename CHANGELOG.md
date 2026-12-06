@@ -187,6 +187,20 @@
   loud «data loss on reload» warning now fires only for data-shaped fields; a
   live-wiring shape (interface-typed, volatile) is quiet. E8 (the per-process
   id blocks) = the documented correct behavior, excluded by the maintainer.
+- **The enum-keyed search index no longer loses entries after the reload** (TME9,
+  [2.3.0/07](docs/tasks/2.3.0/07-tme-open-index-gap.md) — P0, found by populating the
+  Task Manager with 147 real tasks): the four comparison ladders used an enum's natural
+  `compareTo` (the DECLARATION order) for the live-enum pairs and the name-string
+  alphabetical order for the reloaded keys — ONE TREE, TWO ORDERS. The single-key
+  seek descended into the wrong leaf and lost the first-inserted entries (the
+  `by_status` EQUALS answered 3 of 5 while the IN union saw all 5 — the pinned
+  `IN = the union of the per-value EQUALS` parity broken; the dashboard undercounted
+  145/3 vs the true 147/5). The enum keys now take the name-string order
+  unconditionally — live or restored — making the documented contract hold. The 71
+  coverage matrix gained the enum growth+reopen cell it lacked. FORWARD-CONSISTENT:
+  the folders whose enum-index trees were built by the pre-fix engine keep the
+  misordered layout on disk and need a re-population or a rebuild (the note in 07;
+  the RC decision recorded there).
 - **A reopened storage's search-tree identity is classloader-safe** (BTREEID,
   [2.3.0/03](docs/tasks/2.3.0/03-btreeid-string-identity.md) — pulled into the
   release work): `XdStorageBTreeId` compared identities by the `Class` object — a
