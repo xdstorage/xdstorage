@@ -676,12 +676,17 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
 
             final XdStorageSearchIndexKey searchIndexKeyToDelete = new XdStorageSearchIndexKey(oldHashIndexRecord
                     .getValue(), oldHashIndexRecord.getObjectId(), XdStorageSearchIndexOperationType.Delete);
-            // R-57: компенсация при откате — старое search-key (переименование: old key removed)
-            transaction.registerIndexKeyForRollback(tree, searchIndexKeyToDelete);
+            // TMEFIX 82 E3: the OLD search key = the DELETE compensation (the rollback
+            // RE-INSERTS the old key → the record). The old registerIndexKeyForRollback
+            // routed it to the insert-compensation list whose rollback DELETES the key —
+            // a no-op (the key was already deleted by the update), so the rollback never
+            // restored the old value's index entry (the filed E3 shape).
+            transaction.registerIndexKeyDeleteForRollback(tree, searchIndexKeyToDelete, record);
             tree.delete(searchIndexKeyToDelete, storage, transaction);
             final XdStorageSearchIndexKey searchIndexKeyToInsert = new XdStorageSearchIndexKey(newHashIndexRecord
                     .getValue(), newHashIndexRecord.getObjectId(), XdStorageSearchIndexOperationType.Insert);
-            // R-57: компенсация при откате — новое search-key (переименование: new key inserted)
+            // R-57 + TMEFIX 82 E3: the new key = the INSERT compensation (the rollback
+            // DELETES the new key — the undo of the insert). This registration is correct.
             transaction.registerIndexKeyForRollback(tree, searchIndexKeyToInsert);
             tree.insert(searchIndexKeyToInsert, record, storage, transaction);
         }
