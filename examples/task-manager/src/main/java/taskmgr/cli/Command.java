@@ -94,11 +94,18 @@ public enum Command {
         "show 7 12 --json"),
 
     DONE("done", "ID…", new String[0],
-        "Mark tasks done — all of them in one transaction.",
-        "{\"updated\": [task, …]}",
-        new Option[0],
-        1, Integer.MAX_VALUE, true, false,
-        "done 7 12"),
+            "Mark tasks done — all of them in one transaction.",
+            "{\"updated\": [task, …]}",
+            new Option[0],
+            1, Integer.MAX_VALUE, true, false,
+            "done 7 12"),
+
+    REOPEN("reopen", "ID…", new String[0],
+            "Mark tasks open again — all of them in one transaction; what `done` undoes.",
+            "{\"updated\": [task, …]}",
+            new Option[0],
+            1, Integer.MAX_VALUE, true, false,
+            "reopen 7 12"),
 
     RM("rm", "ID…", new String[] {"del", "delete"},
         "Delete tasks in one transaction. Needs --yes.",
@@ -158,12 +165,18 @@ public enum Command {
         "tag list"),
 
     TAG_RENAME("tag rename", "OLD-NAME NEW-NAME", new String[0],
-        "Rename a tag and/or change its color. The tasks keep it.",
-        "tag",
-        new Option[] {
-            Option.value("color", Option.NONE, "#RRGGBB", "the new color; blank clears it")},
-        2, 2, true, false,
-        "tag rename bug defect --color #EE0000"),
+            "Rename a tag and/or change its color. The tasks keep it. When the new name is another"
+                    + " tag's, the rename is refused and the message says how to merge: --merge moves"
+                    + " every task of the old tag onto the other one — once, whether a task carried it"
+                    + " already or not — and deletes the old tag, in one transaction.",
+            "tag — with --merge: {\"merged\": id, \"into\": tag, \"moved\": count}",
+            new Option[] {
+                    Option.value("color", Option.NONE, "#RRGGBB", "the new color; blank clears it"),
+                    Option.flag("merge", Option.NONE, "the new name is another tag's: move every task of"
+                            + " this tag onto it and delete this tag — one transaction")},
+            2, 2, true, false,
+            "tag rename bug defect --color #EE0000",
+            "tag rename engin engine --merge"),
 
     TAG_RM("tag rm", "NAME", new String[0],
         "Delete a tag; it is detached from every task that carries it. Needs --yes.",
@@ -238,8 +251,11 @@ public enum Command {
         "help add"),
 
     VERSION("version", "", new String[0],
-        "The version of the application.",
-        "version",
+        "The version of the application, and of the engine it runs on: where the engine's"
+                + " classes were loaded from and — when they are shaded into the application's own"
+                + " jar — whether that is still the build of the local repository. An engine rebuilt"
+                + " under the same version number leaves a stale application jar behind; this says so.",
+        "{name, version, java, engine: {version, from, shaded, comparedWith, sameAsBuild}}",
         new Option[0],
         0, 0, false, false,
         "version");

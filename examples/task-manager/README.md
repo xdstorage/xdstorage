@@ -96,18 +96,19 @@ prints the same as JSON. Global options go before or after the command: `--data 
 |---|---|
 | `add [TITLE] -p PROJECT -s STATUS -P 1-5 -d DATE -D TEXT -t TAG[,TAG]` | Create a task. A tag that does not exist is created; the project must exist. `--input FILE|-` takes JSON instead — an array creates many tasks in one transaction |
 | `edit ID… [--title T] [-s S] [-P N] [-d DATE\|none] [-D TEXT] [-p PROJECT \| --no-project] [--add-tag T] [--remove-tag T] [--input FILE\|-]` | Change one task or many, in one transaction. Every id on the command line takes the same fields (`edit 7 12 -P 2`); `--input` takes an array, `[{id, …fields}, …]`, when the tasks change each its own way |
-| `list [-p PROJECT] [--no-project] [-s S[,S]] [--open] [-P N] [-t TAG] [-d WINDOW] [-q TEXT] [--sort S] [--desc] [--limit N]` | List tasks. Sorted by due date by default. A page cut by `--limit` says so: `Showing 20 of 147 — use --limit to see more.` |
+| `list [-p PROJECT] [--no-project] [-s S[,S]] [--open] [-P N] [-t TAG] [-d WINDOW] [-q TEXT] [--sort S] [--desc] [--limit N]` | List tasks. Sorted by due date by default. A page cut by `--limit` says so: `Showing 20 of 147 — use --limit to see more.` The columns keep their width from one call to the next, so two answers line up |
 | `show ID…` | Print tasks in full |
 | `done ID…` | Mark tasks done — all of them in one transaction |
+| `reopen ID…` | Mark tasks open again — all of them in one transaction; what `done` undoes |
 | `rm ID… --yes` | Delete tasks in one transaction |
 | `project add NAME [-D TEXT]` · `project list` · `project rename ID\|NAME NEW-NAME [-D TEXT]` · `project rm ID\|NAME [--delete-tasks] --yes` | Projects. A project that still holds tasks is refused unless `--delete-tasks` deletes them with it |
-| `tag add NAME [--color #RRGGBB]` · `tag list` · `tag rename OLD-NAME NEW-NAME [--color #RRGGBB]` · `tag rm NAME --yes` | Tags. A deleted tag is detached from every task that carries it; a renamed one stays on them |
+| `tag add NAME [--color #RRGGBB]` · `tag list` · `tag rename OLD-NAME NEW-NAME [--color #RRGGBB \| --merge]` · `tag rm NAME --yes` | Tags. A deleted tag is detached from every task that carries it; a renamed one stays on them. Onto a name that exists already the rename is refused, and the message names the way out: `--merge` moves every task of the old tag onto the other one and deletes the old one — one transaction |
 | `dashboard` | The counts by status, and the work with dates: overdue, due today, due in the week ahead |
 | `inspect` · `recipe` | Look at the data folder: the engine's file-level report (the classes and their counts, the findings — no lock needed), and on top of it the parity of the records with the structures built from them — the status index, the project relation, the tag names. A record the status index does not answer is a finding and the verdict is `CORRUPT`; `recipe` lists the recovery steps, an index rebuild among them |
 | `schema` | The machine-readable contract: every command with its options and JSON shape, the entities, the codes |
 | `shell` | Read commands from the terminal, one per line, until `quit`; without a terminal, read the whole standard input |
 | `gui` | Open the window |
-| `help [COMMAND]` · `version` | |
+| `help [COMMAND]` · `version` | `version` names the engine too, and whether the engine shaded into the application jar is still the build of the local repository |
 
 Statuses are `DRAFT`, `OPEN`, `WIP`, `DONE` — in any case (`wip`); the aliases `new`, `todo`,
 `doing`, `in-progress`, `progress`, `closed`, `complete` and `completed` are accepted too. A due
@@ -116,8 +117,23 @@ date is `YYYY-MM-DD`, `today`, `tomorrow` or `+N[d|w|m]`; a due window is `overd
 a task by its id; a tag by its exact name.
 
 Every command that changes something is one transaction: `add --input` with ten tasks, `done`
-with five ids, `edit 7 12 13 -P 2`, an `edit --input` array, a `project rm --delete-tasks` — when
-one item is refused, nothing changes.
+with five ids, `edit 7 12 13 -P 2`, an `edit --input` array, a `project rm --delete-tasks`, a
+`tag rename … --merge` — when one item is refused, nothing changes.
+
+`version` reads the engine's class entries (name, size, CRC) from the jar it runs and from
+`xdstorage-<version>.jar` in the local Maven repository, and compares them:
+
+```
+task-manager 0.1.0
+engine:      xdstorage 2.2.0, shaded into /…/examples/task-manager/target/task-manager.jar
+             the same build as /home/me/.m2/repository/io/github/xdstorage/xdstorage/2.2.0/xdstorage-2.2.0.jar
+```
+
+Both say `2.2.0` whatever build they hold, so a stale jar cannot be told by the version number:
+an engine rebuilt and installed under the same number — the usual way during development —
+leaves the application jar as it was. Then the third line says `STALE SHADE` and names the
+rebuild. The wrappers the application's build generates into the engine's package are not the
+engine's classes and do not count.
 
 ## For programs and agents
 
@@ -170,9 +186,12 @@ What an agent should know:
 - **Ask for the contract, do not guess it.** `schema` is generated from the same definitions as
   the parser: the options, the JSON shapes, the codes.
 - **A typo in a tag becomes a tag.** `--tag` attaches by name and creates what does not exist.
-  `tag list` shows what exists; `tag rename` and `tag rm` correct it.
-- **Bulk means all or nothing.** `add --input -` with an array, `done 1 2 3`, `edit 1 2 3 -P 2`,
-  an `edit --input` array, `rm 1 2 --yes`: one transaction. Check the result, not the half of it.
+  `tag list` shows what exists; `tag rename` and `tag rm` correct it. A typo that gathered
+  tasks before anyone saw it goes by `tag rename engin engine --merge`: one transaction, the
+  tasks keep a tag, the answer is `{"merged": 3, "into": {…}, "moved": 12}`.
+- **Bulk means all or nothing.** `add --input -` with an array, `done 1 2 3`, `reopen 1 2 3`,
+  `edit 1 2 3 -P 2`, an `edit --input` array, `rm 1 2 --yes`: one transaction. Check the result,
+  not the half of it.
 - **Many commands, one open storage: the shell as a batch.**
 
   ```bash
@@ -215,6 +234,9 @@ What an agent should know:
   says what is missing: `"page":{"total":147,"shown":20,"limit":20}` — `total` counts what the
   filters select. The text ends with `Showing 20 of 147 — use --limit to see more.` Never read a
   limited list as the whole.
+- **Before you report an engine bug, run `version`.** The jar carries the engine shaded in, and a
+  `sameAsBuild: false` in its JSON means the application runs an engine built at another time
+  than the one installed — rebuild the jar, then look again.
 
 ### The JSON input
 
@@ -308,7 +330,8 @@ reproducers, is [docs/tasks/2.3.0/05](../../docs/tasks/2.3.0/05-task-manager-exa
 ```
 taskmgr/
 ├── Main.java              the entry point: the exit status, the writers, System.exit
-├── cli/                   the parser, the commands, the text tables, the shell, the schema
+├── cli/                   the parser, the commands, the text tables, the shell, the schema,
+│                          what `version` says about the engine
 ├── core/                  TaskManager (one operation — one transaction), the filter and the sort,
 │                          the dashboard, the inspection and the parity, the exceptions
 ├── json/                  a small JSON module: the writer and a strict parser
@@ -325,7 +348,7 @@ dependency configured by `logback.xml`.
 mvn -f examples/task-manager/pom.xml test
 ```
 
-185 tests, on the real engine, in temporary folders. Beyond the unit tests of the parser, the
+232 tests, on the real engine, in temporary folders. Beyond the unit tests of the parser, the
 JSON module and the forms:
 
 - `TaskManagerSoakTest` — 16 seeds × 250 random commands over a folder reopened after every
@@ -334,6 +357,16 @@ JSON module and the forms:
 - `CliFlowsTest` — the command flows the engine tripped on, one process-like open per command.
 - `CliProcessTest` — the application as a real process: the environment variables, the help
   through a pipe, the home folder that read-only commands do not create.
+- `CliListTest`, `CliBulkEditTest`, `CliReopenMergeTest` — a page that knows its size, the
+  search over the title and the description, an edit of many tasks in one transaction, the merge
+  of two tags.
+- `CliInspectParityTest`, `CliZombieTest`, `TaskManagerIndexGapTest` — a folder damaged by hand
+  (a record edited behind the index, a tree deleted) against `inspect`; a write to a record the
+  index does not reach: refused, retried on a reopened storage, then named `INDEX_GAP`.
+  `CliZombieTest` runs on a golden folder written before the engine's enum-index fix
+  (`src/test/resources/tme9-golden`, see the README next to it).
+- `VersionTest` — the engine of a shaded jar compared with a build: the same classes, another
+  build, a class missing.
 - `ScreensTest` — the screens built without a display, over a real storage.
 
 ## License

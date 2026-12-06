@@ -164,6 +164,7 @@ public final class Cli implements Closeable {
             case LIST -> list(options, globals);
             case SHOW -> show(options, globals);
             case DONE -> done(options, globals);
+            case REOPEN -> reopen(options, globals);
             case RM -> rm(options, globals);
             case PROJECT_ADD -> projectAdd(options, globals);
             case PROJECT_LIST -> projectList(globals);
@@ -188,11 +189,15 @@ public final class Cli implements Closeable {
     }
 
     private int version(final Globals globals) {
+        final EngineVersion.Engine engine = EngineVersion.current();
         if (globals.json()) {
             envelope(Command.VERSION, JsonCodec.object("name", "task-manager", "version", Version.current(),
-                    "java", Runtime.version().feature()), globals);
+                    "java", Runtime.version().feature(), "engine", engine.json()), globals);
         } else {
             out.println(Version.line());
+            for (final String line : EngineVersion.lines(engine)) {
+                out.println(line);
+            }
         }
         return 0;
     }
@@ -364,6 +369,16 @@ public final class Cli implements Closeable {
         return 0;
     }
 
+    private int reopen(final Options options, final Globals globals) {
+        final List<Task> tasks = manager(globals).setTasksStatus(TaskInputs.ids(options), TaskStatus.OPEN);
+        emit(Command.REOPEN, JsonCodec.object("updated", JsonCodec.tasks(tasks)), globals, out -> {
+            for (final Task task : tasks) {
+                out.println("Reopened task " + TextOutput.taskLine(task));
+            }
+        });
+        return 0;
+    }
+
     private int rm(final Options options, final Globals globals) {
         final List<Long> ids = TaskInputs.ids(options);
         manager(globals).deleteTasks(ids);
@@ -426,7 +441,17 @@ public final class Cli implements Closeable {
     }
 
     private int tagRename(final Options options, final Globals globals) {
-        final Tag tag = manager(globals).tag(options.operands().get(0));
+        final TaskManager manager = manager(globals);
+        final Tag tag = manager.tag(options.operands().get(0));
+        if (options.isSet("merge")) {
+            final long moved = manager.tagUsage().getOrDefault(tag.getId(), 0L);
+            final Tag into = manager.mergeTag(tag.getId(), options.operands().get(1));
+            emit(Command.TAG_RENAME, JsonCodec.object("merged", tag.getId(), "into",
+                    JsonCodec.tag(into, manager.tagUsage().getOrDefault(into.getId(), 0L)), "moved", moved), globals,
+                    out -> out.println("Merged tag #" + tag.getId() + " \"" + tag.getName() + "\" into #" + into.getId()
+                            + " \"" + into.getName() + "\" — moved " + moved + " task(s)"));
+            return 0;
+        }
         final Tag renamed = manager(globals).updateTag(tag.getId(), options.operands().get(1), options.value("color"));
         emit(Command.TAG_RENAME, JsonCodec.tag(renamed, manager(globals).tagUsage().getOrDefault(tag.getId(), 0L)),
                 globals, out -> out.println(

@@ -1054,7 +1054,13 @@ public final class TaskManager implements AutoCloseable {
         return write((s, tx) -> {
             final Tag tag = loadTag(s, tx, id);
             if (tagName != null && !tagName.equals(tag.getName())) {
-                ensureNoTag(s, tx, tagName, tag.getId());
+                final Tag existing = tagByName(s, tx, tagName);
+                if (existing != null && !Objects.equals(existing.getId(), tag.getId())) {
+                    // not only the rule: the way to do what was probably meant
+                    throw new AppException.Conflict("a tag named '" + tagName + "' exists already (#"
+                            + existing.getId() + ") — to move the tasks onto it: `tag rename " + tag.getName()
+                            + " " + tagName + " --merge`");
+                }
                 renameOnTasks(s, tx, tag.getName(), tagName);
                 tag.setName(tagName);
             }
@@ -1063,6 +1069,39 @@ public final class TaskManager implements AutoCloseable {
             }
             s.update(tag, tx);
             return tag;
+        });
+    }
+
+    /**
+     * Merges a tag into another one: every task carrying the first carries the second instead —
+     * once, whether it carried it already or not — and the first tag is deleted. One transaction,
+     * so the tasks never lose the tag between the two.
+     *
+     * @param id         the tag that goes
+     * @param targetName the name of the tag that stays
+     * @return the tag that stays
+     * @throws AppException.NotFound when there is no such tag to merge into — itself is not another one
+     */
+    public Tag mergeTag(final long id, final String targetName) {
+        final String name = requireName(targetName, "a tag needs a name");
+        return write((s, tx) -> {
+            final Tag from = loadTag(s, tx, id);
+            final Tag into = tagByName(s, tx, name);
+            if (into == null || Objects.equals(into.getId(), from.getId())) {
+                throw new AppException.NotFound("no tag named '" + name + "' to merge into — `tag rename OLD NEW`"
+                        + " without --merge renames");
+            }
+            for (final Task task : s.load(Task.class, tx)) {
+                if (!task.getTagNames().contains(from.getName())) {
+                    continue;
+                }
+                final List<String> names = new ArrayList<>(task.getTagNames());
+                names.replaceAll(carried -> carried.equals(from.getName()) ? into.getName() : carried);
+                task.setTagNames(new ArrayList<>(new LinkedHashSet<>(names)));
+                s.update(task, tx);
+            }
+            s.delete(from, tx);
+            return into;
         });
     }
 

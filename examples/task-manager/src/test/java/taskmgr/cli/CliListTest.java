@@ -239,6 +239,40 @@ class CliListTest extends CliTestBase {
         assertEquals("Tasks: 7", lines.get(0));
     }
 
+    @Test
+    void theTaskTableHasOneHeaderWhateverTheCall() {
+        fill();
+        createTask("A title long enough to stretch the title column past its usual width", "-t", "alongtagname,another",
+                "-p", "Engine");
+        createTask("Today", "-d", "today");
+        createTask("Soon", "-d", "+2d");
+
+        final List<String> whole = lines("list");
+        final String header = whole.get(indexOf(whole, "ID", "P", "STATUS", "DUE"));
+        final String ruler = whole.get(indexOf(whole, "ID", "P", "STATUS", "DUE") + 1);
+
+        for (final String[] call : new String[][] {{"list", "--limit", "1"}, {"list", "--status", "open"},
+                {"list", "--project", "Engine"}, {"list", "--status", "done"}, {"dashboard"}}) {
+            final List<String> lines = lines(call);
+            int tables = 0;
+            for (int i = 0; i < lines.size(); i++) {
+                if (lines.get(i).contains("TITLE")) {
+                    assertEquals(header, lines.get(i), String.join(" ", call) + ":\n" + String.join("\n", lines));
+                    assertEquals(ruler, lines.get(i + 1), String.join(" ", call) + ":\n" + String.join("\n", lines));
+                    tables++;
+                }
+            }
+            assertTrue(tables >= 1, String.join(" ", call) + ":\n" + String.join("\n", lines));
+        }
+        // the dashboard carries three tables: overdue, due today, due in the week ahead
+        assertEquals(3, lines("dashboard").stream().filter(line -> line.contains("TITLE")).count());
+    }
+
+    private List<String> lines(final String... command) {
+        assertEquals(0, run(command), err());
+        return out().lines().toList();
+    }
+
     private static int indexOf(final List<String> lines, final String... start) {
         for (int i = 0; i < lines.size(); i++) {
             boolean matches = true;

@@ -95,16 +95,17 @@ class CliContractTest extends CliTestBase {
     }
 
     @Test
-    void theVersionIsOneLineOrOneObject() {
+    void theVersionIsTheApplicationThenTheEngine() {
         assertEquals(0, run("version"));
-        assertEquals("task-manager " + Version.current() + "\n", out());
+        assertEquals("task-manager " + Version.current(), out().lines().findFirst().orElseThrow(), out());
         assertEquals(0, run("-V"));
-        assertEquals("task-manager " + Version.current() + "\n", out());
+        assertEquals("task-manager " + Version.current(), out().lines().findFirst().orElseThrow(), out());
 
         final CliTestBase.Answer answer = json("version");
         assertEquals("task-manager", answer.data().get("name"));
         assertEquals(Version.current(), answer.data().get("version"));
         assertTrue((Long) answer.data().get("java") >= 17L, String.valueOf(answer.data()));
+        assertEquals(List.of("name", "version", "java", "engine"), new ArrayList<>(answer.data().keySet()), out());
     }
 
     @Test
