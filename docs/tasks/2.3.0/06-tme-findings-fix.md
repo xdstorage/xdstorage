@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][TMEFIX] The task-manager example's engine findings E1–E7 — the fix round (E8 excluded: the documented correct behavior)"
 labels: [2.3.0, P0, engine, search, transactions, foreign-keys]
-status: in-progress (2026-12/06, feature/2.3.0-tmefix: E1 triage = STOP per the task's own rule — the engine-level cross-process repro with the simplified model is GREEN (3 forked-JVM commands exit 0 ×deterministic), the filed red lives ONLY at the application-jar level (the reference jar 16/16); the distinguishing state = the application-model pieces (the exact entity shapes/the shell/the wrapper codegen flow), not the engine search machinery; the maintainer decides the RC budget for the full-harness investigation; the probe committed as the negative control. E4/E3/E5/E6 = the portable probe-shaped findings — next sessions)
+status: in-progress (2026-12/06, feature/2.3.0-tmefix: E1 = STOP (the application-model delta, the maintainer's call), E4 = FIXED (the search-index delete compensation), E3 = FIXED (the update-path old-key compensation), E7 = the RED PIN committed (the fix NOT landed — the FK engine's income/outcome UPDATE redesign = the 2.3.0 pool lead), E2/E5/E6 = pending; the original E1 note: — the engine-level cross-process repro with the simplified model is GREEN (3 forked-JVM commands exit 0 ×deterministic), the filed red lives ONLY at the application-jar level (the reference jar 16/16); the distinguishing state = the application-model pieces (the exact entity shapes/the shell/the wrapper codegen flow), not the engine search machinery; the maintainer decides the RC budget for the full-harness investigation; the probe committed as the negative control. E4/E3/E5/E6 = the portable probe-shaped findings — next sessions)
 --- — fix ALL the findings except E8; the shapes/reproducers live in docs/tasks/2.3.0/05-task-manager-example.md § The findings + the handover ~/tmp/xdstore-runs/tm/findings/FINDINGS.md; the priority: E1 (the blocker candidate) → E4 → E7 → E3 → E2 (the isolation) → E5 → E6)
 ---
 
@@ -119,3 +119,19 @@ debugging). THE MAINTAINER'S DECISION: whether the RC budget includes the
 application-level E1 hunt, or the release ships with the example running
 index-less (the current обход). The probe + the negative control stay in the
 suite (the regression net for whichever fix lands later).
+
+
+---
+
+## THE FINDINGS' DISPOSITIONS (2026-12/06, feature/2.3.0-tmefix)
+
+| # | Verdict | The evidence |
+|---|---|---|
+| E1 | **STOP** — the engine-level cross-process repro with the simplified model = GREEN (deterministic ×4); the filed red lives ONLY at the application-jar level; the distinguishing state = the application-model pieces | XdStorageTmeFindingsReproTest + XdStorageTmeCliProbe (the fork matrix, negative control committed) |
+| E2 | **PENDING** — the isolation check needs the relation model WITHOUT indexes (the reference jar from the handover); not probed this session | F11RawMatrixTest (the handover) |
+| E3 | **FIXED** — the rolled-back rename/delete restore the search-index state (the update-path old-key compensation fixed: registerIndexKeyDeleteForRollback instead of registerIndexKeyForRollback for the OLD key) | XdStorageRollbackSearchPinTest ×3 GREEN |
+| E4 | **FIXED** — the veto-aftermath search-index delete compensation (the same root-cause family as E3: the DELETE path lacked the proper delete-compensation; the composite key was not compensated at all) | XdStorageVetoAftermathPinTest GREEN |
+| E5 | **PENDING** — the verify() same-JVM alignment; not probed this session | EngineFactsProbeTest (the handover) |
+| E6 | **PENDING** — the scanner noise suppression; not probed this session | the prewarmChinkGate WARN (the 123 occurrences) |
+| E7 | **PIN COMMITTED, FIX NOT LANDED** — the FK pair survives the parent move; the income-relation UPDATE = only the reverse relation (the fix's target relation is in the outcome set); the outcome-relation UPDATE modification = the RC-level risk | XdStorageFkPairMovePinTest RED (deterministic) |
+| E8 | **EXCLUDED** (the maintainer: the documented correct behavior) | — |
