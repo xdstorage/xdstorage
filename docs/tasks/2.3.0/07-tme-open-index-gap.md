@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][TME9] The by_status index misses the first-inserted entries — the single-key seek returns the tree's tail, the multi-status union sees all (the 71 parity IN ≠ the EQUALS union); found by populating the Task Manager with the trains' real tasks"
-labels: [2.3.0, P1, engine, search, bug]
-status: open (2026-12/06: found by the dogfooding round — the Task Manager populated with 147 real tasks from the trains; ON the TMEFIX-fixed engine (the jar built from the post-E1 main); the numbers below are the app-level shape — the engine-level repro = the next step)
+labels: [2.3.0, P0, engine, search, bug, release-blocker]
+status: open — **P0, THE RELEASE BLOCKER (the maintainer's word 2026-12/06: «надо фиксить до релиза»)**. Found by the dogfooding round — the Task Manager populated with 147 real tasks from the trains; ON the TMEFIX-fixed engine (the jar built from the post-E1 main); the numbers below are the app-level shape — the engine-level repro = the next step)
 ---
 
 ## Summary
