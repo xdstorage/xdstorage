@@ -717,8 +717,13 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
         }
 
         final XdStorageSearchKeyIndexRecord oldHashIndexRecord = (XdStorageSearchKeyIndexRecord) findResult.get(0);
-        // R-57: компенсация при откате — keyTree по id записи
-        transaction.registerIndexKeyForRollback(keyTree, (Comparable) record.getId());
+        // TMEFIX 82 E4: the DELETE compensation — the rollback RE-INSERTS the id → the
+        // record into the keyTree (the old registerIndexKeyForRollback routed the id to
+        // the insert-compensation list, whose rollback DELETES it — the undo-of-insert
+        // semantics applied to a deletion left the keyTree without the id after every
+        // rolled-back delete)
+        transaction.registerIndexKeyDeleteForRollback(keyTree, (Comparable) record.getId(),
+                oldHashIndexRecord);
         keyTree.delete((Comparable) record.getId(), storage, transaction);
 
         final XdStorageBTreeId searchBTreeId = new XdStorageBTreeId(objectClInfo.getClazz(), indexName);
@@ -734,6 +739,11 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
 
         final XdStorageSearchIndexKey searchIndexKey = new XdStorageSearchIndexKey(oldHashIndexRecord.getValue(),
                 oldHashIndexRecord.getObjectId(), XdStorageSearchIndexOperationType.Insert);
+        // TMEFIX 82 E4: the search-tree composite key DELETE compensation — the rollback
+        // re-inserts (value, objectId) → the record into the search tree (never registered
+        // before: the search tree's delete was un-compensated, so a rolled-back delete
+        // left the search index without the entry while the key tree was restored)
+        transaction.registerIndexKeyDeleteForRollback(tree, searchIndexKey, record);
         // MASSFILL (the purge family): the search tree and the key tree can diverge under
         // torn-fill rollbacks (the R-57 compensations are per-tree). The delete's GOAL is
         // the composite key's absence — "does not exists" means the goal already holds.
