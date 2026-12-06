@@ -36,6 +36,24 @@ answers correctly — the defect is shape-specific (the OPEN tree: few entries, 
 first two inserted in the huge transaction, the growth happened on the later
 batch).
 
+## THE ESCALATION (2026-12/06, the hands-on UX round): the records are WRITE-LOCKED-OUT
+
+The same two ids (209, 220) refuse EVERY write through the app: `edit 220 …` /
+`done 220` / `rm 220 --yes` all answer **«object of Task-by_status with id 220 does
+not exists»** — the update path resolves the record THROUGH the by_status index
+keys and the missing entries make the records unreachable for writes while
+show/list (the id-index path) see them fine. No Tag with id 220 exists (the E4
+cross-class overlap is NOT the trigger — the pure missing-entry form). The
+reopen-per-command does NOT heal (the tree on disk itself lacks the entries —
+unlike E3's in-memory shape).
+
+**The consequence: the records are ZOMBIES** — visible everywhere, counted, but
+uneditable and undeletable; the only escape = recreate (the workaround verified:
+the fresh task #601 carries the work). The repair = the index rebuild (62's
+machinery) or the engine fix of this root. The `recipe` output currently does NOT
+flag the state (the id-count vs the per-status index sums diverge — inspect could
+self-detect this; see the app-improvement round).
+
 ## Why it matters
 
 - The 71 parity contract (`IN` = the union of the per-value `EQUALS`) is pinned —
