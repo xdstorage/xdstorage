@@ -358,6 +358,17 @@
   by `XdStorageSelfTypedCollectionSavePinTest` (red-before: the probe stack).
 
 ### Added
+- **The task-manager example is an application now** (TMEXAMPLE,
+  [2.3.0/05](docs/tasks/2.3.0/05-task-manager-example.md)) — `examples/task-manager`: one
+  command per process with text or one JSON document (the exit status and the error code,
+  `schema` as the machine-readable contract, `inspect` and `recipe` without the lock), a
+  shell that reads a batch, a Swing window; every change one transaction; the wrappers
+  generated at build time, no `gencode/` at run time. 185 tests on the real engine, among
+  them a soak of 16 seeds × 250 commands over a folder reopened after every command. The
+  build produced eight findings about the engine 2.2.0 — a search index that fails ordinary
+  transactions by the state of the storage, the aftermath of a commit veto that survives a
+  same-JVM reopen, a rolled-back update that leaves the open instance without its index
+  entry — filed in the task with their shapes; none is fixed in the engine here.
 - **The agent adoption guide ships with the distribution** (AGENTS-GUIDE,
   [58](docs/tasks/2.2.0/58-agents-guide.md)) — `docs/AGENTS-GUIDE.md`: the
   tools/JSON/recipes distillation for an AI agent (or its operator) adopting

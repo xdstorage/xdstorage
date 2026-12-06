@@ -301,6 +301,7 @@ Notes:
 | [docs/FLAKY.md](docs/FLAKY.md) | known flaky test families and quarantine conventions |
 | [docs/RELEASE-PLAN.md](docs/RELEASE-PLAN.md) | release engineering |
 | [examples/quickstart](examples/quickstart/README.md) | the runnable end-to-end sample (the code behind the example) |
+| [examples/task-manager](examples/task-manager/README.md) | the worked application: a task tracker with a single-command CLI (JSON for programs and agents), a shell and a window — one relation, a search index, one transaction per command; its README has the commands, the JSON contract, the exit codes and the section for agents |
 
 ## Contributing
 
