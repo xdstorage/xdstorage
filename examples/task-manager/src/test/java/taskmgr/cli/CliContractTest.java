@@ -126,6 +126,10 @@ class CliContractTest extends CliTestBase {
         assertEquals(List.of("due", "priority", "status", "title", "id", "updated"), contract.get("sorts"));
         assertEquals("TASK_MANAGER_HOME", Json.castMap(contract.get("home")).get("environment"));
         assertEquals("TASK_MANAGER_DATA", Json.castMap(contract.get("dataFolder")).get("environment"));
+        assertEquals(List.of("where", "total", "shown", "limit"),
+                new ArrayList<>(Json.castMap(contract.get("page")).keySet()));
+        assertEquals("for `list` only — see page; no other key stands here",
+                Json.castMap(Json.castMap(contract.get("envelope")).get("success")).get("page"));
         assertTrue(Files.notExists(data()));
 
         for (final Map<String, Object> command : commands) {

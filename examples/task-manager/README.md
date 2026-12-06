@@ -90,7 +90,7 @@ prints the same as JSON. Global options go before or after the command: `--data 
 |---|---|
 | `add [TITLE] -p PROJECT -s STATUS -P 1-5 -d DATE -D TEXT -t TAG[,TAG]` | Create a task. A tag that does not exist is created; the project must exist. `--input FILE|-` takes JSON instead — an array creates many tasks in one transaction |
 | `edit ID [--title T] [-s S] [-P N] [-d DATE\|none] [-D TEXT] [-p PROJECT \| --no-project] [--add-tag T] [--remove-tag T]` | Change a task: any of its fields in one go |
-| `list [-p PROJECT] [--no-project] [-s S[,S]] [--open] [-P N] [-t TAG] [-d WINDOW] [-q TEXT] [--sort S] [--desc] [--limit N]` | List tasks. Sorted by due date by default |
+| `list [-p PROJECT] [--no-project] [-s S[,S]] [--open] [-P N] [-t TAG] [-d WINDOW] [-q TEXT] [--sort S] [--desc] [--limit N]` | List tasks. Sorted by due date by default. A page cut by `--limit` says so: `Showing 20 of 147 — use --limit to see more.` |
 | `show ID…` | Print tasks in full |
 | `done ID…` | Mark tasks done — all of them in one transaction |
 | `rm ID… --yes` | Delete tasks in one transaction |
@@ -122,7 +122,8 @@ With `--json`, stdout carries exactly one JSON document and nothing else:
 {"ok":true,"command":"list","data":[{"id":1,"title":"Fix the build","description":"Fails since the RC",
 "status":"OPEN","priority":1,"dueDate":"2030-01-15","createdAt":"2026-12-06T10:00:00",
 "updatedAt":"2026-12-06T10:00:00","project":{"id":1,"name":"Engine"},
-"tags":[{"id":1,"name":"bug","color":null},{"id":2,"name":"urgent","color":null}]}]}
+"tags":[{"id":1,"name":"bug","color":null},{"id":2,"name":"urgent","color":null}]}],
+"page":{"total":1,"shown":1,"limit":null}}
 ```
 
 ```json
@@ -180,6 +181,10 @@ What an agent should know:
 - **Lists are small and whole.** `list --json` reads every task anyway, so fetching all and
   filtering client-side costs nothing extra. `--query` is a case-insensitive substring of the
   title or the description.
+- **A page knows its size.** With `--limit N` the answer holds the first N tasks and the envelope
+  says what is missing: `"page":{"total":147,"shown":20,"limit":20}` — `total` counts what the
+  filters select. The text ends with `Showing 20 of 147 — use --limit to see more.` Never read a
+  limited list as the whole.
 
 ### The JSON input
 
