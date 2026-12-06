@@ -27,8 +27,9 @@ import java.util.TreeMap;
  * <p>
  * This is the search-coverage parity of the engine's own matrix ({@code count == find ==
  * brute force}) run on a real folder. It sees what the file-level inspection cannot: an index
- * whose files are whole and whose answers are not (docs/tasks/2.3.0/07 — the records the
- * {@code by_status} index does not answer, unreachable for every write through it).
+ * whose files are whole and whose answers are not (docs/tasks/2.3.0/07 — the records a search
+ * by status does not return; on a folder built before that fix, every write to them is refused
+ * too — measured on a copy of a live folder: 145 of 145).
  * <p>
  * A lookup that fails is a finding too, never the end of the check: the report is what
  * {@code inspect} prints, and an inspection that dies says nothing.
@@ -90,18 +91,24 @@ final class Parity {
     }
 
     /**
-     * The tasks the status index does not answer for their own status — the records a write to
-     * which the storage refuses ({@link IndexRefusal}). What a refused write names its zombies by.
+     * The tasks a search for their own status does not return. On a folder built before the
+     * engine's enum-index fix these are the records the storage refuses a write to
+     * ({@link IndexRefusal}) — measured on a copy of a live folder: 145 of 145. A refused write
+     * names its records by the refusal itself; this only narrows which of them the search misses.
+     * <p>
+     * Not the same set in general: a record the fixed engine writes into such a folder
+     * afterwards is returned by no search either, and its writes go through (measured: a task
+     * marked done there stays writable, and is listed here).
      *
      * @param s  the storage
      * @param tx the transaction
-     * @return their ids; empty when the index reaches every record
+     * @return their ids; empty when the search returns every record
      * @throws XdStorageException when the records cannot be read
      */
-    static Set<Long> unreachableThroughTheStatusIndex(final IXdFileStorage s, final IXdStorageTransaction tx)
+    static Set<Long> missedByTheStatusIndex(final IXdFileStorage s, final IXdStorageTransaction tx)
             throws XdStorageException {
         final List<Task> tasks = new ArrayList<>(s.load(Task.class, tx));
-        final Set<Long> unreachable = new LinkedHashSet<>();
+        final Set<Long> missed = new LinkedHashSet<>();
         for (final TaskStatus status : TaskStatus.values()) {
             final List<Long> records = new ArrayList<>();
             for (final Task task : tasks) {
@@ -109,9 +116,9 @@ final class Parity {
                     records.add(task.getId());
                 }
             }
-            unreachable.addAll(without(records, ids(TaskManager.tasksByStatus(s, tx, List.of(status)))));
+            missed.addAll(without(records, ids(TaskManager.tasksByStatus(s, tx, List.of(status)))));
         }
-        return unreachable;
+        return missed;
     }
 
     /** The application's entity classes, as the file-level report names them. */
@@ -181,17 +188,17 @@ final class Parity {
                 }
                 final Set<Long> indexed = ids(answered);
                 final long counted = TaskManager.countByStatus(s, tx, status);
-                final List<Long> unreachable = without(records.get(status), indexed);
+                final List<Long> notReturned = without(records.get(status), indexed);
                 final List<Long> notOfStatus = without(indexed, new LinkedHashSet<>(records.get(status)));
                 detail.put("index", (long) answered.size());
                 detail.put("counted", counted);
-                detail.put("unreachable", unreachable);
+                detail.put("notReturned", notReturned);
                 detail.put("notRecordsOfStatus", notOfStatus);
                 counts.put(status.name(), ordered("records", (long) found, "index", (long) indexed.size()));
-                if (!unreachable.isEmpty() || !notOfStatus.isEmpty() || counted != indexed.size() || hollow > 0) {
+                if (!notReturned.isEmpty() || !notOfStatus.isEmpty() || counted != indexed.size() || hollow > 0) {
                     detail.put("loadNoRecord", hollow);
                     findings.add(new Finding(statusGap(status, found, answered.size(), hollow, indexed.size(),
-                            counted, unreachable, notOfStatus), detail));
+                            counted, notReturned, notOfStatus), detail));
                 }
             } catch (final XdStorageException | RuntimeException e) {
                 detail.put("error", said(e));
@@ -210,10 +217,11 @@ final class Parity {
             final List<Long> outside = without(ids(tasks), union);
             detail.put("records", size(tasks));
             detail.put("index", (long) union.size());
-            detail.put("unreachable", outside);
+            detail.put("notReturned", outside);
             if (!outside.isEmpty()) {
                 findings.add(new Finding("Task.by_status [every status together]: the index answers "
-                        + union.size() + " of " + tasks.size() + " records — unreachable: " + named(outside),
+                        + union.size() + " of " + tasks.size() + " records — not returned by the search: "
+                        + named(outside),
                         detail));
             }
         } catch (final XdStorageException | RuntimeException e) {
@@ -229,7 +237,7 @@ final class Parity {
     }
 
     private static String statusGap(final TaskStatus status, final int found, final int answered, final int hollow,
-                                    final int indexed, final long counted, final List<Long> unreachable,
+                                    final int indexed, final long counted, final List<Long> notReturned,
                                     final List<Long> notOfStatus) {
         final StringBuilder message = new StringBuilder("Task.by_status [" + status + "]: the index answers ")
                 .append(answered).append(" of ").append(found).append(" records");
@@ -237,8 +245,10 @@ final class Parity {
             message.append(" — ").append(hollow).append(hollow == 1 ? " of them loads no record"
                     : " of them load no record");
         }
-        if (!unreachable.isEmpty()) {
-            message.append(" — unreachable through the index: ").append(named(unreachable));
+        if (!notReturned.isEmpty()) {
+            // what was measured: the search for this status does not return them. Whether a write
+            // goes through is the write's own to say (INDEX_GAP names it there)
+            message.append(" — not returned by the search: ").append(named(notReturned));
         }
         if (!notOfStatus.isEmpty()) {
             message.append("; answers ").append(named(notOfStatus)).append(", which are not ").append(status)

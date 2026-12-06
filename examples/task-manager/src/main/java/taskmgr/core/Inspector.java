@@ -170,12 +170,15 @@ public final class Inspector {
                 case "Task.by_status" -> "Index rebuild — the search index Task.by_status does not answer every record"
                         + " (see the findings). The records are intact: `list` without --status reads them all, and"
                         + " every answer that goes through the index is served from the records and says so"
-                        + " meanwhile. The engine 2.2.0 has no command that rebuilds a search index yet"
+                        + " meanwhile; a write to a record the search does not return is refused (INDEX_GAP)."
+                        + " The engine 2.2.0 has no command that rebuilds a search index yet"
                         + " (docs/tasks/2.3.0/07, the old-folder caveat). Until it has one, rebuild the folder from"
-                        + " its records: in a fresh folder run `project add` for every project of `project list"
-                        + " --json`, then `add --input` an array of {title, description, status, priority, dueDate,"
-                        + " project, tags} built from `list --json` — the ids and the timestamps are issued anew."
-                        + " Finish with `inspect` on the new folder.";
+                        + " its records, in this order: in a fresh folder `project add NAME -D TEXT` for every"
+                        + " project of `project list --json`; `tag add NAME --color COLOR` for every tag of"
+                        + " `tag list --json` that has a color; then `add --input` an array of {title,"
+                        + " description, status, priority, dueDate, project, tags} built from `list --json` —"
+                        + " the ids and the timestamps are issued anew. Finish with `inspect` on the new"
+                        + " folder: it must say that the status index agrees.";
                 case "Task.status" -> "Records without a status: `edit ID -s STATUS` sets one.";
                 case "Task.parent", "Project.tasks" -> "The project relation disagrees with the tasks: a shape no"
                         + " command of this application leaves behind, and the commands expect it whole — keep"

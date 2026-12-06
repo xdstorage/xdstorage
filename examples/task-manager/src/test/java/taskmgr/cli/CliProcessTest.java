@@ -2,6 +2,7 @@ package taskmgr.cli;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import taskmgr.GoldenFolders;
 import taskmgr.Main;
 import taskmgr.core.TaskManager;
 import taskmgr.json.Json;
@@ -95,6 +96,47 @@ class CliProcessTest {
         assertEquals(0, stored.status(), stored::text);
         final Path log = home.resolve("logs").resolve("task-manager.log");
         assertTrue(Files.size(log) > 0, "the log of a storing command: " + stored.text());
+    }
+
+    /**
+     * A warning is the application's to say: once, on the error stream, and once more in the
+     * envelope when the answer is JSON. The logger keeps its own copy for the file alone — a
+     * message said twice on the error stream reads as two problems.
+     */
+    @Test
+    void aWarningIsSaidOnceOnTheErrorStreamAndKeptInTheLog() throws Exception {
+        final Path home = temp.resolve("home");
+        final Path folder = GoldenFolders.copy("tme9-golden", temp.resolve("golden"));
+        final List<String> open = List.of("--data", folder.toString(), "list", "--status", "open");
+        final String warning = "task-manager: warning: the status index by_status and the records disagree on OPEN:"
+                + " the index answers 3 where the records hold 5 — this answer comes from the records. `inspect`"
+                + " names the gap, `recipe` lists the remedy.";
+
+        final Run text = application(variables -> variables.put(TaskManager.HOME_ENV, home.toString()),
+                open, true);
+        assertEquals(0, text.status(), text::text);
+        assertEquals(List.of(warning), linesMentioning(text, "disagree"), text::text);
+        assertTrue(Files.readString(home.resolve("logs").resolve("task-manager.log")).contains("disagree"),
+                "the log keeps the trace of it");
+
+        final List<String> withJson = new ArrayList<>(open);
+        withJson.add("--json");
+        final Run json = application(variables -> variables.put(TaskManager.HOME_ENV, home.toString()),
+                withJson, true);
+        assertEquals(0, json.status(), json::text);
+        assertEquals(List.of(warning), linesMentioning(json, "disagree"), json::text);
+        assertEquals(warning.substring("task-manager: warning: ".length()),
+                Json.castMap(Json.parse(json.out())).get("warning"), json::text);
+    }
+
+    private static List<String> linesMentioning(final Run run, final String word) {
+        final List<String> lines = new ArrayList<>();
+        for (final String line : run.err().lines().toList()) {
+            if (line.contains(word)) {
+                lines.add(line);
+            }
+        }
+        return lines;
     }
 
     /** The folder an {@code inspect --json} of a process of its own reported. */
