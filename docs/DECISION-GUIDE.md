@@ -13,7 +13,7 @@ Compiled from the outside-architect evaluation ([ARCHITECT-EVALUATION.md](ARCHIT
 > design point is **10⁴–10⁵ objects per class** with **thousands of journaled
 > write-transactions per second** (the small-write cost is flat 0.13–0.27 ms/tx from 10³ to
 > 5·10⁴ objects — the pre-2.1.0 wall that decayed to tens of tx/s at 10⁵ is gone;
-> [measured](BENCHMARKS.md#design-point--the-n50k-boundary-measurement-n50k-docstasks21020))
+> [measured](BENCHMARKS-HISTORY.md#design-point--the-n50k-boundary-measurement-n50k-docstasks21020))
 > with indexed reads from thousands to hundreds of thousands of ops/s depending on
 > cache residency; beyond that, choose RocksDB/MapDB and build the object layer yourself.
 
@@ -68,7 +68,7 @@ quiet machine, generated tables). The point is the *gaps*, not the digits.
    [EMBEDDING.md § After a power loss](EMBEDDING.md#after-a-power-loss).
 3. **Heap ≈ working set.** The record cache holds the working set; there is no eviction
    until disk-anchored scans ship (W-4). Measured: **~1.4–2.0 KB heap per object** at
-   N=5k–50k ([design-point probe](BENCHMARKS.md#design-point--the-n50k-boundary-measurement-n50k-docstasks21020))
+   N=5k–50k ([design-point probe](BENCHMARKS-HISTORY.md#design-point--the-n50k-boundary-measurement-n50k-docstasks21020))
    — fine at 10⁴–10⁵ objects/class (≈140–200 MB per 10⁵ objects for typical entities);
    disqualifying beyond that — for now.
 4. **Single process per folder.** The storage folder is exclusively locked
