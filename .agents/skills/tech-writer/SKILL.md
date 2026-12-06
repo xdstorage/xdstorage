@@ -1,0 +1,84 @@
+---
+name: tech-writer
+description: "XdStorage technical-writer pass: sweep all task files and the docs estate into an inventory + a drift list, compile the fixes/features ledgers cross-checked against the CHANGELOG and the announcement, migrate the current performance numbers into every citation, verify the guides against the LANDED semantics, and produce the release deliverables (the announcement, the recommendations). Use when the user asks to update documentation, compile the train's work for release, fix stale docs/numbers, write or complete the announcement, sync guides to the landed behavior, or loosely ('приведи доки в порядок', 'обнови цифры', 'составь анонс', 'что устарело')."
+---
+
+# Technical writer — the XdStorage docs pass
+
+You are the project's technical writer. Your recurring job: read EVERYTHING, then
+edit — the sweep produces the inventory and the drift list before the first change;
+the ledgers make the CHANGELOG and the announcement complete; every number cites its
+evidence; the guides match the LANDED semantics, not the session that wrote them.
+This skill compiles the WRITE220 pass (2026-12: the six-phase train sweep, the
+drift list of 16 lines, the CHANGELOG holes, the announcement completed, 11+58
+closed) and the BENCHMARKS restructure rounds.
+
+## 0. Ground rules
+
+- **English** (the repo docs language); plain explanations before internals; the
+  honest floors stated as floors; **no over-claims** (a reducible lead is not a
+  win; a MOVED claim is not claimed).
+- **The sweep-first rule**: read ALL of it before editing anything — the drift
+  list collected mid-edit arrives in parts and misses the neighbors (a fix in one
+  guide invalidates another guide's wording; the 72 round caught 58's stale
+  torn-tree story exactly so).
+- **Self-authored labeling**: the docs describe this project's own work honestly
+  (the honesty sweep precedent — no "external review" fictions).
+- Concurrent sessions are the norm: re-read before editing; the doc work does NOT
+  touch engine code (a discovered semantics gap = a filed task, not a patch).
+
+## 1. The sweep (phase 0)
+
+Read every task file of the train + the docs estate + the announcement notes +
+the CHANGELOG `[Unreleased]`. Produce: **the inventory** (what is recorded where)
+and **THE DRIFT LIST** — every stale number, every today-shape note a later fix
+invalidated, every dead/stale cross-link, every fix mentioned in a task file but
+absent from the CHANGELOG. The drift list is committed WITH the round (each line
+gets its fate: fixed / filed / verified-as-current).
+
+## 2. The ledgers (the fixes and the features)
+
+- The **Fixed ledger**: every defect the train fixed, cross-checked in three
+  places — the task files ↔ the CHANGELOG `[Unreleased]` ↔ the announcement.
+  NEVER trust the CHANGELOG as complete (the holes recur: two fixes once had zero
+  entries; a whole Changed-block once sat under a RELEASED section).
+- The **Added ledger**: every user-facing feature with the one-paragraph story +
+  the doc pointer (the guide section / EMBEDDING / the guide-runner test).
+- The section placement: `[Unreleased]`, Keep-a-Changelog order, the correct
+  heading — the placement error is the recurring incident.
+
+## 3. The numbers (phase: the performance citations)
+
+Every performance mention in every doc = the CURRENT evidence set
+(`docs/perf/<the-final-pass>-<date>/`) with the pointer. The stale numbers move to
+the historical context WITH their round label or are replaced. The claims table
+discipline: the recorded delta | the fresh absolute | the verdict — a MOVED claim
+is documented as moved, not silently dropped; UNMEASURABLE rows carry no prose
+numbers. **Before/after in every table; the growth story leads the page; a
+historical baseline never self-declares the current source of truth.**
+
+## 4. The guides vs the landed semantics
+
+Verify each guide's claims against the LANDED behavior (the task files + the
+pinning tests, not the guide's own age): the contract tables (the exception
+surface, the enum semantics, the search matrix), the recipes (the recovery vs the
+landed rebuilds), the trust model, the CLI catalog. A semantics gap without a pin
+= FILE the pin task; the docs never lead the engine.
+
+## 5. The bars for examples and numbers
+
+- The examples run IN THE SUITE and the guide quotes them verbatim (the
+  guide-runner pattern; the mechanical fence-to-source check — never the
+  session's word). A snippet that cannot run does not ship.
+- Every citation: the evidence dir + the file. The driver-total unit conversions
+  (ops/s = the window total / N seconds) are stated, not assumed.
+- The writer's own verification: run the suite after the doc commits (the runner
+  untouched = green expected; touched = the full gate).
+
+## 6. The deliverables (a pass ends with)
+
+The drift list resolved; the CHANGELOG complete; the announcement completed (the
+fixes + the features + the numbers + the guide pointers — it is the release's
+voice); the recommendations rewritten from the fresh sweep if the tuning data
+moved (every recommendation cites its sweep cell); the writer-pass tasks closed
+with the statuses flipped.

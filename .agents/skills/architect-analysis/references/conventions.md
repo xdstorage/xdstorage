@@ -88,3 +88,25 @@ Hard-won rules from the 2.1.0/2.2.0 trains. Each exists because something broke.
   script checks are syntax + logic-harness only.
 - `docs/tasks/discovery.md` is the maintainer's discovery/planning input — new trains
   are compiled FROM it, and the file gets inline status annotations after compilation.
+
+## The 2026-12 additions (the campaign's process lessons)
+
+- **The index-gap check**: a task filed = the README index row wired IN THE SAME
+  commit. The gap hit three times (66/67 landed without rows; 20 was never
+  indexed) — the rowless task is invisible to every later survey.
+- **The landed-state verification of an issue** (the XPROC pattern): before
+  deciding an issue's fate, check which parts the landed tasks already deliver —
+  the premises rot fast (the «impossible by design» sentence vs the delivered
+  N-agent topology). The re-cut note goes into the task file; the issue comment
+  is the maintainer's hand (no `gh` locally).
+- **The status line is the truth; titles and anchors rot**: task titles keep the
+  filing framing after the outcome flips; session anchors pasted into task titles
+  point at unrelated archived sessions. Read the `status:` line, never judge from
+  the title.
+- **The branch-stack survey**: the sessions leave unpushed floats across clones —
+  survey `git log origin/main..HEAD` + the sibling clones before assuming what is
+  merged. The stacks merge in order; the rebased lines arrive as new hashes
+  (re-verify before assuming a commit is "the same").
+- **The re-cut pattern**: when landed work delivers a task's scope, re-cut it in
+  the task file (the delivered → pointed at the delivering tasks; the remaining
+  kernel named) instead of closing or leaving stale.

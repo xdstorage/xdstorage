@@ -166,3 +166,52 @@ collapse), FK-independent** (the id-index change-slot choke).
 5. **Maven 3 refuses `<modules>` in a `jar` project** ("Aggregator projects
    require 'pom' as packaging") — a reactor module needs the root to be `pom`.
    A plugin that must not restructure the library ships standalone.
+
+## 10. The December-campaign trap registry (2026-12: the search/EXSURF/TMEFIX waves)
+
+- **The canonical-registry tree-stub poisoning** (TMEFIX E1+E2, ONE defect): the
+  parser's reference stubs arrive as no-arg-constructed instances (`t=0`) and the
+  canonical registry admitted them — the R-53 mark-guard covers only
+  `IXdStorageReferenceMarked` classes, a non-marked type (XdStorageBTree) slipped
+  through, and one registered stub poisoned EVERY later cache-record restore (the
+  loads handed back the t=0 tree; the first split computed `keys.get(t-1)` = `get(-1)`).
+  The admission guard: refuse stubs at the registry door. The triage lesson: an
+  engine-level probe with the filed model MINUS the indexes still reproduced the
+  crash — the filed probe was green only because its second session created no
+  trees (the poisoning window = a tree create-save in a LATER command).
+- **The attribution-checkout sweep**: an attribution checkout leaves the working
+  dir at the BASE commit — the next `commit -a` silently sweeps the revert in.
+  Read the commit STAT before believing it (a `+89 -89` on files you never meant
+  to touch is the signature).
+- **No edits while a suite runs** — the surefire fork reads classes as it goes; a
+  mid-run recompile produces phantom failures that cost a triage cycle.
+- **Odd-looking load-bearing code** (the FK wave): the outcome-INSERT
+  child-anchored processing LOOKED like a cleanup target — removing it caused 12
+  estate regressions. Before "simplifying" an asymmetric branch, grep the estate
+  for what feeds it.
+- **The ownership discriminator is the annotation** (`@XdStorageAutoSave`), not
+  the package or the policy — the FK ownership decisions key off it.
+- **The immutable find result + the mutating overlay**: the FK reads copy off the
+  immutable find result BEFORE the overlay applies; mutating in place reads the
+  overlay's half-state.
+- **The tombstone**: delete + save of the same id in ONE transaction is the
+  DESIGNED refusal — a rebuild/reset that re-creates a deleted id must route
+  around it (two internal transactions, or the admission guard).
+- **The exception-surface contract** (EXSURF 78): the CRUD operations throw ONLY
+  checked `XdStorageException`; commit/rollback/lifecycle ONLY unchecked
+  `XdStorageRuntimeException`; the collection loads return EMPTY, never null;
+  after ANY failed operation the tx stays rollback-able. The surface = ONE
+  JDK-proxy at the provider (`XdStorageExceptionSurface`) — scanning for it must
+  go over the INTERFACE (`XdStorage` is package-private), and the field access
+  unwraps `Proxy.getInvocationHandler → delegate`.
+- **The search-key ladder** (`compareValues`): same-type natural order → the
+  numeric pair (both parse) → the `String.valueOf` fallback. The enum criteria
+  normalize (the constant AND the name form). THE PRINCIPLE: a silently-empty
+  answer is a DEFECT; the loud refusal is the contract — every normalized path
+  must either serve both forms or fail loudly naming the index.
+- **The child join is a flattened copy**: the child criterion evaluates the copy
+  inside the PARENT's index record, not the child's tree — the parent's record
+  must be rebuilt when a child changes (the propagation is load-bearing, see 77).
+- **The closing proof**: an engine fix is proven by the CONSUMER restored — the
+  example's workaround removed, its flows green, its soak green (the TMEFIX
+  pattern: the indexes back + CliFlowsTest 13/13 + the soak 16×250).

@@ -115,3 +115,24 @@ A feature is "fully tested" when:
 7. ✅ Quick-gate full suite passes (1193 tests)
 
 If any of these conditions fails, the feature is **not fully covered**.
+
+## The search-coverage matrix recipe (2026-12, tasks 70/71)
+
+The grid: **types** (String, numbers, boolean, enum, null-valued) × **criteria**
+(EQUALS / RANGE incl./excl. / IN / ORDER BY / offset/limit / LIMIT 0) × **policies**
+(ClassObjects / WithParentObject / SingleObject) × **lifecycle** (empty class, the
+index added later, update/delete, rollback, reopen, the torn-tree rebuild, the
+journal replay) × **MVCC** (the staged foreign record) × **compat** (the canonical
+format, unicode). THE PARITY ASSERTION PER CELL: `count == find.size() ==
+brute-force filter` — not just "returns something". The enum cells state the
+contract exactly (both forms serve EQUALS/IN; the bounds refuse loudly); the
+mixed-content cells pin the ladder's order semantics.
+
+## The soak pattern (the estate-gap catcher, TMEFIX)
+
+N seeds × M random commands over a folder REOPENED after every command, compared
+with a mirror model after each. The 2026-12 run (16×250) caught a stale-declaration
+self-heal gap the whole targeted estate missed — the reopen-per-command
+interleaves states no hand-written sequence thinks of. The mirror = the simplest
+in-memory model of the INVARIANT (not of the engine); every divergence = a finding
+with the seed recorded.

@@ -22,7 +22,7 @@ recipes: [references/recipes-research-measurement.md](references/recipes-researc
 
 ## 0. Ground rules (non-negotiable)
 
-1. **The verdict is the full estate.** `mvn test -Pquick-gate` (1344+ tests, the honest count of the day) —
+1. **The verdict is the full estate.** `mvn test -Pquick-gate` (the rolling count of the day — ~2000 as of 2026-12; record the day's honest number) —
    a single green test proves nothing; a single red test is a release blocker.
    Never judge from one test's output. Remove `target/surefire-reports` before
    aggregating (stale reports lie).

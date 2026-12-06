@@ -194,3 +194,38 @@ between its phases, a checkpoint under a fold), on a runner slower than yours.
    -Dmaven.main.skip=true` over the pre-fix `target/classes`): the pin must be red
    there and green on the fix.
 Case: task 51 (SHUTCKPT) — a Windows-only red, deterministic on Linux in 1.6 s.
+
+## R-G. The head-to-head — "2.1.x vs 2.2.0, честно" (BENCHH2H 81)
+
+1. **The same instrument on BOTH sides** (the canonical JMH estate exists at the
+   old tag — verify `run-benchmarks.sh` is present there before promising), the
+   SAME mode (full/quick — decided ONCE, recorded in both manifests, never mixed),
+   the SAME pinned JDK, the quiet-machine gate.
+2. The old side = a worktree at the tag (`git worktree add /tmp/bench-215 v2.1.5`),
+   never a checkout dance in the live tree; the results + the manifest archived
+   under `docs/perf/bench-<side>-<date>/`.
+3. **The machine spec in both manifests + the doc**: CPU (lscpu), RAM, SSD
+   (lsblk/smartctl), kernel, JDK, loadavg window.
+4. The head-to-head tables: per comparable cell — old | new | delta; the claims
+   re-statement table: the recorded delta (the round + evidence) | the fresh
+   absolute | the verdict (CONSISTENT / MOVED / superseded / UNMEASURABLE).
+5. A regression vs the recorded numbers = STOP and one-variable triage, not a
+   quiet row (the EXSURF-proxy +1% probe = the model: measured, named, clean).
+6. The docs split: the current page carries NOTHING historical; the historical
+   estates move to the history page under explicit labels; every performance
+   citation in every doc = the fresh set (the re-cite sweep).
+
+## R-H. The findings-filed-not-fixed — "приложение вскрыло движок" (TMEXAMPLE 05)
+
+1. The consumer build files EVERY engine finding as a shape: the exact command
+   sequence, the state table (what answered what), the exception with the class
+   and the line, the cross-process note, the reproduce path. Observations are
+   labeled observations — a rule that was not isolated says so.
+2. The engine is NOT touched in the consumer's branch; the workarounds are
+   documented WITH their price (the scan-instead-of-index example).
+3. The isolation debts are honest («whether E2 is E1 wearing another coat was
+   not isolated») — the fix round isolates first, then fixes.
+4. The fix round (2.3.0/06 TMEFIX): the red-before repro ported INTO the engine
+   suite, one finding = one commit, the disposition table in the findings task,
+   and the CLOSING PROOF = the consumer's workaround removed (the indexes back,
+   the flows 13/13, the soak green).

@@ -234,3 +234,46 @@ red/green pair you can actually run.
 [house-rules.md](house-rules.md) (the repo-specific gotchas and env facts).
 The requirements source for coverage audits: `docs/analysis/FOREIGN_KEYS.md` and the
 task specs under `docs/tasks/`.
+
+## R14. The pin must drive the DEFECT's path (NODESNAP)
+The ascending inserts took the monitored tail append and HID the defect — the pin
+that exposed it used DESCENDING payloads. Reproduce the shape the production path
+actually takes, not a shape that merely reaches the same method.
+
+## R15. Red-before is PROVEN, not claimed (the coverage answer)
+Two proofs work: the surgical revert (the pins red on the pre-fix tree) or the
+honest red run recorded before the fix lands. A pin that "would have been red"
+proves nothing — «Все находки тестами закрыл?» was answered by reverting one fix
+and showing the pins red.
+
+## R16. Identity/structure pins over heap-delta assertions (IOTLLEAK)
+G1's accounting noise makes a heap-delta assertion a flake by construction. Pin
+the IDENTITY (the cached writer was returned) and the STRUCTURE (the ThreadLocal
+field existed); the retention reality = the probe number in the task file.
+
+## R17. The parity net BEFORE the sensitive refactor (FK-LEAFSCAN)
+Rewriting a hot path (the leaf scan, the key container) starts with the parity
+pins GREEN on the current code: the shuffled-order duplicate inserts at t=500 AND
+t=8, the ==key insert-before-lower, the unique veto, the ascending bulk — then the
+rewrite, then the same pins green. The first gate run WILL catch what the design
+missed (the NSE retry-death did).
+
+## R18. The contract pins survive a revert (SEARCHREBUILD)
+When an implementation reverts, the pins keep running GREEN — they pin the CURRENT
+contract (the loud refusal, the asymmetry). They are not waste: they are the
+red-before for the next attempt and the regression net meanwhile.
+
+## R19. A probe is never named `*Test` (unless it must run)
+A class named `TmpSearchProbe` never runs in surefire — fine for a scratch probe,
+a silent miss for a pin. Name pins `*PinTest`/`*Test`; name probes explicitly
+otherwise.
+
+## R20. The docs' examples live in the suite, quoted verbatim (SEARCH-GUIDE)
+A guide snippet = a test method; the guide quotes the code verbatim, checked
+mechanically (the fence-to-source comparison), not by trusting the session. A
+snippet that cannot run does not ship — it is filed until it can.
+
+## R21. The portability contract is enforced in the test sources
+`XdStorageTestPortabilityContractTest` refuses `path.toString().contains("/…")` in
+test sources; the Windows semantics are EMULATED at home (the chmod lock
+emulation, the JVM-exit probe) instead of «works on my OS».

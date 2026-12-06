@@ -83,6 +83,22 @@ the release discussion for the compatibility notes on every bump.
 8. **The pre-measured-share check**: before profiling for a feasibility question, check
    whether the share is already measured (the ceiling may already exist — the task-33
    pattern: serialization 84–86% was measured before anyone profiled the cold load again).
+9. **The attribution gate** (the quantified feasibility bar, 2026-12): the target
+   site's share across the walls decides — **<5% = done-negative with the numbers**
+   (the idea archived; the 63-round-1 and NODEBIN precedents), **≥10% = the design
+   opens**. A probe never returns empty: it names the REAL leaves instead (the
+   NODEBIN probe archived the binary-search idea and surfaced the fetch machinery,
+   the serialization, and the file system as the actual dominants).
+10. **The leak/retention probe**: measure the retention per mode (open / load /
+    commit / rollback cycles) and record the residual number in the task file;
+    heap-delta CI assertions are banned (the G1 accounting noise = a flake by
+    construction) — the identity/structure pins carry the regression net instead.
+11. **The environment is part of the result**: the arms run FOREGROUND (the
+    sandboxed background dies of the cgroup-committed -Xmx); a foreign runaway
+    process is SUSPENDED reversibly (`kill -STOP`) for the window and recorded in
+    the manifest; the manifest carries the machine (CPU/RAM/SSD), the pinned JDK,
+    and the loadavg window; the driver totals are WINDOW SUMS (ops/s = total/12 —
+    state the unit, or the numbers read 12× off).
 
 ## 4. The trap registry (each cost a cycle — 2026-11-23, the XdStorage ledger session)
 
@@ -94,6 +110,13 @@ the release discussion for the compatibility notes on every bump.
   the pure-burn control first (`while nanoTime<deadline: x+=rnd.nextInt()`): if the
   control samples fine but your driver doesn't, switch the CPU evidence to
   async-profiler `ctimer` (works without root/perf_events — JDK 18+ cooperative timer).
+- **THE STARTUP-RECORDING STARVATION + THE FALSE BURN (NODEBIN, 2026-12)**: a
+  JVM-flag startup recording that sampled a pure burn fine STARVED on the engine
+  loops (25 samples/16 s where `asprof -e ctimer` took 2072–7288) — and the
+  alloc-heavy burn control VALIDATED it falsely. The control must be REPRESENTATIVE
+  of the target workload class (a CPU spin validates a CPU sampler, not an
+  engine-loop profile); when the recording underperforms the control on the real
+  workload, the ctimer collapsed file is the evidence.
 - **asprof start-without-stop loses the data**: `asprof start -f f.html` then the JVM
   exits = an empty file. Use the duration form: `asprof -e ctimer -d <sec> -o collapsed
   -f out.txt <pid>`; `-o collapsed` feeds the ledger parsers (each line
