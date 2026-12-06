@@ -104,7 +104,7 @@ prints the same as JSON. Global options go before or after the command: `--data 
 | `project add NAME [-D TEXT]` · `project list` · `project rename ID\|NAME NEW-NAME [-D TEXT]` · `project rm ID\|NAME [--delete-tasks] --yes` | Projects. A project that still holds tasks is refused unless `--delete-tasks` deletes them with it |
 | `tag add NAME [--color #RRGGBB]` · `tag list` · `tag rename OLD-NAME NEW-NAME [--color #RRGGBB \| --merge]` · `tag rm NAME --yes` | Tags. A deleted tag is detached from every task that carries it; a renamed one stays on them. Onto a name that exists already the rename is refused, and the message names the way out: `--merge` moves every task of the old tag onto the other one and deletes the old one — one transaction |
 | `dashboard` | The counts by status, and the work with dates: overdue, due today, due in the week ahead |
-| `inspect` · `recipe` | Look at the data folder: the engine's file-level report (the classes and their counts, the findings — no lock needed), and on top of it the parity of the records with the structures built from them — the status index, the project relation, the tag names. A record the status index does not answer is a finding and the verdict is `CORRUPT`; `recipe` lists the recovery steps, an index rebuild among them |
+| `inspect` · `recipe` | Look at the data folder: the engine's file-level report (the classes and their counts, the findings — no lock needed), and on top of it the parity of the records with the structures built from them — the status index, the project relation, the tag names. A record the search by status does not return is a finding and the verdict is `CORRUPT`; `recipe` lists the recovery steps, an index rebuild among them. On a folder built before the engine's enum-index fix the writes to those records are refused too — `INDEX_GAP` names them one write at a time |
 | `schema` | The machine-readable contract: every command with its options and JSON shape, the entities, the codes |
 | `shell` | Read commands from the terminal, one per line, until `quit`; without a terminal, read the whole standard input |
 | `gui` | Open the window |
@@ -217,8 +217,8 @@ What an agent should know:
   the remedy."}
   ```
 
-  Run `inspect` then: it names every record the index does not reach, and `recipe` says what to
-  do. Do not strip the warning from what you report.
+  Run `inspect` then: it names every record the search does not return, and `recipe` says what
+  to do. Do not strip the warning from what you report.
 - **`INDEX_GAP` is a zombie, not a crash.** A record the search index does not reach cannot be
   changed. The application tries the write once more on a reopened storage, then answers
   `INDEX_GAP` (exit status 4) with the `index`, the `unreachable` ids and whether it `retried`;
@@ -324,6 +324,14 @@ reproducers, is [docs/tasks/2.3.0/05](../../docs/tasks/2.3.0/05-task-manager-exa
   records, the index and the pointer to `recipe`. The golden folder `tme9-golden` in the test
   resources — an enum index written before the engine's fix — pins this against the engine's real
   sentences (`tme9-golden-README.md`).
+- **An old folder does not heal by the fix.** The fix is forward-consistent: a folder whose enum
+  index the engine built before it keeps its layout, and the records it holds keep being refused.
+  On a copy of a 150-task folder of that age, 145 records were unwritable — all 143 old `DONE`
+  ones and two `OPEN` ones — while every record written afterwards went through. Reads stay right
+  (`list`, the dashboard, `-s`) and say so with a warning; the way out is to rebuild the folder
+  from its records, which `recipe` describes: projects with their descriptions, tags with their
+  colors, then the tasks from `list --json`. Done on that copy, it lost nothing but the
+  timestamps, and every one of the 150 records was writable after.
 
 ## The sources
 
@@ -348,7 +356,7 @@ dependency configured by `logback.xml`.
 mvn -f examples/task-manager/pom.xml test
 ```
 
-232 tests, on the real engine, in temporary folders. Beyond the unit tests of the parser, the
+233 tests, on the real engine, in temporary folders. Beyond the unit tests of the parser, the
 JSON module and the forms:
 
 - `TaskManagerSoakTest` — 16 seeds × 250 random commands over a folder reopened after every
@@ -356,7 +364,8 @@ JSON module and the forms:
   project collections, the status index, the filters, the dashboard.
 - `CliFlowsTest` — the command flows the engine tripped on, one process-like open per command.
 - `CliProcessTest` — the application as a real process: the environment variables, the help
-  through a pipe, the home folder that read-only commands do not create.
+  through a pipe, the home folder that read-only commands do not create, and that a warning is
+  said once on the error stream and kept in the log.
 - `CliListTest`, `CliBulkEditTest`, `CliReopenMergeTest` — a page that knows its size, the
   search over the title and the description, an edit of many tasks in one transaction, the merge
   of two tags.

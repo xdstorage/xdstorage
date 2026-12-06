@@ -135,8 +135,8 @@ class CliInspectParityTest extends CliTestBase {
         assertTrue(out().contains("Findings (2):\n"), out());
         assertTrue(out().contains("  - Task.by_status [WIP]: the index answers 1 of 0 records; answers " + half
                 + ", which are not WIP records\n"), out());
-        assertTrue(out().contains("  - Task.by_status [DONE]: the index answers 1 of 2 records — unreachable"
-                + " through the index: " + half + "\n"), out());
+        assertTrue(out().contains("  - Task.by_status [DONE]: the index answers 1 of 2 records — not returned"
+                + " by the search: " + half + "\n"), out());
 
         final CliTestBase.Answer inspection = json("inspect");
         assertEquals("CORRUPT", inspection.data().get("verdict"));
@@ -146,9 +146,9 @@ class CliInspectParityTest extends CliTestBase {
         assertEquals("Task.by_status [WIP]: the index answers 1 of 0 records; answers " + half
                 + ", which are not WIP records", findings.get(0));
         assertEquals(JsonCodec.object("check", "Task.by_status", "status", "DONE", "records", 2L, "index", 1L,
-                "counted", 1L, "unreachable", List.of(half), "notRecordsOfStatus", List.of(), "loadNoRecord", 0L,
-                "message", "Task.by_status [DONE]: the index answers 1 of 2 records — unreachable through the"
-                + " index: " + half),
+                "counted", 1L, "notReturned", List.of(half), "notRecordsOfStatus", List.of(), "loadNoRecord", 0L,
+                "message", "Task.by_status [DONE]: the index answers 1 of 2 records — not returned by the"
+                + " search: " + half),
                 details.get(1), out());
 
         assertEquals(0, run("recipe"));

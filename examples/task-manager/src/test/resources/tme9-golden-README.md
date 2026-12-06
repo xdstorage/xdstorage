@@ -23,8 +23,8 @@ no private data: the titles are `t0` … `t145`.
 ## What the fixed engine answers on it — the filed numbers of 07
 
 - `list` (the id index): 147 tasks — DONE 142, OPEN 5;
-- `inspect`: **CORRUPT** — `Task.by_status [OPEN]: the index answers 3 of 5 records — unreachable
-  through the index: 209, 220`, and `Task.by_status [DONE]: the index answers 0 of 142 records`
+- `inspect`: **CORRUPT** — `Task.by_status [OPEN]: the index answers 3 of 5 records — not returned
+  by the search: 209, 220`, and `Task.by_status [DONE]: the index answers 0 of 142 records`
   (the old-folder caveat: the fixed engine navigates the misordered layout alphabetically and
   misroutes — worse for DONE than the pre-fix engine, which answered 142);
 - every write to 209 or 220, or to a DONE task, is refused by the engine with

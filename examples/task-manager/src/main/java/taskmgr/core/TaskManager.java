@@ -341,11 +341,12 @@ public final class TaskManager implements AutoCloseable {
         List<Long> unreachable = new ArrayList<>();
         boolean byTheStatusIndex = false;
         if (ids != null && storage != null) {
-            // the parity of the reopened storage says which of these records the index does not reach
+            // the search of the reopened storage says which of these records it misses: the zombies
+            // among the ids of the write — the refusal itself names only the first one it met
             IXdStorageTransaction tx = null;
             try {
                 tx = storage.beginTransaction();
-                final Set<Long> gap = Parity.unreachableThroughTheStatusIndex(storage, tx);
+                final Set<Long> gap = Parity.missedByTheStatusIndex(storage, tx);
                 final Set<Long> hit = new LinkedHashSet<>();
                 for (final Long id : ids) {
                     if (gap.contains(id)) {
@@ -921,8 +922,9 @@ public final class TaskManager implements AutoCloseable {
         } : sink;
     }
 
+    /** Says it to the application — and to the log for the file alone: the error stream is said to once. */
     private void warned(final String message) {
-        LOG.warn(message);
+        LOG.info(message);
         warnings.accept(message);
     }
 

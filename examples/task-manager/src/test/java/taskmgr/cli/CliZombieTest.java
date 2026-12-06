@@ -44,7 +44,7 @@ class CliZombieTest extends CliTestBase {
         final CliTestBase.Answer inspection = jsonWith(golden, "inspect");
         assertEquals("CORRUPT", inspection.data().get("verdict"), out());
         final List<?> findings = (List<?>) inspection.data().get("findings");
-        assertEquals("Task.by_status [OPEN]: the index answers 3 of 5 records — unreachable through the index:"
+        assertEquals("Task.by_status [OPEN]: the index answers 3 of 5 records — not returned by the search:"
                 + " 209, 220", findings.get(0), out());
         assertEquals(147, titles(jsonWith(golden, "list")).size(), "the records are all there");
     }
