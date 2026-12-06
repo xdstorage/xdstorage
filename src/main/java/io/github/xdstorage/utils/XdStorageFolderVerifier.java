@@ -142,9 +142,22 @@ public final class XdStorageFolderVerifier {
                 meta == null ? Collections.singletonList("marker absent") : null));
 
         // ---- the folder lock: report a live storage, never refuse --------------------
-        final boolean inUse = probeFolderLock(new File(folder, XdStorageFolderLock.LOCK_FILE_NAME));
-        if (inUse) {
-            findings.add("IN USE: a live storage holds the folder lock — the results are unreliable "
+        final LockHolder holder = probeFolderLock(new File(folder, XdStorageFolderLock.LOCK_FILE_NAME));
+        final boolean inUse = holder != LockHolder.NONE;
+        if (holder == LockHolder.THIS_JVM) {
+            // TMEFIX 82 E5 (docs/tasks/2.3.0/06): the same-JVM holder gets its OWN truth.
+            // The bland shared text made the application read its OWN live storage as
+            // "the folder has warnings" (the filed shape: verify while open → WARNINGS,
+            // records 0 / estimatedRecords 1 — a mid-write snapshot). The answer now
+            // names the holder: this JVM's own live storage, the snapshot caveat, and
+            // the way to the final answer. The severity model is unchanged: the results
+            // ARE unreliable, so the verdict stays in the WARNINGS family.
+            findings.add("IN USE (this JVM): a live storage of THIS process holds the folder — "
+                    + "the results are a mid-write snapshot, not the committed state; "
+                    + "shut the storage down and verify again for the final answer");
+            warnings = true;
+        } else if (holder == LockHolder.OTHER_PROCESS) {
+            findings.add("IN USE: a live storage of ANOTHER process holds the folder lock — the results are unreliable "
                     + "(files were read while being written)");
             warnings = true;
         }
@@ -530,21 +543,31 @@ public final class XdStorageFolderVerifier {
         return new Parsed(State.OK, entries, bytes, null);
     }
 
+    /** Who holds the folder lock, as far as the read-only probe can tell. */
+    private enum LockHolder {
+        /** No live holder (no lock file, or a stale one that locks nothing). */
+        NONE,
+        /** A live holder in another process (the OS lock is taken). */
+        OTHER_PROCESS,
+        /** A live holder in THIS jvm (the OverlappingFileLockException signature). */
+        THIS_JVM
+    }
+
     /** A live holder keeps the OS lock; a stale lock file locks nothing. Read-only probe: open, try, release. */
-    private static boolean probeFolderLock(final File lockFile) {
+    private static LockHolder probeFolderLock(final File lockFile) {
         if (!lockFile.isFile()) {
-            return false;
+            return LockHolder.NONE;
         }
         RandomAccessFile raf = null;
         try {
             raf = new RandomAccessFile(lockFile, "rw");
             try {
-                return raf.getChannel().tryLock() == null;
+                return raf.getChannel().tryLock() == null ? LockHolder.OTHER_PROCESS : LockHolder.NONE;
             } catch (final OverlappingFileLockException e) {
-                return true;   // held by THIS jvm
+                return LockHolder.THIS_JVM;   // held by THIS jvm
             }
         } catch (final IOException e) {
-            return false;   // cannot even open — do not guess
+            return LockHolder.NONE;   // cannot even open — do not guess
         } finally {
             if (raf != null) {
                 try {
