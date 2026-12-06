@@ -149,7 +149,7 @@ class CliContractTest extends CliTestBase {
         assertEquals(List.of("rm", "project rm", "tag rm"),
                 commands.stream().filter(command -> Boolean.TRUE.equals(command.get("needsYes")))
                         .map(command -> command.get("name")).toList());
-        assertEquals(List.of("help", "inspect", "recipe", "schema", "shell", "version"),
+        assertEquals(List.of("help", "schema", "shell", "version"),
                 commands.stream().filter(command -> Boolean.FALSE.equals(command.get("holdsDataFolder")))
                         .map(command -> command.get("name")).sorted().toList());
 

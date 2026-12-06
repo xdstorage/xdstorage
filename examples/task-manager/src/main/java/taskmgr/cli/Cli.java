@@ -31,6 +31,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -206,13 +207,13 @@ public final class Cli implements Closeable {
     }
 
     private int inspect(final Globals globals) {
-        final Map<String, Object> inspection = Json.castMap(Json.plain(Inspector.inspect(folder(globals))));
+        final Map<String, Object> inspection = Inspector.inspect(folder(globals), manager);
         emit(Command.INSPECT, inspection, globals, out -> TextOutput.inspection(out, inspection));
         return 0;
     }
 
     private int recipe(final Globals globals) {
-        final List<String> steps = Inspector.recipe(folder(globals));
+        final List<String> steps = Inspector.recipe(folder(globals), manager);
         emit(Command.RECIPE, steps, globals, out -> TextOutput.recipe(out, steps));
         return 0;
     }
@@ -319,6 +320,7 @@ public final class Cli implements Closeable {
         final TaskSort sort = options.value("sort") == null ? TaskSort.DUE : TaskInputs.sort(options.value("sort"));
         final int limit = options.value("limit") == null ? Integer.MAX_VALUE : TaskInputs.limit(options.value("limit"));
         final TaskManager manager = manager(globals);
+        final List<String> warnings = hear(manager);
         final Long project = options.isSet("no-project") ? Long.valueOf(TaskFilter.UNASSIGNED)
                 : options.value("project") == null ? null : projectRef(manager, options.value("project")).getId();
         final Long tag = options.value("tag") == null ? null : manager.tag(options.value("tag")).getId();
@@ -328,7 +330,9 @@ public final class Cli implements Closeable {
         final Map<String, Object> page = JsonCodec.object("page", JsonCodec.object(
                 "total", (long) found.size(), "shown", (long) tasks.size(),
                 "limit", options.value("limit") == null ? null : Integer.valueOf(limit)));
-        emit(Command.LIST, JsonCodec.tasks(tasks), page, globals, out -> TextOutput.taskList(out, tasks, found.size()));
+        emit(Command.LIST, JsonCodec.tasks(tasks), beside(page, warnings), globals,
+                out -> TextOutput.taskList(out, tasks, found.size()));
+        say(warnings);
         return 0;
     }
 
@@ -442,12 +446,43 @@ public final class Cli implements Closeable {
     }
 
     private int dashboard(final Globals globals) {
-        final Dashboard dashboard = manager(globals).dashboard();
-        emit(Command.DASHBOARD, JsonCodec.dashboard(dashboard), globals, out -> TextOutput.dashboard(out, dashboard));
+        final TaskManager manager = manager(globals);
+        final List<String> warnings = hear(manager);
+        final Dashboard dashboard = manager.dashboard();
+        emit(Command.DASHBOARD, JsonCodec.dashboard(dashboard), beside(Map.of(), warnings), globals,
+                out -> TextOutput.dashboard(out, dashboard));
+        say(warnings);
         return 0;
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /**
+     * Makes this command's own warnings heard: an answer the status index could not give whole is
+     * served from the records, and says so.
+     */
+    private static List<String> hear(final TaskManager manager) {
+        final List<String> warnings = new ArrayList<>();
+        manager.warnings(warnings::add);
+        return warnings;
+    }
+
+    /** What stands next to {@code data} in the envelope — and the warnings, when there are any. */
+    private static Map<String, Object> beside(final Map<String, Object> beside, final List<String> warnings) {
+        if (warnings.isEmpty()) {
+            return beside;
+        }
+        final Map<String, Object> document = new LinkedHashMap<>(beside);
+        document.put("warning", String.join(" ", warnings));
+        return document;
+    }
+
+    /** The warnings for the eye; in {@code --json} mode the document carries them too. */
+    private void say(final List<String> warnings) {
+        for (final String warning : warnings) {
+            err.println("task-manager: warning: " + warning);
+        }
+    }
 
     /** Prints the success envelope — for the commands whose text mode prints something of its own. */
     private void envelope(final Command command, final Object data, final Globals globals) {

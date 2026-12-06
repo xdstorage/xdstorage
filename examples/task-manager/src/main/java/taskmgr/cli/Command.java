@@ -11,8 +11,9 @@ import java.util.Map;
  * parser.
  * <p>
  * The aliases are accepted in place of a name. {@code opensStorage} tells whether the command
- * holds the data folder while it runs — the others never touch it. {@code destructive} marks the
- * commands that refuse to run without {@code --yes}.
+ * holds the data folder while it runs — the others never touch it, except {@code inspect} and
+ * {@code recipe}, which open it only for the parity check and answer even when it is held
+ * elsewhere. {@code destructive} marks the commands that refuse to run without {@code --yes}.
  */
 public enum Command {
 
@@ -180,21 +181,27 @@ public enum Command {
         "dashboard"),
 
     INSPECT("inspect", "", new String[0],
-        "Look at the data folder without opening it — no lock, so it works while the GUI is open."
-                + " Reports the verdict, the record counts and the findings, never the tasks"
-                + " themselves. The exit status says whether the command ran; read the verdict.",
-        "inspection",
-        new Option[0],
-        0, 0, false, false,
-        "inspect --data ~/.task-manager/storage"),
+            "Look at the data folder. Two layers. The engine's file-level report — the verdict, the"
+                    + " record counts, the findings — is taken without opening the storage, so it works while"
+                    + " the GUI is open. On top of it the parity of the records with the structures built from"
+                    + " them (the status index, the project relation, the tag names), for which the storage is"
+                    + " opened for a moment when the folder is free — a record the status index does not answer"
+                    + " is a finding, and the verdict becomes CORRUPT. Never prints the tasks themselves. The"
+                    + " exit status says whether the command ran; read the verdict.",
+            "inspection",
+            new Option[0],
+            0, 0, true, false,
+            "inspect --data ~/.task-manager/storage"),
 
     RECIPE("recipe", "", new String[0],
-        "The recovery steps for the data folder's findings, in order — also without opening it."
-                + " Empty when the folder needs nothing.",
-        "[step, …]",
-        new Option[0],
-        0, 0, false, false,
-        "recipe"),
+            "The recovery steps for the data folder's findings, in order. The engine's for its own"
+                    + " findings, then the application's for a parity finding — an index rebuild among them."
+                    + " Looks at the folder the way `inspect` does, so the storage is opened for a moment when"
+                    + " the folder is free. Empty when the folder needs nothing.",
+            "[step, …]",
+            new Option[0],
+            0, 0, true, false,
+            "recipe"),
 
     SCHEMA("schema", "", new String[0],
         "Print the machine-readable contract: every command with its options and JSON shape, the"

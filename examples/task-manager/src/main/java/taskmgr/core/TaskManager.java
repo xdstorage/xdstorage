@@ -40,6 +40,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
 /**
@@ -714,6 +715,11 @@ public final class TaskManager implements AutoCloseable {
 
     /**
      * The tasks matching a filter, in the given order.
+     * <p>
+     * A status filter goes through the {@code by_status} index, and the index's answer is compared
+     * with the records before it is served: when the two disagree, the answer comes from the
+     * records and a {@linkplain #warnings(Consumer) warning} says so — never a list that silently
+     * leaves tasks out.
      *
      * @param filter     the filter; {@link TaskFilter#ALL} for every task
      * @param sort       the sort
@@ -724,9 +730,13 @@ public final class TaskManager implements AutoCloseable {
         final TaskFilter criteria = filter == null ? TaskFilter.ALL : filter;
         final TaskSort order = sort == null ? TaskSort.DUE : sort;
         return read((s, tx) -> {
-            final Collection<Task> candidates = criteria.hasStatuses()
-                    ? tasksByStatus(s, tx, criteria.statuses())
-                    : s.load(Task.class, tx);
+            final Collection<Task> candidates;
+            if (criteria.hasStatuses()) {
+                final List<Task> every = new ArrayList<>(s.load(Task.class, tx));
+                candidates = agreeing(every, tasksByStatus(s, tx, criteria.statuses()), criteria.statuses(), true);
+            } else {
+                candidates = s.load(Task.class, tx);
+            }
             final LocalDate today = LocalDate.now();
             final List<Task> result = new ArrayList<>();
             final Map<String, Tag> tags = tagsByName(s, tx, Map.of());
@@ -742,6 +752,98 @@ public final class TaskManager implements AutoCloseable {
     }
 
     /**
+     * What a status filter answers: the index's own tasks when they are exactly the records with
+     * these statuses, the records' own when they are not — with a warning then. The records are
+     * the truth an index is built from; the index of a folder written before the engine's fix
+     * still answers only part of them (docs/tasks/2.3.0/07, the old-folder caveat).
+     *
+     * @param every    every task record, loaded in this transaction
+     * @param served   what the index answered
+     * @param statuses the statuses asked for
+     * @param mayWarn  whether a disagreement is warned about here — {@code false} when the caller
+     *                  said it already
+     * @return the tasks to answer with
+     */
+    private List<Task> agreeing(final List<Task> every, final Collection<Task> served,
+                                final Collection<TaskStatus> statuses, final boolean mayWarn) {
+        final List<Task> expected = new ArrayList<>();
+        for (final Task task : every) {
+            if (task.getStatus() != null && statuses.contains(task.getStatus())) {
+                expected.add(task);
+            }
+        }
+        final Set<Long> expectedIds = new LinkedHashSet<>();
+        for (final Task task : expected) {
+            expectedIds.add(task.getId());
+        }
+        final Set<Long> servedIds = new LinkedHashSet<>();
+        for (final Task task : served) {
+            servedIds.add(task.getId());
+        }
+        if (expectedIds.equals(servedIds)) {
+            return new ArrayList<>(served);
+        }
+        if (mayWarn) {
+            warned("the status index " + STATUS_INDEX + " and the records disagree on " + names(statuses)
+                    + ": the index answers " + servedIds.size() + " where the records hold " + expected.size()
+                    + " — this answer comes from the records. `inspect` names the gap, `recipe` lists the remedy.");
+        }
+        return expected;
+    }
+
+    private static String names(final Collection<TaskStatus> statuses) {
+        final List<String> names = new ArrayList<>(statuses.size());
+        for (final TaskStatus status : statuses) {
+            names.add(status.name());
+        }
+        return String.join(", ", names);
+    }
+
+    // ---------------------------------------------------------------- the parity, the warnings
+
+    /** Where a warning goes besides the log: set by whoever shows it to the user. */
+    private volatile Consumer<String> warnings = warning -> {
+    };
+
+    /**
+     * Where an answer that came from the records — because the status index disagreed with them —
+     * says so, besides the log. A command that reads through the status index sets its own sink
+     * first, so a warning never lands on an earlier answer.
+     *
+     * @param sink the sink, or {@code null} for the log alone
+     */
+    public void warnings(final Consumer<String> sink) {
+        warnings = sink == null ? warning -> {
+        } : sink;
+    }
+
+    private void warned(final String message) {
+        LOG.warn(message);
+        warnings.accept(message);
+    }
+
+    /**
+     * Compares the records with what the status index, the project collections and the tag records
+     * serve — see {@link Parity}. The check writes nothing: its transaction is rolled back
+     * whatever it found.
+     *
+     * @return the report
+     * @throws AppException.Storage when the records themselves cannot be read
+     */
+    Parity.Report parity() {
+        final IXdFileStorage s = storage();
+        IXdStorageTransaction tx = null;
+        try {
+            tx = s.beginTransaction();
+            return Parity.check(s, tx);
+        } catch (final XdStorageException | RuntimeException e) {
+            throw translate(e, "the parity check failed");
+        } finally {
+            rollback(tx);
+        }
+    }
+
+    /**
      * The task with this id.
      *
      * @throws AppException.NotFound when there is no such task
@@ -750,19 +852,43 @@ public final class TaskManager implements AutoCloseable {
         return read((s, tx) -> hydrateTask(s, tx, loadTask(s, tx, id), tagsByName(s, tx, Map.of())));
     }
 
-    /** The dashboard: the counts by status (through the status index) and the dated open work. */
+    /**
+     * The dashboard: the counts by status and the dated work. The status index has its say and the
+     * records are counted next to it — a disagreement is warned about, and the records answer
+     * (see {@link #tasks}).
+     */
     public Dashboard dashboard() {
         return read((s, tx) -> {
             final LocalDate today = LocalDate.now();
+            final List<Task> every = new ArrayList<>(s.load(Task.class, tx));
+
             final Map<TaskStatus, Long> counts = new EnumMap<>(TaskStatus.class);
+            final List<String> gaps = new ArrayList<>();
             for (final TaskStatus status : TaskStatus.values()) {
-                counts.put(status, countByStatus(s, tx, status));
+                long found = 0;
+                for (final Task task : every) {
+                    if (task.getStatus() == status) {
+                        found++;
+                    }
+                }
+                counts.put(status, found);
+                final long indexed = countByStatus(s, tx, status);
+                if (indexed != found) {
+                    gaps.add(status + " " + indexed + " of " + found);
+                }
             }
+            if (!gaps.isEmpty()) {
+                warned("the status index " + STATUS_INDEX + " and the records disagree on the counts: "
+                        + String.join(", ", gaps) + " — this answer comes from the records. `inspect` names the"
+                        + " gap, `recipe` lists the remedy.");
+            }
+
             final List<Task> overdue = new ArrayList<>();
             final List<Task> dueToday = new ArrayList<>();
             final List<Task> upcoming = new ArrayList<>();
             final Map<String, Tag> tags = tagsByName(s, tx, Map.of());
-            for (final Task task : tasksByStatus(s, tx, TaskStatus.active())) {
+            for (final Task task : agreeing(every, tasksByStatus(s, tx, TaskStatus.active()),
+                    TaskStatus.active(), gaps.isEmpty())) {
                 hydrateTask(s, tx, task, tags);
                 final LocalDate due = task.getDueDate();
                 if (due == null) {
@@ -906,8 +1032,9 @@ public final class TaskManager implements AutoCloseable {
 
     // ---------------------------------------------------------------- lookups
 
-    private static Collection<Task> tasksByStatus(final IXdFileStorage s, final IXdStorageTransaction tx,
-                                                  final Collection<TaskStatus> statuses) throws XdStorageException {
+    /** The tasks the status index answers for these statuses — one {@code EQUALS}, or one {@code IN}. */
+    static Collection<Task> tasksByStatus(final IXdFileStorage s, final IXdStorageTransaction tx,
+                                          final Collection<TaskStatus> statuses) throws XdStorageException {
         if (statuses.isEmpty()) {
             return s.load(Task.class, tx);
         }
@@ -917,8 +1044,9 @@ public final class TaskManager implements AutoCloseable {
         return s.load(Task.class, STATUS_INDEX, new XdStorageSearchQuery(criterion, null), tx);
     }
 
-    private static long countByStatus(final IXdFileStorage s, final IXdStorageTransaction tx,
-                                       final TaskStatus status) throws XdStorageException {
+    /** What the status index counts for one status. */
+    static long countByStatus(final IXdFileStorage s, final IXdStorageTransaction tx,
+                              final TaskStatus status) throws XdStorageException {
         return s.count(Task.class, STATUS_INDEX,
                 new XdStorageSearchQuery(new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, status),
                         null), tx);
