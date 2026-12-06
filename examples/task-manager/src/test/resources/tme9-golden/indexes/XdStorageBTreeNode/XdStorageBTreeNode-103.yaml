@@ -1,0 +1,79 @@
+objects:
+  - object:
+    class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+    fields:
+      - field:
+        name: 'reference'
+        type: 'boolean'
+        value: 'false'
+      - field:
+        name: 'children'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+                value:
+                  reference:
+                    class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+                    objectId: '2'
+              - item:
+                type: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+                value:
+                  reference:
+                    class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+                    objectId: '104'
+      - field:
+        name: 'keys'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '203'
+      - field:
+        name: 'objects'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+      - field:
+        name: 'tree'
+        type: 'io.github.xdstorage.btree.XdStorageBTree'
+        value:
+          reference:
+            class: 'io.github.xdstorage.btree.XdStorageBTree'
+            objectId:
+              object:
+                class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+                fields:
+                  - field:
+                    name: 'name'
+                    type: 'java.lang.String'
+                    value: 'by_status'
+                  - field:
+                    name: 'cl'
+                    type: 'java.lang.Class'
+                    value: 'taskmgr.model.Task'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '103'
+
+# xdstorage-eof

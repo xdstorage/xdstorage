@@ -63,7 +63,8 @@ class CliProcessTest {
             assertTrue(run.out().startsWith("task-manager " + Version.current() + " — a task tracker on XdStorage\n"),
                     run::text);
             assertTrue(run.out().contains(usage), run::text);
-            assertTrue(run.out().endsWith("  4  the storage failed\n"), run::text);
+            assertTrue(run.out().endsWith("  4  the storage failed, or a record is unreachable through its search"
+                    + " index (run recipe)\n"), run::text);
         }
 
         final Run ofACommand = application(variables -> { }, List.of("list", "--help"));

@@ -1,0 +1,31 @@
+references:
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'by_status'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'taskmgr.model.Task'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'key_by_status'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'taskmgr.model.Task'
+
+# xdstorage-eof

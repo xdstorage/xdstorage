@@ -117,9 +117,10 @@ class CliContractTest extends CliTestBase {
         assertEquals(Command.all().stream().map(Command::word).toList(), field(commands, "name"));
         final List<Map<String, Object>> globalOptions = objects(contract.get("globalOptions"));
         assertEquals(List.of("--data", "--json", "--pretty", "--help", "--version"), field(globalOptions, "name"));
-        assertEquals(List.of("USAGE", "VALIDATION", "NOT_FOUND", "CONFLICT", "IN_USE", "STORAGE"),
+        assertEquals(List.of("USAGE", "VALIDATION", "NOT_FOUND", "CONFLICT", "IN_USE", "STORAGE", "INDEX_GAP"),
                 field(objects(contract.get("errorCodes")), "code"));
-        assertEquals(List.of("1", "1", "2", "3", "3", "4"), field(objects(contract.get("errorCodes")), "exitStatus"));
+        assertEquals(List.of("1", "1", "2", "3", "3", "4", "4"),
+                field(objects(contract.get("errorCodes")), "exitStatus"));
         assertEquals(List.of("0", "1", "2", "3", "4"), new ArrayList<>(Json.castMap(contract.get("exitStatuses")).keySet()));
         assertEquals(List.of("DRAFT", "OPEN", "WIP", "DONE"), contract.get("statuses"));
         assertEquals("OPEN", Json.castMap(contract.get("statusAliases")).get("todo"));

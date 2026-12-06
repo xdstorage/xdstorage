@@ -1,0 +1,2083 @@
+objects:
+  - object:
+    class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+    fields:
+      - field:
+        name: 'reference'
+        type: 'boolean'
+        value: 'false'
+      - field:
+        name: 'parent'
+        type: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+        value:
+          reference:
+            class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+            objectId: '103'
+      - field:
+        name: 'children'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+      - field:
+        name: 'keys'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'OPEN'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '209'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'OPEN'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '220'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '1'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '2'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '3'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '4'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '5'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '6'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '7'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '8'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '9'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '10'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '11'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '12'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '13'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '14'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '15'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '16'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '17'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '18'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '19'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '20'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '21'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '22'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '23'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '24'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '25'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '26'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '27'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '28'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '29'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '30'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '31'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '32'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '33'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '34'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '35'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '36'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '37'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '38'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '39'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '40'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '41'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '42'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '43'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '44'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '45'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '46'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '47'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '48'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '49'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '50'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '51'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '52'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '53'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '54'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '55'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '56'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '101'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '102'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '103'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '201'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '202'
+      - field:
+        name: 'objects'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '209'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'OPEN'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '220'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'OPEN'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '1'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '2'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '3'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '4'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '5'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '6'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '7'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '8'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '9'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '10'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '11'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '12'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '13'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '14'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '15'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '16'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '17'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '18'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '19'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '20'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '21'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '22'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '23'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '24'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '25'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '26'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '27'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '28'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '29'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '30'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '31'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '32'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '33'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '34'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '35'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '36'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '37'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '38'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '39'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '40'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '41'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '42'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '43'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '44'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '45'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '46'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '47'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '48'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '49'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '50'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '51'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '52'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '53'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '54'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '55'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '56'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '101'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '102'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '103'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '201'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Task/Task-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '202'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'DONE'
+      - field:
+        name: 'tree'
+        type: 'io.github.xdstorage.btree.XdStorageBTree'
+        value:
+          reference:
+            class: 'io.github.xdstorage.btree.XdStorageBTree'
+            objectId:
+              object:
+                class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+                fields:
+                  - field:
+                    name: 'name'
+                    type: 'java.lang.String'
+                    value: 'by_status'
+                  - field:
+                    name: 'cl'
+                    type: 'java.lang.Class'
+                    value: 'taskmgr.model.Task'
+      - field:
+        name: 'nextTreeNodeOnThisLevel'
+        type: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+        value:
+          reference:
+            class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+            objectId: '104'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '2'
+
+# xdstorage-eof

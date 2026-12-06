@@ -152,6 +152,7 @@ stack trace (the log under the home has it; in text mode a usage error adds a po
 | 3 | `CONFLICT` | a rule refuses the change: a name is in use, a project still holds tasks |
 | 3 | `IN_USE` | the data folder is open in another process — the window, most likely |
 | 4 | `STORAGE` | the storage failed |
+| 4 | `INDEX_GAP` | a record is unreachable through the search index — the index is incomplete; `recipe` lists the rebuild. The envelope's `error` also names the `index`, the `unreachable` ids, and whether the write was `retried` |
 
 ### Start here
 
@@ -199,6 +200,11 @@ What an agent should know:
 
   Run `inspect` then: it names every record the index does not reach, and `recipe` says what to
   do. Do not strip the warning from what you report.
+- **`INDEX_GAP` is a zombie, not a crash.** A record the search index does not reach cannot be
+  changed. The application tries the write once more on a reopened storage, then answers
+  `INDEX_GAP` (exit status 4) with the `index`, the `unreachable` ids and whether it `retried`;
+  nothing was changed — a bulk edit of five tasks with one zombie changes none. Run `recipe`, do
+  not loop on the write, and do not recreate a task to get around it unless you mean to.
 - **Lists are small and whole.** `list --json` reads every task anyway, so fetching all and
   filtering client-side costs nothing extra.
 - **`--query` is a search, not a phrase.** Every word of the text must occur — in any case, in the
@@ -289,6 +295,13 @@ reproducers, is [docs/tasks/2.3.0/05](../../docs/tasks/2.3.0/05-task-manager-exa
   on the real folder (`Parity`): per status and over their union, the project collections against
   the tasks' `parent`, the tag names against the tag records. The file-level report of the engine
   cannot see this; only a lookup through the open storage can.
+- **A refused write is tried once more, then named.** The engine refuses a write to a record its
+  index does not reach — in two different sentences, by the site the failure comes from. The
+  application recognizes the family (`IndexRefusal`), reopens the storage and tries once more: a
+  shape left in memory heals that way, one on disk does not. Then it answers `INDEX_GAP` with the
+  records, the index and the pointer to `recipe`. The golden folder `tme9-golden` in the test
+  resources — an enum index written before the engine's fix — pins this against the engine's real
+  sentences (`tme9-golden-README.md`).
 
 ## The sources
 

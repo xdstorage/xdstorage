@@ -1,0 +1,25 @@
+objects:
+  - object:
+    class: 'io.github.xdstorage.idgeneration.XdStorageLongIdCounterRecord'
+    fields:
+      - field:
+        name: 'cl'
+        type: 'java.lang.Class'
+        value: 'taskmgr.model.Task'
+      - field:
+        name: 'counter'
+        type: 'java.lang.Long'
+        value: '400'
+  - object:
+    class: 'io.github.xdstorage.idgeneration.XdStorageLongIdCounterRecord'
+    fields:
+      - field:
+        name: 'cl'
+        type: 'java.lang.Class'
+        value: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+      - field:
+        name: 'counter'
+        type: 'java.lang.Long'
+        value: '200'
+
+# xdstorage-eof

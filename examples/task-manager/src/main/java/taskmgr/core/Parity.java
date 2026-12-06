@@ -89,6 +89,31 @@ final class Parity {
         return new Report(counts, findings);
     }
 
+    /**
+     * The tasks the status index does not answer for their own status — the records a write to
+     * which the storage refuses ({@link IndexRefusal}). What a refused write names its zombies by.
+     *
+     * @param s  the storage
+     * @param tx the transaction
+     * @return their ids; empty when the index reaches every record
+     * @throws XdStorageException when the records cannot be read
+     */
+    static Set<Long> unreachableThroughTheStatusIndex(final IXdFileStorage s, final IXdStorageTransaction tx)
+            throws XdStorageException {
+        final List<Task> tasks = new ArrayList<>(s.load(Task.class, tx));
+        final Set<Long> unreachable = new LinkedHashSet<>();
+        for (final TaskStatus status : TaskStatus.values()) {
+            final List<Long> records = new ArrayList<>();
+            for (final Task task : tasks) {
+                if (task.getStatus() == status) {
+                    records.add(task.getId());
+                }
+            }
+            unreachable.addAll(without(records, ids(TaskManager.tasksByStatus(s, tx, List.of(status)))));
+        }
+        return unreachable;
+    }
+
     /** The application's entity classes, as the file-level report names them. */
     private static final Set<String> ENTITIES = Set.of("Task", "Project", "Tag");
 
@@ -331,7 +356,7 @@ final class Parity {
     }
 
     /** The ids in words: all of them, or the first ones and how many there are. */
-    private static String named(final Collection<Long> ids) {
+    static String named(final Collection<Long> ids) {
         final List<Long> sorted = new ArrayList<>(ids);
         sorted.sort(Comparator.naturalOrder());
         if (sorted.size() <= NAMED) {
