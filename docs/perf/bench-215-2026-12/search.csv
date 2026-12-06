@@ -1,0 +1,4 @@
+suite,entity,t,frag,n,jvm,error,heapUsedMb,wallTotalMs,openMs,preloadMs,preloadOpsPerS,commitMeanMs,searchEqualsUsPerOp,searchEqualsOpsPerS,searchChildUsPerOp,searchScanMs,reopenMs,coldFirstSearchMs,coldSearchUsPerOp,bytesAfterPreload,peakFilesTotal,peakBytesTotal,peakEntityFiles,peakEntityBytes,peakTreeFiles,peakTreeBytes
+search,SweepSearchShipT8,8,512,2500,"21.0.7 / Linux",,322.495,1576,6.175,458.692,5450.275,61.74,4.803,208211.934,8.281,7.708,8.672,296.44,180.474,20578027,835,20448287,10,4319237,0,0
+search,SweepSearchShipT64,64,512,2500,"21.0.7 / Linux",,341.887,1236,6.536,244.231,10236.194,30.608,5.222,191486.424,7.094,5.318,6.966,225.056,145.175,19090966,135,18964054,10,4321737,0,0
+search,SweepSearchShipT500,500,512,2500,"21.0.7 / Linux",,360.217,2668,6.374,1415.553,1766.095,43.698,17.298,57811.769,14.345,19.054,7.038,214.99,144.147,18962631,69,18836123,10,4324237,0,0

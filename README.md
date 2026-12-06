@@ -188,8 +188,11 @@ the 2.6× journal ratio re-confirmed on the 2026-11-21 baseline). That is still 
 below raw KV stores, and two frontiers remain: **concurrent** write throughput on the heavy
 indexed shapes (10 writers measure 121–158 tx/s aggregate — the 2.0.x convoy is fixed, the
 per-writer cost is the frontier), and **relation writes**: foreign-key maintenance costs above FK-off but
-FLAT in the tree size since the keyed descent (cascade-save 19.7–24.2×, child delete
-12.4–19.1×, parent update 1.25–1.35× — the linear O(relations) scan of the earlier rounds
+FLAT in the tree size since the keyed descent; the head-to-head v2.1.5 → 2.2.0 fresh
+pair (the same JMH instrument, docs/perf/bench-220-h2h-2026-12/): cascade-save
+**×2.2–2.5**, child delete **×1.2–1.3**, parent update **×1.2–1.4** (the historical
+19.7–24.2× / 12.4–19.1× / 1.25–1.35× rows = the older-era claims — see
+[BENCHMARKS-HISTORY.md](docs/BENCHMARKS-HISTORY.md))
 is fixed; 160.3× → 19.7× at 100k relations) — enable FK for integrity, not for hot write
 loops. The indexed save+delete shape carried a
 -24% correctness-wave cost on the 2026-11-21 baseline set (the JMH scenario; attributed
