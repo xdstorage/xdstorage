@@ -129,6 +129,40 @@ class CliProcessTest {
                 Json.castMap(Json.parse(json.out())).get("warning"), json::text);
     }
 
+    /**
+     * A refused write says itself once too: the retry is the application's business, its refusal
+     * line already tells of it, and the log keeps the trace.
+     */
+    @Test
+    void aRefusedWriteIsOneLineOnTheErrorStream() throws Exception {
+        final Path home = temp.resolve("home");
+        final Path folder = GoldenFolders.copy("tme9-golden", temp.resolve("golden"));
+        final List<String> zombie = List.of("--data", folder.toString(), "edit", "209", "-P", "2");
+
+        final Run text = application(variables -> variables.put(TaskManager.HOME_ENV, home.toString()),
+                zombie, true);
+        assertEquals(4, text.status(), text::text);
+        final List<String> lines = text.err().lines().toList();
+        assertEquals(1, lines.size(), text::text);
+        assertTrue(lines.get(0).startsWith("task-manager: task #209 cannot be written: the search index"
+                + " Task-by_status does not reach it — the index is incomplete. Nothing was changed; the write was"
+                + " tried once more on a reopened storage. Run `task-manager recipe`: it lists the index rebuild."),
+                text::text);
+        assertTrue(Files.readString(home.resolve("logs").resolve("task-manager.log")).contains("trying once more"),
+                "the log keeps the trace of the retry");
+
+        final List<String> withJson = new ArrayList<>(zombie);
+        withJson.add("--json");
+        final Run json = application(variables -> variables.put(TaskManager.HOME_ENV, home.toString()),
+                withJson, true);
+        assertEquals(4, json.status(), json::text);
+        assertEquals(lines, json.err().lines().toList(), json::text);
+        final Map<String, Object> error = Json.castMap(Json.castMap(Json.parse(json.out())).get("error"));
+        assertEquals("INDEX_GAP", error.get("code"), json::text);
+        assertEquals(List.of(209L), error.get("unreachable"), json::text);
+        assertEquals(true, error.get("retried"), json::text);
+    }
+
     private static List<String> linesMentioning(final Run run, final String word) {
         final List<String> lines = new ArrayList<>();
         for (final String line : run.err().lines().toList()) {
