@@ -261,6 +261,23 @@ public class XdStorageForeignKeyEngine implements IXdStorageForeignKeyEngine {
                     XdStorageObjectField clField = relation.getField();
 
                     processUpdateParentObjectWithChildren(clInfo, object, clInfoTo, clField, transaction);
+                } else if (!relation.isReverseRelation()) {
+                    // TMEFIX 82 E7: the child-anchored declaration (@XdStorageParentObject)
+                    // follows the move. The stored declaration (childId → oldParentId) must
+                    // rebuild when the child's direct update names a different parent — the
+                    // diff walk below inserts the new declaration and the leftover loop
+                    // dissolves the old one. The GUARDS (the same rules the income UPDATE
+                    // documents): the cascade rewrite hands this engine a stored-state clone
+                    // whose parent reference is NULL — undecidable, skipped; and a reference
+                    // whose parent id has not landed yet (the child-first/unsaved-parent
+                    // shape) has nothing to declare toward — the deferred machinery owns
+                    // that pair until the parent's id lands, the diff walk must not touch it
+                    // (it would stage an immediately-unresolvable pair and veto the commit).
+                    final Object parentRef = relation.getField().get(object);
+                    if (parentRef != null && relation.getClassTo().getIdField().get(parentRef) != null) {
+                        processUpdateParentObjectWithChildren(clInfo, object, relation.getClassTo(),
+                                relation.getField(), transaction);
+                    }
                 }
             }
         } else if (type == XdStorageForeignKeyObjectChangeType.DELETE) {
@@ -275,6 +292,18 @@ public class XdStorageForeignKeyEngine implements IXdStorageForeignKeyEngine {
                     // during iteration (which triggers B+Tree lock contention / retry budget exhaustion).
                     Collection<Object> childIds = new java.util.ArrayList<>(resource
                             .readByParentObjectId(parentObjectId, transaction));
+                    // TMEFIX 82 E7: the two orientations delete differently.
+                    // A PARENT-ANCHORED relation (the AutoSave ownership) deletes the owner:
+                    // every live owned child must die with it — the DeleteParentAlone waiter
+                    // arms and resolves on each child's delete event (or vetoes at phase 1).
+                    // A CHILD-ANCHORED relation (the @XdStorageParentObject reference) deletes
+                    // the REFERENCING object: its declarations die WITH it — the blind
+                    // dissolve (the isParentAnchored canon: "child-anchored relations dissolve
+                    // blindly"). Arming the ownership waiter here instead produced an
+                    // unresolvable phantom (the waiter sits on the REFERENCED object's record,
+                    // which the delete never touches): every child delete vetoed with «Not all
+                    // foreign keys are deleted» — proven by the move-pin probe.
+                    final boolean ownership = relation.isParentAnchored();
                     for (Object childObjectId : childIds) {
                         // FNKEY: skip children already deleted in this transaction.
                         // The FK-tree snapshot may include ids whose id-index entries were
@@ -282,12 +311,17 @@ public class XdStorageForeignKeyEngine implements IXdStorageForeignKeyEngine {
                         // cache is NEVER cleaned up on delete, so we check via the resource's
                         // childExists method which verifies against the actual id-index tree.
                         if (resource.childExists(parentObjectId, (Comparable<?>) childObjectId, transaction)) {
-                            // MASSFILL: the parent-REMOVAL flow arms via the dedicated entry
-                            // (DeleteParentAlone for a live referenced child; the purge's gone
-                            // children dissolve) — the UPDATE-diff provenance pre-checks of
-                            // delete() do not apply here.
-                            resource.armChildDeleteWaiterForParentRemoval(object, parentObjectId, (Comparable<?>)
-                                    childObjectId, transaction);
+                            if (ownership) {
+                                // MASSFILL: the parent-REMOVAL flow arms via the dedicated entry
+                                // (DeleteParentAlone for a live referenced child; the purge's gone
+                                // children dissolve) — the UPDATE-diff provenance pre-checks of
+                                // delete() do not apply here.
+                                resource.armChildDeleteWaiterForParentRemoval(object, parentObjectId,
+                                        (Comparable<?>) childObjectId, transaction);
+                            } else {
+                                resource.unregisterForeignKey(parentObjectId, (Comparable<?>) childObjectId,
+                                        transaction);
+                            }
                         }
                     }
                 }

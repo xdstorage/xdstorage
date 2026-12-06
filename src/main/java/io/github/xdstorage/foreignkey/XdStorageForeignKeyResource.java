@@ -15,6 +15,7 @@ package io.github.xdstorage.foreignkey;
 
 import io.github.xdstorage.IXdStorage;
 import io.github.xdstorage.XdStoragePolicy;
+import io.github.xdstorage.annotations.XdStorageAutoSave;
 import io.github.xdstorage.btree.XdStorageBTree;
 import io.github.xdstorage.btree.XdStorageBTreeId;
 import io.github.xdstorage.exceptions.XdStorageConnectionException;
@@ -522,6 +523,11 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
         Collection<Object> result = treeParentChild != null
                 ? treeParentChild.find(objectId, storage, transaction)
                 : new ArrayList<>();
+        // TMEFIX 82 E7: the overlay below MUTATES the result (the staged-pair add/remove);
+        // the btree's find hands back the immutable Collections.emptyList() on a miss —
+        // copy into a mutable list first (proven by the deferred-ID callback: the write-set
+        // holds the staged pair while the tree is still empty → UnsupportedOperationException).
+        result = new ArrayList<>(result);
         // Normalize the returned values to the child's id type: the tree may hand back
         // raw Strings (the persisted form) next to typed ids (fresh in-memory inserts).
         result = restoreResultKeyType(result, clChildInfo, storage, transaction);
@@ -648,6 +654,9 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
         Collection<Object> result = treeChildParent != null
                 ? treeChildParent.find(objectId, storage, transaction)
                 : new ArrayList<>();
+        // TMEFIX 82 E7: the overlay mutates the result — copy off the immutable find
+        // result first (see the readByParentObjectId twin comment).
+        result = new ArrayList<>(result);
         // Normalize the returned values to the parent's id type.
         result = restoreResultKeyType(result, clParentInfo, storage, transaction);
         overlayForeignKeyReads((XdStorageTransaction) transaction, false, objectId, result);
@@ -1286,6 +1295,20 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
         }
     }
 
+    /**
+     * TMEFIX 82 E7: {@code true} when this resource's relation is the OWNERSHIP shape —
+     * the declaring field carries {@code @XdStorageAutoSave} (the parent's collection of
+     * owned children, one parent per child). The {@code @XdStorageParentObject} reference
+     * declaration is many-children-per-parent: the move-dissolve must not run there (the
+     * annotation is the only reliable discriminator — the declaring-class check is
+     * ambiguous, both orientations declare their field on this resource's parent side).
+     * The reverse-relation placeholder field (null) is not an ownership shape.
+     */
+    private boolean isOwnershipRelation() {
+        return clParentField != null && clParentField.field != null
+                && clParentField.field.getAnnotation(XdStorageAutoSave.class) != null;
+    }
+
     @Override
     public void registerForeignKey(Comparable<?> parentId, Comparable<?> childId, IXdStorageTransaction transaction)
             throws XdStorageException {
@@ -1313,6 +1336,32 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
         // Deferred-ID pairs are registered in the FK cache; the deferred-ID waiter
         // triggers the tree write when the parent's ID lands.
         if (parentId != null && childId != null) {
+            // TMEFIX 82 E7 (docs/tasks/2.3.0/06): the parent move. This method is the
+            // single choke point every pair-registration path converges on (the parent's
+            // cascade diff via insert(...), the deferred-ID waiters, the direct inserts),
+            // so the check lives here and not in the engine's relation walk (whose
+            // child-anchored relation carries the child's field name — a different
+            // resource id than the pair's real home, proven by the first fix attempt).
+            // When the pair names a parent that differs from the child's currently
+            // recorded one, the child was MOVED: dissolve the stale pair(s) first
+            // (unregisterForeignKey = the FK-4 dissolve — no child-delete waiter armed),
+            // then fall through to the idempotent registration of the new pair. Without
+            // this the old pair outlives the move and vetoes every later delete of the
+            // child until the OLD parent is updated in the same transaction.
+            // THE GUARD: the move-dissolve is an OWNERSHIP semantic (one parent per
+            // child — the @XdStorageAutoSave collection). A reference declaration
+            // (@XdStorageParentObject) is many-children-per-parent: readByChildObjectId
+            // returns every OTHER referencing object, and dissolving them would destroy
+            // live declarations — that relation's stale declarations are dissolved by
+            // the engine's UPDATE diff walk instead.
+            if (isOwnershipRelation()) {
+                final java.util.Collection<Object> currentParents = readByChildObjectId(childId, tx);
+                for (final Object currentParentId : currentParents) {
+                    if (!currentParentId.equals(parentId)) {
+                        unregisterForeignKey((Comparable<?>) currentParentId, childId, transaction);
+                    }
+                }
+            }
             fkCache.cacheInsert(new XdStorageForeignKeyPair(parentId, childId, clParentInfo, clChildInfo,
                     clParentField, XdStorageForeignKeyObjectChangeType.INSERT), tx);
 
