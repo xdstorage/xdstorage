@@ -2,10 +2,13 @@ package taskmgr.cli;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** {@code list}: every filter, every sort, the limit — and the alignment of the table. */
@@ -100,6 +103,61 @@ class CliListTest extends CliTestBase {
         assertEquals(List.of("Fix the build", "Write notes", "Dated draft"), titles(json("list", "--limit", "3")));
         assertEquals(List.of("Fix the build", "Write notes", "Dated draft", "Closed", "Loose"),
                 titles(json("list", "--limit", "50")));
+    }
+
+    @Test
+    void aTruncatedListSaysHowManyThereAre() {
+        fill();
+
+        assertEquals(0, run("list", "--limit", "3"));
+        assertTrue(out().contains("Tasks: 3\n"), out());
+        assertTrue(out().stripTrailing().endsWith("\nShowing 3 of 5 — use --limit to see more."), out());
+
+        // the total counts what the filters select, not every task
+        assertEquals(List.of("Fix the build"), titles(json("list", "--status", "open,wip", "--limit", "1")));
+        assertEquals(0, run("list", "--status", "open,wip", "--limit", "1"));
+        assertTrue(out().stripTrailing().endsWith("\nShowing 1 of 2 — use --limit to see more."), out());
+
+        // a whole list carries no note
+        assertEquals(0, run("list"));
+        assertFalse(out().contains("Showing"), out());
+        assertEquals(0, run("list", "--limit", "50"));
+        assertFalse(out().contains("Showing"), out());
+        assertEquals(0, run("list", "--limit", "5"));
+        assertFalse(out().contains("Showing"), out());
+        assertEquals(0, run("list", "--status", "done"));
+        assertEquals("Tasks: 1", out().lines().findFirst().orElseThrow(), out());
+        assertFalse(out().contains("Showing"), out());
+    }
+
+    @Test
+    void thePageTravelsWithTheJsonAnswer() {
+        fill();
+
+        final CliTestBase.Answer page = json("list", "--limit", "3");
+        assertEquals(3, page.list(null).size());
+        assertEquals(pageOf(5L, 3L, 3L), page.document().get("page"), out());
+
+        final CliTestBase.Answer whole = json("list");
+        assertEquals(5, whole.list(null).size());
+        assertEquals(pageOf(5L, 5L, null), whole.document().get("page"), out());
+
+        final CliTestBase.Answer filtered = json("list", "--status", "open,wip", "--limit", "1");
+        assertEquals(1, filtered.list(null).size());
+        assertEquals(pageOf(2L, 1L, 1L), filtered.document().get("page"), out());
+
+        final CliTestBase.Answer empty = json("list", "--status", "done", "-P", "1", "--limit", "4");
+        assertEquals(List.of(), empty.list(null));
+        assertEquals(pageOf(0L, 0L, 4L), empty.document().get("page"), out());
+        assertEquals(List.of("ok", "command", "data", "page"), new ArrayList<>(empty.document().keySet()), out());
+    }
+
+    private static Map<String, Object> pageOf(final Object total, final Object shown, final Object limit) {
+        final Map<String, Object> page = new LinkedHashMap<>();
+        page.put("total", total);
+        page.put("shown", shown);
+        page.put("limit", limit);
+        return page;
     }
 
     @Test

@@ -47,7 +47,8 @@ final class Schema {
                         + " every command that opens the storage answers IN_USE — list and show too;"
                         + " inspect and recipe never open it"));
         root.put("envelope", ordered(
-                "success", ordered("ok", true, "command", "<commands[].name>", "data", "<commands[].json>"),
+                "success", ordered("ok", true, "command", "<commands[].name>", "data", "<commands[].json>",
+                        "page", "for `list` only — see page; no other key stands here"),
                 "failure", ordered("ok", false, "command", "<name, or null>",
                         "error", ordered("code", "<errorCodes[].code>", "message", "<what is wrong>")),
                 "rules", List.of(
@@ -55,6 +56,11 @@ final class Schema {
                                 + " diagnostics go to stderr",
                         "a failure is printed as the failure envelope on stdout and as one line on stderr",
                         "the exit status is the code's exitStatus")));
+        root.put("page", ordered(
+                "where", "the envelope of `list`, next to data",
+                "total", "how many tasks the filters select",
+                "shown", "how many the answer holds — fewer than total when --limit cut the page",
+                "limit", "the --limit that was given, or null"));
         root.put("exitStatuses", exitStatuses());
         root.put("errorCodes", errorCodes());
         root.put("statuses", names());

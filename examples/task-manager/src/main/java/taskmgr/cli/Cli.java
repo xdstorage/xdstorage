@@ -280,7 +280,11 @@ public final class Cli implements Closeable {
         final Long tag = options.value("tag") == null ? null : manager.tag(options.value("tag")).getId();
         final List<Task> found = manager.tasks(values.filter(options, project, tag), sort, options.isSet("desc"));
         final List<Task> tasks = found.size() > limit ? List.copyOf(found.subList(0, limit)) : found;
-        emit(Command.LIST, JsonCodec.tasks(tasks), globals, out -> TextOutput.taskList(out, tasks));
+        // a page says how much of the whole it is — in the text, and in the envelope next to the data
+        final Map<String, Object> page = JsonCodec.object("page", JsonCodec.object(
+                "total", (long) found.size(), "shown", (long) tasks.size(),
+                "limit", options.value("limit") == null ? null : Integer.valueOf(limit)));
+        emit(Command.LIST, JsonCodec.tasks(tasks), page, globals, out -> TextOutput.taskList(out, tasks, found.size()));
         return 0;
     }
 
@@ -409,8 +413,19 @@ public final class Cli implements Closeable {
     /** Prints the answer of a command: the JSON envelope, or the text. */
     private void emit(final Command command, final Object data, final Globals globals,
                       final Consumer<PrintWriter> text) {
+        emit(command, data, Map.of(), globals, text);
+    }
+
+    /**
+     * Prints the answer of a command with what stands next to {@code data} in the envelope —
+     * {@code list} and its page.
+     */
+    private void emit(final Command command, final Object data, final Map<String, Object> beside,
+                      final Globals globals, final Consumer<PrintWriter> text) {
         if (globals.json()) {
-            out.println(Json.write(JsonCodec.success(command.word(), data), globals.pretty()));
+            final Map<String, Object> document = JsonCodec.success(command.word(), data);
+            document.putAll(beside);
+            out.println(Json.write(document, globals.pretty()));
         } else {
             text.accept(out);
         }

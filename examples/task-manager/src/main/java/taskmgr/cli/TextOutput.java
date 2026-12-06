@@ -64,14 +64,22 @@ final class TextOutput {
         return number + " " + thing + (number == 1 ? "" : "s");
     }
 
-    /** The list of tasks: a count line, then the table — or that there are none. */
-    static void taskList(final PrintWriter out, final List<Task> tasks) {
+    /**
+     * The list of tasks: a count line, then the table — or that there are none. A page cut by
+     * {@code --limit} says so: how many are shown of how many the filters select.
+     *
+     * @param total how many tasks the filters select
+     */
+    static void taskList(final PrintWriter out, final List<Task> tasks, final int total) {
         if (tasks.isEmpty()) {
             out.println("No tasks.");
             return;
         }
         out.println("Tasks: " + tasks.size());
         taskTable(out, tasks);
+        if (tasks.size() < total) {
+            out.println("Showing " + tasks.size() + " of " + total + " — use --limit to see more.");
+        }
     }
 
     /** The table of tasks, or {@code (none)}. */
