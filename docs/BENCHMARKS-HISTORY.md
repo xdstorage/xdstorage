@@ -281,6 +281,19 @@ fragment 100, the disclosed protocol deviations in the task file).
 | parentUpdate | 10 | 1000 (10k rel) | 11,873 | 12,054 | 9,656 | **1.25×** | **12,597** | **×1.3** |
 | parentUpdate | 1 | 10000 (10k rel) | 15,064 | 14,990 | 11,090 | **1.35×** | **16,203** | **×1.5** |
 
+The HISTORICAL 2.1.x-era continuation rows (the pre-head-to-head shape, kept for
+the record — the parentUpdate@10@10000 and the fkLookup reads; the reads are free,
+the values superseded by the 9-column fresh form above):
+
+| Shape | children | parents (relations) | plain | fk OFF | fk ON (2.1.x) | FK degradation |
+|---|---|---|---|---|---|---|
+| parentUpdate | 10 | 10000 (100k rel) | 11,863 | 12,107 | 8,985 | **1.35×** |
+| fkLookup (child→parent read) | 1 | 1000 (1k rel) | 65,169 | 65,496 | 80,036 | 0.82× |
+| fkLookup (child→parent read) | 10 | 1000 (10k rel) | 69,674 | 61,861 | 62,002 | 1.00× |
+| fkLookup (child→parent read) | 1 | 10000 (10k rel) | 63,736 | 63,814 | 76,035 | 0.84× |
+| fkLookup (child→parent read) | 10 | 10000 (100k rel) | 65,928 | 62,111 | 67,861 | 0.92× |
+
+
 The **fk ON (2.2.0 fresh)** column = the BENCH220 pass (2026-12-06, the same JMH
 instrument, the ±JMH CI in `bench220-final-2026-12/walls-digest.md`): the leafscan's
 O(N²)-kill lands exactly on the cascade shapes — the 10-children rows grew **×2.3–2.4**,
@@ -326,11 +339,6 @@ within the measured noise. The yaml golden fixtures 375/0 byte-stable. The
 remaining serialization = approaching the intrinsic floor (the writer I/O + the SB
 inflate + the collection walk); the FP-9 write baseline (the naive codec 3.0–3.68×)
 stands.
-| parentUpdate | 10 | 10000 (100k rel) | 11,863 | 12,107 | 8,985 | **1.35×** |
-| fkLookup (child→parent read) | 1 | 1000 (1k rel) | 65,169 | 65,496 | 80,036 | 0.82× |
-| fkLookup (child→parent read) | 10 | 1000 (10k rel) | 69,674 | 61,861 | 62,002 | 1.00× |
-| fkLookup (child→parent read) | 1 | 10000 (10k rel) | 63,736 | 63,814 | 76,035 | 0.84× |
-| fkLookup (child→parent read) | 10 | 10000 (100k rel) | 65,928 | 62,111 | 67,861 | 0.92× |
 
 **The reading (the honest verdict — after the FKWRITE keyed descent, 2026-11-23; the
 pre-fix table is in the task-21 record):**

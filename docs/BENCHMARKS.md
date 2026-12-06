@@ -63,6 +63,9 @@ the search sub-suite t ∈ {8,64,500}. One JVM per suite.
 
 
 ## The head-to-head: the canonical JMH CORE + the search family
+
+| benchmark | params | v2.1.5 | 2.2.0 | delta |
+|---|---|---|---|---|
 | commitBatch | batchSize=10 | 1,367 | 1,309 | ×0.96 (-4.3%) |
 | commitBatch | batchSize=100 | 138.4 | 142.3 | ×1.03 (+2.9%) |
 | commitBatch | batchSize=1000 | 13.82 | 10.69 | ×0.77 (-22.7%) |
@@ -99,6 +102,9 @@ BENCHMARKS-HISTORY for the 2.1.x durable baseline context). The scans beyond the
 noise: the loadById_indexBaseline ×0.95, the searchByOr ×0.96 (±5% noise band).
 
 ## The head-to-head: the FK A/B (the relations)
+
+| benchmark | children | parents | v2.1.5 | 2.2.0 | delta |
+|---|---|---|---|---|---|
 | cascadeSave | 1 | 1000 | 246.2 | 328.5 | ×1.33 |
 | cascadeSave | 1 | 10000 | 239.0 | 321.1 | ×1.34 |
 | cascadeSave | 10 | 1000 | 106.3 | 263.1 | **×2.48** |
