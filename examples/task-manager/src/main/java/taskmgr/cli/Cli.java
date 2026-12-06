@@ -4,6 +4,7 @@ import org.slf4j.LoggerFactory;
 import taskmgr.core.AppException;
 import taskmgr.core.Dashboard;
 import taskmgr.core.Inspector;
+import taskmgr.core.TaskChange;
 import taskmgr.core.TaskFilter;
 import taskmgr.core.TaskInput;
 import taskmgr.core.TaskManager;
@@ -256,17 +257,60 @@ public final class Cli implements Closeable {
         return 0;
     }
 
+    /**
+     * {@code edit}: one task or many. The ids on the command line take the same fields; an array
+     * on {@code --input} names a change per task. Either way it is one transaction.
+     */
     private int edit(final Options options, final Globals globals) {
-        final long id = TaskInputs.id(options.operands().get(0), "task");
         final TaskInputs values = new TaskInputs(LocalDate.now());
-        TaskInput changes = values.fromOptions(options);
+        final TaskInput fromOptions = values.fromOptions(options);
         final String input = options.value("input");
-        if (input != null) {
-            changes = TaskInputs.completed(JsonCodec.inputs(parseInput(input), false, values.today()).get(0), changes);
+        final List<String> ids = options.operands();
+        final List<TaskChange> changes = new ArrayList<>();
+        // several tasks answer {"updated": [...]}; one id without an array answers the task itself
+        boolean several = false;
+        if (input == null) {
+            for (final Long id : TaskInputs.ids(options)) {
+                changes.add(new TaskChange(id, fromOptions));
+            }
+            several = ids.size() > 1;
+        } else {
+            final Object parsed = parseInput(input);
+            if (parsed instanceof List) {
+                if (!ids.isEmpty()) {
+                    throw new AppException.Usage("an edit array names its tasks by `id` in every item — no id on"
+                            + " the command line");
+                }
+                for (final TaskChange change : JsonCodec.changes(parsed, values.today())) {
+                    changes.add(new TaskChange(change.id(), TaskInputs.completed(change.changes(), fromOptions)));
+                }
+                several = true;
+            } else {
+                if (ids.isEmpty()) {
+                    throw new AppException.Usage("the JSON object says what to change — the command line names the"
+                            + " task: edit ID --input … (an array names every task itself)");
+                }
+                // the JSON names what to change; every id on the command line takes it
+                final TaskInput fields = TaskInputs.completed(
+                        JsonCodec.inputs(parsed, false, values.today()).get(0), fromOptions);
+                for (final Long id : TaskInputs.ids(options)) {
+                    changes.add(new TaskChange(id, fields));
+                }
+                several = ids.size() > 1;
+            }
         }
-        final Task task = manager(globals).updateTask(id, changes);
-        emit(Command.EDIT, JsonCodec.task(task), globals,
-                out -> out.println("Updated task " + TextOutput.taskLine(task)));
+        final List<Task> tasks = manager(globals).updateTasks(changes);
+        if (!several) {
+            final Task task = tasks.get(0);
+            emit(Command.EDIT, JsonCodec.task(task), globals,
+                    out -> out.println("Updated task " + TextOutput.taskLine(task)));
+            return 0;
+        }
+        emit(Command.EDIT, JsonCodec.object("updated", JsonCodec.tasks(tasks)), globals, out -> {
+            for (final Task task : tasks) {
+                out.println("Updated task " + TextOutput.taskLine(task));
+            }
+        });
         return 0;
     }
 

@@ -90,7 +90,7 @@ class CliJsonInputTest extends CliTestBase {
     }
 
     @Test
-    void anArrayIsForCreatingNotForEditing() throws IOException {
+    void anArrayTakesNoIdOnTheCommandLine() throws IOException {
         final long task = createTask("x");
         final Path many = file("many.json", "[{\"title\":\"a\"},{\"title\":\"b\"}]");
 
@@ -98,7 +98,8 @@ class CliJsonInputTest extends CliTestBase {
 
         assertEquals(1, answer.status());
         assertEquals("USAGE", answer.error().get("code"));
-        assertEquals("an edit takes one JSON object, not an array", answer.error().get("message"));
+        assertEquals("an edit array names its tasks by `id` in every item — no id on the command line",
+                answer.error().get("message"));
         assertEquals(List.of("x"), titles(json("list")));
     }
 

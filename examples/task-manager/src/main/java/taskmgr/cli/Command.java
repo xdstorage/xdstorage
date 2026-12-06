@@ -34,26 +34,32 @@ public enum Command {
         "add \"Fix the build\" -p Engine -P 1 -d +2d -t bug,urgent -D \"Fails since the RC\"",
         "add \"Release\" --status draft --input - < tasks.json"),
 
-    EDIT("edit", "ID", new String[] {"update"},
-        "Change a task: any of its fields in one go. A project is left with --no-project, a due"
-                + " date with --no-due, a description with a blank --description.",
-        "task",
-        new Option[] {
-            Option.value("title", Option.NONE, "TEXT", "the new title"),
-            Option.value("status", 's', "STATUS", "DRAFT, OPEN, WIP or DONE"),
-            Option.value("priority", 'P', "1-5", "1 is the highest"),
-            Option.value("due", 'd', "DATE|none", "YYYY-MM-DD, today, tomorrow or +N[d|w|m]; none clears it"),
-            Option.flag("no-due", Option.NONE, "remove the due date"),
-            Option.value("description", 'D', "TEXT", "the new description; blank clears it"),
-            Option.value("project", 'p', "ID|NAME", "move the task to this project"),
-            Option.flag("no-project", Option.NONE, "remove the task from its project"),
-            Option.values("add-tag", Option.NONE, "NAME[,NAME]", "a tag to attach; may be repeated"),
-            Option.values("remove-tag", Option.NONE, "NAME[,NAME]", "a tag to detach; may be repeated"),
-            Option.value("input", Option.NONE, "FILE|-", "one JSON object with the fields of taskInput"
-                    + " (see `schema`); `-` reads the standard input")},
-        1, 1, true, false,
-        "edit 7 --status wip --priority 1",
-        "edit 7 --project Docs --remove-tag bug --no-due"),
+    EDIT("edit", "ID…", new String[] {"update"},
+            "Change one task or many. The ids on the command line take the same fields"
+                    + " (`edit 7 12 -P 2`); --input takes an array, [{id, fields…}, …], when the tasks change"
+                    + " each its own way — one transaction either way: when one is refused, none changes."
+                    + " A project is left with --no-project, a due date with --no-due, a description with a"
+                    + " blank --description.",
+            "task — one id; {\"updated\": [task, …]} — several ids, or an --input array",
+            new Option[] {
+                    Option.value("title", Option.NONE, "TEXT", "the new title"),
+                    Option.value("status", 's', "STATUS", "DRAFT, OPEN, WIP or DONE"),
+                    Option.value("priority", 'P', "1-5", "1 is the highest"),
+                    Option.value("due", 'd', "DATE|none", "YYYY-MM-DD, today, tomorrow or +N[d|w|m]; none clears it"),
+                    Option.flag("no-due", Option.NONE, "remove the due date"),
+                    Option.value("description", 'D', "TEXT", "the new description; blank clears it"),
+                    Option.value("project", 'p', "ID|NAME", "move the task to this project"),
+                    Option.flag("no-project", Option.NONE, "remove the task from its project"),
+                    Option.values("add-tag", Option.NONE, "NAME[,NAME]", "a tag to attach; may be repeated"),
+                    Option.values("remove-tag", Option.NONE, "NAME[,NAME]", "a tag to detach; may be repeated"),
+                    Option.value("input", Option.NONE, "FILE|-", "JSON: one object with the fields of taskInput"
+                            + " for the id on the command line, or an array [{id, fields…}] that names every task"
+                            + " itself (see `schema`); `-` reads the standard input; what the options say wins")},
+            1, Integer.MAX_VALUE, true, false,
+            "edit 7 --status wip --priority 1",
+            "edit 7 12 --priority 2 --add-tag urgent",
+            "edit 7 --project Docs --remove-tag bug --no-due",
+            "edit --input changes.json"),
 
     LIST("list", "", new String[] {"ls"},
         "List tasks. Every filter narrows the list; the other criteria are exact (a project, a"

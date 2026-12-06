@@ -533,7 +533,8 @@ public final class TaskManager implements AutoCloseable {
     }
 
     /**
-     * Changes a task: any subset of its fields, its project, its tags.
+     * Changes a task: any subset of its fields, its project, its tags — see
+     * {@link #updateTasks(List)}.
      *
      * @param id      the task
      * @param changes what to change — see {@link TaskInput}
@@ -543,60 +544,122 @@ public final class TaskManager implements AutoCloseable {
      * @throws AppException.NotFound   when there is no such task, or the named project does not exist
      */
     public Task updateTask(final long id, final TaskInput changes) {
-        if (changes == null || !changes.hasAnyChange()) {
+        return updateTasks(List.of(new TaskChange(id, changes))).get(0);
+    }
+
+    /**
+     * Changes tasks in one transaction — what {@code edit} does for several ids or for an array.
+     * Nothing is written until every id is a task and every named project resolves; a change that
+     * the storage refuses later rolls the whole transaction back, so none of the tasks changes.
+     * A task named twice is changed twice, in the order given.
+     *
+     * @param changes the changes, in the order given
+     * @return the changed tasks, each once, in the order of their first mention
+     * @throws AppException.Usage      when a change changes nothing
+     * @throws AppException.Validation when a value is out of range
+     * @throws AppException.NotFound   when there is no such task, or a named project does not exist
+     */
+    public List<Task> updateTasks(final List<TaskChange> changes) {
+        if (changes == null || changes.isEmpty()) {
             throw new AppException.Usage("nothing to change — give at least one field");
         }
-        TaskInput.validateForChange(changes);
+        // the ids of one command line share one input: the refusal names no task then — an array,
+        // where every item is its own change, hears which task it is
+        final boolean oneInput = changes.size() == 1 || changes.stream().skip(1)
+                .allMatch(change -> change.changes() == changes.get(0).changes());
+        for (final TaskChange change : changes) {
+            if (change.changes() == null || !change.changes().hasAnyChange()) {
+                throw new AppException.Usage(oneInput
+                        ? "nothing to change — give at least one field"
+                        : "nothing to change for task #" + change.id() + " — give at least one field");
+            }
+            TaskInput.validateForChange(change.changes());
+        }
+        final List<Long> ids = new ArrayList<>(changes.size());
+        for (final TaskChange change : changes) {
+            ids.add(change.id());
+        }
         return write((s, tx) -> {
-            final Task task = loadTask(s, tx, id);
-            final LocalDateTime now = LocalDateTime.now();
+            final Map<Long, Task> tasks = new LinkedHashMap<>();
+            for (final Task task : loadTasks(s, tx, ids)) {
+                tasks.put(task.getId(), task);
+            }
 
             // resolve first — nothing is written until every reference is known
-            Project target = null;
-            boolean moving = false;
-            if (changes.isProjectSet()) {
-                target = changes.getProject() == null ? null : resolveProject(s, tx, changes.getProject());
-                final Long currentId = task.getParent() == null ? null : task.getParent().getId();
-                moving = !Objects.equals(currentId, target == null ? null : target.getId());
+            final List<Project> targets = new ArrayList<>(changes.size());
+            for (final TaskChange change : changes) {
+                targets.add(change.changes().isProjectSet() && change.changes().getProject() != null
+                        ? resolveProject(s, tx, change.changes().getProject())
+                        : null);
             }
-            final List<String> names = new ArrayList<>(task.getTagNames());
-            for (final String tagName : changes.getAddTags()) {
-                if (!names.contains(tagName)) {
-                    names.add(tagName);
-                }
-            }
-            names.removeAll(changes.getRemoveTags());
-
-            if (changes.getTitle() != null) {
-                task.setTitle(changes.getTitle().trim());
-            }
-            applyFields(task, changes, false);
-            task.setTagNames(names);
-            task.setUpdatedAt(now);
-
-            if (moving) {
-                // the engine's move: the child, the new parent, then the old one
-                final Long previousId = task.getParent() == null ? null : task.getParent().getId();
-                task.setParent(target);
-                s.update(task, tx);
-                if (target != null) {
-                    target.addTask(task);
-                    s.update(target, tx);
-                }
-                if (previousId != null) {
-                    final Project previous = s.load(Project.class, previousId, tx);
-                    previous.removeTask(task);
-                    s.update(previous, tx);
-                }
-            } else {
-                s.update(task, tx);
-            }
-            // by what the task ends up carrying, not by what was added: a name added and
-            // removed in one edit leaves no tag behind
+            final LocalDateTime now = LocalDateTime.now();
             final Map<String, Tag> fresh = new HashMap<>();
-            saveMissingTags(s, tx, names, fresh);
-            return hydrateTask(s, tx, task, tagsByName(s, tx, fresh));
+            for (int i = 0; i < changes.size(); i++) {
+                changeTask(s, tx, tasks.get(changes.get(i).id()), changes.get(i).changes(), targets.get(i), now,
+                        fresh);
+            }
+            final Map<String, Tag> tags = tagsByName(s, tx, fresh);
+            final List<Task> result = new ArrayList<>(tasks.size());
+            for (final Task task : tasks.values()) {
+                result.add(hydrateTask(s, tx, task, tags));
+            }
+            return result;
         });
+    }
+
+    /**
+     * Applies one change to a loaded task inside its transaction: the fields, the tags, the move
+     * to another project.
+     *
+     * @param task   the task, loaded in this transaction
+     * @param target the project the change names, resolved in this transaction — {@code null} to
+     *               detach, or when the change does not touch the project
+     * @param now    the time of the change
+     * @param fresh  the tags this transaction saved, by name — see {@link #saveMissingTags}
+     */
+    private static void changeTask(final IXdFileStorage s, final IXdStorageTransaction tx, final Task task,
+                                   final TaskInput changes, final Project target, final LocalDateTime now,
+                                   final Map<String, Tag> fresh) throws XdStorageException {
+        boolean moving = false;
+        if (changes.isProjectSet()) {
+            final Long currentId = task.getParent() == null ? null : task.getParent().getId();
+            moving = !Objects.equals(currentId, target == null ? null : target.getId());
+        }
+        final List<String> names = new ArrayList<>(task.getTagNames());
+        for (final String tagName : changes.getAddTags()) {
+            if (!names.contains(tagName)) {
+                names.add(tagName);
+            }
+        }
+        names.removeAll(changes.getRemoveTags());
+
+        if (changes.getTitle() != null) {
+            task.setTitle(changes.getTitle().trim());
+        }
+        applyFields(task, changes, false);
+        task.setTagNames(names);
+        task.setUpdatedAt(now);
+
+        if (moving) {
+            // the engine's move: the child, the new parent, then the old one
+            final Long previousId = task.getParent() == null ? null : task.getParent().getId();
+            task.setParent(target);
+            s.update(task, tx);
+            if (target != null) {
+                target.addTask(task);
+                s.update(target, tx);
+            }
+            if (previousId != null) {
+                final Project previous = s.load(Project.class, previousId, tx);
+                previous.removeTask(task);
+                s.update(previous, tx);
+            }
+        } else {
+            s.update(task, tx);
+        }
+        // by what the task ends up carrying, not by what was added: a name added and
+        // removed in one edit leaves no tag behind
+        saveMissingTags(s, tx, names, fresh);
     }
 
     /**

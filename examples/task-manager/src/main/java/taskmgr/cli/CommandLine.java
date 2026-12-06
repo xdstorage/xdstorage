@@ -256,8 +256,9 @@ public final class CommandLine {
 
         private void check(final Command command) {
             final int count = options.operands().size();
-            // `add --input` takes the title from the JSON
-            final int minimum = command == Command.ADD && options.given("input") ? 0 : command.minOperands();
+            // `add --input` takes the title from the JSON; `edit --input` may be an array that names every task
+            final boolean fromInput = options.given("input") && (command == Command.ADD || command == Command.EDIT);
+            final int minimum = fromInput ? 0 : command.minOperands();
             if (count < minimum || count > command.maxOperands()) {
                 final String takes = command.operands().isEmpty()
                         ? "takes no operands"

@@ -89,7 +89,7 @@ prints the same as JSON. Global options go before or after the command: `--data 
 | Command | What it does |
 |---|---|
 | `add [TITLE] -p PROJECT -s STATUS -P 1-5 -d DATE -D TEXT -t TAG[,TAG]` | Create a task. A tag that does not exist is created; the project must exist. `--input FILE|-` takes JSON instead — an array creates many tasks in one transaction |
-| `edit ID [--title T] [-s S] [-P N] [-d DATE\|none] [-D TEXT] [-p PROJECT \| --no-project] [--add-tag T] [--remove-tag T]` | Change a task: any of its fields in one go |
+| `edit ID… [--title T] [-s S] [-P N] [-d DATE\|none] [-D TEXT] [-p PROJECT \| --no-project] [--add-tag T] [--remove-tag T] [--input FILE\|-]` | Change one task or many, in one transaction. Every id on the command line takes the same fields (`edit 7 12 -P 2`); `--input` takes an array, `[{id, …fields}, …]`, when the tasks change each its own way |
 | `list [-p PROJECT] [--no-project] [-s S[,S]] [--open] [-P N] [-t TAG] [-d WINDOW] [-q TEXT] [--sort S] [--desc] [--limit N]` | List tasks. Sorted by due date by default. A page cut by `--limit` says so: `Showing 20 of 147 — use --limit to see more.` |
 | `show ID…` | Print tasks in full |
 | `done ID…` | Mark tasks done — all of them in one transaction |
@@ -110,7 +110,8 @@ date is `YYYY-MM-DD`, `today`, `tomorrow` or `+N[d|w|m]`; a due window is `overd
 a task by its id; a tag by its exact name.
 
 Every command that changes something is one transaction: `add --input` with ten tasks, `done`
-with five ids, a `project rm --delete-tasks` — when one item is refused, nothing changes.
+with five ids, `edit 7 12 13 -P 2`, an `edit --input` array, a `project rm --delete-tasks` — when
+one item is refused, nothing changes.
 
 ## For programs and agents
 
@@ -163,8 +164,8 @@ What an agent should know:
   the parser: the options, the JSON shapes, the codes.
 - **A typo in a tag becomes a tag.** `--tag` attaches by name and creates what does not exist.
   `tag list` shows what exists; `tag rename` and `tag rm` correct it.
-- **Bulk means all or nothing.** `add --input -` with an array, `done 1 2 3`, `rm 1 2 --yes`: one
-  transaction. Check the result, not the half of it.
+- **Bulk means all or nothing.** `add --input -` with an array, `done 1 2 3`, `edit 1 2 3 -P 2`,
+  an `edit --input` array, `rm 1 2 --yes`: one transaction. Check the result, not the half of it.
 - **Many commands, one open storage: the shell as a batch.**
 
   ```bash
@@ -198,6 +199,17 @@ it); `add` also takes an array:
 
 `project` is an id or a name; `tags` creates a task with those tags; `addTags` and `removeTags`
 are for a change. An unknown field is `USAGE` — a misspelled key never passes silently.
+
+`edit --input` takes one object — for the id on the command line, completed by the options — or
+an array that names every task itself:
+
+```json
+[{"id": 1, "title": "Write the notes", "status": "wip"},
+ {"id": "12", "priority": 1, "addTags": ["urgent"]}]
+```
+
+The options complete every item, and what they say wins (`edit --input changes.json -P 2`). One
+id answers the task; several ids, or an array, answer `{"updated": [task, …]}`.
 
 ## The window
 
