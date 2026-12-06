@@ -1,0 +1,280 @@
+# XdStorage Task Manager
+
+A task tracker built on [XdStorage](../../README.md), the embedded object store for Java —
+and the engine's worked example: the same application shows a data model on disk, a foreign-key
+relation, a search index, one transaction per command, the folder lock and the read-only
+inspection for agents.
+
+One application, three ways in:
+
+- **the CLI** — one command per process, text for people or one JSON document for programs;
+- **the shell** — the same commands typed in a terminal, or piped as a batch;
+- **the window** — Swing: four screens and an editor dialog.
+
+## Contents
+
+- [Build and run](#build-and-run)
+- [The data folder and the home](#the-data-folder-and-the-home)
+- [Commands](#commands)
+- [For programs and agents](#for-programs-and-agents)
+- [The window](#the-window)
+- [How it uses the engine](#how-it-uses-the-engine)
+- [The sources](#the-sources)
+- [Tests](#tests)
+
+## Build and run
+
+```bash
+# once: the engine and its codegen plugin in the local repository (or take both from Maven Central)
+mvn install -DskipTests                                      # the engine, in the repository root
+mvn -f tools/xdstorage-codegen-maven-plugin/pom.xml install  # the plugin
+
+mvn -f examples/task-manager/pom.xml package     # runs the tests, then builds target/task-manager.jar
+./examples/task-manager/task-manager.sh help     # runs the jar; builds it first when it is missing
+java -jar examples/task-manager/target/task-manager.jar dashboard
+```
+
+Needs JDK 17+. The jar is self-contained (the engine is shaded in), so it runs from any folder
+and may be copied anywhere. The wrapper classes of the entities are generated **at build time**
+by the engine's codegen plugin: nothing is compiled at run time, and no `gencode/` folder appears
+in the working directory — which is what a CLI called by a script or an agent from anywhere
+depends on.
+
+## The data folder and the home
+
+| What | Where |
+|---|---|
+| the data folder | `--data DIR`, else `$TASK_MANAGER_DATA`, else `storage/` under the application's home |
+| the application's home | `$TASK_MANAGER_HOME`, else `~/.task-manager` |
+| the log | `logs/task-manager.log` under the home: what the engine and the application log (WARN and above also go to stderr) |
+
+The log file appears with the first line written: `help`, `version` and `schema` never open the
+storage and leave no folder behind.
+
+What a data folder holds:
+
+```
+storage/
+├── .xdstorage.lock          held while a process has the folder open
+├── .xdstorage.meta
+├── data/                    one YAML file per record — readable with any editor
+│   ├── Project/Project-1.yaml
+│   ├── Tag/Tag-1.yaml
+│   └── Task/Task-1.yaml
+├── indexes/                 the id indexes, the search index, the relation's trees
+├── structure/               the id counters, the structure journal
+└── tx-commit.yaml           the commit journal
+```
+
+Three rules of the folder:
+
+- **One user at a time.** The engine locks the folder while a process has it open. While the
+  window is open, every command that opens the storage answers `IN_USE` (exit status 3) — `list`
+  and `show` too. `inspect` and `recipe` never open the storage: they work regardless.
+- **Read the files freely, write through the application.** The records are plain YAML and stay
+  readable while the application runs; a write of your own bypasses the lock's protection and the
+  journals. `inspect` is the supported way to look from outside.
+- **Ids are not consecutive.** The engine allocates ids in blocks per process, so the first task
+  of a new process is `1`, the next process continues from `101`, and so on. An id is stable and
+  unique; nothing else should be read into it.
+
+A copy of a closed folder is a complete backup: copy the folder, nothing is held open in between.
+
+## Commands
+
+`task-manager help` lists them, `task-manager help COMMAND` explains one, `task-manager schema`
+prints the same as JSON. Global options go before or after the command: `--data DIR`, `--json`,
+`--pretty`, `-h`, `-V`.
+
+| Command | What it does |
+|---|---|
+| `add [TITLE] -p PROJECT -s STATUS -P 1-5 -d DATE -D TEXT -t TAG[,TAG]` | Create a task. A tag that does not exist is created; the project must exist. `--input FILE|-` takes JSON instead — an array creates many tasks in one transaction |
+| `edit ID [--title T] [-s S] [-P N] [-d DATE\|none] [-D TEXT] [-p PROJECT \| --no-project] [--add-tag T] [--remove-tag T]` | Change a task: any of its fields in one go |
+| `list [-p PROJECT] [--no-project] [-s S[,S]] [--open] [-P N] [-t TAG] [-d WINDOW] [-q TEXT] [--sort S] [--desc] [--limit N]` | List tasks. Sorted by due date by default |
+| `show ID…` | Print tasks in full |
+| `done ID…` | Mark tasks done — all of them in one transaction |
+| `rm ID… --yes` | Delete tasks in one transaction |
+| `project add NAME [-D TEXT]` · `project list` · `project rename ID\|NAME NEW-NAME [-D TEXT]` · `project rm ID\|NAME [--delete-tasks] --yes` | Projects. A project that still holds tasks is refused unless `--delete-tasks` deletes them with it |
+| `tag add NAME [--color #RRGGBB]` · `tag list` · `tag rename OLD-NAME NEW-NAME [--color #RRGGBB]` · `tag rm NAME --yes` | Tags. A deleted tag is detached from every task that carries it; a renamed one stays on them |
+| `dashboard` | The counts by status, and the work with dates: overdue, due today, due in the week ahead |
+| `inspect` · `recipe` | Look at the data folder without opening it: the classes and their counts, the findings, the recovery steps |
+| `schema` | The machine-readable contract: every command with its options and JSON shape, the entities, the codes |
+| `shell` | Read commands from the terminal, one per line, until `quit`; without a terminal, read the whole standard input |
+| `gui` | Open the window |
+| `help [COMMAND]` · `version` | |
+
+Statuses are `DRAFT`, `OPEN`, `WIP`, `DONE` — in any case (`wip`); the aliases `new`, `todo`,
+`doing`, `in-progress`, `progress`, `closed`, `complete` and `completed` are accepted too. A due
+date is `YYYY-MM-DD`, `today`, `tomorrow` or `+N[d|w|m]`; a due window is `overdue`, `today`,
+`week`, `none`, `before:D`, `after:D` or `on:D`. A project is named by its id or its exact name;
+a task by its id; a tag by its exact name.
+
+Every command that changes something is one transaction: `add --input` with ten tasks, `done`
+with five ids, a `project rm --delete-tasks` — when one item is refused, nothing changes.
+
+## For programs and agents
+
+### One document per command
+
+With `--json`, stdout carries exactly one JSON document and nothing else:
+
+```json
+{"ok":true,"command":"list","data":[{"id":1,"title":"Fix the build","description":"Fails since the RC",
+"status":"OPEN","priority":1,"dueDate":"2030-01-15","createdAt":"2026-12-06T10:00:00",
+"updatedAt":"2026-12-06T10:00:00","project":{"id":1,"name":"Engine"},
+"tags":[{"id":1,"name":"bug","color":null},{"id":2,"name":"urgent","color":null}]}]}
+```
+
+```json
+{"ok":false,"command":"edit","error":{"code":"NOT_FOUND","message":"no task #99"}}
+```
+
+On a failure the same document is printed on stdout and one line for the eye on stderr; never a
+stack trace (the log under the home has it; in text mode a usage error adds a pointer to
+`help`). Dates are ISO. `--pretty` indents.
+
+### The exit status is the code
+
+| Exit | `error.code` | When |
+|---:|---|---|
+| 0 | — | the command succeeded |
+| 1 | `USAGE` | a command, an option or a JSON field was used wrongly |
+| 1 | `VALIDATION` | a value is missing, blank or out of range |
+| 2 | `NOT_FOUND` | no task, project or tag has this id or name |
+| 3 | `CONFLICT` | a rule refuses the change: a name is in use, a project still holds tasks |
+| 3 | `IN_USE` | the data folder is open in another process — the window, most likely |
+| 4 | `STORAGE` | the storage failed |
+
+### Start here
+
+```bash
+task-manager schema                          # the contract: commands, options, JSON shapes, codes
+task-manager project add Engine --json
+task-manager add "Fix the build" -p Engine -t bug,urgent -d +2d --json
+task-manager list --json                     # every task; filter and sort in your own code as you like
+task-manager edit 1 --status wip --add-tag urgent --json
+task-manager inspect --json                  # the folder from outside — also while the window is open
+```
+
+What an agent should know:
+
+- **Ask for the contract, do not guess it.** `schema` is generated from the same definitions as
+  the parser: the options, the JSON shapes, the codes.
+- **A typo in a tag becomes a tag.** `--tag` attaches by name and creates what does not exist.
+  `tag list` shows what exists; `tag rename` and `tag rm` correct it.
+- **Bulk means all or nothing.** `add --input -` with an array, `done 1 2 3`, `rm 1 2 --yes`: one
+  transaction. Check the result, not the half of it.
+- **Many commands, one open storage: the shell as a batch.**
+
+  ```bash
+  task-manager shell --json <<END
+  project add Engine
+  add "Fix the build" -p Engine
+  list --tag bug
+  END
+  ```
+
+  One document per command on stdout; the exit status is that of the last failing command.
+- **`IN_USE` is not an error to retry blindly.** The window holds the folder. Read with `inspect`
+  meanwhile, or close the window.
+- **Lists are small and whole.** `list --json` reads every task anyway, so fetching all and
+  filtering client-side costs nothing extra. `--query` is a case-insensitive substring of the
+  title or the description.
+
+### The JSON input
+
+`add --input` and `edit --input` take one object with the fields of `taskInput` (`schema` prints
+it); `add` also takes an array:
+
+```json
+[{"title":"Write the notes","project":"Engine","tags":["docs"],"status":"draft"},
+ {"title":"Release","priority":1,"dueDate":"+2w"}]
+```
+
+`project` is an id or a name; `tags` creates a task with those tags; `addTags` and `removeTags`
+are for a change. An unknown field is `USAGE` — a misspelled key never passes silently.
+
+## The window
+
+```bash
+task-manager gui [--data DIR]
+```
+
+Four screens — **Tasks**, **Dashboard**, **Projects**, **Tags** — over one open storage. The task
+list has the filters of `list` (a project, a status, a tag, a due window, a search), a sort by
+clicking a column header, and *New*, *Edit*, *Done*, *Delete*. The editor dialog holds every field
+of a task, the project and the tags. A failure is shown in a dialog; the window stays (after a
+failure of the storage itself the dialog says when to start the application again). Storage
+calls run on the event thread, which is enough for a personal task list.
+
+The window holds the folder while it is open — see *One user at a time* above.
+
+## How it uses the engine
+
+The model, and what building it taught about the engine 2.2.0 (the full record, with the
+reproducers, is [docs/tasks/2.3.0/05](../../docs/tasks/2.3.0/05-task-manager-example.md)):
+
+- **Entities.** `Task`, `Project` and `Tag` are stored as class objects in YAML; the id field
+  carries `@XdStorageObjectId`.
+- **One relation.** `Project.tasks` (`@XdStorageAutoSave`) and `Task.parent`
+  (`@XdStorageParentObject`) are the two sides of a foreign key. The application keeps them in
+  step the way [GUIDE § Foreign keys](../../docs/GUIDE.md#foreign-keys-and-the-secondary-keys)
+  says: a task enters a project through the project's collection — set the parent, add the task,
+  update the project; a move updates the task, the new project, then the old one.
+- **One indexed field.** `Task.status` has the search index `by_status`: it serves `--status`
+  (EQUALS and IN over the enum) and the dashboard counts. Everything else is filtered in memory.
+- **Tags are names.** A task stores `tagNames: List<String>`; `Task.getTags()` is a view the
+  service fills in when it reads the task, never stored. A tag that does not exist is saved by
+  the application in the transaction of the tasks that carry it.
+- **Why so little** — one relation, one index, tags by name: with the engine 2.2.0 a task–tag
+  relation made ordinary commands fail at the commit (`Index: -1`), and so did a search index on
+  the tags or on the projects (each one by itself). With this model every flow the tests,
+  the command matrices and the soak exercise commits. When the engine is fixed, the indexes can
+  come back — `Tag` and `Project` say where.
+- **A deletion updates every project.** The engine keeps a foreign-key pair between a task and
+  every project that ever held it, and refuses to delete the task while one of them gets no
+  update in the same transaction. The application does not keep a history of moves, so it updates
+  every project when tasks are deleted.
+- **Ready snapshots.** What the storage loads carries ids in its references. The service loads
+  what a command needs inside its transaction and hands out complete objects; nothing returned
+  depends on a transaction still being open.
+- **After a failure, a reopen.** A rolled-back update or delete does not restore its search-index
+  entry in the open instance; after a failed transaction the service closes and reopens the
+  storage.
+
+## The sources
+
+```
+taskmgr/
+├── Main.java              the entry point: the exit status, the writers, System.exit
+├── cli/                   the parser, the commands, the text tables, the shell, the schema
+├── core/                  TaskManager (one operation — one transaction), the filter and the sort,
+│                          the dashboard, the inspection, the exceptions
+├── json/                  a small JSON module: the writer and a strict parser
+├── gui/                   the window: the screens, the tables, the editor dialog
+└── model/                 Task, Project, Tag, TaskStatus — the entities
+```
+
+The application code depends on the engine alone and logs through SLF4J; logback is a runtime
+dependency configured by `logback.xml`.
+
+## Tests
+
+```bash
+mvn -f examples/task-manager/pom.xml test
+```
+
+185 tests, on the real engine, in temporary folders. Beyond the unit tests of the parser, the
+JSON module and the forms:
+
+- `TaskManagerSoakTest` — 16 seeds × 250 random commands over a folder reopened after every
+  command, each command followed by a comparison of the storage with a mirror: the records, the
+  project collections, the status index, the filters, the dashboard.
+- `CliFlowsTest` — the command flows the engine tripped on, one process-like open per command.
+- `CliProcessTest` — the application as a real process: the environment variables, the help
+  through a pipe, the home folder that read-only commands do not create.
+- `ScreensTest` — the screens built without a display, over a real storage.
+
+## License
+
+Apache-2.0 — the project's [LICENSE](../../LICENSE).

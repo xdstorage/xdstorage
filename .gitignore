@@ -22,3 +22,6 @@ tools/layout200-fixture/golden-2000/
 .jqwik-database
 tx-commit.yaml
 dependency-reduced-pom.xml
+
+# the local data of the task-manager example (its CLI stores in ~/.task-manager/storage by default)
+/examples/task-manager/data/
