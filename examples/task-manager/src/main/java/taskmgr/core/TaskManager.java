@@ -326,7 +326,8 @@ public final class TaskManager implements AutoCloseable {
                     throw translate(e, null);
                 }
                 if (attempt == 1) {
-                    LOG.warn("the storage refused a write — an index does not reach a record;"
+                    // for the log: the refusal line the command answers in the end says of the retry
+                    LOG.info("the storage refused a write — an index does not reach a record;"
                             + " trying once more on the reopened storage: {}", e.toString());
                     continue;
                 }

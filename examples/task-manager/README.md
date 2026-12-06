@@ -356,7 +356,7 @@ dependency configured by `logback.xml`.
 mvn -f examples/task-manager/pom.xml test
 ```
 
-233 tests, on the real engine, in temporary folders. Beyond the unit tests of the parser, the
+234 tests, on the real engine, in temporary folders. Beyond the unit tests of the parser, the
 JSON module and the forms:
 
 - `TaskManagerSoakTest` — 16 seeds × 250 random commands over a folder reopened after every
@@ -364,8 +364,8 @@ JSON module and the forms:
   project collections, the status index, the filters, the dashboard.
 - `CliFlowsTest` — the command flows the engine tripped on, one process-like open per command.
 - `CliProcessTest` — the application as a real process: the environment variables, the help
-  through a pipe, the home folder that read-only commands do not create, and that a warning is
-  said once on the error stream and kept in the log.
+  through a pipe, the home folder that read-only commands do not create, and that a warning and
+  a refused write are one line each on the error stream — the log keeps their trace.
 - `CliListTest`, `CliBulkEditTest`, `CliReopenMergeTest` — a page that knows its size, the
   search over the title and the description, an edit of many tasks in one transaction, the merge
   of two tags.
