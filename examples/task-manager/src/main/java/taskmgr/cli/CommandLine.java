@@ -12,7 +12,7 @@ import java.util.Map;
  * The command word comes first, after optional global options ({@code --json}, {@code --data},
  * … — they are accepted after the command too). What follows belongs to the command: its options
  * in either form ({@code --project Engine}, {@code --project=Engine}, {@code -p Engine},
- * {@code -pEngine}) and its operands. {@code --} ends the options, so a title may start with a
+ * {@code -pEngine}, {@code -p=Engine}) and its operands. {@code --} ends the options, so a title may start with a
  * dash. Everything structural is decided here — an unknown command or option, a missing or
  * repeated value, a wrong number of operands, a conflicting pair, a destructive command without
  * {@code --yes} — before anything is opened.
@@ -215,7 +215,9 @@ public final class CommandLine {
                         + "; the global ones are " + globalsList()));
             }
 
-            // --name=value, -name; a short value option may carry its value attached: -pEngine
+            // --name=value, -name; a short value option may carry its value attached: -pEngine —
+            // behind an equals sign too: -p=Engine (a search text that starts with one is still
+            // given as --query==… or as the next argument)
             String value = equals < 0 ? null : body.substring(equals + 1);
             final String attached = longForm || body.length() < 2 ? "" : body.substring(1);
             if (!option.takesValue()) {
@@ -227,7 +229,7 @@ public final class CommandLine {
                 }
             } else if (value == null) {
                 if (!attached.isEmpty()) {
-                    value = attached;
+                    value = attached.substring(attached.charAt(0) == '=' ? 1 : 0);
                 } else if (index + 1 < argv.length) {
                     value = argv[++index];
                 } else {

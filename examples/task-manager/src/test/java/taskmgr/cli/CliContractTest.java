@@ -130,6 +130,9 @@ class CliContractTest extends CliTestBase {
                 new ArrayList<>(Json.castMap(contract.get("page")).keySet()));
         assertEquals("for `list` only — see page; no other key stands here",
                 Json.castMap(Json.castMap(contract.get("envelope")).get("success")).get("page"));
+        assertEquals("-n VALUE, -nVALUE, or -n=VALUE", Json.castMap(contract.get("optionSyntax")).get("short"));
+        assertEquals(List.of("where", "words", "scope", "answer"),
+                new ArrayList<>(Json.castMap(contract.get("query")).keySet()));
         assertTrue(Files.notExists(data()));
 
         for (final Map<String, Object> command : commands) {

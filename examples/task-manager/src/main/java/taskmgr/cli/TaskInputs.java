@@ -206,6 +206,6 @@ final class TaskInputs {
         }
         final Integer priority = options.value("priority") == null ? null : priority(options.value("priority"));
         final DueWindow due = options.value("due") == null ? DueWindow.ANY : dueWindow(options.value("due"));
-        return new TaskFilter(statuses, project, priority, tag, due, options.value("query"));
+        return TaskFilter.withText(statuses, project, priority, tag, due, options.value("query"));
     }
 }

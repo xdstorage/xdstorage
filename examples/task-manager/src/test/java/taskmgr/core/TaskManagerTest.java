@@ -504,20 +504,20 @@ class TaskManagerTest {
                 new TaskFilter(Set.of(), null, null, null, DueWindow.parse("on:" + today.minusDays(3)), null),
                 TaskSort.ID, false)));
 
-        assertEquals(List.of(overdue.getId()), ids(tm.tasks(
-                new TaskFilter(Set.of(), null, null, null, null, "fix".toUpperCase(java.util.Locale.ROOT)),
-                TaskSort.ID, false)), "the text filter ignores case and looks at the title");
-        assertEquals(List.of(todayTask.getId()), ids(tm.tasks(
-                new TaskFilter(Set.of(), null, null, null, null, "The GUIDE"), TaskSort.ID, false)),
-                "...at the description, in any case");
-        assertEquals(5, tm.tasks(new TaskFilter(Set.of(), null, null, null, null, "   "), TaskSort.ID, false).size(),
-                "a blank query is no filter");
+        assertEquals(List.of(overdue.getId()), ids(tm.tasks(TaskFilter.withText(Set.of(), null, null, null, null,
+                "fix".toUpperCase(java.util.Locale.ROOT)), TaskSort.ID, false)),
+                "the text filter ignores case and looks at the title");
+        assertEquals(List.of(todayTask.getId()), ids(tm.tasks(TaskFilter.withText(Set.of(), null, null, null, null,
+                "The GUIDE"), TaskSort.ID, false)), "...at the description, in any case — every word of the text");
+        assertEquals(List.of(todayTask.getId()), ids(tm.tasks(TaskFilter.withText(Set.of(), null, null, null, null,
+                "guide  the "), TaskSort.ID, false)), "...in any order, whatever the blanks");
+        assertEquals(5, tm.tasks(TaskFilter.withText(Set.of(), null, null, null, null, "   "), TaskSort.ID, false)
+                .size(), "a blank query is no filter");
         assertEquals(List.of(overdue.getId(), todayTask.getId(), week.getId(), undated.getId()), ids(tm.tasks(
                 new TaskFilter(TaskStatus.active(), null, null, null, null, null), TaskSort.ID, false)),
                 "the open statuses");
-        assertEquals(List.of(todayTask.getId()), ids(tm.tasks(
-                new TaskFilter(TaskStatus.active(), x.getId(), 3, tagId("docs"), DueWindow.parse("week"), "write"),
-                TaskSort.ID, false)), "every criterion at once");
+        assertEquals(List.of(todayTask.getId()), ids(tm.tasks(TaskFilter.withText(TaskStatus.active(), x.getId(), 3,
+                tagId("docs"), DueWindow.parse("week"), "write"), TaskSort.ID, false)), "every criterion at once");
     }
 
     private long tagId(final String name) {

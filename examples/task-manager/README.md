@@ -180,8 +180,11 @@ What an agent should know:
 - **`IN_USE` is not an error to retry blindly.** The window holds the folder. Read with `inspect`
   meanwhile, or close the window.
 - **Lists are small and whole.** `list --json` reads every task anyway, so fetching all and
-  filtering client-side costs nothing extra. `--query` is a case-insensitive substring of the
-  title or the description.
+  filtering client-side costs nothing extra.
+- **`--query` is a search, not a phrase.** Every word of the text must occur — in any case, in the
+  title or the description of the same task; the order of the words does not matter.
+  `-q stormfix`, `-q=stormfix`, `-qstormfix`, `--query=stormfix` are the same option. A zero here
+  means no task has *all* the words: try fewer.
 - **A page knows its size.** With `--limit N` the answer holds the first N tasks and the envelope
   says what is missing: `"page":{"total":147,"shown":20,"limit":20}` — `total` counts what the
   filters select. The text ends with `Showing 20 of 147 — use --limit to see more.` Never read a
