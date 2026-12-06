@@ -190,7 +190,7 @@ final class TextOutput {
         taskTable(out, tasks);
     }
 
-    /** An inspection: the verdict, the counts per class, the findings. */
+    /** An inspection: the verdict, the counts per class, the parity, the findings. */
     static void inspection(final PrintWriter out, final Map<String, Object> inspection) {
         out.println("Folder:  " + inspection.get("folder"));
         out.println("Verdict: " + inspection.get("verdict"));
@@ -201,11 +201,11 @@ final class TextOutput {
         for (final Object row : (List<?>) inspection.getOrDefault("classes", List.of())) {
             final Map<?, ?> counts = (Map<?, ?>) row;
             rows.add(new String[] {
-                String.valueOf(counts.get("class")),
-                String.valueOf(counts.get("records")),
-                String.valueOf(counts.get("indexEntries")),
-                String.valueOf(counts.get("journalRecords")),
-                String.valueOf(counts.get("estimatedRecords"))});
+                    String.valueOf(counts.get("class")),
+                    String.valueOf(counts.get("records")),
+                    String.valueOf(counts.get("indexEntries")),
+                    String.valueOf(counts.get("journalRecords")),
+                    String.valueOf(counts.get("estimatedRecords"))});
         }
         out.println();
         if (rows.isEmpty()) {
@@ -214,6 +214,8 @@ final class TextOutput {
             Tables.table(out, new String[] {"CLASS", "RECORDS", "INDEX ENTRIES", "IN JOURNALS", "ESTIMATED"},
                     new boolean[] {false, true, true, true, true}, rows);
         }
+        out.println();
+        out.println("Parity:  " + parityText((Map<?, ?>) inspection.get("parity")));
         out.println();
         final List<?> findings = (List<?>) inspection.getOrDefault("findings", List.of());
         if (findings.isEmpty()) {
@@ -225,6 +227,24 @@ final class TextOutput {
             }
             out.println("`task-manager recipe` lists the recovery steps.");
         }
+    }
+
+    /** The application's layer of the inspection — the records against what was built from them. */
+    private static String parityText(final Map<?, ?> parity) {
+        if (!Boolean.TRUE.equals(parity.get("checked"))) {
+            return "not checked — " + parity.get("reason");
+        }
+        final Object found = parity.get("findings");
+        final List<?> findings = found == null ? List.of() : (List<?>) found;
+        if (!findings.isEmpty()) {
+            return "the structures built from the records do not agree with them — " + findings.size()
+                    + " finding" + (findings.size() == 1 ? "" : "s") + " below";
+        }
+        final Map<?, ?> tasks = (Map<?, ?>) parity.get("tasks");
+        final Map<?, ?> projects = (Map<?, ?>) parity.get("projects");
+        final Map<?, ?> tags = (Map<?, ?>) parity.get("tags");
+        return "tasks " + tasks.get("records") + " — the status index agrees; projects " + projects.get("records")
+                + " — the relation agrees; tags " + tags.get("records") + " — every name resolves.";
     }
 
     /** The recovery steps, numbered — or that there are none. */

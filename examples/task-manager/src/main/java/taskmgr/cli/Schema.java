@@ -45,10 +45,14 @@ final class Schema {
                 "default", TaskManager.STORAGE_FOLDER + "/ under the application's home — see `home`",
                 "rule", "one user at a time: while the GUI (or another process) holds the folder,"
                         + " every command that opens the storage answers IN_USE — list and show too;"
-                        + " inspect and recipe never open it"));
+                        + " inspect and recipe answer regardless: their file-level report needs no lock,"
+                        + " and the parity check is skipped with its reason"));
         root.put("envelope", ordered(
                 "success", ordered("ok", true, "command", "<commands[].name>", "data", "<commands[].json>",
-                        "page", "for `list` only — see page; no other key stands here"),
+                        "page", "for `list` only — see page; no other key stands here",
+                        "warning", "a string when the answer was served from the records because the status"
+                                + " index disagreed with them (`list --status`, `dashboard`): run inspect —"
+                                + " absent otherwise"),
                 "failure", ordered("ok", false, "command", "<name, or null>",
                         "error", ordered("code", "<errorCodes[].code>", "message", "<what is wrong>")),
                 "rules", List.of(
@@ -66,6 +70,24 @@ final class Schema {
                 "words", "the text splits on blanks; every word, in any case, must occur in the task",
                 "scope", "the title and the description of the task, as one text — each word anywhere in it",
                 "answer", "a task that matches is listed once; a word that occurs nowhere makes the list empty"));
+        root.put("inspection", ordered(
+                "folder", "the data folder",
+                "verdict", "OK, WARNINGS or CORRUPT — the engine's; CORRUPT when the parity disagrees",
+                "formatVersion", "the engine's on-disk format",
+                "classes", "[{class, records, indexEntries, journalRecords, estimatedRecords}] — counted from the"
+                        + " files, without the storage",
+                "findings", "[string] — the engine's, then one line per parity finding",
+                "parity", ordered(
+                        "checked", "false when the records were not compared — read reason",
+                        "reason", "why not: the folder is not there, the engine reports it damaged, or it is"
+                                + " open elsewhere",
+                        "tasks", "{records, byStatus: {STATUS: {records, index}}} — the records with a status,"
+                                + " and how many the by_status index answers for it",
+                        "projects", "{records, inCollections, pointing} — the tasks in the projects' collections,"
+                                + " and the tasks whose parent points at one",
+                        "tags", "{records, attachments} — the tag records, and the names the tasks carry",
+                        "findings", "[{check, …, message}] — check is Task.by_status, Task.status, Task.parent,"
+                                + " Project.tasks, Task.tagNames or Tag.name; the rest names the ids")));
         root.put("exitStatuses", exitStatuses());
         root.put("errorCodes", errorCodes());
         root.put("statuses", names());
@@ -127,7 +149,8 @@ final class Schema {
         root.put("globalOptions", options(Globals.OPTIONS));
         root.put("wordAliases", ordered("projects", "project list", "tags", "tag list"));
         root.put("holdsDataFolder", "true for a command that holds the data folder while it runs — it answers"
-                + " IN_USE when the folder is held elsewhere; false for one that never touches it");
+                + " IN_USE when the folder is held elsewhere; false for one that never touches it; inspect and"
+                + " recipe hold it only for the parity check and answer regardless");
         root.put("commands", commands());
         return root;
     }

@@ -70,13 +70,19 @@ Three rules of the folder:
 
 - **One user at a time.** The engine locks the folder while a process has it open. While the
   window is open, every command that opens the storage answers `IN_USE` (exit status 3) — `list`
-  and `show` too. `inspect` and `recipe` never open the storage: they work regardless.
+  and `show` too. `inspect` and `recipe` answer regardless: their file-level report needs no lock,
+  and the comparison with the records — which does open the storage for a moment — is skipped with
+  its reason while the folder is held.
 - **Read the files freely, write through the application.** The records are plain YAML and stay
   readable while the application runs; a write of your own bypasses the lock's protection and the
   journals. `inspect` is the supported way to look from outside.
 - **Ids are not consecutive.** The engine allocates ids in blocks per process, so the first task
   of a new process is `1`, the next process continues from `101`, and so on. An id is stable and
   unique; nothing else should be read into it.
+- **The records are the truth; the index is checked against them.** A status filter goes through
+  the `by_status` index, and the answer is compared with the records before it is served. When
+  the two disagree, the answer comes from the records and a warning says so — on stderr in text
+  mode, as `"warning"` next to `data` in JSON. `inspect` names the gap record by record.
 
 A copy of a closed folder is a complete backup: copy the folder, nothing is held open in between.
 
@@ -97,7 +103,7 @@ prints the same as JSON. Global options go before or after the command: `--data 
 | `project add NAME [-D TEXT]` · `project list` · `project rename ID\|NAME NEW-NAME [-D TEXT]` · `project rm ID\|NAME [--delete-tasks] --yes` | Projects. A project that still holds tasks is refused unless `--delete-tasks` deletes them with it |
 | `tag add NAME [--color #RRGGBB]` · `tag list` · `tag rename OLD-NAME NEW-NAME [--color #RRGGBB]` · `tag rm NAME --yes` | Tags. A deleted tag is detached from every task that carries it; a renamed one stays on them |
 | `dashboard` | The counts by status, and the work with dates: overdue, due today, due in the week ahead |
-| `inspect` · `recipe` | Look at the data folder without opening it: the classes and their counts, the findings, the recovery steps |
+| `inspect` · `recipe` | Look at the data folder: the engine's file-level report (the classes and their counts, the findings — no lock needed), and on top of it the parity of the records with the structures built from them — the status index, the project relation, the tag names. A record the status index does not answer is a finding and the verdict is `CORRUPT`; `recipe` lists the recovery steps, an index rebuild among them |
 | `schema` | The machine-readable contract: every command with its options and JSON shape, the entities, the codes |
 | `shell` | Read commands from the terminal, one per line, until `quit`; without a terminal, read the whole standard input |
 | `gui` | Open the window |
@@ -179,6 +185,20 @@ What an agent should know:
   One document per command on stdout; the exit status is that of the last failing command.
 - **`IN_USE` is not an error to retry blindly.** The window holds the folder. Read with `inspect`
   meanwhile, or close the window.
+- **A `warning` in the envelope means: the answer is right, the folder is not.** A status filter
+  (`list --status`, `list --open`) and the `dashboard` are served through the engine's search
+  index, and that answer is compared with the records every time. If the index answers only part
+  of the records, the answer still holds them all — and the envelope says so:
+
+  ```json
+  {"ok":true,"command":"list","data":[…],"page":{…},
+   "warning":"the status index by_status and the records disagree on OPEN: the index answers 4 where
+  the records hold 6 — this answer comes from the records. `inspect` names the gap, `recipe` lists
+  the remedy."}
+  ```
+
+  Run `inspect` then: it names every record the index does not reach, and `recipe` says what to
+  do. Do not strip the warning from what you report.
 - **Lists are small and whole.** `list --json` reads every task anyway, so fetching all and
   filtering client-side costs nothing extra.
 - **`--query` is a search, not a phrase.** Every word of the text must occur — in any case, in the
@@ -261,6 +281,14 @@ reproducers, is [docs/tasks/2.3.0/05](../../docs/tasks/2.3.0/05-task-manager-exa
 - **After a failure, a reopen.** A rolled-back update or delete does not restore its search-index
   entry in the open instance; after a failed transaction the service closes and reopens the
   storage.
+- **The index is verified against the records.** An index can have whole files and wrong answers:
+  a folder whose enum index was built before the engine's fix keeps a layout the fixed engine
+  misreads ([07](../../docs/tasks/2.3.0/07-tme-open-index-gap.md), the old-folder caveat). So
+  every answer that goes through `by_status` is compared with the records (`TaskManager.agreeing`),
+  and `inspect` runs the engine's own search-coverage parity — `count == find == brute force` —
+  on the real folder (`Parity`): per status and over their union, the project collections against
+  the tasks' `parent`, the tag names against the tag records. The file-level report of the engine
+  cannot see this; only a lookup through the open storage can.
 
 ## The sources
 
@@ -269,7 +297,7 @@ taskmgr/
 ├── Main.java              the entry point: the exit status, the writers, System.exit
 ├── cli/                   the parser, the commands, the text tables, the shell, the schema
 ├── core/                  TaskManager (one operation — one transaction), the filter and the sort,
-│                          the dashboard, the inspection, the exceptions
+│                          the dashboard, the inspection and the parity, the exceptions
 ├── json/                  a small JSON module: the writer and a strict parser
 ├── gui/                   the window: the screens, the tables, the editor dialog
 └── model/                 Task, Project, Tag, TaskStatus — the entities
