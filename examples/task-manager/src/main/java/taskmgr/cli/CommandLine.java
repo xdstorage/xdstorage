@@ -22,7 +22,8 @@ public final class CommandLine {
     /** Options that cannot be given together: either one or the other. */
     private static final Map<Command, String[][]> EITHER_OR = Map.of(
             Command.EDIT, new String[][] {{"due", "no-due"}, {"project", "no-project"}},
-            Command.LIST, new String[][] {{"project", "no-project"}, {"status", "open"}});
+            Command.LIST, new String[][] {{"project", "no-project"}, {"status", "open"}},
+            Command.TAG_RENAME, new String[][] {{"color", "merge"}});
 
     private CommandLine() {
     }

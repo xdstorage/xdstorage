@@ -88,10 +88,25 @@ final class Tables {
      */
     static void table(final PrintWriter out, final String[] headers, final boolean[] rightAligned,
                       final List<String[]> rows) {
+        table(out, headers, rightAligned, rows, new int[headers.length]);
+    }
+
+    /**
+     * Prints a table whose columns are at least {@code atLeast} wide: the same floor everywhere a
+     * kind of table is printed gives it the same header, whatever the rows of one call hold.
+     *
+     * @param out           where to print
+     * @param headers       the column titles
+     * @param rightAligned  per column: whether the values stand at the right edge
+     * @param rows          the cells, already clipped; every row as long as the header
+     * @param atLeast       per column: the width it never goes below
+     */
+    static void table(final PrintWriter out, final String[] headers, final boolean[] rightAligned,
+                      final List<String[]> rows, final int[] atLeast) {
         final int columns = headers.length;
         final int[] widths = new int[columns];
         for (int column = 0; column < columns; column++) {
-            widths[column] = width(headers[column]);
+            widths[column] = Math.max(atLeast[column], width(headers[column]));
             for (final String[] row : rows) {
                 widths[column] = Math.max(widths[column], width(row[column]));
             }

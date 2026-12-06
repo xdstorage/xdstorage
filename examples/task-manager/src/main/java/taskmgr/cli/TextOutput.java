@@ -82,6 +82,13 @@ final class TextOutput {
         }
     }
 
+    /**
+     * The task table's columns, each as wide as it ever needs to be: with the same floor under
+     * every call, the header is one line whether a list, a page of it or a section of the
+     * dashboard prints the table.
+     */
+    private static final int[] TASK_WIDTHS = {6, 1, 6, 10, PROJECT_WIDTH, TAGS_WIDTH, TITLE_WIDTH};
+
     /** The table of tasks, or {@code (none)}. */
     static void taskTable(final PrintWriter out, final List<Task> tasks) {
         if (tasks.isEmpty()) {
@@ -99,7 +106,7 @@ final class TextOutput {
                 Tables.clipped(Tables.cell(tagNames(task)), TAGS_WIDTH),
                 Tables.clipped(Tables.cell(task.getTitle()), TITLE_WIDTH)});
         }
-        Tables.table(out, TASK_COLUMNS, FIRST_TWO_RIGHT, rows);
+        Tables.table(out, TASK_COLUMNS, FIRST_TWO_RIGHT, rows, TASK_WIDTHS);
     }
 
     private static String projectName(final Task task) {
