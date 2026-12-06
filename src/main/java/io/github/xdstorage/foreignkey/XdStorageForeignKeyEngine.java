@@ -175,6 +175,34 @@ public class XdStorageForeignKeyEngine implements IXdStorageForeignKeyEngine {
 
                         Collection<Object> parentIds = resource.readByChildObjectId(childObjectId, transaction);
                         for (Object parentObjectId : parentIds) {
+                            // TMEFIX 82 E7 (the follow-up the soak caught): a CHILD-ANCHORED
+                            // declaration whose child has MOVED ON is stale — the child's current
+                            // reference names another parent (or none: the move-to-none edit, which
+                            // the UPDATE walk must skip because a null reference is ambiguous with
+                            // the cascade rewrite's stored-state clone). Arming the parent-delete
+                            // waiter for a stale declaration arms an unresolvable one (nothing will
+                            // touch that child in this transaction) and vetoes the commit — proven
+                            // by the task-manager soak («Not all foreign keys are deleted», the
+                            // Task#parent registry, the project deleted after its tasks edited
+                            // away). The declaration's truth is the child's CURRENT reference:
+                            // stale → dissolve here (the self-heal); live → the waiter (the
+                            // delete-referenced-project canon).
+                            if (!relation.isParentAnchored()) {
+                                final Object declaringChild = foreignKeyResourcesManager.getServices()
+                                        .getStorage()
+                                        .load(relation.getClassFrom().getClazz(), parentObjectId, transaction);
+                                final Object currentRef = declaringChild != null
+                                        ? relation.getField().get(declaringChild)
+                                        : null;
+                                final Comparable<?> currentRefId = currentRef != null
+                                        ? relation.getClassTo().getIdField().get(currentRef)
+                                        : null;
+                                if (!childObjectId.equals(currentRefId)) {
+                                    resource.unregisterForeignKey((Comparable<?>) parentObjectId, childObjectId,
+                                            transaction);
+                                    continue;
+                                }
+                            }
                             resource.delete(null, (Comparable<?>) parentObjectId, object, childObjectId, transaction);
                         }
                     }
