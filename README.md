@@ -252,6 +252,9 @@ javadoc warning. Guide contents:
 - [AGENTS-GUIDE.md](docs/AGENTS-GUIDE.md) — the AI-agent practical guide: the tools catalog with the
   pinned exit contract, reading `inspect --json` honestly (the live-count estimates), the trust model,
   the N-agent topology, the recovery recipes. Every fact = a pinned claim.
+- [ROLE-RECIPES.md](docs/ROLE-RECIPES.md) — the compiled working patterns per role (the maintainer,
+  the architect, the engine developer, the test engineer, the performance engineer, the technical
+  writer, the agent-app developer): the recipes and the traps exercised by the real 2.1.x–2.2.0 rounds.
 
 ## Building and testing
 
