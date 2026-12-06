@@ -1,16 +1,45 @@
 # XdStorage — Benchmarks
 
-## Canonical baseline (the unified estate — BENCH, docs/tasks/2.1.0/13)
+## Current numbers — the 2.2.0 RC-candidate set (BENCH220, task 79, 2026-12-06)
 
-**This is the single source of truth for performance numbers.** The canonical tables below are
-GENERATED from full-run JMH JSON by `scripts/render-bench-baseline.py` — never hand-typed — and
-bind to the archived result set + run manifest in
+**This is the single source of truth for CURRENT performance numbers.** The final
+pre-release pass ran on the RC-candidate tree (every 2.2.0 round merged, the EXSURF
+facade proxy included — measured +1%, no regression). Evidence + the manifest:
+[`docs/perf/bench220-final-2026-12/`](perf/bench220-final-2026-12/) — the walls
+digest, the 20-row claims re-statement table (every recorded optimization claim
+re-stated on this tree), the trees/fragments sweeps (CSV + digest).
+
+| The wall @5k | The number |
+|---|---|
+| point_warm | **3.42M ops/s** |
+| write_heavy | **11.72k ops/s** |
+| search_equals | **531k ops/s** |
+| batch_commit | **31.9k ops/s** |
+| FK cascadeSave (children=10) | **251.5 ops/s** (the flat ~17× vs FK-off — the leafscan economics; the fresh walls 235.8–324.5) |
+
+The tuning guidance from the same pass: **t=128 for read-heavy domains** (never
+below t=8), **fragment 512–2048 = the plateau** (512 = the sweep's pick; the shipped
+default stays 128) — the recommendation cells in the section below. The engine's
+own read path went through the ASCII fast-path decode (63r2), the child-search join
+(75–77), and the exception-surface proxy (78) — all inside this measurement.
+
+**The re-run rule:** any engine-code commit after the RC tag → re-run the walls
+(the fresh pair, the same protocol) before citing numbers.
+
+## Canonical baseline — 2.1.x HISTORICAL (the unified estate — BENCH, docs/tasks/2.1.0/13)
+
+**The historical comparison base (2026-10/11) — NOT the current state.** The
+2.1.0-era canonical tables below are GENERATED from full-run JMH JSON by
+`scripts/render-bench-baseline.py` — never hand-typed — and bind to the archived
+result set + run manifest in
 [`docs/perf/canonical-baseline-2026-11-21/`](perf/canonical-baseline-2026-11-21/) — the 2.1.0
 release set (BENCHREFRESH, task 43: the full train feature set, the FK engine idling on the
 canonical entities; JDK/CPU/loadavg/flags inside `manifest.json`). The predecessor sets are
 preserved for the delta record:
 [`canonical-baseline-2026-10-24/`](perf/canonical-baseline-2026-10-24/) (git rev `dffaf9b`)
-and [`canonical-baseline-2026-10-22/`](perf/canonical-baseline-2026-10-22/).
+and [`canonical-baseline-2026-10-22/`](perf/canonical-baseline-2026-10-22/). They remain
+the honest BEFORE side of every 2.2.0 optimization claim (the claims table in
+`bench220-final-2026-12/` cites them).
 
 - **Run:** `bash scripts/run-benchmarks.sh [quick|full|sweep]` — the ONE entry point. It owns
   the conditions protocol: quiet-machine loadavg gate, WARN-console logging with no hot-path
@@ -19,14 +48,6 @@ and [`canonical-baseline-2026-10-22/`](perf/canonical-baseline-2026-10-22/).
   **Pin the JDK** with `BENCH_JDK=/path/to/jdk` (optional env): the manifest records the
   version of the binary that ACTUALLY ran and its source (parameter or PATH default), so
   the documented 'JDK 21.0.7' condition is provable, not assumed.
-> **2.2.0-RELEASE NOTE (BENCH220, 2026-12/06):** the canonical baseline below =
-> the HISTORICAL comparison base (2026-10/11), NOT the current state. The final
-> RC-candidate numbers: `docs/perf/bench220-final-2026-12/` — the walls (the
-> point_warm 3.42M ops/s, the write_heavy 11.72k/s, the search_equals 531k/s, the
-> batch_commit 31.9k/s @5k; the FK cascadeSave 251.5 ops/s @c10@1k), the 20-row
-> claims re-statement table, and the trees/fragments sweep (t=128 the read
-> optimum, frag 512–2048 the plateau). No EXSURF-proxy regression (the facade
-> proxy = +1% vs the 68 walls). The writer task 80 consumes this set.
 
 ### The trees/fragments guidance (the 2026-12-06 sweep — the recommendation cells)
 
