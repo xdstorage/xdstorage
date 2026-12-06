@@ -1,7 +1,8 @@
 ---
 title: "[2.2.0][BENCHH2H] The clean benchmark page + the honest head-to-head: v2.1.5 vs 2.2.0-RC on the SAME instrument, the machine spec, the methodology, one results page"
 labels: [2.2.0-train, P1, performance, release-prep, docs]
-status: open (2026-12/06: filed from the maintainer's review of BENCHMARKS.md — «получилась каша»; THE DIRECTIVE: (1) all historical numbers → a separate page labeled historical; (2) run the benchmarks on v2.1.5; (3) run them on 2.2.0 current; (4) compile; (5) the machine spec (CPU/RAM/SSD); (6) the methodology; (7) re-cite everywhere. The verification done at filing: run-benchmarks.sh + the renderers + the canonical dirs EXIST at v2.1.5 — the same-instrument head-to-head is feasible)
+status: done (2026-12/06, feature/2.2.0-benchh2h — 2 commits bb56b19+1d33816: BOTH sides run in FULL mode (the canonical class defaults, Fork(2)) behind the loadavg gate, the same JDK 21.0.7 binary; BENCHMARKS.md = the current page only (the H2H tables, the machine, the methodology), BENCHMARKS-HISTORY.md = all the historical estates labeled; the re-cite = README/EMBEDDING/GUIDE/announcement; THE STOP-FINDINGS: the hash-insert x0.60-0.70 and the mid-t x0.77-0.96 FOR 2.1.5 (the write-price triage = the 2.3.0 pool lead) AND the inverse t=500 x9.17 FOR 2.2.0)
+--- — «получилась каша»; THE DIRECTIVE: (1) all historical numbers → a separate page labeled historical; (2) run the benchmarks on v2.1.5; (3) run them on 2.2.0 current; (4) compile; (5) the machine spec (CPU/RAM/SSD); (6) the methodology; (7) re-cite everywhere. The verification done at filing: run-benchmarks.sh + the renderers + the canonical dirs EXIST at v2.1.5 — the same-instrument head-to-head is feasible)
 ---
 
 ## Summary
