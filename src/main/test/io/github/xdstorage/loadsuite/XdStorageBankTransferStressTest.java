@@ -38,6 +38,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
+import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -168,9 +169,6 @@ public class XdStorageBankTransferStressTest {
 
             assertTrue(snapshotReads.get() > 0, "the readers never completed a read");
             assertEquals(Collections.emptyList(), driver.rollbackFailures, "rollback() threw");
-            assertEquals(Collections.emptyList(), anomalies.subList(0, Math.min(5, anomalies.size())),
-                    anomalies.size() + " of " + snapshotReads.get() + " snapshot reads saw money appear/vanish");
-
             final Map<String, Long> expected = new TreeMap<>();
             for (int i = 0; i < ACCOUNTS; ++i) {
                 expected.put(accountId(i), INITIAL);
@@ -180,8 +178,12 @@ public class XdStorageBankTransferStressTest {
                 expected.merge(accountId((int) transfer[1]), -transfer[2], Long::sum);
             }
             assertEquals(WRITERS * TRANSFERS_PER_WRITER, committed.size());
-            assertEquals(expected, driver.read((s, tx) -> balances(s, tx, arm)),
-                    "balances != initial + replay of the committed transfers (retries: " + driver.retries + ")");
+            final Map<String, Long> actual = driver.read((s, tx) -> balances(s, tx, arm));
+            assertAll(
+                () -> assertEquals(Collections.emptyList(), anomalies.subList(0, Math.min(5, anomalies.size())),
+                        anomalies.size() + " of " + snapshotReads.get() + " snapshot reads saw money appear/vanish"),
+                () -> assertEquals(expected, actual, "balances != initial + replay of the committed transfers (sum "
+                        + sum(actual) + ", retries: " + driver.retries + ")"));
 
             driver.reopen();
             assertEquals(expected, driver.read((s, tx) -> balances(s, tx, arm)), "state changed across the reopen");
