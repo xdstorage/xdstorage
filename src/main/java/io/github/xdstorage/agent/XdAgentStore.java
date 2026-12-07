@@ -16,6 +16,8 @@ package io.github.xdstorage.agent;
 import io.github.xdstorage.XdStorageProvider;
 import io.github.xdstorage.XdStorageVerifyReport;
 
+import java.nio.file.DirectoryStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -248,6 +250,130 @@ public final class XdAgentStore {
      * @param value the value to export
      * @return the JSON text
      */
+    /**
+     * DATACLI 83 (docs/tasks/2.2.0/83): the model metadata the folder carries — the
+     * MODEL.yaml parsed into the structured form. The read-only contract honored: no
+     * engine open, no locks, no writes. Returns {@code null} when the folder carries
+     * no MODEL.yaml — the CLI refuses with the recipe in that case.
+     *
+     * @param folder the storage folder
+     * @return the parsed model descriptor, or {@code null} when absent
+     */
+    public static Map<String, Object> describe(final Path folder) {
+        try {
+            return io.github.xdstorage.model.XdStorageModelDescriptor.describe(folder);
+        } catch (final java.io.IOException readFailure) {
+            throw new IllegalStateException("MODEL.yaml exists but cannot be read: "
+                    + readFailure.getMessage(), readFailure);
+        }
+    }
+
+    /**
+     * DATACLI 83: the RECORDS export — every class's data files read through the
+     * engine's own YAML reader (the classpath-free: the records come back as the
+     * stored field maps, not the live objects). THE SNAPSHOT SEMANTICS: the folder is
+     * read file-by-file with no lock and no engine open — inspect a CLOSED folder or a
+     * snapshot copy (the same honesty inspect lives by).
+     *
+     * @param folder the storage folder
+     * @return the export map: folder / snapshot / exportedBy / per-class records
+     * @throws java.io.IOException when the data tree cannot be read
+     */
+    public static Map<String, Object> exportData(final Path folder) throws java.io.IOException {
+        final Map<String, Object> export = new LinkedHashMap<>();
+        export.put("folder", String.valueOf(folder));
+        export.put("snapshot", true);
+        export.put("exportedBy", "xdstorage 2.2.0 export-data");
+        export.put("note", "a point-in-time snapshot read through the record files - for a live view"
+                + " open the storage through the application or take backup first");
+        final Path data = folder.resolve("data");
+        final List<Map<String, Object>> classes = new ArrayList<>();
+        if (Files.isDirectory(data)) {
+            try (DirectoryStream<Path> classDirs = Files.newDirectoryStream(data)) {
+                final List<Path> sortedDirs = new ArrayList<>();
+                for (final Path dir : classDirs) {
+                    if (Files.isDirectory(dir)) {
+                        sortedDirs.add(dir);
+                    }
+                }
+                java.util.Collections.sort(sortedDirs);
+                for (final Path dir : sortedDirs) {
+                    classes.add(exportClass(dir));
+                }
+            }
+        }
+        export.put("classes", classes);
+        return export;
+    }
+
+    /**
+     * One class's records: the fragment files under data/&lt;Class&gt;/ read through the
+     * STRUCTURE-only parser — the class names in the files are never resolved or
+     * instantiated (the trust boundary stays load-bearing); the field values come back
+     * as the stored scalars and the nested blocks.
+     */
+    private static Map<String, Object> exportClass(final Path classDir) throws java.io.IOException {
+        final Map<String, Object> entry = new LinkedHashMap<>();
+        final String simpleName = classDir.getFileName().toString();
+        entry.put("class", simpleName);
+        final List<Map<String, Object>> records = new ArrayList<>();
+        final List<Path> files = new ArrayList<>();
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(classDir, simpleName + "-*.yaml")) {
+            for (final Path file : stream) {
+                files.add(file);
+            }
+        }
+        java.util.Collections.sort(files);
+        for (final Path file : files) {
+            final String text = new String(Files.readAllBytes(file), java.nio.charset.StandardCharsets.UTF_8);
+            final Map<String, Object> parsed = io.github.xdstorage.model.YamlStructureReader.parse(text);
+            final Object objectsBlock = parsed.get("objects");
+            if (!(objectsBlock instanceof List)) {
+                continue;
+            }
+            for (final Object objectEntry : (List<?>) objectsBlock) {
+                if (!(objectEntry instanceof Map)) {
+                    continue;
+                }
+                // the item entry carries the object's body FLATTENED (the `- object:` marker
+                // key sits beside the body's own keys) — read the body from the entry itself
+                final Map<?, ?> body = (Map<?, ?>) objectEntry;
+                final Map<String, Object> item = new LinkedHashMap<>();
+                item.put("recordClass", String.valueOf(body.get("class")));
+                final Object fieldsBlock = body.get("fields");
+                final Map<String, Object> fields = new LinkedHashMap<>();
+                if (fieldsBlock instanceof List) {
+                    for (final Object fieldEntry : (List<?>) fieldsBlock) {
+                        if (!(fieldEntry instanceof Map)) {
+                            continue;
+                        }
+                        final Map<?, ?> field = (Map<?, ?>) fieldEntry;
+                        final String fieldName = String.valueOf(field.get("name"));
+                        final Object value = field.containsKey("value") ? field.get("value") : "";
+                        fields.put(fieldName, value);
+                    }
+                }
+                item.put("fields", fields);
+                records.add(item);
+            }
+        }
+        entry.put("records", records.size());
+        entry.put("items", records);
+        return entry;
+    }
+
+    /** readData's checked wrapper — the export converts the storage failures into the runtime form. */
+    private static java.util.Collection<io.github.xdstorage.object.XdStorageIdentifiableObject> readRecords(
+            final io.github.xdstorage.serialization.IXdStorageObjectsReader reader,
+            final java.io.Reader charStream) throws java.io.IOException {
+        try {
+            return reader.readData(charStream, null);
+        } catch (final io.github.xdstorage.exceptions.XdStorageException storageFailure) {
+            throw new java.io.IOException("a record file cannot be parsed: "
+                    + storageFailure.getMessage(), storageFailure);
+        }
+    }
+
     public static String toJson(final Object value) {
         return XdAgentJson.toJson(value);
     }
