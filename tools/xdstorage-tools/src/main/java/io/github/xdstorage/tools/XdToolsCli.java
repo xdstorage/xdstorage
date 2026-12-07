@@ -72,6 +72,10 @@ public final class XdToolsCli {
                     return verify(positional, json);
                 case "inspect":
                     return inspect(positional, json);
+                case "describe":
+                    return describe(positional, json);
+                case "export-data":
+                    return exportData(positional);
                 case "export-json":
                     return exportJson(positional);
                 case "backup":
@@ -202,6 +206,98 @@ public final class XdToolsCli {
         return 0;
     }
 
+    /**
+     * DATACLI 83: {@code describe <folder> [--json]} — the model metadata the folder
+     * carries (MODEL.yaml): the classes, the fields with the types/roles, the enum
+     * values, the relations, the indexes, the fragment/id-block notes. Exit 0 = served,
+     * 1 = no model in the folder (the recipe printed), 2 = usage.
+     */
+    private int describe(final List<String> positional, final boolean json) {
+        if (positional.size() != 1) {
+            System.err.println("usage: describe <folder> [--json]");
+            return 2;
+        }
+        final Path folder = Paths.get(positional.get(0));
+        final Map<String, Object> model = XdAgentStore.describe(folder);
+        if (model == null) {
+            System.err.println("no MODEL.yaml in " + folder + " — the model metadata is written by the engine");
+            System.err.println("the recipe: open this folder once with the entity classes on the classpath"
+                    + " (the application open or one embedded save) — the engine writes MODEL.yaml at the open;"
+                    + " a read-only mount never gains it");
+            return 1;
+        }
+        if (json) {
+            System.out.println(io.github.xdstorage.agent.XdAgentJson.toJson(model));
+            return 0;
+        }
+        final Map<String, Object> header = castMap(model.get("model"));
+        System.out.println("model: format " + header.get("format") + " by " + header.get("writtenBy"));
+        System.out.println("  " + header.get("warning"));
+        System.out.println("  layout: " + header.get("layout"));
+        System.out.println("  id blocks: " + header.get("idBlocks"));
+        final List<Map<String, Object>> classes = castList(model.get("classes"));
+        System.out.println("classes: " + classes.size());
+        for (final Map<String, Object> clazz : classes) {
+            System.out.println("  " + clazz.get("class") + " (" + clazz.get("policy") + ")");
+            final List<Map<String, Object>> indexes = castList(clazz.get("indexes"));
+            for (final Map<String, Object> index : indexes) {
+                System.out.println("    index " + index.get("name") + " on [" + index.get("fields") + "]");
+            }
+            final List<Map<String, Object>> fields = castList(clazz.get("fields"));
+            for (final Map<String, Object> field : fields) {
+                final StringBuilder line = new StringBuilder("    ");
+                line.append(field.get("name")).append(" : ").append(field.get("type"));
+                final List<?> enumValues = castList(field.get("enum"));
+                if (enumValues != null && !enumValues.isEmpty()) {
+                    line.append(" = ").append(enumValues);
+                }
+                final String role = String.valueOf(field.get("role"));
+                if (!"null".equals(role) && !role.isEmpty()) {
+                    line.append("  [").append(role).append("]");
+                }
+                System.out.println(line);
+            }
+            final String note = String.valueOf(clazz.get("note"));
+            if (!"null".equals(note) && !note.isEmpty()) {
+                System.out.println("    note: " + note);
+            }
+        }
+        return 0;
+    }
+
+    /**
+     * DATACLI 83: {@code export-data <folder> <out>} — the RECORDS as JSON, per class,
+     * the fields as stored; a snapshot read (no lock, no engine open). Exit 0 = written,
+     * 1 = the read failed, 2 = usage.
+     */
+    private int exportData(final List<String> positional) throws java.io.IOException {
+        if (positional.size() != 2) {
+            System.err.println("usage: export-data <folder> <out-file>");
+            return 2;
+        }
+        final Map<String, Object> export = XdAgentStore.exportData(Paths.get(positional.get(0)));
+        java.nio.file.Files.write(Paths.get(positional.get(1)),
+                io.github.xdstorage.agent.XdAgentJson.toJson(export)
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        int total = 0;
+        for (final Map<String, Object> clazz : castList(export.get("classes"))) {
+            total += (Integer) clazz.get("records");
+        }
+        System.out.println("export-data written: " + positional.get(1) + " — " + total + " record(s), "
+                + castList(export.get("classes")).size() + " class(es); a snapshot read, not a live view");
+        return 0;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> castMap(final Object value) {
+        return (Map<String, Object>) value;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> castList(final Object value) {
+        return value != null ? (List<Map<String, Object>>) value : java.util.Collections.EMPTY_LIST;
+    }
+
     private Map<String, Object> inspectMap(final Path folder) {
         return XdAgentStore.inspect(folder);
     }
@@ -210,6 +306,9 @@ public final class XdToolsCli {
         System.err.println("usage: XdToolsCli <command> [args] [--json]");
         System.err.println("  verify <folder>            the integrity walk (0 = clean, 1 = findings)");
         System.err.println("  inspect <folder>           the read-only survey (no locks, no writes)");
+        System.err.println("  describe <folder>          the model metadata (MODEL.yaml: the classes, the"
+                + " fields, the enums, the relations) - 1 = no model yet");
+        System.err.println("  export-data <folder> <out> the RECORDS as JSON (per class, a snapshot read)");
         System.err.println("  export-json <folder> <out> the inspection as a JSON file");
         System.err.println("  backup <src> <dest>        the quiesced self-contained copy");
         System.err.println("  recipe <folder>            the recovery recipe for the detected state");
