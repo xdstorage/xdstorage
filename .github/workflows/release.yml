@@ -45,10 +45,13 @@ jobs:
           TOOLS_VERSION=$(mvn -q help:evaluate -f tools/xdstorage-tools -Dexpression=project.version -DforceStdout)
           echo "tag=$TAG root=$POM_VERSION codegen=$CODEGEN_VERSION tools=$TOOLS_VERSION"
           FAIL=""
-          [ "$TAG" != "$POM_VERSION" ] && { echo "TAG != ROOT POM — bump the pom (and CHANGELOG) before tagging"; FAIL=1; }
-          [ "$TAG" != "$CODEGEN_VERSION" ] && { echo "TAG != CODEGEN PLUGIN VERSION — bump tools/xdstorage-codegen-maven-plugin"; FAIL=1; }
-          [ "$TAG" != "$TOOLS_VERSION" ] && { echo "TAG != TOOLS CLI VERSION — bump tools/xdstorage-tools"; FAIL=1; }
-          [ -n "$FAIL" ] && exit 1
+          # the `if` form is deliberate: under `set -e` the `[ ] && { }` pattern kills
+          # the step when the versions MATCH (the failed `[` test returns 1 — the first
+          # real tag run died exactly there, 2026-12/07, all four versions equal)
+          if [ "$TAG" != "$POM_VERSION" ]; then echo "TAG != ROOT POM — bump the pom (and CHANGELOG) before tagging"; FAIL=1; fi
+          if [ "$TAG" != "$CODEGEN_VERSION" ]; then echo "TAG != CODEGEN PLUGIN VERSION — bump tools/xdstorage-codegen-maven-plugin"; FAIL=1; fi
+          if [ "$TAG" != "$TOOLS_VERSION" ]; then echo "TAG != TOOLS CLI VERSION — bump tools/xdstorage-tools"; FAIL=1; fi
+          if [ -n "$FAIL" ]; then exit 1; fi
 
       # L-3: runs BEFORE the deploy step — a jar that somehow carries a backend or a binding
       # fails the pipeline here, not after publication to Maven Central.
