@@ -14,17 +14,20 @@ RETURNED are counted. Nothing is swallowed: a non-engine exception fails the tes
 | `XdStorageLostUpdateCounterStressTest` | 1 record, 8 threads × 40 read-modify-write increments, half of the attempts pause 0–2 ms between begin and the read | final value = number of returned commits (320), after a reopen too |
 | `XdStorageIndexDataConsistencyStressTest` | 48 records, 6 writers keep moving records between the 6 keys of a search index, 2 readers query | after quiescence: per key, index answer = the records whose loaded field holds the key, `count` agrees, nothing lost/doubled; again after a reopen |
 | `XdStorageSnapshotIsolationPinTest` | deterministic two-thread schedules (latches, no timing) | see F1; the lost-update schedules with 1 and 2 foreign commits |
+| `reliability/XdStorageCrashUnderLoadStressTest` | a child JVM runs 6 transfer workers (two accounts + a transfer record per commit, a ledger line after each RETURNED commit); `kill -9` in the MIDDLE of the load, 3 rounds on one folder; plus a no-kill control on the same load | after every kill: verify not CORRUPT, reopen, sum = 16000, every acknowledged commit stored, balances = replay of the stored transfers (atomicity); after the last round verify OK |
 
 ## Findings (3 × 3 runs, every one reproduced in every run)
 
 | # | Finding | Where | Evidence |
 |---|---|---|---|
 | F1 | **SNAPSHOT reads are not a consistent snapshot.** A reader that began before two commits sees a record at the INTERMEDIATE version (after the first of two commits that changed it) and its neighbours at the snapshot version — a state that never existed | all policies | `XdStorageSnapshotIsolationPinTest.snapshotReaderSeesOneConsistentState`: reader begins; x→y 10 commits; x→z 5 commits; the reader sees `x=990 y=1000 z=1000` (sum 2990 ≠ 3000) — deterministic, 3/3 arms. Under load: 61–2117 of 3.5k–35k snapshot reads see the bank total ≠ 12000 |
-| F2 | **SNAPSHOT loses committed updates.** Every commit returned, yet the counter ends below the commit count | all policies, SNAPSHOT only (READ_COMMITTED exact) | 313–318 instead of 320, every run. NOT reproduced by the deterministic schedules with 1 or 2 foreign commits between begin and read (those pass) — the mechanism needs the contended path (the latch wait, or commits racing the read) |
+| F2 | **SNAPSHOT (the default) loses committed updates.** Every commit returned, yet the counter ends below the commit count | all policies, SNAPSHOT only (READ_COMMITTED exact) | 313–318 instead of 320, every run. NOT reproduced by the deterministic schedules with 1 or 2 foreign commits between begin and read (those pass) — the mechanism needs the contended path. The crash-under-load test catches it independently (about 1 run in 6, the no-kill control too): the loser BEGINS 0.5–0.7 ms before the winner's commit returns, reads the pre-commit value, commits ~1 ms after — neither `update` nor `commitTransaction` refuses it (child log: `a14:1260->1210` committed, then `a14:1260->1280` committed on the same read) |
 | F3 | **READ_COMMITTED + B+tree id index creates money.** After the storm, with every writer quiet, the account balances no longer equal the replay of the committed transfers and the total is not conserved | `StoreAsClassObjects` + `@XdStorageObjectIdIndexType(BTree)`, READ_COMMITTED (Hash id index and the single-object policy are exact) | final total 12093–12162 instead of 12000, every run |
 
-The index-vs-data test is GREEN on every arm (the search trees follow concurrent key moves
-and survive the reopen) — a positive finding.
+Positive findings: the index-vs-data test is GREEN on every arm (the search trees follow
+concurrent key moves and survive the reopen); **the crash contract held in every one of 44
+crash-under-load runs** — no CORRUPT verdict, no acknowledged commit missing, the commit cut by
+the kill skipped whole, the folder verify-OK after the reopen. Its rare red is F2, not recovery.
 
 ## Suspects (read, not proven — for the owner of the MVCC/latch layer)
 
