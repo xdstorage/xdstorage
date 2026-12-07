@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  XdStorage Task Board — a STANDALONE example application, intentionally OUTSIDE the library's
+  reactor build (the examples/quickstart precedent). It depends on the engine the way a consumer
+  would:
+      - a published io.github.xdstorage:xdstorage from Maven Central, or
+      - a locally built copy: run `mvn install -DskipTests` in the repository root first.
+
+  The wrapper classes are generated at BUILD time (the codegen plugin of the same engine version),
+  so the application never compiles anything at run time and never writes a `gencode/` folder into
+  the working directory — a CLI that an agent runs from any folder depends on that. Until a release
+  carries the plugin, install it from the repository:
+      mvn -f tools/xdstorage-codegen-maven-plugin/pom.xml install
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>io.github.xdstorage.examples</groupId>
+    <artifactId>xdstorage-task-board</artifactId>
+    <version>0.1.0</version>
+    <packaging>jar</packaging>
+    <name>XdStorage Task Board</name>
+    <description>Runnable task-tracker application: a single-shot CLI with JSON for scripts and AI agents, an interactive shell and a Swing GUI — on the engine's foreign keys, indexes and transactions</description>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <maven.compiler.release>17</maven.compiler.release>
+        <!-- one place to bump when a new XdStorage release lands (the engine AND its codegen plugin) -->
+        <xdstorage.version>2.2.0</xdstorage.version>
+        <junit.version>5.11.4</junit.version>
+        <logback.version>1.5.8</logback.version>
+    </properties>
+
+    <dependencies>
+        <!-- the only production dependency of the application code — the library itself
+             (slf4j-api comes with it) -->
+        <dependency>
+            <groupId>io.github.xdstorage</groupId>
+            <artifactId>xdstorage</artifactId>
+            <version>${xdstorage.version}</version>
+        </dependency>
+
+        <!-- the logging backend (runtime only: the application code logs through SLF4J).
+             logback.xml next to the classes keeps the console clean: WARN+ to stderr, a file
+             under the application's home folder -->
+        <dependency>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-classic</artifactId>
+            <version>${logback.version}</version>
+            <scope>runtime</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <!-- a stable name for a tool that scripts and agents call: target/task-board.jar -->
+        <finalName>task-board</finalName>
+
+        <plugins>
+            <!-- pinned: Maven <=3.8's super-POM ships surefire 2.12.4 (no JUnit 5) and
+                 compiler 3.1 (no `release` support) -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+                <configuration>
+                    <!-- the tests build the screens without a window, the same on every machine:
+                         the JVM is headless whether or not the machine has a display -->
+                    <argLine>-Djava.awt.headless=true</argLine>
+                </configuration>
+            </plugin>
+
+            <!-- build-time wrappers: three wrapper classes per entity plus
+                 META-INF/xdstorage/aot-wrappers.properties, written into target/classes
+                 (docs/EMBEDDING.md, "Running on a JRE") -->
+            <plugin>
+                <groupId>io.github.xdstorage</groupId>
+                <artifactId>xdstorage-codegen-maven-plugin</artifactId>
+                <version>${xdstorage.version}</version>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>generate-wrappers</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>3.4.1</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <mainClass>taskboard.Main</mainClass>
+                        </manifest>
+                        <manifestEntries>
+                            <!-- what `task-board version` reads back from the jar -->
+                            <Implementation-Version>${project.version}</Implementation-Version>
+                        </manifestEntries>
+                    </archive>
+                </configuration>
+            </plugin>
+
+            <!-- the runnable jar: bundles the engine, the wrappers manifest and the dependencies -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.6.0</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals><goal>shade</goal></goals>
+                        <configuration>
+                            <transformers>
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>taskboard.Main</mainClass>
+                                </transformer>
+                            </transformers>
+                            <filters>
+                                <filter>
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                        <exclude>module-info.class</exclude>
+                                        <exclude>META-INF/versions/*/module-info.class</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
