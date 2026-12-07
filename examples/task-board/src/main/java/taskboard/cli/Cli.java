@@ -12,6 +12,8 @@ import taskboard.core.TaskLinkView;
 import taskboard.core.TaskManager;
 import taskboard.core.TaskSort;
 import taskboard.gui.BoardImage;
+import taskboard.gui.DatabasePicker;
+import taskboard.gui.Databases;
 import taskboard.gui.Gui;
 import taskboard.json.Json;
 import taskboard.json.JsonCodec;
@@ -235,7 +237,17 @@ public final class Cli implements Closeable {
         if (GraphicsEnvironment.isHeadless()) {
             throw new AppException.Usage("no display — `gui` needs a screen; every other command works without one");
         }
-        return Gui.launch(folder(globals));
+        // An explicit --data/environment folder opens directly — the scripts and the agents
+        // never see the picker. The default-resolution path (no explicit folder) asks first.
+        final boolean explicit = globals.data() != null;
+        final Path folder = explicit
+                ? folder(globals)
+                : DatabasePicker.pick(Databases.home(), taskboard.core.TaskManager.defaultFolder());
+        if (folder == null) {
+            return 0; // cancelled at the picker — nothing to open
+        }
+        Databases.remember(Databases.home(), folder);
+        return Gui.launch(folder);
     }
 
     private int add(final Options options, final Globals globals) {
