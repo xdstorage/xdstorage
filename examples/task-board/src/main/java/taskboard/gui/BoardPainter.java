@@ -330,13 +330,14 @@ final class BoardPainter {
     }
 
     /**
-     * The orthogonal path of a link: out of the source vertically, across at the middle height,
-     * into the target vertically — every segment axis-aligned, every turn a right angle.
+     * The orthogonal path of a link: OUT of the source horizontally, DESCEND vertically at the
+     * middle column, INTO the target horizontally — every segment axis-aligned, every turn a
+     * right angle. The degenerate shapes (the same row, the same column) collapse cleanly.
      */
     static Point[] linkPath(final Point start, final Point end) {
-        final int midY = (start.y + end.y) / 2;
-        return new Point[] {new Point(start.x, start.y), new Point(start.x, midY),
-                new Point(end.x, midY), new Point(end.x, end.y)};
+        final int midX = (start.x + end.x) / 2;
+        return new Point[] {new Point(start.x, start.y), new Point(midX, start.y),
+                new Point(midX, end.y), new Point(end.x, end.y)};
     }
 
     private void paintLinks(final Graphics2D g, final BoardLayout layout, final List<TaskLinkView> links,
