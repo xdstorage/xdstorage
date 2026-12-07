@@ -15,8 +15,8 @@ import javax.swing.JPanel;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import java.awt.Color;
-import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
+import java.awt.GridLayout;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.time.LocalDate;
@@ -49,7 +49,9 @@ final class TaskForm extends JPanel {
     private final JComboBox<Integer> priority = new JComboBox<>(new Integer[] {1, 2, 3, 4, 5});
     private final JTextField due = new JTextField(12);
     private final JComboBox<ProjectChoice> project = new JComboBox<>();
-    private final JPanel tagChecks = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
+    /** The tags grid: {@link #TAGS_PER_ROW} checkboxes per row, not one endless line. */
+    private final JPanel tagChecks = new JPanel(new GridLayout(0, TAGS_PER_ROW, 12, 2));
+    private static final int TAGS_PER_ROW = 10;
     private final Map<Long, JCheckBox> tagBoxes = new LinkedHashMap<>();
     private final Map<Long, String> tagNames = new LinkedHashMap<>();
     private final JLabel problem = new JLabel();
