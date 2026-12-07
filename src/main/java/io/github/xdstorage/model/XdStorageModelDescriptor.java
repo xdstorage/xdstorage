@@ -16,7 +16,6 @@ package io.github.xdstorage.model;
 import io.github.xdstorage.annotations.XdStorageAutoSave;
 import io.github.xdstorage.annotations.XdStorageObjectSearchIndex;
 import io.github.xdstorage.annotations.XdStorageParentObject;
-import io.github.xdstorage.serialization.yaml.XdStorageYamlTokenizer;
 import io.github.xdstorage.utils.XdStorageClassInfo;
 import io.github.xdstorage.utils.XdStorageClassMetadataRegistry;
 import io.github.xdstorage.utils.XdStorageObjectField;
@@ -109,12 +108,13 @@ public final class XdStorageModelDescriptor {
                 return; // unchanged — the file stays byte-identical (no touch, no jitter)
             }
             Files.write(file, generated.getBytes(StandardCharsets.UTF_8));
-        } catch (final IOException readOnlyOrIoFailure) {
-            // the compat decision: a read-only mount (or an I/O failure) skips the
-            // generation silently-but-logged — describe falls back to the existing file
-            // or refuses with the recipe
+        } catch (final Throwable openMustNeverBreak) {
+            // the compat decision: a read-only mount (or any failure — the descriptor is
+            // an auxiliary feature) skips the generation silently-but-logged — describe
+            // falls back to the existing file or refuses with the recipe. THE HARD RULE:
+            // the storage open must never break because of the descriptor.
             log.warn("MODEL.yaml was not written into {}: {}", String.valueOf(folder),
-                    readOnlyOrIoFailure.getMessage());
+                    String.valueOf(openMustNeverBreak.getMessage()));
         }
     }
 
@@ -160,21 +160,63 @@ public final class XdStorageModelDescriptor {
                 known.add(cl);
             }
         }
-        known.sort((a, b) -> a.getName().compareTo(b.getName()));
-        for (final Class<?> cl : known) {
-            appendClass(lines, cl);
-        }
+        // the lazy-model resolution: a data directory whose class is not registered YET
+        // (the registry fills on the first use) still names its class in the fragment
+        // files themselves (`class: '<fqcn>'`) — one file read gives the FQCN, and if
+        // the class is on the classpath the FULL row is served (the app-open case)
         final List<String> unknown = new ArrayList<>(dirNames);
         for (final Class<?> cl : known) {
             unknown.remove(cl.getSimpleName());
         }
         Collections.sort(unknown);
         for (final String name : unknown) {
+            final Class<?> resolved = resolveFromDataDir(folder, name);
+            if (resolved != null && !isMachinery(resolved)) {
+                known.add(resolved);
+                continue;
+            }
             lines.add("- class: '" + name + "'");
             lines.add("  note: 'the data tree names this class but it is not on this JVM's classpath -"
                     + " the fields are unknown here'");
         }
+        known.sort((a, b) -> a.getName().compareTo(b.getName()));
+        for (final Class<?> cl : known) {
+            appendClass(lines, cl);
+        }
         return String.join("\n", lines) + "\n";
+    }
+
+    /**
+     * Reads the class's first fragment file far enough to find its {@code class: '<fqcn>'}
+     * line and resolves the name against the registry/loaders. Best-effort: {@code null}
+     * when the folder is empty, the file is unreadable, or the class is not loadable.
+     */
+    private static Class<?> resolveFromDataDir(final Path folder, final String simpleName) {
+        final Path data = folder.resolve("data").resolve(simpleName);
+        if (!Files.isDirectory(data)) {
+            return null;
+        }
+        try (DirectoryStream<Path> stream = Files.newDirectoryStream(data, simpleName + "-*.yaml")) {
+            for (final Path fragment : stream) {
+                final String text = new String(Files.readAllBytes(fragment), StandardCharsets.UTF_8);
+                for (final String line : text.split("\n")) {
+                    final String trimmed = line.trim();
+                    if (trimmed.startsWith("class: '")) {
+                        final String fqcn = trimmed.substring("class: '".length(),
+                                trimmed.length() - 1);
+                        try {
+                            return XdStorageClassMetadataRegistry.resolveOrThrow(fqcn);
+                        } catch (final ClassNotFoundException notLoadable) {
+                            return null;
+                        }
+                    }
+                }
+            }
+        } catch (final IOException readFailure) {
+            log.warn("MODEL.yaml: {} cannot be resolved from its data files: {}", simpleName,
+                    readFailure.getMessage());
+        }
+        return null;
     }
 
     /**
@@ -345,96 +387,19 @@ public final class XdStorageModelDescriptor {
     }
 
     /**
-     * The MODEL.yaml reader over the engine's own CANYAML tokenizer: the document is a
-     * mapping whose values are the strings, the nested mappings or the block lists
-     * (of the scalars or of the mappings). Returns the plain maps/lists — the
-     * standard-JSON-able form.
+     * The MODEL.yaml read = the structure-only parse (the shared reader; the class
+     * names in the file are never resolved).
      */
     private static final class ModelYamlReader {
 
-        private final List<io.github.xdstorage.serialization.yaml.YamlLineToken> tokens;
-        private int position;
-
         private ModelYamlReader(final String text) throws IOException {
-            this.tokens = new ArrayList<>();
-            final io.github.xdstorage.serialization.yaml.XdStorageYamlTokenizer tokenizer =
-                    new XdStorageYamlTokenizer(new java.io.StringReader(text));
-            io.github.xdstorage.serialization.yaml.YamlLineToken token;
-            while ((token = tokenizer.nextToken()) != null) {
-                if (!io.github.xdstorage.serialization.yaml.XdStorageYamlTokenizer.EOF_SENTINEL_KEY
-                        .equals(token.key)) {
-                    tokens.add(token);
-                }
-            }
+            this.text = text;
         }
 
-        private Map<String, Object> parse() {
-            return parseMapping(0, -1);
-        }
+        private final String text;
 
-        /**
-         * The mapping at {@code level}: the keys whose values are the inline scalars, the
-         * nested mappings (level + 1) or the block lists (the dash items at this level —
-         * the CANYAML emission keeps a key's list at the key's own indent — or at
-         * level + 1). The list items at {@code stopItemLevel} belong to the ENCLOSING
-         * list and stop this mapping (the class item's dash ends the previous class).
-         */
-        private Map<String, Object> parseMapping(final int level, final int stopItemLevel) {
-            final Map<String, Object> result = new TreeMap<>();
-            while (position < tokens.size()) {
-                final io.github.xdstorage.serialization.yaml.YamlLineToken token = tokens.get(position);
-                if (token.level < level) {
-                    break;
-                }
-                if (token.isListItem && token.level <= stopItemLevel) {
-                    break;
-                }
-                if (token.level != level) {
-                    position++;
-                    continue;
-                }
-                position++;
-                if (token.value != null) {
-                    result.put(token.key, token.value);
-                    continue;
-                }
-                final io.github.xdstorage.serialization.yaml.YamlLineToken next =
-                        position < tokens.size() ? tokens.get(position) : null;
-                if (next != null && next.isListItem && next.level == level) {
-                    result.put(token.key, parseList(level));
-                } else if (next != null && !next.isListItem && next.level == level + 1) {
-                    result.put(token.key, parseMapping(level + 1, stopItemLevel));
-                } else if (next != null && next.isListItem && next.level == level + 1) {
-                    result.put(token.key, parseList(level + 1));
-                } else {
-                    result.put(token.key, "");
-                }
-            }
-            return result;
-        }
-
-        /** The block list at {@code itemLevel}: the scalars ({@code - 'value'}) or the mappings
-         * ({@code - key:} blocks; {@code - key: value} opens a one-pair entry the siblings join). */
-        private List<Object> parseList(final int itemLevel) {
-            final List<Object> result = new ArrayList<>();
-            while (position < tokens.size()) {
-                final io.github.xdstorage.serialization.yaml.YamlLineToken token = tokens.get(position);
-                if (token.level != itemLevel || !token.isListItem) {
-                    break;
-                }
-                position++;
-                if (token.value != null && (token.key == null || token.key.isEmpty())) {
-                    result.add(token.value);
-                    continue;
-                }
-                final Map<String, Object> entry = new TreeMap<>();
-                if (token.key != null && !token.key.isEmpty()) {
-                    entry.put(token.key, token.value != null ? token.value : "");
-                }
-                entry.putAll(parseMapping(itemLevel + 1, itemLevel));
-                result.add(entry);
-            }
-            return result;
+        private Map<String, Object> parse() throws IOException {
+            return YamlStructureReader.parse(text);
         }
     }
 }

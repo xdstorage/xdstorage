@@ -332,6 +332,10 @@ class XdStorageMigrateTest {
         // migration inventory counts the USER content only
         return files(folder, ".yaml").stream()
                 .filter(f -> !f.getFileName().toString().equals("tx-commit.yaml"))
+                // DATACLI 83: MODEL.yaml = the engine's model descriptor (no EOF sentinel
+                // by design; the migration plan exempts it) — the inventory counts the
+                // USER content only
+                .filter(f -> !f.getFileName().toString().equals("MODEL.yaml"))
                 .collect(java.util.stream.Collectors.toList());
     }
 

@@ -201,6 +201,24 @@
   the folders whose enum-index trees were built by the pre-fix engine keep the
   misordered layout on disk and need a re-population or a rebuild (the note in 07;
   the RC decision recorded there).
+- **The tools CLI gains the data access and the model metadata** (DATACLI,
+  [2.2.0/83](docs/tasks/2.2.0/83-datacli-describe-export.md)): the storage folder
+  carries its own **MODEL.yaml** — written by the engine inside the folder lock (the
+  skeleton at the creation, refreshed at every open, grown when a class saves for the
+  first time; an old folder gains it lazily): the classes, the fields with the types
+  and the roles, the enum values in the declaration order, the relations
+  (parent-reference → / auto-save collection →), the indexes, the fragment layout and
+  the id-block semantics, the «read freely — write through the application» contract.
+  The new **`describe <folder> [--json]`** serves it (the text and the machine forms;
+  exit 1 = no model yet, with the recipe). The new **`export-data <folder> <out>`**
+  returns the RECORDS as JSON, per class, the fields as stored — a structure-only
+  snapshot read that never resolves or instantiates the classes named in the files
+  (the trust boundary stays load-bearing); the counts match `inspect` on a healthy
+  folder. `export-json` keeps its survey role (the counts/verdict — the records live
+  in `export-data`; the docs mark the difference; no alias — the survey name stands).
+  The shaded tools jar ships its own SLF4J NOP provider: the invocations print the
+  command's own lines only (the E6 noise discipline; the L-3 artifact ban honored —
+  the provider is the tools' own class, no backend artifact in any scope).
 - **A reopened storage's search-tree identity is classloader-safe** (BTREEID,
   [2.3.0/03](docs/tasks/2.3.0/03-btreeid-string-identity.md) — pulled into the
   release work): `XdStorageBTreeId` compared identities by the `Class` object — a

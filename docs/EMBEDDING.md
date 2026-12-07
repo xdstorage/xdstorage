@@ -877,14 +877,16 @@ the installed engine: `mvn install -DskipTests` at the root, `mvn package` in th
 
     java -jar xdstorage-tools-2.2.0.jar <command> [args] [--json]
 
-**The 9 subcommands** (the uniform exit contract: 0 = success/no work, 1 = actionable
+**The 11 subcommands** (the uniform exit contract: 0 = success/no work, 1 = actionable
 findings, 2 = usage error, 3 = storage/generation failure):
 
 | command | args | what it does |
 |---|---|---|
 | `verify <folder>` | the folder | the read-only integrity walk (S-1, journals, counts, litter) |
 | `inspect <folder>` | the folder | the read-only survey: per-class counts, findings — no locks, no writes |
-| `export-json <folder> <out>` | the folder, the out file | the survey as a JSON file |
+| `describe <folder>` | the folder | the model metadata (MODEL.yaml): the classes, the fields with the types/roles, the enum values, the relations, the indexes (DATACLI 83) — exit 1 = no model yet |
+| `export-data <folder> <out>` | the folder, the out file | the RECORDS as JSON, per class, the fields as stored — a snapshot read (DATACLI 83) |
+| `export-json <folder> <out>` | the folder, the out file | the SURVEY as a JSON file (the counts/verdict — the records live in `export-data`) |
 | `backup <src> <dest>` | the src, the dest | the quiesced self-contained copy |
 | `recipe <folder>` | the folder | the recovery recipe for the detected state |
 | `migrate <folder> [flags]` | the folder | the migration recipe (dry-run first) |
@@ -898,8 +900,12 @@ pipelines and agents. The legacy standalone main-classes
 jar — their entry points are now `XdToolsCli` subcommands (the exit codes remapped to
 the uniform contract; disclosed in the CHANGELOG).
 
-The agent library surface (`XdAgentStore.inspect/recipe/toJson`) ships in the main jar —
-see GUIDE § XdStorage as an agent memory store.
+The agent library surface (`XdAgentStore.inspect/recipe/toJson/describe/exportData`)
+ships in the main jar — see GUIDE § XdStorage as an agent memory store. The storage
+folder carries its own MODEL.yaml (the engine writes it at the creation/open: the
+classes, the fields, the enums, the relations, the id-block semantics, the
+«read freely — write through the app» contract) — an agent's first command on a
+foreign folder is `describe`.
 
 ### The agent adoption walkthrough (the runnable story)
 

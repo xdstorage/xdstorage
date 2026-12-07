@@ -21,7 +21,7 @@ miss (18 assertions across six phases). The same script runs as a CI job
 (`agent-lifecycle`) on every push/PR — the green job is the adoption path's continuous
 proof.
 
-## 2. The tools: one jar, nine subcommands, one exit contract
+## 2. The tools: one jar, eleven subcommands, one exit contract
 
     java -jar xdstorage-tools-2.2.0.jar <command> [args] [--json]
 
@@ -35,7 +35,9 @@ automates on it: `0` = success/no work · `1` = actionable findings · `2` = usa
 |---|---|---|
 | `verify <folder>` | the read-only integrity walk | exit 0 = open and move on; exit 1 = read the findings, run `recipe` |
 | `inspect <folder> [--json]` | the survey: the per-class counts, the format marker | the memory-state reading (see §3) |
-| `export-json <folder> <out>` | the survey as a JSON file | the same data, file-form for pipelines |
+| `describe <folder> [--json]` | the MODEL.yaml: the classes, the fields, the types, the enum values, the relations, the indexes, the fragment/id-block notes | WHAT the data is before touching it; exit 1 = no model yet (the recipe: open the folder once with the entity classes on the classpath — the engine writes MODEL.yaml at the open) |
+| `export-data <folder> <out>` | the RECORDS as JSON, per class, the fields as stored | a point-in-time snapshot read (no lock, no engine open); the counts match `inspect` on a healthy folder |
+| `export-json <folder> <out>` | the SURVEY as a JSON file | the counts/verdict file-form — the records live in `export-data` |
 | `backup <src> <dest>` | the quiesced self-contained copy | the per-agent fan-out (§5) |
 | `recipe <folder>` | every finding → the concrete steps | the recovery plan (do not execute blindly — the destructive steps stay yours) |
 | `migrate <folder> [flags]` | the migration recipe | dry-run first (the default) |
@@ -44,7 +46,9 @@ automates on it: `0` = success/no work · `1` = actionable findings · `2` = usa
 | `generate-wrappers [flags]` | the build-time wrapper generation | the build step, not an agent tool |
 
 Every command is read-only except `backup`/`compact`/`migrate`/`generate-wrappers` (the
-explicit-write family). The read-only ones take no locks and leave the folder
+explicit-write family). The shaded tools jar carries its own SLF4J NOP provider — the
+invocations print the command's own lines and nothing else (DATACLI 83; the engine's
+INFO logs stay out of the tools output). The read-only ones take no locks and leave the folder
 byte-identical — pinned by the no-file-touched test.
 
 ## 3. Reading `inspect --json` honestly
