@@ -1108,6 +1108,24 @@ public class XdStorageCacheRecord {
         return readerSnapshot != null && readerSnapshot >= ownerSerial ? ownerSerial : 0;
     }
 
+    /**
+     * F2 (LOADSUITE): the stamp of a read served to the transaction. A SNAPSHOT reader that is
+     * served the PREVIOUS version (its snapshot predates the current version's commit) did not
+     * read the current version, so its stamp must lie before that commit — stamped "now", the
+     * read-moment comparisons of the update gate and of the commit revalidation accepted its
+     * stale write (a lost update, XdStorageMvccRacePinTest).
+     *
+     * @param transaction the reading transaction
+     * @return the read stamp (wall-nano)
+     */
+    public long readStampFor(final XdStorageTransaction transaction) {
+        final long now = System.nanoTime();
+        if (commitTimeNano != 0 && !isChangedByTransaction(transaction) && servesCommittedVersion(transaction)) {
+            return Math.min(now, commitTimeNano - 1);
+        }
+        return now;
+    }
+
     private Object getObjectForTransaction(XdStorageTransaction transaction) {
         Object object;
         if (isChangedByTransaction(transaction)) {

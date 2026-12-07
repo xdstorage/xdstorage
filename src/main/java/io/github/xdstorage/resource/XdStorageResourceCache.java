@@ -1128,7 +1128,7 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
                         // exist in the per-transaction-clone architecture.
                         Object cloned = cloner.cloneAndWrap(object, services.getStorage(), transaction);
                         final XdStorageCacheObjectChange oc = new XdStorageCacheObjectChange(cloned,
-                                XdStorageCacheChange.read, System.nanoTime());
+                                XdStorageCacheChange.read, record.readStampFor(transaction));
                         oc.recordVersion = record.getVersion();
                         readObjects.put(id, oc);
                     }
