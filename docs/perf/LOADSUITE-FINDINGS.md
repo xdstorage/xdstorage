@@ -61,3 +61,67 @@ orders and wait on each other until the timeout. The test runs with a 2 s timeou
 
 The red tests are intentional: they assert the documented contract (a consistent snapshot,
 first-committer-wins, conserved state). They go green with the fixes, not with tolerances.
+
+## F2 and F3 pinned deterministically (`XdStorageMvccRacePinTest`, latches only, ~1 s, red 5/5)
+
+Both mechanisms were read off `-Dxdstorage.diag=true` runs (the `UPDATE gate` / `markUpdate` /
+`commit` lines) and need NO commit-window race: the stale write is accepted long after the
+winner's commit has returned. What both need is the BEGIN ORDER — the loser begins after the
+winner begins. A loser that began BEFORE the winner is refused (`concurrent modification one
+object`) by the timestart comparison, `XdStorageCacheRecord.canBeChangedByTransaction(tx)`
+line 319 (`transaction.getTimestart() > timestamp`, the stamp being the WINNER'S START time,
+`performCommit` line 950) — which is why the 1- and 2-foreign-commit schedules of
+`XdStorageSnapshotIsolationPinTest` pass.
+
+### F2 — `loserBegunInsideTheWinnersTransactionLosesNoUpdate` (SNAPSHOT, 3/3 arms)
+
+    W begins
+                      L begins     L.timestart > W.timestart; L.snapshotSerial < W's commit serial
+    W reads 0, writes 1, commits
+                      L reads      served the PREVIOUS version (0); readTs = now
+                      L writes 1   accepted
+                      L commits    accepted            -> 2 commits returned, the counter holds 1
+
+Where the stale write is accepted, in order:
+
+1. `XdStorageCacheRecord.servesCommittedVersion` line 1151 (`readerSerial < this.commitSerial`)
+   serves `prevObject` — correct for a snapshot READ — but `XdStorageResourceCache.readInternal`
+   line 1131 stamps that read with `System.nanoTime()`: the read moment, not the age of the
+   version served.
+2. The update gate, `XdStorageCacheMutator` line 305 →
+   `XdStorageCacheRecord.canBeChangedByTransaction(tx, readTs)` line 374
+   (`readTs > commitTimeNano`): true, the read happened after W's commit. Diag: `UPDATE gate
+   id=counter tx=L readTs=…178567375 record[state=committed, ts=…073000791]`, no refusal.
+3. `XdStorageCacheMutator` line 356 → `canBeChangedByTransaction(tx)` line 319: true, L started
+   after W started (the stamp is W's timestart, not W's commit).
+4. The commit-time revalidation, `XdStorageBTreeInvariants.simulateCommitTimeRevalidation`
+   line 439 (`foreignCommit > myReadTs`): false for the same reason as 2.
+
+Every check compares against the moment L READ; none asks whether the version L was SERVED is
+the current one. The `!isOwnerTxAlive` suspect is not the path taken (the record is
+`committed`, the last disjunct decides). Under load this is every transaction that begins
+while another one is between its begin and its commit and reads after that commit — the
+0.5–0.7 ms of the crash-test log.
+
+### F3 — `staleReadCommittedWriteThroughTheBTreeIdIndexCreatesNoMoney` (READ_COMMITTED, B+tree id index)
+
+    W begins
+                      L begins
+                      L reads a=1000, c=1000
+    W moves 10 a->b, commits                 a=990 b=1010
+                      L updates a=995, c=1005 (computed from the a it read before W's commit)
+                      L commits              -> a=995 b=1010 c=1005, total 3010
+
+The stale write is accepted because `XdStorageBTreeIndexResource.update` line 835 re-reads the
+record (`Object oldObject = resource.read(objectId, transaction)` — the result is unused)
+right before `resource.update`. Under READ_COMMITTED `XdStorageResourceCache.readInternal`
+lines 1079–1081 drops L's read registration as outdated (the record's version moved with W's
+mark) and line 1131 registers a new one stamped `System.nanoTime()` — after W's commit. The
+gate (`XdStorageCacheMutator` line 305 → `XdStorageCacheRecord` line 374) then compares THAT
+moment and passes, for the stale object the caller hands in; the commit-time revalidation
+(line 439) inherits the same stamp. Diag of a stress run: the loser's `load` returned at
+…756261833, the winner's commit returned at …759334500, the loser's `UPDATE gate id=acc-2
+readTs=…761520208` — a read moment the caller never had. 44 of 360 committed transfers wrote
+on such a refreshed stamp. The hash id index (`XdStorageAbstractHashIndexResource.update`, line 498) does not
+re-read, SNAPSHOT keeps the first registration (the repeatable read), so both refuse the stale
+write — which is exactly the F3 footprint.
