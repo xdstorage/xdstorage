@@ -69,6 +69,7 @@ final class MainWindow extends JFrame implements Host {
         });
         setSize(1120, 720);
         setLocationByPlatform(true);
+        setJMenuBar(menu());
         first.setSelected(true);
         changed();
     }
@@ -167,5 +168,46 @@ final class MainWindow extends JFrame implements Host {
     @Override
     public boolean editTask(final Task task) {
         return TaskDialog.show(this, manager, task);
+    }
+
+    /** The database menu: switching to another folder without leaving the application. */
+    private javax.swing.JMenuBar menu() {
+        final javax.swing.JMenuBar bar = new javax.swing.JMenuBar();
+        final javax.swing.JMenu database = new javax.swing.JMenu("Database");
+        final javax.swing.JMenuItem switchItem = new javax.swing.JMenuItem("Switch database\u2026");
+        switchItem.addActionListener(event -> switchDatabase());
+        database.add(switchItem);
+        bar.add(database);
+        return bar;
+    }
+
+    /** The pick, the close of the current storage, the open of the picked one, the new window. */
+    private void switchDatabase() {
+        final java.nio.file.Path picked = DatabasePicker.pick(Databases.home(), manager.folder());
+        if (picked == null || picked.equals(manager.folder())) {
+            return;
+        }
+        final TaskManager next;
+        try {
+            next = openReplacing(manager, picked, Databases.home());
+        } catch (final RuntimeException e) {
+            javax.swing.JOptionPane.showMessageDialog(this,
+                    "Cannot open " + picked + ": " + e.getMessage() + "\nThe current database was closed \u2014 the application exits; start it again to pick another database.",
+                    "Switch failed", javax.swing.JOptionPane.ERROR_MESSAGE);
+            onClose.run();
+            dispose();
+            return;
+        }
+        javax.swing.SwingUtilities.invokeLater(() -> new MainWindow(next, onClose).setVisible(true));
+        dispose();
+    }
+
+    /** Closes the current storage, opens the picked folder, remembers the pick. */
+    static TaskManager openReplacing(final TaskManager current, final java.nio.file.Path picked,
+                                     final java.nio.file.Path home) {
+        current.close();
+        final TaskManager next = TaskManager.open(picked);
+        Databases.remember(home, picked);
+        return next;
     }
 }
