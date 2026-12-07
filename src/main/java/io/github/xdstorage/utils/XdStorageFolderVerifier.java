@@ -171,6 +171,9 @@ public final class XdStorageFolderVerifier {
                         {
                     continue;
                 }
+                if (name.equals(io.github.xdstorage.model.XdStorageModelDescriptor.MODEL_FILE_NAME)) {
+                    continue; // DATACLI 83: the folder's own model descriptor — a system file, not data
+                }
                 if (name.endsWith(".tmp")) {
                     findings.add("STALE TMP: " + relative(folder, path) + " (S-5 sweeps it at the next open)");
                     warnings = true;

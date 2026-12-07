@@ -32,7 +32,6 @@ import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
-import java.awt.geom.CubicCurve2D;
 import java.awt.geom.RoundRectangle2D;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -330,6 +329,16 @@ final class BoardPainter {
         }
     }
 
+    /**
+     * The orthogonal path of a link: out of the source vertically, across at the middle height,
+     * into the target vertically — every segment axis-aligned, every turn a right angle.
+     */
+    static Point[] linkPath(final Point start, final Point end) {
+        final int midY = (start.y + end.y) / 2;
+        return new Point[] {new Point(start.x, start.y), new Point(start.x, midY),
+                new Point(end.x, midY), new Point(end.x, end.y)};
+    }
+
     private void paintLinks(final Graphics2D g, final BoardLayout layout, final List<TaskLinkView> links,
                             final Pass pass) {
         // the names of one pass: a name does not cover a name placed before it
@@ -344,15 +353,16 @@ final class BoardPainter {
             final Point start = BoardLayout.anchor(from, to);
             final Point end = BoardLayout.anchor(to, from);
             final boolean named = pass == Pass.NAMED;
-            final Point[] bend = bend(start, end);
+            final Point[] path = linkPath(start, end);
             final Color ink = new Color(color.getRed(), color.getGreen(), color.getBlue(), pass.alpha);
             final Graphics2D copy = (Graphics2D) g.create();
             copy.setColor(ink);
             copy.setStroke(new BasicStroke(pass.width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            copy.draw(new CubicCurve2D.Float(start.x, start.y, bend[0].x, bend[0].y, bend[1].x, bend[1].y,
-                    end.x, end.y));
+            for (int i = 1; i < path.length; i++) {
+                copy.drawLine(path[i - 1].x, path[i - 1].y, path[i].x, path[i].y);
+            }
             if (pass != Pass.GHOST) {
-                arrowHead(copy, bend[1], end, named ? color : ink);
+                arrowHead(copy, path[path.length - 2], end, named ? color : ink);
             }
             if (named) {
                 final String word = link.kind() == null ? "?" : link.kind().word();
