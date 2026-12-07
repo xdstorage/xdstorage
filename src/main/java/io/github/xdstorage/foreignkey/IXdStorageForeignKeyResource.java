@@ -43,6 +43,8 @@ public interface IXdStorageForeignKeyResource extends IXdStorageResourceObject {
      * @return the child ids; empty when the parent has no registered children
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     Collection<Object> readByParentObjectId(Comparable<?> objectId, XdStorageTransaction transaction) throws
             XdStorageException, XdStorageConnectionException;
@@ -56,6 +58,8 @@ public interface IXdStorageForeignKeyResource extends IXdStorageResourceObject {
      * @return the committed child ids only; this transaction's staged pairs are invisible
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     Collection<Object> readByParentObjectIdRaw(Comparable<?> objectId, XdStorageTransaction transaction) throws
             XdStorageException, XdStorageConnectionException;
@@ -69,6 +73,8 @@ public interface IXdStorageForeignKeyResource extends IXdStorageResourceObject {
      * @return the parent ids; empty when the child has no registered parents
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     Collection<Object> readByChildObjectId(Comparable<?> objectId, XdStorageTransaction transaction) throws
             XdStorageException, XdStorageConnectionException;
@@ -83,6 +89,8 @@ public interface IXdStorageForeignKeyResource extends IXdStorageResourceObject {
      * @param transaction    the owning transaction
      * @throws XdStorageException          on a storage-level failure (including the duplicate-pair rejection)
      * @throws XdStorageException on a connection-level failure
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     void insert(Comparable<?> parentObjectId, Comparable<?> childObjectId, XdStorageTransaction transaction) throws
             XdStorageException, XdStorageConnectionException;

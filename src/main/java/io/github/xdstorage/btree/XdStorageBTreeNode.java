@@ -746,6 +746,8 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
      * @throws XdStorageException           when a unique tree already contains the key, or a
      *                                      lock acquisition is interrupted
      * @throws XdStorageException when persisting a node fails
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public void insert(final IXdStorageBTreeNode toUnlock, final Comparable key, final Object object, final IXdStorage
             storage, final IXdStorageTransaction transaction, final AtomicBoolean retryInsert) throws
@@ -1309,6 +1311,8 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
      * @throws XdStorageException           when the key is not present in a reached leaf
      *                                      (loud miss) or a lock acquisition is interrupted
      * @throws XdStorageException when persisting or deleting a node fails
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public void delete(final IXdStorageBTreeNode toUnlock, final Comparable key, final IXdStorage storage, final
             IXdStorageTransaction transaction, final AtomicBoolean retryDelete) throws XdStorageException,
@@ -2182,6 +2186,8 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
      *                    caller must retry
      * @throws XdStorageException           when the key is not present in the reached leaf
      * @throws XdStorageException when persisting the leaf fails
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public void update(final IXdStorageBTreeNode toUnlock, final Comparable key, final Object value, final IXdStorage
             storage, final IXdStorageTransaction transaction, final AtomicBoolean retryUpdate) throws
@@ -2274,6 +2280,8 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
      *         {@code retryFind} was set
      * @throws XdStorageException           when a lock acquisition is interrupted
      * @throws XdStorageException when lazily loading a child node fails
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public List<Object> find(final IXdStorageBTreeNode toUnlock, final Comparable key, final IXdStorage storage, final
             IXdStorageTransaction transaction, final AtomicBoolean retryFind) throws XdStorageException,

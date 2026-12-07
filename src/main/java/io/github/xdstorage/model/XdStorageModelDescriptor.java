@@ -124,8 +124,9 @@ public final class XdStorageModelDescriptor {
      * names the data tree holds without a resolvable class. The text is deterministic
      * for a given model + fragment size.
      *
-     * @param folder       the storage folder (the data tree is scanned for the class dirs)
-     * @param fragmentSize the storage's fragment size
+     * @param folder          the storage folder (the data tree is scanned for the class dirs)
+     * @param fragmentSize    the storage's fragment size
+     * @param explicitClasses the classes known saved (they join the dir-scan result)
      * @return the MODEL.yaml text
      */
     public static String generate(final Path folder, final int fragmentSize,
@@ -252,8 +253,13 @@ public final class XdStorageModelDescriptor {
             "io.github.xdstorage.resource.",
     };
 
-    /** {@code true} when the class is the engine's persistence machinery, not the data.
-     * The save hook uses it too: the engine's own records travel the public save path. */
+    /**
+     * {@code true} when the class is the engine's persistence machinery, not the data.
+     * The save hook uses it too: the engine's own records travel the public save path.
+     *
+     * @param cl the class to test
+     * @return {@code true} when the class is the engine's machinery
+     */
     public static boolean isMachinery(final Class<?> cl) {
         final String name = cl.getName();
         for (final String prefix : MACHINERY_PACKAGES) {

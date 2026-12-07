@@ -158,7 +158,9 @@
   blocks). Found by the property campaign, pinned by the container-jungle property +
   the file-truth probe.
 
-## [Unreleased] — the 2.2.0 train
+## [2.2.0] — 2026-12-07
+
+**The release-notes disclosures**: the open flake watch = `BTreeResourceCacheIntegrationTest.testIntegration_HeavyParallelLoad_NoDeadlocksOrTimeouts` (the lock-contention backpressure under 15-worker load, no corruption; green ×3 in the 2.1.0 RC; tracked in [FLAKY.md](docs/FLAKY.md)). The upgrade note for the enum-indexed folders built by the pre-TME9 engines: the on-disk index layout of that generation stays misordered — re-populate the folder or rebuild the index (the details in docs/tasks/2.3.0/07, the RC fork recorded). The on-disk format generation is unchanged (v3 — no migration needed from 2.1.x).
 
 ### Fixed
 - **The task-manager example's engine findings are fixed** (TMEFIX,

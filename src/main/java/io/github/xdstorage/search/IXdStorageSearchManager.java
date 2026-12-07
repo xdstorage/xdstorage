@@ -51,6 +51,8 @@ public interface IXdStorageSearchManager {
      * @param transaction the caller's transaction
      * @throws XdStorageException           on an indexing or storage failure
      * @throws XdStorageException on a storage I/O failure (a retry may help)
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     void insert(Object object, XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -63,6 +65,8 @@ public interface IXdStorageSearchManager {
      * @param transaction the caller's transaction
      * @throws XdStorageException           on an indexing or storage failure
      * @throws XdStorageException on a storage I/O failure (a retry may help)
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     void insert(Collection<?> objects, XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -75,6 +79,8 @@ public interface IXdStorageSearchManager {
      * @param transaction the caller's transaction
      * @throws XdStorageException           when the object is not indexed, or on a storage failure
      * @throws XdStorageException on a storage I/O failure (a retry may help)
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     void update(Object object, XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -87,6 +93,8 @@ public interface IXdStorageSearchManager {
      * @param transaction the caller's transaction
      * @throws XdStorageException           on a de-indexing or storage failure
      * @throws XdStorageException on a storage I/O failure (a retry may help)
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     void delete(Object reference, XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -99,6 +107,8 @@ public interface IXdStorageSearchManager {
      * @param transaction the caller's transaction
      * @throws XdStorageException           on a de-indexing or storage failure
      * @throws XdStorageException on a storage I/O failure (a retry may help)
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     void delete(Collection<?> references, XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;

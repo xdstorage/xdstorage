@@ -335,6 +335,8 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @param storage     хранилище, в которое пишут infra-ресурсы при применении
      * @throws XdStorageException           отказ пакета (после undo-повтора; TX откатывается)
      * @throws XdStorageException отказ на уровне соединения
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public void applyOverlays(final IXdStorageTransaction transaction, final IXdStorage storage) throws
             XdStorageException, XdStorageConnectionException {
@@ -441,6 +443,8 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @param storage     хранилище, фиксируемое для последующего apply по реестру
      * @throws XdStorageException           отказ применения (после undo-повтора)
      * @throws XdStorageException отказ на уровне соединения
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public static void applyAllOverlays(final IXdStorageTransaction transaction, final IXdStorage storage) throws
             XdStorageException, XdStorageConnectionException {
@@ -457,6 +461,8 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @param transaction транзакция-владелец overlay-пакетов
      * @throws XdStorageException           отказ применения (после undo-повтора)
      * @throws XdStorageException отказ на уровне соединения
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public static void applyAllOverlays(final IXdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException {
@@ -868,6 +874,8 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      *                                      budget is exhausted, or a unique tree already
      *                                      contains the key
      * @throws XdStorageException when persisting a node or the tree fails
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public void insert(final Comparable key, final Object object,
                        final IXdStorage storage, final IXdStorageTransaction transaction) throws XdStorageException,
@@ -1002,6 +1010,8 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @throws XdStorageException           when the thread is interrupted, the key is not
      *                                      present, or the rebalance retry budget is exhausted
      * @throws XdStorageException when persisting a node or the tree fails
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public void delete(final Comparable key, final IXdStorage storage, final IXdStorageTransaction transaction) throws
             XdStorageException, XdStorageConnectionException {

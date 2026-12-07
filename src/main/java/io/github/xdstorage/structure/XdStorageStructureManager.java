@@ -247,6 +247,8 @@ public class XdStorageStructureManager {
      * @return {@code true} when the class already has a persisted structure record
      * @throws XdStorageException           when the structure resource cannot be accessed
      * @throws XdStorageException when the storage connection fails
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public boolean hasStructure(final Class<?> cl, final XdStorageTransaction tx) throws XdStorageException,
             XdStorageConnectionException {

@@ -34,6 +34,8 @@ public interface IXdStorageForeignKeyEngine {
      * @param transaction the owning transaction
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     void process(Object object, XdStorageForeignKeyObjectChangeType type, XdStorageTransaction transaction) throws
             XdStorageException, XdStorageConnectionException;

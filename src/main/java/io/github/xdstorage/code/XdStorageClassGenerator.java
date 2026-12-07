@@ -144,6 +144,8 @@ public class XdStorageClassGenerator {
      *
      * @param cl the entity class to wrap
      * @param generatedCode accumulator map keyed by fully-qualified generated class name
+     * @throws io.github.xdstorage.exceptions.XdStorageWrapperGenerationException
+     *         the wrapper generation failure (a JDK is required at runtime)
      */
     public static void simpleWrapperSource(final Class<?> cl, final Map<String, String> generatedCode) throws
             XdStorageWrapperGenerationException {

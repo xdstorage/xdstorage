@@ -103,6 +103,8 @@ public abstract class XdStorageAbstractResourcesManager {
      * @return the DAO view of the locked index resource
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public IXdStorageIndexDaoResource lockIndexResource(final XdStorageClassInfo clInfo,
                                                         final XdStorageTransaction transaction) throws
@@ -274,6 +276,8 @@ public abstract class XdStorageAbstractResourcesManager {
      * @return the DAO view of the locked resource
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public IXdStorageDaoResource lockResource(final XdStorageClassInfo clInfo, final Object id,
                                               final XdStorageTransaction transaction) throws XdStorageException,
@@ -326,6 +330,8 @@ public abstract class XdStorageAbstractResourcesManager {
      * @return the DAO view of the locked references resource
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public IXdStorageDaoResource lockReferencesResource(final XdStorageClassInfo clInfo,
                                                         final XdStorageTransaction transaction) throws
@@ -377,6 +383,8 @@ public abstract class XdStorageAbstractResourcesManager {
      * @return the DAO view of the locked class-shared resource
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public IXdStorageDaoResource lockClassResource(final Object object, final XdStorageClassInfo clInfo,
                                                    final XdStorageTransaction transaction) throws XdStorageException,
@@ -422,6 +430,8 @@ public abstract class XdStorageAbstractResourcesManager {
      * @return the DAO view of the locked resource
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public <T> IXdStorageDaoResource lockObjectResource(final T object,
                                                         final XdStorageTransaction transaction) throws
@@ -469,6 +479,8 @@ public abstract class XdStorageAbstractResourcesManager {
      * @return the DAO view of the locked resource
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public IXdStorageDaoResource lockObjectResource(final XdStorageClassInfo clInfo, final Object id,
                                                     final XdStorageTransaction transaction) throws XdStorageException,
@@ -512,6 +524,8 @@ public abstract class XdStorageAbstractResourcesManager {
      * @return the DAO view of the locked search index resource
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public IXdStorageSearchIndexDaoResource lockSearchIndexResource(final XdStorageClassInfo clInfo, final String
             indexName,
@@ -559,6 +573,8 @@ public abstract class XdStorageAbstractResourcesManager {
      * @return the DAO view of the locked structure resource
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public IXdStorageDaoResource lockStructureResource(final XdStorageClassInfo clInfo,
                                                        final XdStorageTransaction transaction) throws

@@ -299,6 +299,8 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @throws XdStorageRuntimeException    when the file exists but cannot be parsed — treated
      *         as an invalid database state
      * @throws XdStorageException on a connection-level failure
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public Collection<XdStorageIdentifiableObject> readAsData(final XdStorageTransaction transaction) throws
             XdStorageConnectionException {

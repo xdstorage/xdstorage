@@ -314,6 +314,8 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
      * @throws XdStorageRuntimeException when the file exists but cannot be parsed — treated
      *         as an invalid database state
      * @throws XdStorageException on an I/O error reading the backing file (a retry may help)
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public Collection<XdStorageIdentifiableObject> readAsData(XdStorageTransaction transaction) throws
             XdStorageConnectionException {

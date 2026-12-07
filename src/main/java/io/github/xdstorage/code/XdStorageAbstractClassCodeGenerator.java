@@ -95,6 +95,8 @@ public abstract class XdStorageAbstractClassCodeGenerator {
      * @param cl             the entity class to generate a wrapper for
      * @param code           accumulator map keyed by fully-qualified generated class name
      * @return the same accumulator map with the generated source added
+     * @throws io.github.xdstorage.exceptions.XdStorageWrapperGenerationException
+     *         the wrapper generation failure (a JDK is required at runtime)
      */
     public abstract Map<String, String> generate(final String classesPackage, final Class<?> cl, final Map<String,
             String> code) throws XdStorageWrapperGenerationException;

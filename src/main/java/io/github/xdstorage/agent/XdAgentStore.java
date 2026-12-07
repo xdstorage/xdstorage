@@ -374,6 +374,13 @@ public final class XdAgentStore {
         }
     }
 
+    /**
+     * The JSON serialization of the store's structured outputs (the inspect maps, the
+     * export maps, the models) — the delegate to {@link XdAgentJson#toJson}.
+     *
+     * @param value the structured value (the maps/lists the agent surfaces return)
+     * @return the JSON text
+     */
     public static String toJson(final Object value) {
         return XdAgentJson.toJson(value);
     }

@@ -403,6 +403,14 @@ public final class XdStorageClassMetadataRegistry {
         return java.util.Collections.unmodifiableSet(new java.util.HashSet<>(classesInfo.keySet()));
     }
 
+    /**
+     * The best-effort resolver: the registry first (the LAST-REGISTERED-WINS per name),
+     * then the thread-context loader, then the caller's loader. {@code null} when no
+     * registered or loadable class matches — the callers decide the refusal.
+     *
+     * @param name the fully-qualified binary class name to look up
+     * @return the resolved {@link Class}, or {@code null} when nothing matches
+     */
     public static Class<?> findLoadedClassByName(final String name) {
         if (name == null) {
             return null;

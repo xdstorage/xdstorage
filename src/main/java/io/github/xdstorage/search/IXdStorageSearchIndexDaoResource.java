@@ -40,6 +40,8 @@ public interface IXdStorageSearchIndexDaoResource {
      * @param transaction the caller's transaction
      * @throws XdStorageException         when the index structure cannot be initialized
      * @throws XdStorageException on a storage access failure
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     void insert(Object object, XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -53,6 +55,8 @@ public interface IXdStorageSearchIndexDaoResource {
      * @param transaction the caller's transaction
      * @throws XdStorageException         when the object has no key-tree entry (never indexed)
      * @throws XdStorageException on a storage access failure
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     void update(Object object, XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -65,6 +69,8 @@ public interface IXdStorageSearchIndexDaoResource {
      * @param transaction the caller's transaction
      * @throws XdStorageException         on an index access failure
      * @throws XdStorageException on a storage access failure
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     void delete(Object object, XdStorageTransaction transaction) throws XdStorageException,
             XdStorageConnectionException;
@@ -83,6 +89,8 @@ public interface IXdStorageSearchIndexDaoResource {
      * @param watcher     the per-record callback
      * @throws XdStorageException         on an index access failure
      * @throws XdStorageException on a storage access failure
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     <T> void watch(XdStorageTransaction transaction, IXdStorageWatcher<T> watcher) throws XdStorageException,
             XdStorageConnectionException;

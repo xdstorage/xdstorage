@@ -100,6 +100,8 @@ public interface IXdStorageResourceObject<DaoInterface> extends IXdStorageListen
      *                    old and new object) for phase 2 and compensation
      * @throws XdStorageException on a connection-level failure (a retry may help)
      * @throws XdStorageException           on a storage-level failure
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     void performFirstPhaseCommit(XdStorageTransaction transaction, XdStorageTransactionResourceChanges record) throws
             XdStorageConnectionException, XdStorageException;
@@ -113,6 +115,8 @@ public interface IXdStorageResourceObject<DaoInterface> extends IXdStorageListen
      * @param record      the collector filled by phase 1
      * @throws XdStorageException on a connection-level failure (a retry may help)
      * @throws XdStorageException           on a storage-level failure
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     void performSecondPhaseCommit(XdStorageTransaction transaction, XdStorageTransactionResourceChanges record) throws
             XdStorageConnectionException, XdStorageException;

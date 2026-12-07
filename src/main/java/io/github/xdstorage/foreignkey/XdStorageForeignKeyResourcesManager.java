@@ -197,6 +197,8 @@ public class XdStorageForeignKeyResourcesManager {
      * @return the locked, registered and prepared resource
      * @throws XdStorageException          on a storage-level failure (including preparation)
      * @throws XdStorageException on a connection-level failure (a retry may help)
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     protected final <T extends IXdStorageForeignKeyResource> T internalLockResource(final IResourceFactory factory,
                                                                                     final XdStorageTransaction

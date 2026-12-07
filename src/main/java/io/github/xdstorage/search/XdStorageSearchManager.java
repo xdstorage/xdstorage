@@ -106,6 +106,8 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
      * @return the assembled record, possibly wrapped while an id is still pending
      * @throws XdStorageException           when the object's resource id cannot be resolved
      * @throws XdStorageException on a storage I/O failure (a retry may help)
+     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+              the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     protected XdStorageSearchIndexRecord buildIndexRecord(final XdStorageSearchIndex index, final Object object,
                                                           final XdStorageTransaction transaction) throws
