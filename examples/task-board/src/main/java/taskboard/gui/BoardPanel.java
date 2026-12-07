@@ -273,7 +273,7 @@ final class BoardPanel extends JPanel {
 
     /** Replaces the entries, keeping the selected one when it is still there (the first one else). */
     private static void refill(final JComboBox<Choice> box, final List<Choice> choices, final Long selected) {
-        box.removeAll();
+        box.removeAllItems(); // removeAll() is the CONTAINER method — it drops the child widgets, not the items (the duplicates bug, the manager's fix carried here)
         choices.forEach(box::addItem);
         box.setToolTipText(String.valueOf(box.getSelectedItem()));
         for (int index = 0; index < choices.size(); index++) {
