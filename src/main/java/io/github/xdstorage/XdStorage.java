@@ -73,6 +73,11 @@ class XdStorage implements IXdFileStorage {
 
     /** The on-disk folder — used by FP-5 backupTo(). */
     private final String folder;
+    private final int fragmentSize;
+    /** DATACLI 83: the classes MODEL.yaml already reflects for this storage instance — the
+     * first save of a NEW class triggers one descriptor refresh; the repeats are no-ops. */
+    private final java.util.Set<Class<?>> modelClassesSeen = java.util.Collections.newSetFromMap(
+            new java.util.concurrent.ConcurrentHashMap<Class<?>, Boolean>());
 
     private XdStorageFolderLock folderLock;
 
@@ -100,6 +105,7 @@ class XdStorage implements IXdFileStorage {
             XdStorageConfig config) {
         this.name = name;
         this.folder = folder;
+        this.fragmentSize = fragmentSize;
         this.config = config == null ? XdStorageConfig.defaults() : config;
         if (this.config.isJournalWrites() && format != FilesFormat.YAML) {
             // W-1: журнал коммитов реализован для YAML-формата; остальное — громкий отказ при открытии
@@ -127,6 +133,28 @@ class XdStorage implements IXdFileStorage {
     /** S-3: блокировку каталога выдает провайдер при создании; освобождается в shutdown(). */
     void attachFolderLock(final XdStorageFolderLock lock) {
         this.folderLock = lock;
+    }
+
+    /**
+     * DATACLI 83 (docs/tasks/2.2.0/83): the first save of a class in this storage instance
+     * refreshes MODEL.yaml (the model metadata lives in the folder). The folder lock is held
+     * by this instance for its whole lifetime, so the write runs inside it; a failure (the
+     * read-only mount) is skipped by the descriptor itself. Every repeat for the same class
+     * is a set lookup, not an I/O.
+     *
+     * @param cl the class that has just been saved for the first time here
+     */
+    private void refreshModelYamlIfNeeded(final Class<?> cl) {
+        // the engine's own infrastructure saves (the B+trees, the counters) travel through
+        // the public save path as well — they are the machinery, not the model
+        if (io.github.xdstorage.model.XdStorageModelDescriptor.isMachinery(cl)) {
+            return;
+        }
+        if (!modelClassesSeen.add(cl)) {
+            return;
+        }
+        io.github.xdstorage.model.XdStorageModelDescriptor.refresh(
+                java.nio.file.Paths.get(folder), fragmentSize, modelClassesSeen);
     }
 
     /**
@@ -350,6 +378,8 @@ class XdStorage implements IXdFileStorage {
             XdStorageAutoSaveCascadeEngine.cascadeAfterPersist(object, tx, services, this);
 
             services.getForeignKeyEngine().process(object, XdStorageForeignKeyObjectChangeType.INSERT, tx);
+
+            refreshModelYamlIfNeeded(cl);
         } finally {
             txManager.decrementActiveThreads(transaction.getTransactionId());
             txManager.leaveStagedWrite();

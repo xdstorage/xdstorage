@@ -290,6 +290,13 @@ public class XdStorageProvider {
                         XdStorageFormatMeta.onOpen(new File(folder), name, format.name());
                         final XdStorage raw = new XdStorage(name, folder, fragmentSize, format, cfg);
                         raw.attachFolderLock(folderLock);
+                        // DATACLI 83 (docs/tasks/2.2.0/83): MODEL.yaml lives in the folder —
+                        // written inside the exclusive folder lock; a fresh folder gains the
+                        // skeleton, an old folder gains its model lazily at the first open made
+                        // with the entity classes on the classpath. The read-only mounts skip
+                        // (the descriptor logs and returns).
+                        io.github.xdstorage.model.XdStorageModelDescriptor.refreshOnOpen(
+                                new File(folder).toPath(), fragmentSize);
                         // EXSURF 78: the exception-surface boundary wraps the instance ONCE at
                         // creation — the registry holds the proxy, every return hands out the
                         // same contract-enforcing view (the identity stays stable for the life

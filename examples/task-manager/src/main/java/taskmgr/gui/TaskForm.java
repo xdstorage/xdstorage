@@ -75,6 +75,11 @@ final class TaskForm extends JPanel {
         build();
     }
 
+    /** The tags grid, for the layout pin (the test sits in this package). */
+    JPanel tagsPanelForPin() {
+        return tagChecks;
+    }
+
     private void build() {
         setLayout(new GridBagLayout());
         final GridBagConstraints at = new GridBagConstraints();
