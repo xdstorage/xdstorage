@@ -214,6 +214,12 @@ public final class XdStorageMigrate {
                 } else if (name.endsWith(".xml")) {
                     hasXml = true;
                 } else if (name.endsWith(".yaml") && Files.size(file) > 0 && !endsWithSentinel(file)) {
+                    // DATACLI 83: MODEL.yaml is the engine's model descriptor, not a data
+                    // file — it carries no EOF sentinel by design and must not read as
+                    // migration work
+                    if ("MODEL.yaml".equals(name)) {
+                        continue;
+                    }
                     withoutSentinel.add(file);
                 }
             }

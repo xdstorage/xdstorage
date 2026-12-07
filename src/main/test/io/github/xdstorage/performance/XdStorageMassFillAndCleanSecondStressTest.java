@@ -500,6 +500,12 @@ public class XdStorageMassFillAndCleanSecondStressTest {
                 if (name.endsWith("_foreign_key.yaml")) {
                     continue;
                 }
+                // DATACLI 83: MODEL.yaml — дескриптор модели, сервисный файл движка (как
+                // маркер формата и tx-commit.yaml): после полной очистки он легитимно
+                // остаётся (скелет модели) — не утечка пользовательских данных
+                if (name.equals("MODEL.yaml")) {
+                    continue;
+                }
                 if (file.getParentFile() != null && file.getParentFile().getName().equals("XdStorageBTreeNode")) {
                     continue;
                 }

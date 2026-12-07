@@ -34,6 +34,13 @@ mvn -f examples/task-manager/pom.xml package     # runs the tests, then builds t
 java -jar examples/task-manager/target/task-manager.jar dashboard
 ```
 
+The same folder is operable through the **xdstorage tools CLI** (the operation panel for
+agents and shells): `java -jar xdstorage-tools-2.2.0.jar inspect <folder>` surveys it,
+`describe <folder>` says WHAT the data is (the model metadata — the engine writes
+MODEL.yaml into the folder at the open: the classes, the fields, the enum values, the
+relations), `export-data <folder> <out>` reads the records as JSON, `verify`/`backup`
+keep it healthy. The task's own CLI stays the data owner — the tools read.»
+
 Needs JDK 17+. The jar is self-contained (the engine is shaded in), so it runs from any folder
 and may be copied anywhere. The wrapper classes of the entities are generated **at build time**
 by the engine's codegen plugin: nothing is compiled at run time, and no `gencode/` folder appears
