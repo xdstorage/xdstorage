@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- XdStorage Task Board. The standard output belongs to the commands — a program reads it —
+     so WARN and above go to the error stream, and what the engine says at INFO goes to a rolling
+     file under the application's home folder: $TASK_BOARD_HOME, else ~/.task-board — the
+     same rule by which TaskManager finds the data folder (storage/ under that home). -->
+<configuration>
+    <property name="home" value="${TASK_BOARD_HOME:-${user.home}/.task-board}"/>
+
+    <appender name="FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${home}/logs/task-board.log</file>
+        <append>true</append>
+        <rollingPolicy class="ch.qos.logback.core.rolling.FixedWindowRollingPolicy">
+            <fileNamePattern>${home}/logs/task-board.log.%i</fileNamePattern>
+            <minIndex>1</minIndex>
+            <maxIndex>3</maxIndex>
+        </rollingPolicy>
+        <triggeringPolicy class="ch.qos.logback.core.rolling.SizeBasedTriggeringPolicy">
+            <maxFileSize>10MB</maxFileSize>
+        </triggeringPolicy>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
+        <target>System.err</target>
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>WARN</level>
+        </filter>
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- XdStorage 2.2.0 warns on every start about one of its own B-tree fields ("Field
+         'prewarmChinkGate' of class io.github.xdstorage.btree.XdStorageBTree has a getter … but no
+         matching setter … — the field is DROPPED from persistence") — a notice about the engine,
+         not about this data. The scanner's logger writes to the file alone: a tool that warns on
+         every run teaches its users to ignore the error stream, and the notice is still kept. -->
+    <logger name="io.github.xdstorage.utils.XdStorageReflectionFieldScanner" additivity="false">
+        <appender-ref ref="FILE"/>
+    </logger>
+
+    <root level="INFO">
+        <appender-ref ref="FILE"/>
+        <appender-ref ref="STDERR"/>
+    </root>
+</configuration>

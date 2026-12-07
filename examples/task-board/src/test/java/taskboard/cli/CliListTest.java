@@ -1,0 +1,156 @@
+package taskboard.cli;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** {@code list}: every filter, every sort, the limit — and the alignment of the table. */
+class CliListTest extends CliTestBase {
+
+    /** Five tasks that differ in every filterable field, in this order of creation. */
+    private void fill() {
+        createProject("Engine");
+        createTask("Fix the build", "-p", "Engine", "-P", "1", "-d", "2000-01-01", "-t", "bug");
+        createTask("Write notes", "-p", "Engine", "-s", "wip", "-d", "2999-01-05", "-t", "Notes");
+        createTask("Closed", "-s", "done", "-t", "bug");
+        createTask("Loose", "-s", "draft", "-P", "5");
+        createTask("Dated draft", "-s", "draft", "-d", "2999-01-20");
+    }
+
+    @Test
+    void theDefaultOrderIsByDueDateWithoutOneLast() {
+        fill();
+
+        assertEquals(List.of("Fix the build", "Write notes", "Dated draft", "Closed", "Loose"), titles(json("list")));
+        assertEquals(List.of("Dated draft", "Write notes", "Fix the build", "Closed", "Loose"),
+                titles(json("list", "--desc")));
+    }
+
+    @Test
+    void everyFilterNarrowsTheList() {
+        fill();
+
+        assertEquals(List.of("Fix the build", "Write notes"), titles(json("list", "--project", "Engine")));
+        assertEquals(List.of("Dated draft", "Closed", "Loose"), titles(json("list", "--no-project")));
+        assertEquals(List.of("Write notes"), titles(json("list", "--status", "wip")));
+        assertEquals(List.of("Dated draft", "Loose"), titles(json("list", "--status", "draft")));
+        assertEquals(List.of("Fix the build", "Write notes"), titles(json("list", "--status", "open,wip")));
+        assertEquals(List.of("Fix the build", "Write notes", "Dated draft", "Loose"), titles(json("list", "--open")));
+        assertEquals(List.of("Fix the build"), titles(json("list", "-P", "1")));
+        assertEquals(List.of("Fix the build", "Closed"), titles(json("list", "--tag", "bug")));
+        assertEquals(List.of("Write notes"), titles(json("list", "--tag", "Notes")));
+        assertEquals(List.of("Fix the build"), titles(json("list", "--due", "overdue")));
+        assertEquals(List.of("Closed", "Loose"), titles(json("list", "--due", "none")));
+        assertEquals(titles(json("list")), titles(json("list", "--due", "any")), "any window is no filter");
+        assertEquals(List.of("Write notes", "Dated draft"), titles(json("list", "--due", "after:2999-01-01")));
+        assertEquals(List.of("Fix the build"), titles(json("list", "--due", "before:2001-01-01")));
+        assertEquals(List.of("Write notes"), titles(json("list", "--due", "on:2999-01-05")));
+        assertEquals(List.of("Write notes"), titles(json("list", "-q", "NOTES")));
+        assertEquals(List.of("Write notes"), titles(json("list", "-q", "Notes")));
+        assertEquals(List.of("Fix the build", "Write notes"), titles(json("list", "--project", "Engine", "--open")));
+        assertEquals(List.of("Fix the build"), titles(json("list", "--open", "--tag", "bug")));
+        assertEquals(List.of("Fix the build"), titles(json("list", "--project", "Engine", "-P", "1")));
+    }
+
+    @Test
+    void aFilterThatNamesNothingIsNotFound() {
+        fill();
+
+        final CliTestBase.Answer tag = json("list", "--tag", "nope");
+        assertEquals(2, tag.status());
+        assertEquals("NOT_FOUND", tag.error().get("code"));
+        assertEquals("no tag 'nope' — `tag list` shows them", tag.error().get("message"));
+        assertEquals(2, json("list", "--project", "Nope").status());
+    }
+
+    @Test
+    void aFilterValueThatIsNotAValueIsAValidationError() {
+        fill();
+
+        assertEquals(1, json("list", "--status", "nope").status());
+        assertEquals(1, json("list", "--priority", "9").status());
+        assertEquals(1, json("list", "--priority", "x").status());
+        assertEquals(1, json("list", "--due", "soon").status());
+        assertEquals(1, json("list", "--sort", "bogus").status());
+        assertEquals(1, json("list", "--limit", "0").status());
+        assertEquals(1, json("list", "--limit", "x").status());
+        assertEquals(5, titles(json("list", "-q", "")).size());
+    }
+
+    @Test
+    void everySortAndTheLimit() {
+        fill();
+
+        assertEquals(List.of("Fix the build", "Write notes", "Closed", "Dated draft", "Loose"),
+                titles(json("list", "--sort", "priority")));
+        assertEquals(List.of("Loose", "Write notes", "Closed", "Dated draft", "Fix the build"),
+                titles(json("list", "--sort", "priority", "--desc")));
+        assertEquals(List.of("Dated draft", "Loose", "Fix the build", "Write notes", "Closed"),
+                titles(json("list", "--sort", "status")));
+        assertEquals(List.of("Closed", "Dated draft", "Fix the build", "Loose", "Write notes"),
+                titles(json("list", "--sort", "title")));
+        assertEquals(List.of("Fix the build", "Write notes", "Closed", "Loose", "Dated draft"),
+                titles(json("list", "--sort", "id")));
+        assertEquals(List.of("Dated draft", "Loose", "Closed", "Write notes", "Fix the build"),
+                titles(json("list", "--sort", "id", "--desc")));
+        assertEquals(List.of("Fix the build", "Write notes", "Dated draft"), titles(json("list", "--limit", "3")));
+        assertEquals(List.of("Fix the build", "Write notes", "Dated draft", "Closed", "Loose"),
+                titles(json("list", "--limit", "50")));
+    }
+
+    @Test
+    void aDueWindowCountsFromToday() {
+        createTask("Yesterday", "-d", "2000-01-01");
+        createTask("Today", "-d", "today");
+        createTask("Tomorrow", "-d", "tomorrow");
+        createTask("Long after", "-d", "+30d");
+
+        assertEquals(List.of("Today"), titles(json("list", "--due", "today")));
+        assertEquals(List.of("Today", "Tomorrow"), titles(json("list", "--due", "week")));
+        assertEquals(List.of("Yesterday"), titles(json("list", "--due", "overdue")));
+    }
+
+    @Test
+    void theTableIsAlignedWhateverTheLetters() {
+        fill();
+        createTask("Кириллица: ёж, объём", "-t", "bug");
+        createTask(" café naïve ", "-P", "2");
+
+        assertEquals(0, run("list", "--sort", "id"));
+
+        final List<String> lines = out().lines().toList();
+        final int header = indexOf(lines, "ID", "P", "STATUS", "DUE");
+        final int titleColumn = Tables.width(lines.get(header)) - Tables.width("TITLE");
+        final String ruler = lines.get(header + 1);
+        assertEquals(lines.stream().skip(header).mapToInt(Tables::width).max().orElseThrow(),
+                Tables.width(ruler), "the ruler is as wide as the widest line");
+        for (final String line : lines.subList(header + 2, lines.size())) {
+            final String title = line.substring(line.lastIndexOf("  ") + 2);
+            final Map<String, Object> task = json("show", idAt(line)).list(null).get(0);
+            assertEquals(title, task.get("title"), line);
+            assertEquals(titleColumn, Tables.width(line) - Tables.width(title), line);
+        }
+        assertEquals("Tasks: 7", lines.get(0));
+    }
+
+    private static int indexOf(final List<String> lines, final String... start) {
+        for (int i = 0; i < lines.size(); i++) {
+            boolean matches = true;
+            for (final String word : start) {
+                matches &= lines.get(i).contains(word);
+            }
+            if (matches && lines.get(i).contains("TITLE")) {
+                return i;
+            }
+        }
+        throw new AssertionError(String.join("\n", lines));
+    }
+
+    private static String idAt(final String line) {
+        return line.strip().split(" ")[0];
+    }
+}

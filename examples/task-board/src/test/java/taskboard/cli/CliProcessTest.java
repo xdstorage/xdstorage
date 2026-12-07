@@ -1,0 +1,159 @@
+package taskboard.cli;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import taskboard.Main;
+import taskboard.core.TaskManager;
+import taskboard.json.Json;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * The application as a process — what no call in this JVM can show: the environment variables,
+ * and what survives the end of the process. Each run starts the application the way a script does
+ * and reads its standard output from a pipe.
+ */
+class CliProcessTest {
+
+    @TempDir
+    Path temp;
+
+    /** What one run of the application answered. */
+    record Run(int status, String out, String err) {
+        /** The answer as one text — for a failed assertion to show. */
+        String text() {
+            return "exit " + status + "; stdout: <" + out + ">; stderr: <" + err + ">";
+        }
+    }
+
+    @Test
+    void theDataFolderIsNamedByTheCommandLineThenAVariableThenTheHome() throws Exception {
+        final Path home = temp.resolve("home");
+        final Path byVariable = temp.resolve("by-variable");
+        final Path byOption = temp.resolve("by-option");
+
+        assertEquals(home.resolve("storage"), inspectedFolder(home, null, null),
+                "TASK_BOARD_HOME moves the data together with the logs");
+        assertEquals(byVariable, inspectedFolder(home, byVariable, null));
+        assertEquals(byOption, inspectedFolder(home, byVariable, byOption));
+
+        assertTrue(Files.notExists(home), "inspecting a folder creates nothing");
+        assertTrue(Files.notExists(byVariable));
+        assertTrue(Files.notExists(byOption));
+    }
+
+    @Test
+    void theHelpReachesThePipeOfAReader() throws Exception {
+        final String usage = "Usage:\n  task-board [global options] COMMAND [options] [operands]";
+
+        for (final List<String> arguments : List.of(List.of("help"), List.of("-h"), List.of("--help"))) {
+            final Run run = application(variables -> { }, arguments);
+            assertEquals(0, run.status(), run::text);
+            assertTrue(run.out().startsWith("task-board " + Version.current() + " — a task board on XdStorage: the tasks"
+                    + " lined up by priority, the links between them\n"), run::text);
+            assertTrue(run.out().contains(usage), run::text);
+            assertTrue(run.out().endsWith("  4  the storage failed\n"), run::text);
+        }
+
+        final Run ofACommand = application(variables -> { }, List.of("list", "--help"));
+        assertEquals(0, ofACommand.status(), ofACommand::text);
+        assertTrue(ofACommand.out().startsWith("Usage:\n  task-board list [options]\n"), ofACommand::text);
+
+        final Run withoutACommand = application(variables -> { }, List.of());
+        assertEquals(1, withoutACommand.status(), "no command and no terminal is no shell");
+        assertTrue(withoutACommand.out().contains(usage), withoutACommand::text);
+        assertTrue(withoutACommand.err().contains("the shell needs a terminal"), withoutACommand::text);
+    }
+
+    @Test
+    void theCommandsThatNeverOpenTheStorageLeaveNoHomeBehind() throws Exception {
+        final Path home = temp.resolve("home");
+
+        for (final List<String> arguments : List.of(List.of("help"), List.of("version"), List.of("schema", "--json"),
+                List.of("help", "add"))) {
+            final Run run = application(variables -> variables.put(TaskManager.HOME_ENV, home.toString()), arguments,
+                    true);
+            assertEquals(0, run.status(), run::text);
+            assertTrue(Files.notExists(home), arguments + " created the application's home — " + run.text());
+        }
+
+        // the same logging, a command that stores: the log is where the application keeps it
+        final Run stored = application(variables -> variables.put(TaskManager.HOME_ENV, home.toString()),
+                List.of("--data", temp.resolve("data").toString(), "add", "A"), true);
+        assertEquals(0, stored.status(), stored::text);
+        final Path log = home.resolve("logs").resolve("task-board.log");
+        assertTrue(Files.size(log) > 0, "the log of a storing command: " + stored.text());
+    }
+
+    /** The folder an {@code inspect --json} of a process of its own reported. */
+    private Path inspectedFolder(final Path home, final Path dataVariable, final Path option) throws Exception {
+        final List<String> arguments = new ArrayList<>(List.of("inspect", "--json"));
+        if (option != null) {
+            arguments.addAll(List.of("--data", option.toString()));
+        }
+        final Run run = application(variables -> {
+            variables.put(TaskManager.HOME_ENV, home.toString());
+            if (dataVariable != null) {
+                variables.put(TaskManager.DATA_FOLDER_ENV, dataVariable.toString());
+            }
+        }, arguments);
+        assertEquals(0, run.status(), run::text);
+        final Map<String, Object> inspection = Json.castMap(Json.parse(run.out()));
+        assertEquals(true, inspection.get("ok"), run::text);
+        return Path.of((String) Json.castMap(inspection.get("data")).get("folder")).toAbsolutePath().normalize();
+    }
+
+    /**
+     * Starts the application the way a script does and waits for its end. The environment starts
+     * without the application's variables; {@code environment} adds what the case needs.
+     */
+    private Run application(final Consumer<Map<String, String>> environment, final List<String> arguments)
+            throws IOException, InterruptedException {
+        return application(environment, arguments, false);
+    }
+
+    /**
+     * {@link #application(Consumer, List)}; with {@code productionLogging} the process configures
+     * its logging the way a user's process does — from the application's own {@code logback.xml},
+     * not from the {@code logback-test.xml} the classpath of the tests carries and logback prefers.
+     */
+    private Run application(final Consumer<Map<String, String>> environment, final List<String> arguments,
+                            final boolean productionLogging) throws IOException, InterruptedException {
+        final List<String> command = new ArrayList<>();
+        command.add(Path.of(System.getProperty("java.home"), "bin", "java").toString());
+        if (productionLogging) {
+            command.add("-Dlogback.configurationFile=" + Main.class.getResource("/logback.xml"));
+        }
+        command.addAll(List.of("-cp", System.getProperty("surefire.test.class.path", System.getProperty("java.class.path")),
+                Main.class.getName()));
+        command.addAll(arguments);
+        final ProcessBuilder builder = new ProcessBuilder(command);
+        builder.environment().remove(TaskManager.HOME_ENV);
+        builder.environment().remove(TaskManager.DATA_FOLDER_ENV);
+        environment.accept(builder.environment());
+        // the error output goes to a file, read after the output: the pipe cannot jam
+        final Path errors = temp.resolve("stderr.log");
+        builder.redirectError(errors.toFile());
+
+        final Process process = builder.start();
+        final String out;
+        try {
+            out = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            assertTrue(process.waitFor(60, TimeUnit.SECONDS), "the process did not end: " + out);
+        } finally {
+            process.destroyForcibly();
+        }
+        return new Run(process.exitValue(), out, Files.readString(errors));
+    }
+}
