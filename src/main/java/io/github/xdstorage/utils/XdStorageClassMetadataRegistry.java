@@ -392,6 +392,17 @@ public final class XdStorageClassMetadataRegistry {
      * @param name the fully-qualified binary class name to resolve
      * @return the resolved {@link Class}, or {@code null} when no registered or loadable class matches
      */
+    /**
+     * DATACLI 83 (docs/tasks/2.2.0/83): the snapshot of the classes the registry
+     * carries — the MODEL.yaml generation's input. A defensive copy: the caller sees a
+     * stable set while the registry keeps accepting registrations.
+     *
+     * @return the unmodifiable set of the registered classes
+     */
+    public static java.util.Set<Class<?>> registeredClasses() {
+        return java.util.Collections.unmodifiableSet(new java.util.HashSet<>(classesInfo.keySet()));
+    }
+
     public static Class<?> findLoadedClassByName(final String name) {
         if (name == null) {
             return null;
