@@ -117,6 +117,12 @@ public final class XdAgentStore {
         for (final Map.Entry<String, long[]> entry : counters.entrySet()) {
             final long records = entry.getValue()[0];
             final long indexEntries = entry.getValue()[1];
+            // the engine-owned index infrastructure lands in the counters as pseudo-classes
+            // (indexes/XdStorageBTree/, indexes/XdStorageBTreeNode/) — they legitimately hold
+            // no data records: the RECORDS-GONE parity is domain-classes only
+            if (entry.getKey().equals("XdStorageBTree") || entry.getKey().equals("XdStorageBTreeNode")) {
+                continue;
+            }
             if (indexEntries > records && !journalCarried(entry.getKey(), journalRecords)) {
                 findings.add("RECORDS GONE: data/" + entry.getKey() + " holds " + records
                         + " record(s) while the indexes hold " + indexEntries + " entries — the records "
