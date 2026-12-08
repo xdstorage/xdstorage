@@ -28,6 +28,9 @@ esac
 fail() { echo "❌ FAIL: $*" >&2; exit 1; }
 pass() { echo "✅ $*"; }
 
+ENGINE_VERSION=$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' pom.xml | head -1)
+TOOLS_VERSION=$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' tools/xdstorage-tools/pom.xml | head -1)
+
 echo "═══ AGELIFE: the agent-lifecycle local integration test (VOL=$VOL) ═══"
 echo "scratch: $SCRATCH"
 cd "$ROOT"
@@ -47,7 +50,6 @@ echo "── PHASE 0b: the shaded tools jar"
 # clean: the shade plugin's incremental check misses a DEPENDENCY content change and
 # silently keeps a stale shaded jar (the trap this script hit on 2026-12-04)
 mvn -q -f tools/xdstorage-tools/pom.xml clean package || fail "the tools build failed"
-ENGINE_VERSION=$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' pom.xml | head -1)
 TOOLS_VERSION=$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' tools/xdstorage-tools/pom.xml | head -1)
 SHADED_JAR="tools/xdstorage-tools/target/xdstorage-tools-$TOOLS_VERSION.jar"
 [ -f "$SHADED_JAR" ] || fail "the shaded jar missing: $SHADED_JAR"
