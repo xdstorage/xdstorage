@@ -1382,9 +1382,11 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                                 if (object == null) {
                                     // LOUDFAILURES (docs/tasks/2.2.0/02): the null is OVERLOADED —
                                     // the designed MVCC invisibility (skip = correct) and the index
-                                    // damage (the stale entry/the cut) produce the same null; the
-                                    // counter gives the operator the spike visibility without
-                                    // breaking the MVCC behavior
+                                    // damage produce the same null. TME10-12 E12 (docs/tasks/2.3.0/08):
+                                    // the DAMAGE shape (the class's data directory gone) fails LOUDLY
+                                    // now — see failLoudlyIfRecordsGone; the MVCC-invisibility shape
+                                    // stays on the counted skip.
+                                    failLoudlyIfRecordsGone(clInfo, record);
                                     io.github.xdstorage.metrics.XdStorageMetrics.engineEvents()
                                             .increment(io.github.xdstorage.metrics.XdStorageMetrics.SEARCH_NULL_SKIPS);
                                     return;
@@ -1810,12 +1812,37 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                                      final XdStorageTransaction transaction) throws XdStorageException {
         final Object object = fetchVisible(policy, clInfo, record, transaction);
         if (object == null) {
+            failLoudlyIfRecordsGone(clInfo, record);
             // LOUDFAILURES: the same overloaded null — counted (see the page walk)
             io.github.xdstorage.metrics.XdStorageMetrics.engineEvents()
                     .increment(io.github.xdstorage.metrics.XdStorageMetrics.SEARCH_NULL_SKIPS);
         }
         if (object != null) {
             result.put(record.getId(), (T) object);
+        }
+    }
+
+    /**
+     * TME10-12 E12 (docs/tasks/2.3.0/08): THE NULL-ELEMENT GUARD. The overloaded null
+     * (the designed MVCC invisibility vs the index damage) resolves here: when the
+     * class's DATA DIRECTORY is gone from the folder, a search index entry whose record
+     * cannot load is NOT skipped silently — the silent null was the TME9-class
+     * concealment. The damage shape fails LOUDLY, naming the index, the class and the
+     * id. The fine shape (the directory exists, the single record's file missing — a
+     * stale entry) stays on the skip+counter path (the documented limitation).
+     */
+    private void failLoudlyIfRecordsGone(final XdStorageClassInfo clInfo,
+                                         final XdStorageSearchIndexRecord record) throws XdStorageException {
+        // the same spelling the 62-rebuild walk uses: the class journal dir's parent =
+        // the class's data directory
+        final String journalDir = String.valueOf(services.getNamingService().toFileName(
+                services.getNamingService().getDataClassJournalDir(clInfo.getClazz()), clInfo.getClazz()));
+        final java.io.File dataClassDir = new java.io.File(journalDir).getParentFile();
+        if (dataClassDir == null || !dataClassDir.isDirectory()) {
+            throw new XdStorageException("search index entry for id " + record.getId() + " of "
+                    + clInfo.getClazz().getName() + " points at a record that does not exist: the class's "
+                    + "data directory is gone from the folder while the search index still lists the "
+                    + "record — restore the records or rebuild the index (docs/tasks/2.3.0/08 E12)");
         }
     }
 

@@ -149,6 +149,20 @@ folder and get findings, not code execution.
 - **The tab-indented legacy files** (pre-2.2.0): verify names them; the rewrite at the
   next write migrates them to the canonical space indent.
 
+## 6a. The old enum-index folders (pre-2.2.0-RC) — heal at the first search
+
+A folder whose enum search index was laid out by a pre-2.2.0-RC engine opens with a loud
+WARNING («the tree is laid out in an order that disagrees with its serving comparator») and
+the FIRST `find` through that index rebuilds it from the records in place — ids and
+timestamps intact, durable across the reopen (docs/tasks/2.3.0/08 TME10–12). Until that
+first find: the single-status searches answer wrongly and the unreachable records refuse
+their writes (the application names them and the way out); the union/IN paths serve.
+`inspect` reports the folder's record/index counts per class and flags a class whose
+records are gone while the indexes still list entries (RECORDS GONE). Known open: the
+search may still answer records from a surviving source after the data directory is
+removed by hand (E12-b, the task file) — do not treat such an answer as the records
+being whole.
+
 ## 7. The honest limitations
 
 - The live-folder counts are ESTIMATES (see §3); the closed-folder numbers are exact.
