@@ -2,6 +2,34 @@
 
 ### Fixed
 
+- **The old enum-index folders heal in place at the first search** (2.3.0/08 TME10–12).
+  A folder whose enum search index was laid out by a pre-2.2.0-RC engine (the keys in the
+  enum's declaration order) served WRONG single-status answers under the fixed engine
+  (EQUALS(DONE) = 0 of 143 on the measured folder; 96% of the records write-locked) while
+  verify() and the inspection said OK. The engine now DETECTS the misordered layout at the
+  first use of the index (a per-leaf sortedness check against the serving comparator — the
+  misorder betrays itself inside every leaf), WARNS loudly, and the FIRST find through the
+  index REBUILDS it from the records in place (the SEARCHREBUILD machinery: the record ids
+  and timestamps untouched, the heal durable across the reopen). The write path does not
+  route: a write to an unreachable record refuses with the application's guidance until a
+  status search heals the folder. Pinned red-before by TmeGoldenRebuildPinTest (5/5 red on
+  the unrouted engine, the filed numbers) on the golden folder
+  (examples/task-manager/src/test/resources/tme9-golden — its pins flipped to the healed
+  answers, the README notes the retirement day came). UPGRADE NOTE: every folder with an
+  enum-indexed field written before 2.2.0-RC MUST be migrated — the first search through
+  each enum index heals it in place, or re-populate the folder.
+- **The inspection compares the counters now** (2.3.0/08 E12-a): a class whose records are
+  fewer than its index entries (data/<Class> removed while the indexes remain) is a
+  RECORDS GONE finding with the verdict upgraded past OK — the report held both numbers
+  and never compared them. Pinned by XdStorageRecordsGoneLoudPinTest.
+
+### Known limitation (open)
+
+- **2.3.0/08 E12-b**: the search over a folder whose data directory was removed STILL
+  ANSWERS the records (measured: EQUALS = 2 of 3 with data/<Class> fully gone) — a serving
+  mechanism survives the data-file deletion and is undiagnosed; the loud-fail wiring is in
+  place, the pin disabled with the task reference until the mechanism round lands.
+
 - **First-committer-wins now holds on every read way, update and delete** (2.3.0/09
   MVCCFCW; the independent load suite PR #198 + the PR #199/#200 review). The read
   evidence was the wall-clock moment of the read, but a SNAPSHOT reader is served

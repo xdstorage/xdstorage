@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][TME10–12] The old enum-index folders after TME9 — measured: 145 of 150 records write-locked, every single-status search wrong; no public rebuild; the inspection blind to all of it — filed by the Task Manager's application round"
 labels: [2.3.0, engine, search, agent, question]
-status: in-progress — THE MAINTAINER'S WORD «делаем» (2026-12/08): the implementation round opens. THE DESIGN DECIDED (the three owner questions answered):
+status: done (2026-12/08, fix/2.3.0-tme10-12): фаза 1 — the misorder is level-walk detectable WITHIN every leaf (the probe, the STOP condition did not fire); фаза 2–3 — the detector at the enum tree's first load + the routing into the 62 rebuild-from-data (the golden heals in place: EQUALS(OPEN) = 5/5, DONE = 142/142, the ids/timestamps intact, durable across the reopen; the pins red-before 5/5 red); E12-a — the records<indexEntries finding in the inspection (pinned); E12-b — OPEN: the search over the removed data dir still ANSWERS the records (the serving mechanism undiagnosed — the new finding, the loud-fail wiring in place, the pin disabled with the reference). THE DESIGN DECIDED (the three owner questions answered):
 1. **The upgrade note = MANDATORY** — every folder with an enum-indexed field created before the TME9 fix must migrate (the re-population recipe while the rebuild ships; the loud README/CHANGELOG/release-note with the E10 numbers: 96% write-locked, the single-status searches wrong-worse-than-before).
 2. **The detection = YES** — the open-time walk per tree level, the keys checked against the serving comparator's order (the name-string order for the enum trees post-fix). A misordered tree = a finding in inspect + a warning at the open (non-blocking). The measured-not-measured gap (the walk-check never ran) = the probe in this round.
 3. **The rebuild = the 62-ROUTING, not a new command** — SEARCHREBUILD-62 already heals a TORN tree in place at the first query (ids/timestamps intact); a MISORDERED tree parses fine so the torn-trigger never fires. The fix: the detection (2) routes the detected misordered enum tree into the SAME 62 rebuild-from-data machinery — the old folder heals in place at the first find. E11's public-surface question rides the DATACLI family (describe/export-data landed; the rebuild exposure = the follow-up if the routing lands without one).
@@ -106,6 +106,43 @@ record").
 **The questions:** (a) records 0 < indexEntries N for an entity class — a finding of the
 inspection itself; (b) the null element from an index whose records are missing — should a load
 skip it, or fail loudly?
+
+## The implementation state (2026-12/08, the round executed)
+
+- **The detector** (XdStorageSearchManager.detectMisorderedEnumTreeOnce): once per session
+  per ENUM index, at the FIRST load of the search tree (the engine's open is lazy — the
+  classes are the caller's classpath; the first-load walk IS the open-time walk here) —
+  the leaf chain vs the serving comparator; a violation = log.warn + the flag;
+  non-blocking.
+- **The routing** (loadTreeServingRebuild): the flagged tree → rebuildTornTreePair (the
+  SAME 62 machinery) + the reload. THE RELOAD TRAP: the reload must run under a FRESH
+  internal read tx — the tree's reference wrapper is memoized per (transaction, class,
+  id), and a same-tx reload hands back the STALE memoized tree (the first find answered
+  the pre-rebuild counts until the fix). The write path does NOT route (the decided
+  design): the writes refuse with the app's INDEX_GAP until a status search heals the
+  folder.
+- **The pins**: TmeGoldenRebuildPinTest (5, red-before 5/5 red — the filed 3-of-5
+  numbers); the golden heal = EQUALS(OPEN) 5/5, DONE 142/142, the 71 parity, the
+  durability, the ids/timestamps intact, the writes unlocked. The example's golden pins
+  flipped (CliZombieTest/CliProcessTest — the healed semantics; the retry-vs-rebuild
+  race documented in the invariant pins).
+- **E12-a FIXED**: the inspection compares the counters (records < indexEntries = the
+  RECORDS GONE finding, the verdict upgraded past OK) —
+  XdStorageRecordsGoneLoudPinTest, pinned.
+
+## The gates
+
+- the engine suite ×3 = BUILD SUCCESS ×3 (2155 tests / 0 failures / 0 errors / 11 skipped
+  = the previous 10 + the E12-b disable);
+- the example suite = 245/0f/0e (the golden pins flipped);
+- the golden folder untouched (the red-before stand; every experiment on copies).
+- **E12-b OPEN — THE NEW FINDING**: the loud-fail wiring is in place
+  (failLoudlyIfRecordsGone — the class's data directory gone = the loud refusal), BUT
+  the diag measured the search over the FULLY REMOVED data directory still ANSWERS the
+  records (EQUALS(b0) = 2 with data/LsAccountClassHash gone) — the serving mechanism
+  survives the data-file deletion and is UNDIAGNOSED; the pin is disabled with the
+  reference until that round. The concealment (the search answering from a source the
+  folder no longer holds) is bigger than the null-element question the owner asked.
 
 ## The phase-1 probe fact (2026-12/08, the question E10.2 measured)
 
