@@ -260,6 +260,34 @@ javadoc warning. Guide contents:
   the architect, the engine developer, the test engineer, the performance engineer, the technical
   writer, the agent-app developer): the recipes and the traps exercised by the real 2.1.x–2.2.0 rounds.
 
+### The fast lane — the four experience documents (the quick onboarding)
+
+The practitioner's accounts from the real applications (the task manager, the
+task board, the solar-system universe — 560 records, 13 classes, the two- and
+five-level FK chains): what is convenient, what surprised us, what to ask for,
+with the recipes and the filed tasks.
+
+- **[EXPERIENCE-MODEL](docs/EXPERIENCE-MODEL.md)** — defining the data model: the
+  annotation pair relations, the silent traps (the getter-without-setter drop, the
+  default embedded policy, ONE index per class), the population contract, the
+  id-index choices, the change ritual.
+- **[EXPERIENCE-APPS](docs/EXPERIENCE-APPS.md)** — writing applications: the service
+  pattern (one operation = one transaction, the refusals before the first write),
+  the transaction/thread rules, the bulk seeding, the rankings without a second
+  index, the first-hour checklist.
+- **[EXPERIENCE-DIRECT](docs/EXPERIENCE-DIRECT.md)** — the folder itself: the
+  human-readable records, MODEL.yaml, the safe raw reads, the copy discipline, the
+  repair with the hands, the failure drills.
+- **[EXPERIENCE-TOOLS](docs/EXPERIENCE-TOOLS.md)** — the operations CLI: inspect as
+  the truth anchor, the exit contract, describe/export-data on a foreign base, the
+  parity-check recipe.
+
+The engine asks surfaced by these documents are filed as
+[tasks/2.3.0/11](docs/tasks/2.3.0/11-tools-cli-ergonomics.md) and
+[tasks/2.3.0/12](docs/tasks/2.3.0/12-app-developer-asks.md); the deep model
+contracts live in [MODEL-GUIDE](docs/MODEL-GUIDE.md); the agent-app developer's
+skill: `.agents/skills/xdstorage-app-developer/`.
+
 ## Building and testing
 
 ```bash
