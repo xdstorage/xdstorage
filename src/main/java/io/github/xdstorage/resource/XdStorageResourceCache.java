@@ -685,9 +685,19 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
                             || (rcRefresh && materialized.recordVersion != record.getVersion());
                     if (needsRematerialize) {
                         Object cloned = cloner.cloneAndWrap(object, services.getStorage(), transaction);
+                        // TME MVCCFCW (docs/tasks/2.3.0/09): the earliest read evidence
+                        // PERSISTS across the re-materializations (the scan-path rule —
+                        // see the task file): a re-scan keeps the FIRST read's stamp.
+                        final long evidence;
+                        synchronized (record) {
+                            evidence = materialized != null
+                                    ? materialized.readTimestamp
+                                    : record.readEvidenceStampFor(transaction, System.nanoTime());
+                        }
                         final XdStorageCacheObjectChange oc = new XdStorageCacheObjectChange(cloned,
-                                XdStorageCacheChange.read, System.nanoTime());
+                                XdStorageCacheChange.read, evidence);
                         oc.recordVersion = record.getVersion();
+                        workspace.registerBirth(transaction.getTransactionId(), cloned, evidence);
                         if (rcRefresh) {
                             readObjects.put(objectId, oc);
                         } else {
@@ -806,8 +816,15 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
                     // READ COMMITTED: если чужой коммит изменил запись после материализации —
                     // сбрасываем устаревшую копию, ниже она пересоздастся (как в readInternal(id))
                     final XdStorageCacheObjectChange materialized = readObjects.get(objectId);
+                    Long preservedReadStamp = null;
                     if (materialized != null && isolationLevel == XdStorageIsolationLevel.READ_COMMITTED
                             && materialized.recordVersion != record.getVersion()) {
+                        // TME MVCCFCW (docs/tasks/2.3.0/09): the earliest read evidence
+                        // PERSISTS across the re-materializations (the scan-path rule —
+                        // the watch hands back an UNMODIFIABLE proxy, the caller's later
+                        // write resolves its evidence from the slot's stamp, and a fresh
+                        // stamp here would re-arm the evidence past a foreign commit).
+                        preservedReadStamp = materialized.readTimestamp;
                         readObjects.remove(objectId);
                     }
                     final Object objectToWrap;
@@ -819,9 +836,13 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
                         objectToWrap = XdStorageObjectUtils.cloneObject(object);
                         if (isolationLevel == XdStorageIsolationLevel.READ_COMMITTED) {
                             // запоминаем версию записи, чтобы следующее чтение увидело устаревание копии
+                            final long evidence = preservedReadStamp != null
+                                    ? preservedReadStamp
+                                    : record.readEvidenceStampFor(transaction, System.nanoTime());
                             final XdStorageCacheObjectChange refreshed = new XdStorageCacheObjectChange(objectToWrap,
-                                    XdStorageCacheChange.read, System.nanoTime());
+                                    XdStorageCacheChange.read, evidence);
                             refreshed.recordVersion = record.getVersion();
+                            workspace.registerBirth(transaction.getTransactionId(), objectToWrap, evidence);
                             readObjects.put(objectId, refreshed);
                         }
                     }
@@ -920,9 +941,24 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
                                     && materialized.recordVersion != record.getVersion());
                         if (needsRematerialize) {
                             Object cloned = cloner.cloneAndWrap(object, services.getStorage(), transaction);
+                            // TME MVCCFCW (docs/tasks/2.3.0/09): the earliest read evidence
+                            // PERSISTS across the re-materializations — a re-scan of a record
+                            // this transaction already read keeps the FIRST read's stamp (the
+                            // first-committer-wins evidence), exactly like the by-id path's
+                            // RC-refresh branch. A fresh stamp here would re-arm the evidence
+                            // past a foreign commit (the C2 scan cell: the loser re-scanned,
+                            // kept its first instance, and its stale write passed the gate).
+                            final long scanEvidence = materialized != null
+                                    ? materialized.readTimestamp
+                                    : record.readEvidenceStampFor(transaction, System.nanoTime());
                             final XdStorageCacheObjectChange oc = new XdStorageCacheObjectChange(cloned,
-                                    XdStorageCacheChange.read, System.nanoTime());
+                                    XdStorageCacheChange.read, scanEvidence);
                             oc.recordVersion = record.getVersion();
+                            workspace.registerBirth(transaction.getTransactionId(), cloned, oc.readTimestamp);
+                            workspace.registerBirth(transaction.getTransactionId(),
+                                    io.github.xdstorage.utils.XdStorageObjectUtils
+                                            .getWrappedObjectOrSameObject(cloned),
+                                    oc.readTimestamp);
                             readObjects.put(objectId, oc);
                         }
                     }
@@ -1076,8 +1112,18 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
         // READ COMMITTED: если версия записи изменилась с момента материализации
         // (чужой коммит) — сбрасываем устаревшую материализацию, ниже она пересоздастся.
         // SNAPSHOT: отдаем материализованную копию как есть (повторяемое чтение).
+        // TME MVCCFCW (docs/tasks/2.3.0/09): the read evidence PERSISTS across the
+        // re-reads — the earliest read of this record in this transaction is the
+        // first-committer-wins evidence. A foreign commit between the earliest read
+        // and the commit is a conflict regardless of the re-reads.
+        Long preservedReadStamp = null;
         if (materialized != null && isolationLevel == XdStorageIsolationLevel.READ_COMMITTED
                 && (record == null || materialized.recordVersion != record.getVersion())) {
+            preservedReadStamp = materialized.readTimestamp;
+            if (io.github.xdstorage.utils.XdStorageDiag.ENABLED) {
+                log.info("RC-REFRESH: preserved stamp={} from slot recordVersion={} vs record version={}",
+                        preservedReadStamp, materialized.recordVersion, record.getVersion());
+            }
             readObjects.remove(id);
             materialized = null;
         }
@@ -1128,8 +1174,15 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
                         // exist in the per-transaction-clone architecture.
                         Object cloned = cloner.cloneAndWrap(object, services.getStorage(), transaction);
                         final XdStorageCacheObjectChange oc = new XdStorageCacheObjectChange(cloned,
-                                XdStorageCacheChange.read, System.nanoTime());
+                                XdStorageCacheChange.read,
+                                preservedReadStamp != null ? preservedReadStamp
+                                        : record.readEvidenceStampFor(transaction, System.nanoTime()));
                         oc.recordVersion = record.getVersion();
+                        workspace.registerBirth(transaction.getTransactionId(), cloned, oc.readTimestamp);
+                        workspace.registerBirth(transaction.getTransactionId(),
+                                io.github.xdstorage.utils.XdStorageObjectUtils
+                                        .getWrappedObjectOrSameObject(cloned),
+                                oc.readTimestamp);
                         readObjects.put(id, oc);
                     }
                     return readObjects.get(id).object;
@@ -1229,8 +1282,21 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
                     // READ COMMITTED: наполняем ссылку последним закоммиченным состоянием,
                     // а не устаревшей материализацией из транзитной карты
                     cloner.fillAndWrap(reference, object, services.getStorage(), transaction);
+                    // TME MVCCFCW (docs/tasks/2.3.0/09): the by-reference read carries the
+                    // SERVED-version evidence. fillAndWrap RE-HYDRATES the caller's instance
+                    // with the visible state on every load — the instance's data changes, so
+                    // its evidence re-arms to the served version (the instance-bound rule:
+                    // the evidence must match the data the instance carries). Unlike the
+                    // by-id/scan paths, no preservation here — those hand back an instance
+                    // whose data was NOT refreshed, so the earliest read remains the truth.
+                    final long evidence = record.readEvidenceStampFor(transaction, System.nanoTime());
+                    workspace.registerBirth(transaction.getTransactionId(), reference, evidence);
+                    workspace.registerBirth(transaction.getTransactionId(),
+                            io.github.xdstorage.utils.XdStorageObjectUtils
+                                    .getWrappedObjectOrSameObject(reference),
+                            evidence);
                     readObjects.putIfAbsent(objectId, new XdStorageCacheObjectChange(reference, XdStorageCacheChange
-                            .read, System.nanoTime()));
+                            .read, evidence));
                     return;
                 }
             }
