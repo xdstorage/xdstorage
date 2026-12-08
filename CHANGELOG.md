@@ -29,6 +29,14 @@
   the middle version (a torn snapshot, F1) and a stale parent list may list a child a
   foreign commit deleted (F4) — the single-`prevObject` read view; both cells disabled
   with the task reference in the load suite.
+- **A rolled-back stage no longer hides a live record from an older snapshot reader**
+  (the same task; the first CI run of the fix triaged): `rollback()` nulled the record's
+  `prevObject`, and a SNAPSHOT reader whose snapshot predates the record's last commit
+  resolves through exactly that field — under load contention such a reader saw a LIVE
+  record as missing ("account acc-NN is missing"; READ_COMMITTED unaffected — its
+  snapshot gate is off). The rollback now leaves `prevObject` pointing at the restored
+  committed state, the same post-commit convention as commit(). Pinned red-before 2/2
+  by `XdStorageRollbackPrevObjectPinTest`.
 
 ## [2.1.5] — 2026-11-30
 

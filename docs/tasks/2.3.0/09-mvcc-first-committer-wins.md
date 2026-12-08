@@ -94,6 +94,25 @@ by-id/scan re-reads at all (only the reference path re-hydrates). This is today'
 de-facto identity semantics ("если объект уже материализован — мгновенно возвращаем
 его"); changing it is a read-visibility design round of its own.
 
+## The CI red (2026-12/08, the first push): the rollback-destroyed prevObject
+
+The first CI run of the branch went red ×3 OSes with «account acc-NN is missing» in the
+bank-transfer load, READ_COMMITTED cells only. The mechanism: `rollback()` nulled
+`prevObject` after a staged-and-rolled-back foreign change, while a SNAPSHOT reader
+whose snapshot predates the record's last commit resolves through exactly that
+`prevObject` (`getObjectForTransaction`'s `servesCommittedVersion` branch) — such a
+reader saw a LIVE record as MISSING. The F2/F3 fix AMPLIFIED the abort rate under
+contention (the refusals that used to be silent lost updates became loud rollbacks),
+which opened the window on CI's heavily contended JVM (the full suite in one JVM).
+Local runs (the class alone ×8, the full suite ×2) never hit it — the CI's ~240
+surefire thread pools change the interleavings.
+
+THE FIX: the rollback keeps `prevObject` pointing at the restored committed state
+(the same post-commit convention as `commit()`: `prevObject = object`; the task-40
+aliasing layer applies unchanged). Pinned red-before 2/2 red by
+`XdStorageRollbackPrevObjectPinTest` (the update-stage rollback + the delete-stage
+rollback, an older snapshot reader resolves non-null).
+
 ## F1/F4 — out of scope (the mechanism recorded)
 
 - **F1** (`snapshotReaderSeesOneConsistentState`, the bank-transfer SNAPSHOT sums): the
