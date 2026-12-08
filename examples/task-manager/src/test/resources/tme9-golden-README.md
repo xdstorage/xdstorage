@@ -41,5 +41,11 @@ Run the application's classes over an engine build without the fix (swap the `io
 packages of the shaded jar for those of such a build) and replay the four batches above into a
 fresh folder, one process each; copy the folder here without `.xdstorage.lock`.
 
-When the engine learns to read the enum-index folders of the pre-fix era — or to rebuild them —
-the pins that use this folder change their answer. That is the day to retire it.
+UPGRADE (2026-12/08, docs/tasks/2.3.0/08 TME10–12 — that day came): the engine now detects
+this layout at the first use of the enum index and REBUILDS the tree from the records in
+place at the first find (the ids and the timestamps intact; durable across the reopen). The
+pins here flipped to the healed answers (CliZombieTest/CliProcessTest/TmeGoldenRebuildPinTest):
+EQUALS(OPEN) = 5 of 5, EQUALS(DONE) = 142 of 142. THE FOLDER STAYS as the eternal red-before
+stand: the pins' red-before runs need it exactly as it lies — never regenerate, never open it
+in place (the tests work on copies). MANDATORY for every folder of this kind: the first search
+through each enum index heals it; a re-population also works (the recipe).

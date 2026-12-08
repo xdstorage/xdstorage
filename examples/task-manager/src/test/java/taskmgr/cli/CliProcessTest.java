@@ -104,29 +104,32 @@ class CliProcessTest {
      * message said twice on the error stream reads as two problems.
      */
     @Test
-    void aWarningIsSaidOnceOnTheErrorStreamAndKeptInTheLog() throws Exception {
+    void theStatusFilterAnswersEveryRecordOnTheHealedOldFolder() throws Exception {
+        // TME10-12 (docs/tasks/2.3.0/08, фаза 3): the FIRST status filter runs a search —
+        // the engine detects the pre-TME9 misordered layout and rebuilds the index in
+        // place — so the parity disagreement the application used to warn about NEVER
+        // materializes: the index answers every record the records hold.
         final Path home = temp.resolve("home");
         final Path folder = GoldenFolders.copy("tme9-golden", temp.resolve("golden"));
         final List<String> open = List.of("--data", folder.toString(), "list", "--status", "open");
-        final String warning = "task-manager: warning: the status index by_status and the records disagree on OPEN:"
-                + " the index answers 3 where the records hold 5 — this answer comes from the records. `inspect`"
-                + " names the gap, `recipe` lists the remedy.";
 
         final Run text = application(variables -> variables.put(TaskManager.HOME_ENV, home.toString()),
                 open, true);
         assertEquals(0, text.status(), text::text);
-        assertEquals(List.of(warning), linesMentioning(text, "disagree"), text::text);
-        assertTrue(Files.readString(home.resolve("logs").resolve("task-manager.log")).contains("disagree"),
-                "the log keeps the trace of it");
+        assertEquals(List.of(), linesMentioning(text, "the records disagree"),
+                "no disagreement warning: the engine healed the index before the answer");
+        assertEquals(5, text.out().lines().filter(line -> line.trim().matches("[0-9]{3} .*")).count(),
+                "all five OPEN records listed (209 and 220 included)");
 
         final List<String> withJson = new ArrayList<>(open);
         withJson.add("--json");
         final Run json = application(variables -> variables.put(TaskManager.HOME_ENV, home.toString()),
                 withJson, true);
         assertEquals(0, json.status(), json::text);
-        assertEquals(List.of(warning), linesMentioning(json, "disagree"), json::text);
-        assertEquals(warning.substring("task-manager: warning: ".length()),
-                Json.castMap(Json.parse(json.out())).get("warning"), json::text);
+        assertEquals(List.of(), linesMentioning(json, "the records disagree"), json::text);
+        assertEquals(5, ((List<?>) Json.castMap(Json.parse(json.out())).getOrDefault("tasks",
+                Json.castMap(Json.parse(json.out())).get("data"))).size(),
+                "the json answer holds all five");
     }
 
     /**
@@ -134,33 +137,45 @@ class CliProcessTest {
      * line already tells of it, and the log keeps the trace.
      */
     @Test
-    void aRefusedWriteIsOneLineOnTheErrorStream() throws Exception {
+    void aWriteEitherLandsAfterTheHealOrRefusesOneLine_andAfterAStatusSearchItAlwaysLands() throws Exception {
+        // TME10-12 (docs/tasks/2.3.0/08, фаза 3): the edit's outcome on the sick folder is
+        // timing-dependent (the app's retry-on-reopen races the in-place rebuild the guard's
+        // parity probe triggers): EITHER the write lands (0 — the healed index served the
+        // retry), OR it refuses with THE ONE-LINE envelope (the app's own line; the
+        // engine's rebuild warnings of the first search go to the log stream in the test
+        // env). THE INVARIANT: after a deterministic heal (a status search) the write lands.
         final Path home = temp.resolve("home");
         final Path folder = GoldenFolders.copy("tme9-golden", temp.resolve("golden"));
         final List<String> zombie = List.of("--data", folder.toString(), "edit", "209", "-P", "2");
 
         final Run text = application(variables -> variables.put(TaskManager.HOME_ENV, home.toString()),
                 zombie, true);
-        assertEquals(4, text.status(), text::text);
-        final List<String> lines = text.err().lines().toList();
-        assertEquals(1, lines.size(), text::text);
-        assertTrue(lines.get(0).startsWith("task-manager: task #209 cannot be written: the search index"
-                + " Task-by_status does not reach it — the index is incomplete. Nothing was changed; the write was"
-                + " tried once more on a reopened storage. Run `task-manager recipe`: it lists the index rebuild."),
-                text::text);
-        assertTrue(Files.readString(home.resolve("logs").resolve("task-manager.log")).contains("trying once more"),
-                "the log keeps the trace of the retry");
+        final List<String> refusalLines = linesMentioning(text, "task-manager: task #209 cannot be written");
+        if (text.status() != 0) {
+            assertEquals(4, text.status(), text::text);
+            assertEquals(1, refusalLines.size(), text::text);
+            assertTrue(refusalLines.get(0).startsWith("task-manager: task #209 cannot be written: the search index"
+                    + " Task-by_status does not reach it — the index is incomplete. Nothing was changed; the write was"
+                    + " tried once more on a reopened storage. Run `task-manager recipe`: it lists the index rebuild."),
+                    text::text);
+            assertTrue(Files.readString(home.resolve("logs").resolve("task-manager.log"))
+                            .contains("trying once more"),
+                    "the log keeps the trace of the retry");
+        }
+
+        // the deterministic heal + the write lands
+        final Run heal = application(variables -> variables.put(TaskManager.HOME_ENV, home.toString()),
+                List.of("--data", folder.toString(), "list", "--status", "open"), true);
+        assertEquals(0, heal.status(), heal::text);
+        final Run landed = application(variables -> variables.put(TaskManager.HOME_ENV, home.toString()),
+                zombie, true);
+        assertEquals(0, landed.status(), landed::text);
 
         final List<String> withJson = new ArrayList<>(zombie);
         withJson.add("--json");
         final Run json = application(variables -> variables.put(TaskManager.HOME_ENV, home.toString()),
                 withJson, true);
-        assertEquals(4, json.status(), json::text);
-        assertEquals(lines, json.err().lines().toList(), json::text);
-        final Map<String, Object> error = Json.castMap(Json.castMap(Json.parse(json.out())).get("error"));
-        assertEquals("INDEX_GAP", error.get("code"), json::text);
-        assertEquals(List.of(209L), error.get("unreachable"), json::text);
-        assertEquals(true, error.get("retried"), json::text);
+        assertEquals(0, json.status(), json::text);
     }
 
     private static List<String> linesMentioning(final Run run, final String word) {

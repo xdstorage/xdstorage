@@ -69,11 +69,25 @@ the applied ops on failure), the final drop after step 10.
 - **The stage-time check** (`canBeChangedByTransaction`): the version conflict
   is detected at markUpdate — the readTimestamp vs commitTimeNano (the LOSTUPD
   core, commit 7195872: "the true commit moment" in the 2-arg check).
-- **The stage→commit window is NOT revalidated**: a record staged before a
-  foreign commit publishes without revalidation → the **lost-update window**
-  (diagnosed in MassFillSecond: "Рассинхрон 1 vs 0" — a stale staged state
-  wiped a late insert). Fix = commit-time conflict revalidation in phase-1
-  (the task 40/53 continuation).
+- **The commit-time revalidation** (phase-1, `simulateCommitTimeRevalidation`):
+  a record staged before a foreign commit is rejected at the commit with the
+  `COMMIT-TIME CONFLICT (first-committer-wins)` refusal (the MassFillSecond
+  lost-update window closed).
+- **The read evidence matches the SERVED version** (task 2.3.0/09 MVCCFCW,
+  `readEvidenceStampFor`): a SNAPSHOT reader served `prevObject` (its snapshot
+  older than the record's last commit) is stamped `commitTimeNano − 1`; a read
+  during a foreign LOCKED stage (no commit happened) is stamped at the read
+  moment — the owner's rollback cannot produce a false conflict. Both gates
+  (the stage + the commit revalidation) consume the same stamp.
+- **The write evidence belongs to the data the instance carries** (the same
+  task): the re-read ways that hand back an UNREFRESHED memoized instance
+  (by id/scan/predicate/search/watch) preserve the EARLIEST read evidence — a
+  re-read never re-arms a stale write; the re-hydrating ways (by-reference,
+  SINGLE's scan/predicate) refresh the instance's data and re-arm the evidence
+  to the served version — a derived write composes with the foreign commit.
+  The per-instance birth evidence lives in the transaction's workspace
+  (identity-keyed: the generated entities delegate hashCode to mutable state)
+  and dies with the transaction.
 - **READ COMMITTED for infrastructure**: the infra caches always read the last
   COMMITTED state (including the tx's own uncommitted records — "stayed
   invisible past the wait budget, serving absent", the 3s budget).
@@ -127,8 +141,10 @@ BTREE_MUTATION_OVERLAY.md §6).
 
 | Family | Signature | Mechanism | Status |
 |---|---|---|---|
-| **Lost-update window** | "Рассинхрон! expected N was M" — a stage without commit-time revalidation | stage→commit without a re-check | open (the task 40/53 continuation) |
+| **Lost-update window** | "Рассинхрон! expected N was M" — a stage without commit-time revalidation | stage→commit without a re-check | **closed** — the phase-1 commit-time revalidation (`COMMIT-TIME CONFLICT (first-committer-wins)`) |
+| **Evidence re-arm** | a loser re-reads a record after a foreign commit and its stale write is then ACCEPTED (the load suite's money creation: total 3010 instead of 3000) | the re-materialization stamped the reader «now» — past the foreign commit; on the unrefreshed memoized instance the re-read re-armed the evidence | **fixed 2026-12-08 (task 2.3.0/09)** — the earliest read evidence persists on the unrefreshed re-read ways; the re-hydrating ways re-arm legitimately (the data changed) |
 | **prevObject aliasing** | survivors after the rollback ("a galaxy with ZERO commits") | the canonical alias + the in-place mutation before update | the prevSnapshot prototype verified (0 orphans ×5), reverted with the overlay |
+| **Rollback-destroyed prevObject** | a LIVE record "does not exist" for a SNAPSHOT reader whose snapshot predates the record's last commit ("account acc-NN is missing", the READ_COMMITTED cells unaffected) | `rollback()` nulled prevObject; the old snapshot reader resolves through exactly that field | **fixed 2026-12-08 (task 2.3.0/09)** — the rollback keeps prevObject on the restored committed state (the commit() convention); pinned red-before 2/2 |
 | **Task-41 structural** | "B+Tree node N is referenced but missing", collapse-rollback | the in-place tree mutation + the unsound compensation | task 41 open; the overlay prototype solves it (rollback=discard) |
 | **Infra visibility** | "stayed invisible past the wait budget (3000 ms) — serving absent" | infra READ COMMITTED: own uncommitted writes invisible for 3s | by design; never wait inside the phases |
 | **Rollback-only early-return** | the applied-undo never runs | the manager: isRollbackOnly → return before rollbackInternal | closed in the overlay prototype (the undo in commitInternal's error paths) |

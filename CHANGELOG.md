@@ -1,3 +1,71 @@
+## [Unreleased]
+
+### Fixed
+
+- **The old enum-index folders heal in place at the first search** (2.3.0/08 TME10–12).
+  A folder whose enum search index was laid out by a pre-2.2.0-RC engine (the keys in the
+  enum's declaration order) served WRONG single-status answers under the fixed engine
+  (EQUALS(DONE) = 0 of 143 on the measured folder; 96% of the records write-locked) while
+  verify() and the inspection said OK. The engine now DETECTS the misordered layout at the
+  first use of the index (a per-leaf sortedness check against the serving comparator — the
+  misorder betrays itself inside every leaf), WARNS loudly, and the FIRST find through the
+  index REBUILDS it from the records in place (the SEARCHREBUILD machinery: the record ids
+  and timestamps untouched, the heal durable across the reopen). The write path does not
+  route: a write to an unreachable record refuses with the application's guidance until a
+  status search heals the folder. Pinned red-before by TmeGoldenRebuildPinTest (5/5 red on
+  the unrouted engine, the filed numbers) on the golden folder
+  (examples/task-manager/src/test/resources/tme9-golden — its pins flipped to the healed
+  answers, the README notes the retirement day came). UPGRADE NOTE: every folder with an
+  enum-indexed field written before 2.2.0-RC MUST be migrated — the first search through
+  each enum index heals it in place, or re-populate the folder.
+- **The inspection compares the counters now** (2.3.0/08 E12-a): a class whose records are
+  fewer than its index entries (data/<Class> removed while the indexes remain) is a
+  RECORDS GONE finding with the verdict upgraded past OK — the report held both numbers
+  and never compared them. Pinned by XdStorageRecordsGoneLoudPinTest.
+
+### Known limitation (open)
+
+- **2.3.0/08 E12-b**: the search over a folder whose data directory was removed STILL
+  ANSWERS the records (measured: EQUALS = 2 of 3 with data/<Class> fully gone) — a serving
+  mechanism survives the data-file deletion and is undiagnosed; the loud-fail wiring is in
+  place, the pin disabled with the task reference until the mechanism round lands.
+
+- **First-committer-wins now holds on every read way, update and delete** (2.3.0/09
+  MVCCFCW; the independent load suite PR #198 + the PR #199/#200 review). The read
+  evidence was the wall-clock moment of the read, but a SNAPSHOT reader is served
+  `prevObject` — the version before a foreign commit that happened between the reader's
+  snapshot and the read; both conflict gates (the staging + the commit-time
+  revalidation) compared the stamp against the foreign commit and passed the stale
+  write: a loser's committed-looking write silently discarded the winner's commit on
+  all 15 «read way × storage policy» cells. The read stamp now matches the SERVED
+  version (`readEvidenceStampFor`: `commitTimeNano − 1` for a served previous version;
+  the read moment when no commit has happened — a foreign staged-and-aborted stage
+  causes no false conflict). The write evidence belongs to the data the instance
+  carries: the re-read ways that hand back an unrefreshed memoized instance (by id,
+  the class/predicate scans, the search, the watch) preserve the earliest read
+  evidence — a re-read never re-arms a stale write; the re-hydrating ways
+  (by-reference, SINGLE's scan/predicate) refresh the data and let the derived write
+  compose. The delete is id-addressed and refuses on the earliest read. The
+  transaction's birth evidence is identity-keyed (the generated entities delegate
+  hashCode to mutable state) and dies with the transaction (a strong-ref leak fixed).
+  Pinned red-before by `XdStorageMvccFirstCommitterWinsPinTest` (30 cells),
+  `XdStorageReadCommittedRereadEvidencePinTest` (27 cells: the refused matrix, the
+  re-hydration facts, the delete form, the SNAPSHOT twins),
+  `XdStorageNoFalseConflictPinTest` (9) and `XdStorageReadEvidenceStampTest` (5);
+  the review probes `XdStorageReviewProbeTest` (26 cells) green. KNOWN LIMITS (separate
+  tasks): a SNAPSHOT reader whose snapshot predates TWO commits of one record is served
+  the middle version (a torn snapshot, F1) and a stale parent list may list a child a
+  foreign commit deleted (F4) — the single-`prevObject` read view; both cells disabled
+  with the task reference in the load suite.
+- **A rolled-back stage no longer hides a live record from an older snapshot reader**
+  (the same task; the first CI run of the fix triaged): `rollback()` nulled the record's
+  `prevObject`, and a SNAPSHOT reader whose snapshot predates the record's last commit
+  resolves through exactly that field — under load contention such a reader saw a LIVE
+  record as missing ("account acc-NN is missing"; READ_COMMITTED unaffected — its
+  snapshot gate is off). The rollback now leaves `prevObject` pointing at the restored
+  committed state, the same post-commit convention as commit(). Pinned red-before 2/2
+  by `XdStorageRollbackPrevObjectPinTest`.
+
 ## [2.1.5] — 2026-11-30
 
 ### Fixed

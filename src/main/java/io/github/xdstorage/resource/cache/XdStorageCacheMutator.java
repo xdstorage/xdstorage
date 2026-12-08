@@ -279,6 +279,23 @@ public final class XdStorageCacheMutator {
         final Object previousBody = record.getObject();
 
         final XdStorageCacheObjectChange change = readObjects.get(objectId);
+        // TME MVCCFCW (docs/tasks/2.3.0/09): the write evidence belongs to the INSTANCE
+        // the caller brings. When this transaction materialized the instance (at load or
+        // at a re-read), its BIRTH stamp is the truth: an instance born before a foreign
+        // commit stays stale even if a later re-read replaced the id-keyed slot, and an
+        // instance born from the current version writes freely. An instance this
+        // transaction never materialized (the blind path) has no birth and falls to the
+        // id-keyed slot / the one-arg gate (D1, unchanged).
+        final Long instanceBirthStamp = cache.workspace().birthStampFor(transactionId, newObject);
+        final long evidenceStamp = instanceBirthStamp != null
+                ? instanceBirthStamp
+                : (change != null ? change.readTimestamp : 0L);
+        if (io.github.xdstorage.utils.XdStorageDiag.ENABLED) {
+            log.info("EVIDENCE id={} tx={} birth={} slot={} callerIdent={} commitNano={}",
+                    objectId, transactionId, instanceBirthStamp,
+                    change != null ? change.readTimestamp : -1,
+                    System.identityHashCode(newObject), record.getCommitTimeNano());
+        }
         synchronized (record) {
             // R-42: ИНФРАСТРУКТУРНЫЕ ЗАПИСИ (B+Tree узлы/деревья) НЕ участвуют в политике
             // отказа-до-коммита. Корректность структуры уже обеспечивает write-лок самого узла
@@ -295,6 +312,14 @@ public final class XdStorageCacheMutator {
                         && !(record.isInsertChange() && !record.isCommittedState() && !record
                                 .isChangedByTransaction(transaction)));
             if (change != null) {
+                // TME MVCCFCW (docs/tasks/2.3.0/09): NO version-based stale-instance
+                // rejection here. A version mismatch is NOT staleness: the version churns
+                // on every foreign STAGE (markUpdate) and restores on its rollback —
+                // rejecting on it would conflict innocent readers after staged-and-aborted
+                // foreign work (the B1 false-conflict family) and fire on slots whose
+                // recordVersion is unrecorded. The staleness decision is the EVIDENCE
+                // gate below: the instance's birth stamp (the read the instance's data
+                // was materialized from) vs the record's commitTimeNano.
                 // LOSTUPD diagnostics: the accept/reject decision with its exact inputs —
                 // the read moment vs the record's version stamp.
                 if (io.github.xdstorage.utils.XdStorageDiag.ENABLED) {
@@ -302,14 +327,14 @@ public final class XdStorageCacheMutator {
                             objectId, transactionId, change.readTimestamp,
                             record.getState(), record.getRecordTimestamp(), infraRelax);
                 }
-                if (!infraRelax && !record.canBeChangedByTransaction(transaction, change.readTimestamp)) {
+                if (!infraRelax && !record.canBeChangedByTransaction(transaction, evidenceStamp)) {
                     // R-40: отказ обновления обязан оставлять в логе СОСТОЯНИЕ записи — без него
                     // отказ выглядит необъяснимым (владелец == сам апдейтер, но отказ).
                     log.error("UPDATE refused (read-version check) object {} id {}: record[state={}, ownerTx={}, " +
                             "recordTs={}, txTs={}, readTs={}]",
                             newObject.getClass().getSimpleName(), objectId, record.getState(), record
                                     .getOwnerTransactionId(),
-                            record.getRecordTimestamp(), transaction.getTimestart(), change.readTimestamp);
+                            record.getRecordTimestamp(), transaction.getTimestart(), evidenceStamp);
                     record.unlock(transaction);
                     throw new XdStorageException("object of " + newObject.getClass() + " with id " + objectId +
                             " can not be updated by transaction " + transactionId);
@@ -327,15 +352,15 @@ public final class XdStorageCacheMutator {
 
             if (record.isReadChange()) {
                 record.setNewObject(cache.materializeForCache(newObject));
-                record.stageWriteReadTimestamp(change != null ? change.readTimestamp : transaction.getTimestart());
+                record.stageWriteReadTimestamp(change != null ? evidenceStamp : transaction.getTimestart());
                 record.markUpdate(transaction);
                 readObjects.put(objectId, new XdStorageCacheObjectChange(newObject, XdStorageCacheChange.update, change
-                        != null ? change.readTimestamp : transaction.getTimestart()));
+                        != null ? evidenceStamp : transaction.getTimestart()));
             } else if (!record.isCommittedState() && record.isChangedByTransaction(transaction)) {
                 if (record.isUpdateChange() || record.isInsertChange()) {
                     record.setNewObject(cache.materializeForCache(newObject));
                     readObjects.put(objectId, new XdStorageCacheObjectChange(newObject, XdStorageCacheChange.update,
-                            change != null ? change.readTimestamp : transaction.getTimestart()));
+                            change != null ? evidenceStamp : transaction.getTimestart()));
                 } else if (cache.isInfrastructureCache()) {
                     // MASSFILL (the purge family) / R-42: a STRUCTURE-owned record deleted by
                     // THIS transaction (the mass-delete collapse consumed the node) and then
@@ -355,10 +380,14 @@ public final class XdStorageCacheMutator {
                 }
             } else if (infraRelax || record.canBeChangedByTransaction(transaction)) {
                 record.setNewObject(cache.materializeForCache(newObject));
-                record.stageWriteReadTimestamp(change != null ? change.readTimestamp : transaction.getTimestart());
+                // TME MVCCFCW (docs/tasks/2.3.0/09): stage the RESOLVED evidence (the
+                // instance's birth first) — a raw slot stamp here would re-arm the
+                // commit-time gate from the id-keyed slot after the instance-bound
+                // evidence already passed the stage gate (the re-hydrated reference case).
+                record.stageWriteReadTimestamp(change != null ? evidenceStamp : transaction.getTimestart());
                 record.markUpdate(transaction);
                 readObjects.put(objectId, new XdStorageCacheObjectChange(newObject, XdStorageCacheChange.update, change
-                        != null ? change.readTimestamp : transaction.getTimestart()));
+                        != null ? evidenceStamp : transaction.getTimestart()));
             } else {
                 record.unlock(transaction);
                 throw new XdStorageException("concurrent modification one object of " + newObject.getClass() +

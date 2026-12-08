@@ -108,8 +108,34 @@ public final class XdAgentStore {
             classes.add(row);
         }
         inspection.put("classes", classes);
-        inspection.put("findings", new ArrayList<>(report.findings));
+        // TME10-12 E12-a (docs/tasks/2.3.0/08): the counters' parity — a class whose
+        // records are FEWER than its index entries (the filed shape: records 0,
+        // indexEntries N after data/<Class> was removed) is a FINDING of the inspection
+        // itself: the report holds both numbers and never compared them, so the damage
+        // answered OK while the storage's search handed out missing records.
+        final List<String> findings = new ArrayList<>(report.findings);
+        for (final Map.Entry<String, long[]> entry : counters.entrySet()) {
+            final long records = entry.getValue()[0];
+            final long indexEntries = entry.getValue()[1];
+            if (indexEntries > records && !journalCarried(entry.getKey(), journalRecords)) {
+                findings.add("RECORDS GONE: data/" + entry.getKey() + " holds " + records
+                        + " record(s) while the indexes hold " + indexEntries + " entries — the records "
+                        + "of the class are gone or the index is stale; the search over "
+                        + entry.getKey() + " hands out missing records. Restore the records or rebuild "
+                        + "the index (docs/tasks/2.3.0/08 E12)");
+                if (inspection.get("verdict").equals("OK")) {
+                    inspection.put("verdict", "WARNINGS");
+                }
+            }
+        }
+        inspection.put("findings", findings);
         return inspection;
+    }
+
+    /** The journal-carried records make the base-count comparison inconclusive (MULTIAGENT 59). */
+    private static boolean journalCarried(final String className, final Map<String, Long> journalRecords) {
+        final Long carried = journalRecords.get(className);
+        return carried != null && carried > 0;
     }
 
     /**

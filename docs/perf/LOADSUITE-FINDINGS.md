@@ -125,3 +125,21 @@ readTs=…761520208` — a read moment the caller never had. 44 of 360 committed
 on such a refreshed stamp. The hash id index (`XdStorageAbstractHashIndexResource.update`, line 498) does not
 re-read, SNAPSHOT keeps the first registration (the repeatable read), so both refuse the stale
 write — which is exactly the F3 footprint.
+
+---
+
+## The fix state (2026-12/08, task [2.3.0/09 MVCCFCW](../tasks/2.3.0/09-mvcc-first-committer-wins.md))
+
+- **F2 fixed**: the read stamp matches the SERVED version (`readEvidenceStampFor`); the
+  lost updates are refused on every read way, update and delete. Pinned red-before ×30.
+- **F3 fixed**: the B+tree id-index re-read removed (the same content as the
+  maintainer's `5422bb5` on the main checkout; this branch carries the hunk itself —
+  its base predates it — so a merge drops the duplicate cleanly), and the
+  re-read sites no longer re-arm the evidence of an unrefreshed instance — the earliest
+  read persists (by id/scan/predicate/search/watch); the re-hydrating reads (by
+  reference, SINGLE's scan/predicate) refresh the data and legitimately re-arm. Pinned
+  red-before ×18 + the review probes ×22.
+- **F1, F4 open** (out of the task's scope): the single-`prevObject` read view — a
+  reader whose snapshot predates two commits of a record is served the middle version;
+  a stale parent list may list a deleted child. The cells are disabled in this suite
+  with the task reference until the multi-version read view lands.

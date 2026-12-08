@@ -832,7 +832,9 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
         }
 
         final IXdStorageDaoResource resource = manager.lockResource(resourceId, objectClInfo, transaction);
-        Object oldObject = resource.read(objectId, transaction);
+        // F3 (LOADSUITE): no re-read before the update — under READ_COMMITTED a read here re-stamps the
+        // caller's read registration AFTER a foreign commit, and the stale write then passes every
+        // first-committer-wins check (XdStorageMvccRacePinTest). The hash index update never re-read.
         resource.update(object, transaction);
 
         listeners.computeIfAbsent(transaction.getTransactionId(), tId -> new ArrayList<>()).forEach(listener ->
