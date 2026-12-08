@@ -1,0 +1,3599 @@
+objects:
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.7'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.0'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.065'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '5772.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '4.6'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '696000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '1.0'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '1'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '2'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '3'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '4'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '5'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '6'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '7'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '8'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '9'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '10'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '11'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '12'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '13'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Sol'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '1'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'G2V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.AsteroidBelt'
+                value:
+                  reference:
+                    class: 'solarsys.model.AsteroidBelt'
+                    objectId: '1'
+              - item:
+                type: 'solarsys.model.AsteroidBelt'
+                value:
+                  reference:
+                    class: 'solarsys.model.AsteroidBelt'
+                    objectId: '2'
+              - item:
+                type: 'solarsys.model.AsteroidBelt'
+                value:
+                  reference:
+                    class: 'solarsys.model.AsteroidBelt'
+                    objectId: '3'
+              - item:
+                type: 'solarsys.model.AsteroidBelt'
+                value:
+                  reference:
+                    class: 'solarsys.model.AsteroidBelt'
+                    objectId: '4'
+              - item:
+                type: 'solarsys.model.AsteroidBelt'
+                value:
+                  reference:
+                    class: 'solarsys.model.AsteroidBelt'
+                    objectId: '5'
+              - item:
+                type: 'solarsys.model.AsteroidBelt'
+                value:
+                  reference:
+                    class: 'solarsys.model.AsteroidBelt'
+                    objectId: '6'
+              - item:
+                type: 'solarsys.model.AsteroidBelt'
+                value:
+                  reference:
+                    class: 'solarsys.model.AsteroidBelt'
+                    objectId: '7'
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '1'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '2'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '5'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '6'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '7'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '8'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '9'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '10'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '11'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '12'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '13'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '14'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '15'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '16'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '17'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '18'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '19'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '20'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '21'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '22'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '23'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '24'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '25'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '26'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '27'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '28'
+              - item:
+                type: 'solarsys.model.Comet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '29'
+              - item:
+                type: 'io.github.xdstorage.code.Comet_acec1149IdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Comet'
+                    objectId: '30'
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '1.989E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.701'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '-9.0E-4'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.065'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '5790.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '5.3'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '849000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '1.52'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Rigil Kentaurus'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '2'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'G2V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '2.19E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.7011'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '-9.0E-4'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.065'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '5260.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '5.3'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '606000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.5'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Toliman'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '3'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'K1V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '1.81E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.7012'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '-9.0E-4'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0651'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '3042.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '4.85'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '107000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.0017'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '111'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Proxima Centauri'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '4'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'M5.5Ve'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '2.43E29'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.7076'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.0082'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.06'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '2566.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '7.6'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '81000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '5.5E-4'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '14'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '15'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '16'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '17'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '18'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '19'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '20'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'TRAPPIST-1'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '5'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'M8V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '1.57E29'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.7015'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.039'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.058'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '7480.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '0.03'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '933000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '4.9'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '107'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '108'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '109'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '110'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'HR 8799'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '6'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'A5V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '2.98E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.7069'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '-0.0018'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0635'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '4073.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '6.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '460000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.13'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Gliese 667 A'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '7'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'K3V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '1.45E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.7069'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '-0.0018'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0635'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '3815.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '6.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '420000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.11'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Gliese 667 B'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '8'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'K5V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '1.37E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.7069'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '-0.0018'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0635'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '3300.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '6.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '165000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.014'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '58'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '59'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '60'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Gliese 667 C'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '9'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'M1.5V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '6.56E29'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.7027'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.015'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.057'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '5768.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '6.1'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '780000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '1.26'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '102'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: '51 Pegasi'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '10'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'G2IV'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '2.21E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.6999'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.0047'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0631'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '6091.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '4.4'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '840000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '2.04'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '103'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'HD 209458'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '11'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'G0V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '2.37E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.713'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.058'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.055'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '10170.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '0.3'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '1670000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '20.9'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '104'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'KELT-9'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '12'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'B9.5-A0'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '5.02E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.661'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.011'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.07'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '6300.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '2.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '990000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '2.7'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '105'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'WASP-12'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '13'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'G0'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '2.69E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.7135'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.0024'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0669'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '3250.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '3.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '86000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.0033'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '106'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'GJ 1214'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '14'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'M4.5V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '3.19E29'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.7032'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.079'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.11'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '6080.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '4.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '940000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '1.9'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '21'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '22'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '23'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '24'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '25'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '26'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '27'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '28'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Kepler-90'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '15'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'G0V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '2.39E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.717'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.059'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.09'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '5663.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '8.5'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '810000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '1.05'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '29'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '30'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '31'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '32'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '33'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '34'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Kepler-11'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '16'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'G2V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '1.89E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.704'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.016'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0671'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '3788.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '4.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '232000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.055'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '35'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '36'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '37'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '38'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '39'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Kepler-186'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '17'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'M1V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '1.07E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.71'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.026'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.078'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '5455.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '9.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '800000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.9'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '40'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '41'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '42'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '43'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Kepler-20'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '18'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'G2V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '1.87E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.71'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.015'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.053'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '5350.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '1.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '810000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.65'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '44'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '45'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '46'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '47'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '48'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '49'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'K2-138'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '19'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'K1V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '1.85E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.7019'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '-0.001'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0653'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '3480.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '9.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '175000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.013'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '55'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '56'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '57'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Gliese 581'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '20'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'M3V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '6.16E29'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.6985'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.004'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.063'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '6181.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '5.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '990000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '3.1'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '61'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '62'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '63'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Upsilon Andromedae A'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '21'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'F8V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '2.53E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.6985'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.004'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.063'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '3100.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '5.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '95000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.002'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Upsilon Andromedae B'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '22'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'M4.5V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '3.78E29'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.6981'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '-0.0125'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0539'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '5911.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '7.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '750000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '1.5'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '64'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '65'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '66'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '67'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '68'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'HD 10180'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '23'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'G1V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '2.11E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.6967'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '-0.0015'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0673'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '5172.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '10.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '660000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.6'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '50'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '51'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '52'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '53'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '54'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: '55 Cancri A'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '24'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'K0IV-V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '1.81E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.6967'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '-0.0015'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0673'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '3300.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '10.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '105000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.002'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: '55 Cancri B'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '25'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'M3.5V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '3.78E29'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.6984'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '-0.0036'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0636'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '5403.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '4.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '630000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.6'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '69'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '70'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '71'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'HD 69830'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '26'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'G8V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '1.71E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.7048'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '-8.0E-4'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0642'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '5807.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '6.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '850000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '1.6'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '72'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '73'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '74'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '75'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Mu Arae'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '27'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'G3IV'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '2.19E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.7006'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.0013'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0644'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '3350.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '7.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '190000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.021'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '76'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '77'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '78'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Gliese 876'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '28'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'M4V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '7.36E29'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.6991'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '-0.0039'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0628'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '4961.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '6.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '460000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.23'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '79'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '80'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '81'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '82'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '83'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '84'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'HD 40307'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '29'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'K2.5V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '1.49E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.6971'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.0023'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0623'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '3300.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '5.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '125000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.0041'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '85'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '86'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'LHS 1140'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '30'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'M4.5V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '4.17E29'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.6991'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '-0.0027'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0666'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '3422.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '5.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '180000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.014'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '87'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '88'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '89'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'GJ 357'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '31'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'M2.5V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '6.76E29'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.7019'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '-0.0099'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.057'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '3500.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '2.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '215000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.022'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '90'
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '91'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '92'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'TOI-700'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '32'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'M2V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '8.16E29'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.728'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.104'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.123'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '4127.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '3.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '370000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.12'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '93'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Kepler-442'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '33'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'K5V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '1.21E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.736'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.176'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.081'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '5757.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '6.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '730000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '1.2'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '94'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Kepler-452'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '34'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'G2V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '2.07E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.7029'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.0056'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0648'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '5050.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '0.9'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '490000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.26'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '95'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'HD 189733'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '35'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'K1V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '1.59E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.688'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.0145'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0806'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '5580.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '4.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '700000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '1.0'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '96'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'HD 80606 A'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '36'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'G5V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '1.99E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.688'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.0145'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0806'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '3200.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '4.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '100000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.002'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'HD 80606 B'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '37'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'M4V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '3.98E29'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.6977'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '-0.0058'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0604'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '8052.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '0.02'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '1070000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '9.7'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '97'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '98'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Beta Pictoris'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '38'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'A6V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '3.48E30'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.7024'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '0.0015'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.0628'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '3500.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '0.02'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '215000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.09'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Planet'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '99'
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '100'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'AU Microscopii'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '39'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'M1V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '9.95E29'
+  - object:
+    class: 'solarsys.model.SolarStar'
+    fields:
+      - field:
+        name: 'galacticXKly'
+        type: 'java.lang.Double'
+        value: '26.6972'
+      - field:
+        name: 'galacticYKly'
+        type: 'java.lang.Double'
+        value: '-4.0E-4'
+      - field:
+        name: 'galacticZKly'
+        type: 'java.lang.Double'
+        value: '0.066'
+      - field:
+        name: 'surfaceTempK'
+        type: 'double'
+        value: '3550.0'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '2.0'
+      - field:
+        name: 'radiusKm'
+        type: 'double'
+        value: '270000.0'
+      - field:
+        name: 'luminosityLsun'
+        type: 'java.lang.Double'
+        value: '0.04'
+      - field:
+        name: 'planets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.code.Planet_6957d5fIdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Planet'
+                    objectId: '101'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Gliese 3470'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '40'
+      - field:
+        name: 'spectralClass'
+        type: 'java.lang.String'
+        value: 'M2V'
+      - field:
+        name: 'belts'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'comets'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'massKg'
+        type: 'double'
+        value: '1.07E30'
+
+# xdstorage-eof

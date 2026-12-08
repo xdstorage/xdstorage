@@ -1,0 +1,560 @@
+U|The Universe|13.8
+C|Local Group|-|The Universe
+G|Milky Way|Local Group|BARRED_SPIRAL|200000000000|100
+G|Andromeda|Local Group|SPIRAL|1000000000000|220
+G|Triangulum|Local Group|SPIRAL|40000000000|60
+H|Sagittarius A*|Milky Way|BH-SgrA|4300000
+H|Andromeda Central Black Hole|Andromeda|BH-M31|140000000
+S|Sol|G2V|1.989e30|696000|5772|1.0|4.6|Solar System|26.7|0|0.065
+S|Rigil Kentaurus|G2V|2.19e30|849000|5790|1.52|5.3|Alpha Centauri|26.7010|-0.0009|0.0650
+S|Toliman|K1V|1.81e30|606000|5260|0.50|5.3|Alpha Centauri|26.7011|-0.0009|0.0650
+S|Proxima Centauri|M5.5Ve|2.43e29|107000|3042|0.0017|4.85|Alpha Centauri|26.7012|-0.0009|0.0651
+S|TRAPPIST-1|M8V|1.57e29|81000|2566|0.00055|7.6|TRAPPIST-1 System|26.7076|0.0082|0.0600
+S|HR 8799|A5V|2.98e30|933000|7480|4.9|0.03|HR 8799 System|26.7015|0.039|0.058
+S|Gliese 667 A|K3V|1.45e30|460000|4073|0.13|6|Gliese 667|26.7069|-0.0018|0.0635
+S|Gliese 667 B|K5V|1.37e30|420000|3815|0.11|6|Gliese 667|26.7069|-0.0018|0.0635
+S|Gliese 667 C|M1.5V|6.56e29|165000|3300|0.014|6|Gliese 667|26.7069|-0.0018|0.0635
+S|51 Pegasi|G2IV|2.21e30|780000|5768|1.26|6.1|51 Pegasi|26.7027|0.0150|0.057
+S|HD 209458|G0V|2.37e30|840000|6091|2.04|4.4|HD 209458|26.6999|0.0047|0.0631
+S|KELT-9|B9.5-A0|5.02e30|1670000|10170|20.9|0.3|KELT-9|26.713|0.058|0.055
+S|WASP-12|G0|2.69e30|990000|6300|2.7|2|WASP-12|26.661|0.011|0.070
+S|GJ 1214|M4.5V|3.19e29|86000|3250|0.0033|3|GJ 1214|26.7135|0.0024|0.0669
+S|Kepler-90|G0V|2.39e30|940000|6080|1.9|4|Kepler-90|26.7032|0.079|0.110
+S|Kepler-11|G2V|1.89e30|810000|5663|1.05|8.5|Kepler-11|26.717|0.059|0.090
+S|Kepler-186|M1V|1.07e30|232000|3788|0.055|4|Kepler-186|26.7040|0.0160|0.0671
+S|Kepler-20|G2V|1.87e30|800000|5455|0.9|9|Kepler-20|26.710|0.026|0.078
+S|K2-138|K1V|1.85e30|810000|5350|0.65|1|K2-138|26.710|0.015|0.053
+S|Gliese 581|M3V|6.16e29|175000|3480|0.013|9|Gliese 581|26.7019|-0.0010|0.0653
+S|Upsilon Andromedae A|F8V|2.53e30|990000|6181|3.1|5|Upsilon Andromedae|26.6985|0.0040|0.0630
+S|Upsilon Andromedae B|M4.5V|3.78e29|95000|3100|0.002|5|Upsilon Andromedae|26.6985|0.0040|0.0630
+S|HD 10180|G1V|2.11e30|750000|5911|1.5|7|HD 10180|26.6981|-0.0125|0.0539
+S|55 Cancri A|K0IV-V|1.81e30|660000|5172|0.6|10|55 Cancri|26.6967|-0.0015|0.0673
+S|55 Cancri B|M3.5V|3.78e29|105000|3300|0.002|10|55 Cancri|26.6967|-0.0015|0.0673
+S|HD 69830|G8V|1.71e30|630000|5403|0.6|4|HD 69830|26.6984|-0.0036|0.0636
+S|Mu Arae|G3IV|2.19e30|850000|5807|1.6|6|Mu Arae|26.7048|-0.0008|0.0642
+S|Gliese 876|M4V|7.36e29|190000|3350|0.021|7|Gliese 876|26.7006|0.0013|0.0644
+S|HD 40307|K2.5V|1.49e30|460000|4961|0.23|6|HD 40307|26.6991|-0.0039|0.0628
+S|LHS 1140|M4.5V|4.17e29|125000|3300|0.0041|5|LHS 1140|26.6971|0.0023|0.0623
+S|GJ 357|M2.5V|6.76e29|180000|3422|0.014|5|GJ 357|26.6991|-0.0027|0.0666
+S|TOI-700|M2V|8.16e29|215000|3500|0.022|2|TOI-700|26.7019|-0.0099|0.0570
+S|Kepler-442|K5V|1.21e30|370000|4127|0.12|3|Kepler-442|26.728|0.104|0.123
+S|Kepler-452|G2V|2.07e30|730000|5757|1.2|6|Kepler-452|26.736|0.176|0.081
+S|HD 189733|K1V|1.59e30|490000|5050|0.26|0.9|HD 189733|26.7029|0.0056|0.0648
+S|HD 80606 A|G5V|1.99e30|700000|5580|1.0|4|HD 80606|26.688|0.0145|0.0806
+S|HD 80606 B|M4V|3.98e29|100000|3200|0.002|4|HD 80606|26.688|0.0145|0.0806
+S|Beta Pictoris|A6V|3.48e30|1070000|8052|9.7|0.02|Beta Pictoris|26.6977|-0.0058|0.0604
+S|AU Microscopii|M1V|9.95e29|215000|3500|0.09|0.02|AU Microscopii|26.7024|0.0015|0.0628
+S|Gliese 3470|M2V|1.07e30|270000|3550|0.04|2|Gliese 3470|26.6972|-0.0004|0.0660
+P|Jupiter|Sol|GAS_GIANT|5.20|1.898e27|69911|0.0489|true|4333|-|34.4|1.30
+P|Saturn|Sol|GAS_GIANT|9.58|5.683e26|58232|0.0565|true|10759|-|50.1|2.49
+P|Uranus|Sol|ICE_GIANT|19.20|8.681e25|25362|0.0472|true|30687|1781|314.1|0.77
+P|Neptune|Sol|ICE_GIANT|30.05|1.024e26|24622|0.0086|true|60190|1846|304.9|1.77
+P|Earth|Sol|TERRESTRIAL|1.00|5.972e24|6371|0.0167|false|365.25|-|100.5|0.0
+P|Pluto|Sol|DWARF|39.48|1.303e22|1188|0.2488|false|90560|1930|238.9|17.14
+P|Eris|Sol|DWARF|67.86|1.646e22|1163|0.44|false|204200|2005|204|44.2
+P|Haumea|Sol|DWARF|43.12|4.006e21|780|0.19|false|103774|2004|240|28.2
+P|Makemake|Sol|DWARF|45.43|3.1e21|715|0.16|false|112897|2005|210|29.0
+P|Orcus|Sol|DWARF|39.20|6.3e21|458|0.22|false|90370|2004|175|20.6
+P|Quaoar|Sol|DWARF|43.69|1.2e21|545|0.04|false|88100|2002|290|8.0
+P|Sedna|Sol|DWARF|506|1e21|500|0.85|false|4110000|2003|98|11.9
+P|Gonggong|Sol|DWARF|67.54|1.75e21|615|0.50|false|554000|2007|120|30.7
+P|TRAPPIST-1b|TRAPPIST-1|TERRESTRIAL|0.0115|8.19e24|7110|0.007|false|1.51|-|-|90.0
+P|TRAPPIST-1c|TRAPPIST-1|TERRESTRIAL|0.0158|7.28e24|6980|0.004|false|2.42|-|-|90.0
+P|TRAPPIST-1d|TRAPPIST-1|TERRESTRIAL|0.0223|3.3e24|5680|0.006|false|4.05|-|-|90.0
+P|TRAPPIST-1e|TRAPPIST-1|TERRESTRIAL|0.0292|4.13e24|5920|0.005|false|6.10|-|-|90.0
+P|TRAPPIST-1f|TRAPPIST-1|TERRESTRIAL|0.0380|4.1e24|6430|0.007|false|9.21|-|-|90.0
+P|TRAPPIST-1g|TRAPPIST-1|TERRESTRIAL|0.0468|4.6e24|6600|0.006|false|12.35|-|-|90.0
+P|TRAPPIST-1h|TRAPPIST-1|TERRESTRIAL|0.0619|2.3e24|4970|0.009|false|18.77|-|-|90.0
+P|Kepler-90b|Kepler-90|TERRESTRIAL|0.04|2e24|7640|0|false|7.01|2013|-|-
+P|Kepler-90c|Kepler-90|TERRESTRIAL|0.06|2e24|7640|0|false|8.72|2013|-|-
+P|Kepler-90i|Kepler-90|TERRESTRIAL|0.11|2e24|7640|0|false|14.45|2017|-|-
+P|Kepler-90d|Kepler-90|GAS_GIANT|0.32|1e25|18400|0|false|59.7|2013|-|-
+P|Kepler-90e|Kepler-90|GAS_GIANT|0.42|3e25|42700|0|false|91.9|2013|-|-
+P|Kepler-90f|Kepler-90|GAS_GIANT|0.68|1e25|18400|0|false|124.9|2013|-|-
+P|Kepler-90g|Kepler-90|GAS_GIANT|0.90|6e25|51500|0|false|210.6|2013|-|-
+P|Kepler-90h|Kepler-90|GAS_GIANT|1.01|1e26|70000|0|false|331.6|2013|-|-
+P|Kepler-11b|Kepler-11|GAS_GIANT|0.09|1.9e25|27400|0|false|10.3|2011|-|-
+P|Kepler-11c|Kepler-11|GAS_GIANT|0.106|1.4e25|24900|0|false|13.0|2011|-|-
+P|Kepler-11d|Kepler-11|GAS_GIANT|0.159|6e24|21000|0|false|22.7|2011|-|-
+P|Kepler-11e|Kepler-11|GAS_GIANT|0.195|8e24|28700|0|false|32.1|2011|-|-
+P|Kepler-11f|Kepler-11|GAS_GIANT|0.25|2e24|16600|0|false|46.7|2011|-|-
+P|Kepler-11g|Kepler-11|GAS_GIANT|0.46|7e24|20400|0|false|118.4|2011|-|-
+P|Kepler-186b|Kepler-186|TERRESTRIAL|0.038|1.5e24|7000|0|false|3.89|2014|-|-
+P|Kepler-186c|Kepler-186|TERRESTRIAL|0.057|1.8e24|8300|0|false|7.27|2014|-|-
+P|Kepler-186d|Kepler-186|TERRESTRIAL|0.107|1.9e24|8900|0|false|13.34|2014|-|-
+P|Kepler-186e|Kepler-186|TERRESTRIAL|0.128|1.8e24|8300|0|false|22.41|2014|-|-
+P|Kepler-186f|Kepler-186|TERRESTRIAL|0.356|1.7e24|7450|0|false|129.9|2014|-|-
+P|Kepler-20b|Kepler-20|GAS_GIANT|0.045|2.5e25|12500|0|false|3.70|2011|-|-
+P|Kepler-20c|Kepler-20|GAS_GIANT|0.093|2e25|12000|0|false|10.85|2011|-|-
+P|Kepler-20e|Kepler-20|TERRESTRIAL|0.297|1e24|5540|0|false|6.10|2011|-|-
+P|Kepler-20f|Kepler-20|TERRESTRIAL|0.345|1.2e24|6250|0|false|19.58|2011|-|-
+P|K2-138b|K2-138|TERRESTRIAL|0.089|1.4e24|9550|0|false|2.16|2018|-|-
+P|K2-138c|K2-138|TERRESTRIAL|0.128|2.6e24|14000|0|false|3.57|2018|-|-
+P|K2-138d|K2-138|TERRESTRIAL|0.187|3.4e24|15900|0|false|5.40|2018|-|-
+P|K2-138e|K2-138|TERRESTRIAL|0.28|2.6e24|14000|0|false|8.26|2018|-|-
+P|K2-138f|K2-138|TERRESTRIAL|0.385|3.6e24|16600|0|false|12.75|2018|-|-
+P|K2-138g|K2-138|GAS_GIANT|0.56|4.5e24|19100|0|false|23.35|2018|-|-
+P|55 Cancri e|55 Cancri A|TERRESTRIAL|0.0154|8.6e24|12000|0.05|false|0.74|2004|-|-
+P|55 Cancri b|55 Cancri A|GAS_GIANT|0.115|1.6e27|52600|0.02|false|14.65|1996|-|-
+P|55 Cancri c|55 Cancri A|GAS_GIANT|0.24|5.4e26|27000|0.06|false|44.37|2002|-|-
+P|55 Cancri f|55 Cancri A|GAS_GIANT|0.78|1.7e26|20000|0.2|false|260|2005|-|-
+P|55 Cancri d|55 Cancri A|GAS_GIANT|5.46|7.2e27|71500|0.03|false|5169|2002|-|-
+P|Gliese 581b|Gliese 581|TERRESTRIAL|0.04|4.6e25|10800|0|false|5.41|2005|-|-
+P|Gliese 581c|Gliese 581|TERRESTRIAL|0.073|3e25|9560|0|false|12.92|2007|-|-
+P|Gliese 581d|Gliese 581|TERRESTRIAL|0.22|3e25|9560|0.25|false|66.9|2007|-|-
+P|Gliese 667 Cb|Gliese 667 C|TERRESTRIAL|0.05|3.35e25|9560|0|false|7.20|2009|-|-
+P|Gliese 667 Cc|Gliese 667 C|TERRESTRIAL|0.125|2.27e25|9560|0|false|28.14|2011|-|-
+P|Gliese 667 Cf|Gliese 667 C|TERRESTRIAL|0.33|2e25|9000|0|false|74.4|2013|-|-
+P|Upsilon Andromedae b|Upsilon Andromedae A|GAS_GIANT|0.059|2.3e27|50000|0.02|false|4.62|1996|-|-
+P|Upsilon Andromedae c|Upsilon Andromedae A|GAS_GIANT|0.83|3.8e27|71500|0.24|false|241.5|1999|-|-
+P|Upsilon Andromedae d|Upsilon Andromedae A|GAS_GIANT|2.53|3.3e27|70000|0.26|false|1276|1999|-|-
+P|HD 10180b|HD 10180|TERRESTRIAL|0.02|4.2e24|6500|0|false|2.87|2010|-|-
+P|HD 10180c|HD 10180|TERRESTRIAL|0.06|3.6e24|6200|0|false|5.76|2010|-|-
+P|HD 10180d|HD 10180|TERRESTRIAL|0.13|5.4e24|7100|0|false|13.69|2010|-|-
+P|HD 10180e|HD 10180|TERRESTRIAL|0.25|4e24|6300|0|false|30.15|2010|-|-
+P|HD 10180f|HD 10180|TERRESTRIAL|0.49|5e24|7700|0|false|77.8|2010|-|-
+P|HD 69830b|HD 69830|TERRESTRIAL|0.089|6.1e25|11500|0.1|false|8.67|2005|-|-
+P|HD 69830c|HD 69830|TERRESTRIAL|0.19|7.2e25|12700|0.13|false|31.56|2005|-|-
+P|HD 69830d|HD 69830|TERRESTRIAL|0.63|1.08e26|15300|0.07|false|197|2005|-|-
+P|Mu Arae c|Mu Arae|GAS_GIANT|0.09|2.3e26|25000|0|false|9.64|2004|-|-
+P|Mu Arae e|Mu Arae|GAS_GIANT|0.03|1.6e26|21000|0|false|4.23|2008|-|-
+P|Mu Arae d|Mu Arae|GAS_GIANT|0.92|1e28|71500|0.06|false|310.6|2002|-|-
+P|Mu Arae b|Mu Arae|GAS_GIANT|1.5|3.2e28|84000|0.31|false|4205|2002|-|-
+P|Gliese 876e|Gliese 876|TERRESTRIAL|0.021|1.2e24|7500|0.1|false|1.94|2010|-|-
+P|Gliese 876c|Gliese 876|GAS_GIANT|0.13|1.3e27|24900|0.12|false|30.1|2001|-|-
+P|Gliese 876b|Gliese 876|GAS_GIANT|0.21|4.4e27|60000|0.04|false|61.12|2000|-|-
+P|HD 40307b|HD 40307|TERRESTRIAL|0.034|2.5e25|10800|0|false|4.31|2008|-|-
+P|HD 40307c|HD 40307|TERRESTRIAL|0.053|4.1e25|12700|0|false|9.62|2008|-|-
+P|HD 40307d|HD 40307|TERRESTRIAL|0.081|5.5e25|14000|0|false|20.4|2008|-|-
+P|HD 40307e|HD 40307|TERRESTRIAL|0.196|2.1e24|6400|0|false|34.6|2013|-|-
+P|HD 40307f|HD 40307|TERRESTRIAL|0.247|2.3e24|6800|0|false|51.6|2013|-|-
+P|HD 40307g|HD 40307|TERRESTRIAL|0.6|4.3e25|13500|0|false|196.8|2012|-|-
+P|LHS 1140b|LHS 1140|TERRESTRIAL|0.024|3.8e25|11000|0.23|false|24.7|2017|-|89.8
+P|LHS 1140c|LHS 1140|TERRESTRIAL|0.094|2.9e25|15300|0.07|false|73.2|2018|-|89.0
+P|GJ 357b|GJ 357|TERRESTRIAL|0.035|1.6e25|24900|0|false|3.93|2019|-|-
+P|GJ 357c|GJ 357|TERRESTRIAL|0.06|7e24|15300|0|false|9.12|2019|-|-
+P|GJ 357d|GJ 357|TERRESTRIAL|0.2|2e25|11500|0.06|false|55.7|2019|-|-
+P|TOI-700b|TOI-700|TERRESTRIAL|0.068|1.3e24|6820|0|false|9.98|2020|-|89.9
+P|TOI-700c|TOI-700|GAS_GIANT|0.093|6.4e25|16600|0|false|16.05|2020|-|89.2
+P|TOI-700d|TOI-700|TERRESTRIAL|0.163|1.4e24|7580|0|false|37.42|2020|-|89.9
+P|Kepler-442b|Kepler-442|TERRESTRIAL|0.409|4.9e25|8540|0.04|false|112.3|2015|-|89.1
+P|Kepler-452b|Kepler-452|TERRESTRIAL|1.05|3e25|10400|0|false|384.8|2015|-|-
+P|HD 189733b|HD 189733|GAS_GIANT|0.031|2.14e27|80800|0|false|2.22|2005|-|85.7
+P|HD 80606b|HD 80606 A|GAS_GIANT|0.455|7.6e27|74400|0.93|false|111.44|2001|-|89.3
+P|Beta Pictoris b|Beta Pictoris|GAS_GIANT|9|2.2e28|104400|0.06|false|7720|2008|-|89.0
+P|Beta Pictoris c|Beta Pictoris|GAS_GIANT|2.7|1.75e28|67200|0.06|false|1200|2019|-|89.0
+P|AU Microscopii b|AU Microscopii|GAS_GIANT|0.072|2.2e25|26800|0|false|8.46|2020|-|89.5
+P|AU Microscopii c|AU Microscopii|GAS_GIANT|0.153|1.6e25|22900|0|false|18.34|2020|-|89.5
+P|Gliese 3470b|Gliese 3470|GAS_GIANT|0.036|7.6e25|26800|0.02|false|3.34|2014|-|88.6
+P|51 Pegasi b|51 Pegasi|GAS_GIANT|0.052|8.7e26|135900|0.01|false|4.23|1995|-|-
+P|HD 209458b|HD 209458|GAS_GIANT|0.047|1.31e27|98700|0.02|false|3.52|1999|-|86.7
+P|KELT-9b|KELT-9|GAS_GIANT|0.034|5.5e27|128700|0|false|1.48|2017|-|86.9
+P|WASP-12b|WASP-12|GAS_GIANT|0.023|2.8e27|135900|0.05|false|1.09|2008|-|83.9
+P|GJ 1214b|GJ 1214|GAS_GIANT|0.014|3.9e25|17200|0|false|1.58|2009|-|88.2
+P|HR 8799b|HR 8799|GAS_GIANT|68|1.20e28|84000|0|false|18300|2008|-|25.0
+P|HR 8799c|HR 8799|GAS_GIANT|38|1.50e28|87000|0|false|10800|2008|-|25.0
+P|HR 8799d|HR 8799|GAS_GIANT|24|1.9e28|67900|0|false|6860|2008|-|25.0
+P|HR 8799e|HR 8799|GAS_GIANT|14.5|1.8e28|78700|0|false|4910|2010|-|25.0
+P|Proxima Centauri b|Proxima Centauri|TERRESTRIAL|0.0485|2.15e24|6740|-|-|11.19|2016|-|-
+M|Ganymede|2634|1070400|7.15|1610|Jupiter|-|-
+M|Titan|2575|1221870|15.95|1655|Saturn|-|-
+M|Callisto|2410|1882700|16.69|1610|Jupiter|-|-
+M|Io|1822|421700|1.77|1610|Jupiter|-|-
+M|Luna|1737|384400|27.32|-|Earth|-|5.1
+M|Europa|1561|671100|3.55|1610|Jupiter|-|-
+M|Triton|1353|354759|5.88|1846|Neptune|-|157
+M|Titania|789|435900|8.71|1787|Uranus|-|-
+M|Rhea|764|527100|4.52|1672|Saturn|-|-
+M|Charon|606|19591|6.39|1978|Pluto|-|-
+M|Oberon|761|583500|13.46|1787|Uranus|-|-
+M|Iapetus|734|3560800|79.32|1671|Saturn|-|-
+M|Dione|561|377400|2.74|1684|Saturn|-|-
+M|Tethys|531|294670|1.89|1684|Saturn|-|-
+M|Ariel|579|190900|2.52|1851|Uranus|-|-
+M|Umbriel|585|266000|4.14|1851|Uranus|-|-
+M|Dysnomia|307|37273|15.79|2005|Eris|-|-
+M|Enceladus|252|237950|1.37|1789|Saturn|-|-
+M|Miranda|236|129390|1.41|1948|Uranus|-|-
+M|Proteus|210|117646|1.12|1989|Neptune|-|-
+M|Hiʻiaka|160|49880|49.12|2005|Haumea|-|-
+M|Mimas|198|185540|0.94|1789|Saturn|-|-
+M|Vanth|221|19000|9.54|2007|Orcus|-|-
+M|Phoebe|106|12930000|-549.1|1899|Saturn|-|-
+M|Nereid|170|5513400|360.14|1949|Neptune|-|-
+M|Amalthea|83.5|181370|0.50|1892|Jupiter|-|-
+M|Himalia|42.5|11460000|250.56|1904|Jupiter|-|-
+M|Namaka|85|25657|18.28|2005|Haumea|-|-
+M|Sycorax|60|12179000|-1288.3|1997|Uranus|-|-
+M|Hyperion|135|1481010|21.28|1848|Saturn|-|-
+M|Puck|81|86000|0.76|1985|Uranus|-|-
+M|MK 2|87.5|21000|12.4|2016|Makemake|-|-
+M|Portia|68|66098|0.52|1986|Uranus|-|-
+M|Juliet|47|64358|0.49|1986|Uranus|-|-
+M|Larissa|97|73548|0.55|1981|Neptune|-|-
+M|Galatea|95|61953|0.43|1989|Neptune|-|-
+M|Despina|75|52526|0.33|1989|Neptune|-|-
+M|Bianca|26|59165|0.43|1986|Uranus|-|-
+M|Weywot|17.5|15000|5.71|2009|Quaoar|-|-
+M|Rosalind|29|69942|0.56|1986|Uranus|-|-
+M|Cressida|40|61778|0.46|1986|Uranus|-|-
+M|Belinda|40|75255|0.62|1986|Uranus|-|-
+M|Desdemona|32|62679|0.47|1986|Uranus|-|-
+M|Nix|12.5|48694|24.85|2005|Pluto|-|-
+M|Hydra|18|64738|38.2|2005|Pluto|-|-
+M|Janus|89.5|151460|0.69|1966|Saturn|-|-
+M|Epimetheus|58.1|151410|0.69|1977|Saturn|-|-
+M|Halimede|31|25121000|-1879.7|2002|Neptune|-|-
+M|Sao|22|22228000|2914.1|2002|Neptune|-|-
+M|Laomedeia|21|23567000|2982.8|2002|Neptune|-|-
+M|Psamathe|20|48099000|-9074.3|2003|Neptune|-|-
+M|Neso|30|49285000|-9740.7|2002|Neptune|-|-
+M|Hippocamp|17.4|105283|0.95|2013|Neptune|-|-
+M|Thalassa|41|50075|0.31|1989|Neptune|-|-
+M|Naiad|33|48227|0.29|1989|Neptune|-|-
+M|Prometheus|43.1|139380|0.61|1980|Saturn|-|-
+M|Pandora|40.7|141720|0.63|1980|Saturn|-|-
+M|Atlas|15.1|137670|0.60|1980|Saturn|-|-
+M|Pan|14.1|133584|0.58|1990|Saturn|-|-
+M|Daphnis|3.8|136504|0.59|2005|Saturn|-|-
+M|Helene|17.6|377420|2.74|1980|Saturn|-|-
+M|Telesto|12.4|294710|1.89|1980|Saturn|-|-
+M|Calypso|9.6|294710|1.89|1980|Saturn|-|-
+M|Polydeuces|1.3|377200|2.74|2004|Saturn|-|-
+M|Methone|1.6|194440|1.01|2004|Saturn|-|-
+M|Pallene|2.2|212280|1.15|2004|Saturn|-|-
+M|Anthe|0.9|197700|1.04|2007|Saturn|-|-
+M|Aegaeon|0.33|167500|0.81|2008|Saturn|-|-
+M|Siarnaq|19.5|18061000|-1292.8|2000|Saturn|-|-
+M|Albiorix|16|16267000|-759.2|2000|Saturn|-|-
+M|Tarvos|7.5|17900000|-1141|2000|Saturn|-|-
+M|Ymir|9|23040000|-1315.1|2000|Saturn|-|-
+M|Ijiraq|6|23402000|-1267.6|2000|Saturn|-|-
+M|Paaliaq|11|15008000|-680.7|2000|Saturn|-|-
+M|Kiviuq|8|16201000|-1196.8|2000|Saturn|-|-
+M|Mundilfari|3.5|18496000|-953.3|2000|Saturn|-|-
+M|Erriapus|5|16764000|-814.5|2000|Saturn|-|-
+M|Suttungr|3.5|19521000|-1016.7|2000|Saturn|-|-
+M|Thrymr|3.5|20420000|-1094.1|2000|Saturn|-|-
+M|Narvi|3.5|19395000|-1003.9|2003|Saturn|-|-
+M|Bebhionn|3|17118000|-816.9|2004|Saturn|-|-
+M|Aegir|3|20751000|-1117.5|2004|Saturn|-|-
+M|Bergelmir|3|19304000|-1006.7|2004|Saturn|-|-
+M|Bestla|3.5|20192000|-1088.7|2004|Saturn|-|-
+M|Farbauti|2.5|20386000|-1085.6|2004|Saturn|-|-
+M|Fenrir|2|22454000|-1260.3|2004|Saturn|-|-
+M|Fornjot|3|25146000|-1494.2|2004|Saturn|-|-
+M|Hati|3|19460000|-1038.7|2004|Saturn|-|-
+M|Hyrrokkin|3.5|18168000|-931.9|2004|Saturn|-|-
+M|Kari|3.5|24128000|-1231.1|2006|Saturn|-|-
+M|Loge|3|23065000|-1312.9|2006|Saturn|-|-
+M|Skoll|3|18046000|-733.5|2006|Saturn|-|-
+M|Surtur|3|22704000|-1297.7|2006|Saturn|-|-
+M|Greip|3|20307000|-1093.6|2006|Saturn|-|-
+M|Jarnsaxa|3|18557000|-946.2|2006|Saturn|-|-
+M|Tarqeq|3.5|18009000|-834.8|2007|Saturn|-|-
+M|S/2004 S 12|1|19000000|-1048|2004|Saturn|-|-
+M|S/2004 S 13|1|18500000|-1010|2004|Saturn|-|-
+M|S/2004 S 17|1|19000000|-1050|2004|Saturn|-|-
+M|S/2004 S 21|1|18500000|-1015|2004|Saturn|-|-
+M|S/2004 S 24|1.5|22800000|-1282|2004|Saturn|-|-
+M|S/2019 S 1|1.5|16300000|-730|2019|Saturn|-|-
+M|S/2019 S 5|1|17500000|-795|2019|Saturn|-|-
+M|S/2019 S 6|1|18500000|-880|2019|Saturn|-|-
+M|S/2020 S 3|1|17500000|-780|2020|Saturn|-|-
+M|S/2007 S 9|1.5|17800000|-810|2007|Saturn|-|-
+M|Thebe|49.3|221900|0.67|1979|Jupiter|-|-
+M|Adrastea|4.1|129000|0.30|1979|Jupiter|-|-
+M|Metis|21.5|128000|0.29|1979|Jupiter|-|-
+M|Elara|21.8|11741000|-259.6|1905|Jupiter|-|-
+M|Pasiphae|18.7|23624000|-743.6|1908|Jupiter|-|-
+M|Sinope|19|23939000|-758.9|1914|Jupiter|-|-
+M|Lysithea|12|11717000|-259.2|1938|Jupiter|-|-
+M|Carme|14.5|23404000|-734.2|1938|Jupiter|-|-
+M|Ananke|14|21276000|-629.8|1951|Jupiter|-|-
+M|Leda|10.8|11165000|240.92|1974|Jupiter|-|-
+M|Callirrhoe|4.3|24103000|-758.8|1999|Jupiter|-|-
+M|Themisto|4.5|7284000|130.02|1975|Jupiter|-|-
+M|Megaclite|2.7|23493000|-752.8|2000|Jupiter|-|-
+M|Taygete|2.5|23360000|-744.1|2000|Jupiter|-|-
+M|Chaldene|1.9|23179000|-737.1|2000|Jupiter|-|-
+M|Harpalyke|2.2|21060000|-623.3|2000|Jupiter|-|-
+M|Kalyke|2.6|23583000|-743|2000|Jupiter|-|-
+M|Iocaste|2.6|21268000|-631.5|2000|Jupiter|-|-
+M|Erinome|1.6|23255000|-728.9|2000|Jupiter|-|-
+M|Isonoe|1.9|23800000|-726.2|2000|Jupiter|-|-
+M|Praxidike|3.4|23097000|-714.4|2000|Jupiter|-|-
+M|Autonoe|2|24518000|-760.9|2001|Jupiter|-|-
+M|Thyone|2|20940000|-627.2|2001|Jupiter|-|-
+M|Hermippe|2|21182000|-633.9|2001|Jupiter|-|-
+M|Aitne|1.5|23231000|-730.4|2001|Jupiter|-|-
+M|Eurydome|1.5|22865000|-717.3|2001|Jupiter|-|-
+M|Euanthe|1.5|20797000|-620.5|2001|Jupiter|-|-
+M|Euporie|1|19302000|-550.7|2001|Jupiter|-|-
+M|Orthosie|1|20720000|-617.6|2001|Jupiter|-|-
+M|Sponde|1|23487000|-748.3|2001|Jupiter|-|-
+M|Kale|1|23217000|-729.7|2001|Jupiter|-|-
+M|Pasithee|1|23004000|-716.3|2001|Jupiter|-|-
+M|Hegemone|1.5|23577000|-739.6|2003|Jupiter|-|-
+M|Mneme|1|21069000|-620|2003|Jupiter|-|-
+M|Aoede|1.5|23981000|-761.5|2003|Jupiter|-|-
+M|Thelxinoe|1|21162000|-628.1|2003|Jupiter|-|-
+M|Arche|1.5|23355000|-731.9|2002|Jupiter|-|-
+M|Kallichore|1|24104000|-770.7|2003|Jupiter|-|-
+M|Helike|2|21263000|-634.8|2003|Jupiter|-|-
+M|Carpo|1.5|17058000|456.1|2003|Jupiter|-|-
+M|Eukelade|1.5|23328000|-730.5|2003|Jupiter|-|-
+M|Cyllene|1|23396000|-737.8|2003|Jupiter|-|-
+M|Kore|1|24543000|-779.2|2003|Jupiter|-|-
+M|Herse|1|22983000|-715.2|2008|Jupiter|-|-
+M|Dia|2|21000000|-650|2000|Jupiter|-|-
+M|Pandia|1.5|11625000|252.1|2017|Jupiter|-|-
+M|Ersa|0.75|11573000|250.6|2018|Jupiter|-|-
+M|Eirene|0.8|11375000|246.9|2018|Jupiter|-|-
+M|Philophrosyne|0.6|22610000|-703.2|2016|Jupiter|-|-
+M|Eupheme|0.6|21367000|-627.7|2016|Jupiter|-|-
+M|Valetudo|0.3|18928000|532|2016|Jupiter|-|-
+M|S/2003 J 2|1|25010000|-981.6|2003|Jupiter|-|-
+M|S/2003 J 3|1|20480000|-610|2003|Jupiter|-|-
+M|S/2003 J 4|1|23930000|-755.2|2003|Jupiter|-|-
+M|S/2003 J 5|2|23930000|-738.7|2003|Jupiter|-|-
+M|S/2003 J 9|1|22442000|-683|2003|Jupiter|-|-
+M|S/2003 J 10|1|23044000|-716.3|2003|Jupiter|-|-
+M|S/2003 J 12|0.5|17833000|489.7|2003|Jupiter|-|-
+M|S/2003 J 15|1|22608000|-690.5|2003|Jupiter|-|-
+M|S/2003 J 16|1|21000000|-600|2003|Jupiter|-|-
+M|S/2003 J 18|1|20425000|-602.7|2003|Jupiter|-|-
+M|S/2003 J 19|1|23533000|-742.3|2003|Jupiter|-|-
+M|S/2003 J 23|1|23566000|-732.4|2003|Jupiter|-|-
+M|S/2011 J 1|1|20155000|-580.7|2011|Jupiter|-|-
+M|S/2011 J 2|1|23668000|-752.3|2011|Jupiter|-|-
+M|S/2016 J 1|1|20650000|-602.7|2016|Jupiter|-|-
+M|S/2016 J 3|1|20570000|-600|2016|Jupiter|-|-
+M|S/2017 J 1|1|23483000|-734.2|2017|Jupiter|-|-
+M|Francisco|11|20901000|-266.6|2001|Uranus|-|-
+M|Caliban|36|7231000|-579.7|1997|Uranus|-|-
+M|Stephano|16|8004000|-677.4|1999|Uranus|-|-
+M|Trinculo|9|8504000|-749.2|2001|Uranus|-|-
+M|Margaret|10|14345000|1687|2003|Uranus|-|-
+M|Prospero|25|16256000|-1978.3|1999|Uranus|-|-
+M|Setebos|14|17418000|-2225.9|1999|Uranus|-|-
+M|Ferdinand|10|20900000|-2790|2001|Uranus|-|-
+M|Cupid|9|74900|0.61|2003|Uranus|-|-
+M|Cordelia|20|49770|0.34|1986|Uranus|-|-
+M|Ophelia|19|53790|0.38|1986|Uranus|-|-
+M|Perdita|13|76416|0.64|1999|Uranus|-|-
+M|Mab|12.5|97130|0.92|2003|Uranus|-|-
+M|Kerberos|6|37636|32.17|2011|Pluto|-|-
+M|Styx|5.5|42656|20.16|2012|Pluto|-|-
+B|Main Belt|Sol|2.2|3.2|1000000|0.0
+B|Kuiper Belt|Sol|30|50|100000000|1.6
+B|Jupiter Trojans L4|Sol|5.0|5.4|100000|15.0
+B|Jupiter Trojans L5|Sol|5.0|5.4|100000|15.0
+B|Hildas|Sol|3.7|4.6|4000|10.0
+B|Near-Earth Asteroids|Sol|0.7|1.3|30000|15.0
+B|Centaurs|Sol|20|30|50000|20.0
+A|Ceres|Main Belt|C|470|1801|9.07|2.77|-|10.6
+A|Vesta|Main Belt|S|262|1807|5.34|2.36|-|7.14
+A|Pallas|Main Belt|C|256|1802|7.81|2.77|-|34.8
+A|Hygiea|Main Belt|C|217|1849|13.8|3.14|-|3.83
+A|Juno|Main Belt|S|127|1804|7.21|2.67|-|12.99
+A|Astraea|Main Belt|S|30|1845|16.8|-|-|-
+A|Hebe|Main Belt|S|93|1847|7.27|-|-|-
+A|Iris|Main Belt|S|100|1847|7.14|-|-|-
+A|Flora|Main Belt|S|69|1847|12.8|-|-|-
+A|Metis|Main Belt|S|95|1848|5.08|-|-|-
+A|Parthenope|Main Belt|S|77|1850|9.98|-|-|-
+A|Victoria|Main Belt|S|62|1850|8.66|-|-|-
+A|Egeria|Main Belt|C|103|1850|6.97|-|-|-
+A|Irene|Main Belt|S|76|1851|15.1|-|-|-
+A|Eunomia|Main Belt|S|128|1851|6.31|2.64|-|11.75
+A|Psyche|Main Belt|M|111|1852|4.2|2.92|-|3.09
+A|Thetis|Main Belt|C|45|1852|13.1|-|-|-
+A|Melpomene|Main Belt|S|70|1852|5.66|-|-|-
+A|Fortuna|Main Belt|C|50|1852|7.9|-|-|-
+A|Massalia|Main Belt|S|72|1852|8.1|-|-|-
+A|Lutetia|Main Belt|M|53|1852|8.17|-|-|-
+A|Kalliope|Main Belt|M|90|1852|4.15|-|-|-
+A|Thalia|Main Belt|C|40|1852|12.3|-|-|-
+A|Themis|Main Belt|C|99|1853|8.6|3.13|-|0.76
+A|Phocaea|Main Belt|S|41|1853|9.93|-|-|-
+A|Proserpina|Main Belt|C|47|1853|10.7|-|-|-
+A|Euterpe|Main Belt|S|48|1853|8.1|-|-|-
+A|Bellona|Main Belt|S|66|1854|10.4|-|-|-
+A|Amphitrite|Main Belt|S|92|1854|5.83|-|-|-
+A|Urania|Main Belt|C|38|1854|13.7|-|-|-
+A|Euphrosyne|Main Belt|C|128|1854|5.56|3.15|-|26.3
+A|Pomona|Main Belt|S|40|1854|9.47|-|-|-
+A|Polyhymnia|Main Belt|C|55|1854|18.6|-|-|-
+A|Circe|Main Belt|C|57|1855|18.4|-|-|-
+A|Leukothea|Main Belt|C|49|1855|29.1|-|-|-
+A|Atalante|Main Belt|C|35|1855|9.93|-|-|-
+A|Fides|Main Belt|C|37|1855|9.42|-|-|-
+A|Leda|Main Belt|C|44|1856|13.5|-|-|-
+A|Laetitia|Main Belt|S|50|1856|8.45|-|-|-
+A|Harmonia|Main Belt|S|54|1856|8.89|-|-|-
+A|Daphne|Main Belt|C|87|1856|13.6|-|-|-
+A|Isis|Main Belt|S|48|1856|13.6|-|-|-
+A|Ariadne|Main Belt|S|33|1857|5.78|-|-|-
+A|Nysa|Main Belt|E|34|1857|6.72|-|-|-
+A|Eugenia|Main Belt|C|104|1857|5.92|-|-|-
+A|Hestia|Main Belt|S|41|1857|21.4|-|-|-
+A|Aglaja|Main Belt|C|27|1859|14.2|-|-|-
+A|Doris|Main Belt|C|58|1857|11.2|-|-|-
+A|Pales|Main Belt|C|38|1857|13.8|-|-|-
+A|Virginia|Main Belt|C|50|1857|14.3|-|-|-
+A|Nemausa|Main Belt|C|36|1858|8.72|-|-|-
+A|Europa|Main Belt|C|160|1858|5.63|3.20|-|7.29
+A|Alexandra|Main Belt|C|43|1858|7.02|-|-|-
+A|Pandora|Main Belt|E|20|1858|5.16|-|-|-
+A|Melete|Main Belt|P|52|1857|18.2|-|-|-
+A|Mnemosyne|Main Belt|C|55|1859|12.5|-|-|-
+A|Concordia|Main Belt|C|45|1860|10.7|-|-|-
+A|Elpis|Main Belt|C|46|1860|13.7|-|-|-
+A|Echo|Main Belt|S|30|1860|25.2|-|-|-
+A|Danae|Main Belt|C|22|1860|11.9|-|-|-
+A|Erato|Main Belt|C|26|1860|17.5|-|-|-
+A|Ausonia|Main Belt|S|30|1861|9.6|-|-|-
+A|Angelina|Main Belt|E|30|1861|8.1|-|-|-
+A|Cybele|Main Belt|C|124|1861|4.6|-|-|-
+A|Maja|Main Belt|S|36|1861|9.9|-|-|-
+A|Asia|Main Belt|C|26|1861|15.3|-|-|-
+A|Leto|Main Belt|S|35|1861|13.2|-|-|-
+A|Hesperia|Main Belt|M|41|1861|5.7|-|-|-
+A|Panopaea|Main Belt|C|40|1862|10.1|-|-|-
+A|Niobe|Main Belt|C|25|1861|10.2|-|-|-
+A|Feronia|Main Belt|C|42|1861|7.8|-|-|-
+A|Klytia|Main Belt|S|41|1862|7.2|-|-|-
+A|Galatea|Main Belt|C|30|1862|12.4|-|-|-
+A|Eurydike|Main Belt|C|24|1862|7.5|-|-|-
+A|Freia|Main Belt|C|43|1862|9.9|-|-|-
+A|Frigga|Main Belt|C|24|1862|10.2|-|-|-
+A|Diana|Main Belt|C|27|1863|9.1|-|-|-
+A|Eurynome|Main Belt|C|24|1863|6.9|-|-|-
+A|Sappho|Main Belt|S|31|1864|7.5|-|-|-
+A|Terpsichore|Main Belt|C|40|1864|15.3|-|-|-
+A|Alkmene|Main Belt|S|31|1864|6.3|-|-|-
+A|Beatrix|Main Belt|C|41|1865|10.4|-|-|-
+A|Klio|Main Belt|C|34|1865|23.1|-|-|-
+A|Io|Main Belt|C|40|1865|4.2|-|-|-
+A|Semele|Main Belt|C|25|1866|16.5|-|-|-
+A|Sylvia|Main Belt|P|135|1866|5.18|3.49|-|10.9
+A|Thisbe|Main Belt|C|41|1866|10.3|-|-|-
+A|Julia|Main Belt|S|42|1866|11.4|-|-|-
+A|Antiope|Main Belt|C|42|1866|3.55|-|-|-
+A|Aegina|Main Belt|C|31|1866|14.2|-|-|-
+A|Undina|Main Belt|M|46|1867|15.9|-|-|-
+A|Minerva|Main Belt|C|37|1867|9.4|-|-|-
+A|Aurora|Main Belt|C|46|1867|7.2|-|-|-
+A|Arethusa|Main Belt|C|31|1867|10.6|-|-|-
+A|Aegle|Main Belt|C|32|1868|17.5|-|-|-
+A|Klotho|Main Belt|M|33|1868|6.9|-|-|-
+A|Ianthe|Main Belt|C|31|1868|13.2|-|-|-
+A|Dike|Main Belt|C|27|1868|10.1|-|-|-
+A|Hecuba|Main Belt|C|35|1868|16.5|-|-|-
+A|Camilla|Main Belt|C|124|1868|7.34|3.44|-|10.0
+A|Herculina|Main Belt|S|110|1904|9.41|2.77|-|12.3
+A|Interamnia|Main Belt|C|167|1910|8.73|3.06|-|17.3
+A|Davida|Main Belt|C|160|1903|5.2|3.19|-|6.84
+A|Kleopatra|Main Belt|M|94|1880|5.39|2.79|-|13.1
+A|Bamberga|Main Belt|C|115|1892|29.1|2.68|-|11.14
+A|Elektra|Main Belt|G|97|1873|5.68|3.12|-|4.65
+A|Hermione|Main Belt|C|105|1872|6.16|3.45|-|7.55
+A|Patientia|Main Belt|C|140|1899|9.65|3.12|-|6.5
+A|Eos|Main Belt|K|48|1858|10.4|3.13|-|10.9
+A|Aletheia|Main Belt|C|90|1880|12.3|3.14|-|6.9
+A|Thule|Main Belt|D|54|1858|7.3|4.28|-|2.3
+A|Polyxo|Main Belt|T|48|1866|12.1|3.41|-|8.0
+A|Dembowska|Main Belt|E|70|1855|10.5|2.92|-|6.24
+A|Palma|Main Belt|C|62|1882|5.2|3.34|-|7.1
+A|Huenna|Main Belt|C|46|1863|9.2|3.31|-|4.4
+A|Thia|Main Belt|C|40|1895|9.1|3.30|-|11.4
+A|Diotima|Main Belt|C|40|1864|4.9|3.07|-|11.2
+A|Gyptis|Main Belt|C|40|1864|7.6|3.05|-|10.1
+A|Edna|Main Belt|C|34|1898|6.3|3.05|-|7.0
+A|Tokio|Main Belt|S|25|1902|4.8|2.81|-|7.3
+A|Scheila|Main Belt|P|70|1906|11.5|3.09|-|14.7
+A|Irmintraud|Main Belt|T|46|1900|10.2|2.87|-|8.2
+A|Chimaera|Hildas|C|22|1907|6.9|3.92|-|10.9
+A|Hilda|Hildas|P|84|1874|5.96|3.97|-|7.84
+A|Ismene|Hildas|C|60|1878|8.6|3.98|-|17.6
+A|Bononia|Hildas|D|27|1893|9.5|3.96|-|21.5
+A|Rollandia|Hildas|P|25|1930|5.1|3.97|-|8.0
+A|Chicago|Hildas|C|30|1892|13.6|3.93|-|8.4
+A|Achilles|Jupiter Trojans L4|D|71|1906|7.03|5.24|-|10.3
+A|Hektor|Jupiter Trojans L4|D|100|1907|6.92|5.24|-|18.2
+A|Agamemnon|Jupiter Trojans L4|C|83|1907|5.85|5.26|-|6.9
+A|Odysseus|Jupiter Trojans L4|P|63|1919|10.1|5.24|-|5.6
+A|Diomedes|Jupiter Trojans L4|D|84|1937|9.1|5.24|-|20.0
+A|Antilochus|Jupiter Trojans L4|P|55|1931|8.85|5.26|-|23.2
+A|Telamon|Jupiter Trojans L4|P|40|1949|7.9|5.20|-|5.3
+A|Teucer|Jupiter Trojans L4|D|55|1921|10.4|5.23|-|4.9
+A|Makhaon|Jupiter Trojans L4|P|42|1937|8.5|5.24|-|17.4
+A|Ennomos|Jupiter Trojans L4|C|40|1981|11.7|5.22|-|25.0
+A|Patroclus|Jupiter Trojans L5|P|70|1906|102.8|5.22|-|22.0
+A|Sarpedon|Jupiter Trojans L5|D|35|1979|11.3|5.25|-|15.7
+A|Aeneas|Jupiter Trojans L5|D|70|1930|8.7|5.25|-|15.9
+A|Troilus|Jupiter Trojans L5|D|51|1973|78.9|5.24|-|33.4
+A|Eros|Near-Earth Asteroids|S|8.4|1898|5.27|1.46|-|10.83
+A|Ganymed|Near-Earth Asteroids|S|18.5|1924|4.8|2.66|-|26.6
+A|Ivar|Near-Earth Asteroids|S|4|1896|4.8|1.87|-|8.5
+A|Toro|Near-Earth Asteroids|S|4|1948|3.53|0.77|-|9.4
+A|Apollo|Near-Earth Asteroids|Q|0.7|1932|3.05|1.47|-|6.06
+A|Aten|Near-Earth Asteroids|S|0.6|1976|22.7|0.97|-|18.9
+A|Bacchus|Near-Earth Asteroids|Q|0.6|1977|14.9|1.07|-|8.1
+A|Ra-Shalom|Near-Earth Asteroids|C|1.5|1978|19.8|0.83|-|15.8
+A|Adonis|Near-Earth Asteroids|Q|0.3|1936|30.5|1.87|-|3.3
+A|Oljato|Near-Earth Asteroids|S|1.2|1979|26.4|0.86|-|14.5
+A|Hathor|Near-Earth Asteroids|S|0.5|1976|9.98|0.46|-|5.4
+A|Anteros|Near-Earth Asteroids|S|1.5|1943|15.1|1.77|-|8.4
+A|Sisyphus|Near-Earth Asteroids|S|4.5|1972|72.6|2.35|-|41.2
+A|Cruithne|Near-Earth Asteroids|Q|2.5|1986|27.4|1.00|-|19.8
+A|Hermes|Near-Earth Asteroids|S|0.6|1937|13.9|1.93|-|5.9
+A|Geographos|Near-Earth Asteroids|S|2.5|1951|5.22|1.24|-|13.3
+A|Toutatis|Near-Earth Asteroids|S|1.4|1989|5.41|2.54|-|0.45
+A|Itokawa|Near-Earth Asteroids|S|0.17|1998|12.13|1.32|-|1.62
+A|Bennu|Near-Earth Asteroids|B|0.28|1999|4.29|1.126|-|6.03
+A|Ryugu|Near-Earth Asteroids|C|0.45|1999|7.63|1.19|-|5.88
+A|Apophis|Near-Earth Asteroids|S|0.185|2004|30.4|0.922|-|3.34
+A|Phaethon|Near-Earth Asteroids|B|2.8|1983|3.6|1.27|-|22.3
+A|YORP|Near-Earth Asteroids|S|0.15|2000|12.4|1.00|-|1.8
+A|Nereus|Near-Earth Asteroids|X|0.3|1982|15.2|1.43|-|1.4
+A|Asclepius|Near-Earth Asteroids|S|0.4|1989|13.1|1.02|-|4.8
+A|1950 DA|Near-Earth Asteroids|E|0.7|1950|2.5|1.70|-|12.1
+A|Chiron|Centaurs|C|90|1977|5.92|13.65|-|6.93
+A|Pholus|Centaurs|D|15|1992|9.98|20.4|-|24.7
+A|Nessus|Centaurs|D|30|1993|15.1|24.6|-|15.7
+A|Chariklo|Centaurs|B|125|1997|17.0|15.8|-|23.4
+A|Asbolus|Centaurs|D|40|1995|15.1|18.0|-|17.6
+A|Echeclus|Centaurs|C|40|2000|26.8|25.1|-|4.6
+A|Damocles|Centaurs|D|10|1991|8.5|11.8|-|61.0
+A|Dioretsa|Centaurs|D|7|1999|9.9|23.9|-|160.4
+K|Halley|PERIODIC|Sol|5.5|0.586|35.1|75.3|1682|-|162.3
+K|Hale-Bopp|LONG_PERIOD|Sol|30|0.914|370|2533|1995|-|89.4
+K|Oumuamua|INTERSTELLAR|-|0.2|0.255|-|-|2017|-|24
+K|Borisov|INTERSTELLAR|-|0.5|2.006|-|-|2019|-|33.5
+K|Encke|PERIODIC|Sol|2.4|0.336|4.11|3.3|1786|-|11.8
+K|Swift-Tuttle|PERIODIC|Sol|13.5|0.96|51.2|133.3|1862|-|113.5
+K|Tempel-Tuttle|PERIODIC|Sol|1.75|0.982|19.68|33.24|1866|-|162.7
+K|Churyumov-Gerasimenko|PERIODIC|Sol|1.75|1.243|5.68|6.44|1969|-|52.1
+K|Wild 2|PERIODIC|Sol|2|1.583|5.34|6.41|1978|-|3.2
+K|Borrelly|PERIODIC|Sol|2.4|1.352|5.83|6.85|1904|-|18.9
+K|Holmes|PERIODIC|Sol|2.05|2.05|5.18|6.87|1892|-|19.1
+K|Hartley 2|PERIODIC|Sol|0.57|1.054|6.19|6.44|1986|-|13.6
+K|Giacobini-Zinner|PERIODIC|Sol|1|0.995|6.03|6.6|1900|-|31.3
+K|Wirtanen|PERIODIC|Sol|0.7|1.063|5.13|5.44|1948|-|11.7
+K|Tuttle|PERIODIC|Sol|4.5|0.998|10.54|13.67|1790|-|54.4
+K|d'Arrest|PERIODIC|Sol|1.85|1.378|5.94|6.54|1851|-|19.4
+K|Finlay|PERIODIC|Sol|1.4|0.968|6.18|6.97|1886|-|6.2
+K|Tempel 1|PERIODIC|Sol|3|1.542|4.73|5.52|1867|-|10.5
+K|Shoemaker-Levy 9|PERIODIC|Sol|1|1.05|3.2|17.9|1993|-|-
+K|Hyakutake|LONG_PERIOD|Sol|2.2|0.23|3470|17000|1996|-|124.9
+K|Hale|LONG_PERIOD|Sol|2.5|0.914|-|-|1892|-|-
+K|Ikeya-Seki|LONG_PERIOD|Sol|5|0.0089|880|880|1965|-|141.9
+K|West|LONG_PERIOD|Sol|5|0.197|690|550000|1976|-|43.1
+K|Kohoutek|LONG_PERIOD|Sol|2.5|0.142|1440|75000|1973|-|137.6
+K|Arend-Roland|LONG_PERIOD|Sol|2.5|0.826|-|-|1957|-|34
+K|Bennett|LONG_PERIOD|Sol|3|0.538|-|-|1969|-|90.2
+K|McNaught|LONG_PERIOD|Sol|6|0.171|-|-|2006|-|77.1
+K|Lovejoy|LONG_PERIOD|Sol|2.5|0.815|-|-|2011|-|-
+K|NEOWISE|LONG_PERIOD|Sol|2.5|0.295|-|-|2020|-|129
+K|Tsuchinshan-ATLAS|LONG_PERIOD|Sol|3|0.391|-|-|2023|-|139

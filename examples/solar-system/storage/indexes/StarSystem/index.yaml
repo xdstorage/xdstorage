@@ -1,0 +1,366 @@
+objects:
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: 'bce52b6c-7900-4c44-8b9f-e35f825bd755'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: 'a474b26a-6836-4dc9-94eb-b1ed20afbc05'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: 'ca1b3d9b-9366-4fab-9bc5-b357c268d142'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '4e8b6320-61c2-4a6c-bd3b-3abb60f9c7fd'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: 'c2687af7-3401-473c-a26c-a084dff64ca7'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: 'ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '2e814759-dddf-48fa-999b-9fa2a01d5b1c'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '2aaf0803-7711-45da-ab6b-b9513527c8be'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '245b3950-b6ef-4b02-8be3-a76e5329bcce'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '2aefbe7f-3c42-475d-95f8-3df7f7ef5e1c'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '9dc20b75-0512-43e8-8092-b5f8efc13a41'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '801b3b87-f03f-433c-990e-baea59495103'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '1fe8bb0f-68dd-4c5a-beec-f43a2cc8d442'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: 'a123c0e7-6f3d-49af-b4e0-3633f9e85f7e'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '63a8b1ab-1645-4843-9fdc-2597a0352b53'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '98269d6d-2991-4ef7-88a8-3b3609d0f9fd'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: 'bfaeb626-71d3-4671-be79-604305592a14'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: 'e706f00c-6eca-45b9-8a28-66bcf8848381'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '921e2052-a17a-4da9-8997-c95d874c8ae8'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '34b81b1d-262c-4201-b0c0-3e1d2075013f'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '117cc398-f126-4ee6-8e0d-2d1620b97a81'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '4d6bb0e3-1c1a-464f-9b71-f87888ed7bd4'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '6b0ebaef-8e44-4cfc-99eb-9eb2bc425c38'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '85d51869-4a53-4ab7-b005-f563fc6699ec'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '08c29758-2c63-41d5-a107-e06bb0245373'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '3d2f0b7d-c994-42a0-9583-c7da8a137749'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: 'b37102a9-eafe-4228-9cac-eb72ced96ce1'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '67acc3e2-d75f-4fbf-85da-73e97a2b943c'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '26abfc60-976e-4754-93e2-4f714e48535c'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '8d61a4a3-dea1-4244-ad82-32339e13e099'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '954e3929-5d6c-4c37-88d9-ce61d3ff218e'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '877cb3f6-fbcc-4759-a8a3-b536cc8bade0'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/StarSystem/StarSystem-ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '52ae1c97-37b6-49a7-b818-26d4ab0eb1a1'
+
+# xdstorage-eof

@@ -1,0 +1,6 @@
+references:
+  - reference:
+    class: 'solarsys.model.Cluster'
+    objectId: 'd5e363c3-04a8-408e-bc86-8720f1f7845a'
+
+# xdstorage-eof

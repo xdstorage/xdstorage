@@ -1,0 +1,80 @@
+objects:
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/AsteroidBelt/AsteroidBelt-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '1'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/AsteroidBelt/AsteroidBelt-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '2'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/AsteroidBelt/AsteroidBelt-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '3'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/AsteroidBelt/AsteroidBelt-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '4'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/AsteroidBelt/AsteroidBelt-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '5'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/AsteroidBelt/AsteroidBelt-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '6'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/AsteroidBelt/AsteroidBelt-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '7'
+
+# xdstorage-eof

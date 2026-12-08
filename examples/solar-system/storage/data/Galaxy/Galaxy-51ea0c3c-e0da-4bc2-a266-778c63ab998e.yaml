@@ -1,0 +1,40 @@
+objects:
+  - object:
+    class: 'solarsys.model.Galaxy'
+    fields:
+      - field:
+        name: 'starSystems'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'diameterKly'
+        type: 'java.lang.Double'
+        value: '60.0'
+      - field:
+        name: 'starCountEstimate'
+        type: 'java.lang.Long'
+        value: '40000000000'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Triangulum'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '51ea0c3c-e0da-4bc2-a266-778c63ab998e'
+      - field:
+        name: 'type'
+        type: 'solarsys.model.GalaxyType'
+        value: 'SPIRAL'
+      - field:
+        name: 'blackHoles'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+
+# xdstorage-eof

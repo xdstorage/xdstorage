@@ -1,0 +1,1433 @@
+objects:
+  - object:
+    class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+    fields:
+      - field:
+        name: 'reference'
+        type: 'boolean'
+        value: 'false'
+      - field:
+        name: 'children'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+      - field:
+        name: 'keys'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Arend-Roland'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '25'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Bennett'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '26'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Borisov'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '4'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Borrelly'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '10'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Churyumov-Gerasimenko'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '8'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Encke'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '5'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Finlay'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '17'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Giacobini-Zinner'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '13'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Hale'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '21'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Hale-Bopp'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '2'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Halley'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '1'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Hartley 2'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '12'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Holmes'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '11'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Hyakutake'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '20'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Ikeya-Seki'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '22'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Kohoutek'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '24'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Lovejoy'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '28'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'McNaught'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '27'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'NEOWISE'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '29'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Oumuamua'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '3'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Shoemaker-Levy 9'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '19'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Swift-Tuttle'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '6'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Tempel 1'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '18'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Tempel-Tuttle'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '7'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Tsuchinshan-ATLAS'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '30'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Tuttle'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '15'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'West'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '23'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Wild 2'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '9'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Wirtanen'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '14'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'd''Arrest'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '16'
+      - field:
+        name: 'objects'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '25'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Arend-Roland'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Arend-Roland'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '26'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Bennett'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Bennett'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '4'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Borisov'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Borisov'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '10'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Borrelly'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Borrelly'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '8'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Churyumov-Gerasimenko'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Churyumov-Gerasimenko'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '5'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Encke'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Encke'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '17'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Finlay'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Finlay'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '13'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Giacobini-Zinner'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Giacobini-Zinner'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '21'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Hale'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Hale'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '2'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Hale-Bopp'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Hale-Bopp'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '1'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Halley'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Halley'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '12'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Hartley 2'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Hartley 2'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '11'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Holmes'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Holmes'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '20'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Hyakutake'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Hyakutake'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '22'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Ikeya-Seki'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Ikeya-Seki'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '24'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Kohoutek'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Kohoutek'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '28'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Lovejoy'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Lovejoy'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '27'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'McNaught'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'McNaught'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '29'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'NEOWISE'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'NEOWISE'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '3'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Oumuamua'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Oumuamua'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '19'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Shoemaker-Levy 9'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Shoemaker-Levy 9'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '6'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Swift-Tuttle'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Swift-Tuttle'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '18'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Tempel 1'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Tempel 1'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '7'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Tempel-Tuttle'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Tempel-Tuttle'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '30'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Tsuchinshan-ATLAS'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Tsuchinshan-ATLAS'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '15'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Tuttle'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Tuttle'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '23'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'West'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'West'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '9'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Wild 2'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Wild 2'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '14'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Wirtanen'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Wirtanen'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Comet/Comet-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '16'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'd''Arrest'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'd''Arrest'
+      - field:
+        name: 'tree'
+        type: 'io.github.xdstorage.btree.XdStorageBTree'
+        value:
+          reference:
+            class: 'io.github.xdstorage.btree.XdStorageBTree'
+            objectId:
+              object:
+                class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+                fields:
+                  - field:
+                    name: 'name'
+                    type: 'java.lang.String'
+                    value: 'by_comet_name'
+                  - field:
+                    name: 'cl'
+                    type: 'java.lang.Class'
+                    value: 'solarsys.model.Comet'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '59'
+
+# xdstorage-eof
