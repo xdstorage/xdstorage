@@ -1,3 +1,35 @@
+## [Unreleased]
+
+### Fixed
+
+- **First-committer-wins now holds on every read way, update and delete** (2.3.0/09
+  MVCCFCW; the independent load suite PR #198 + the PR #199/#200 review). The read
+  evidence was the wall-clock moment of the read, but a SNAPSHOT reader is served
+  `prevObject` — the version before a foreign commit that happened between the reader's
+  snapshot and the read; both conflict gates (the staging + the commit-time
+  revalidation) compared the stamp against the foreign commit and passed the stale
+  write: a loser's committed-looking write silently discarded the winner's commit on
+  all 15 «read way × storage policy» cells. The read stamp now matches the SERVED
+  version (`readEvidenceStampFor`: `commitTimeNano − 1` for a served previous version;
+  the read moment when no commit has happened — a foreign staged-and-aborted stage
+  causes no false conflict). The write evidence belongs to the data the instance
+  carries: the re-read ways that hand back an unrefreshed memoized instance (by id,
+  the class/predicate scans, the search, the watch) preserve the earliest read
+  evidence — a re-read never re-arms a stale write; the re-hydrating ways
+  (by-reference, SINGLE's scan/predicate) refresh the data and let the derived write
+  compose. The delete is id-addressed and refuses on the earliest read. The
+  transaction's birth evidence is identity-keyed (the generated entities delegate
+  hashCode to mutable state) and dies with the transaction (a strong-ref leak fixed).
+  Pinned red-before by `XdStorageMvccFirstCommitterWinsPinTest` (30 cells),
+  `XdStorageReadCommittedRereadEvidencePinTest` (27 cells: the refused matrix, the
+  re-hydration facts, the delete form, the SNAPSHOT twins),
+  `XdStorageNoFalseConflictPinTest` (9) and `XdStorageReadEvidenceStampTest` (5);
+  the review probes `XdStorageReviewProbeTest` (26 cells) green. KNOWN LIMITS (separate
+  tasks): a SNAPSHOT reader whose snapshot predates TWO commits of one record is served
+  the middle version (a torn snapshot, F1) and a stale parent list may list a child a
+  foreign commit deleted (F4) — the single-`prevObject` read view; both cells disabled
+  with the task reference in the load suite.
+
 ## [2.1.5] — 2026-11-30
 
 ### Fixed
