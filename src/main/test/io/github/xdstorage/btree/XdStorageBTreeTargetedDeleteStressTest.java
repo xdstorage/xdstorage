@@ -70,6 +70,39 @@ public class XdStorageBTreeTargetedDeleteStressTest {
         file.delete();
     }
 
+    /**
+     * Легитимные транзиентные отказы гонки, которые воркер шторма просто повторяет на
+     * следующей итерации (R-54 дисциплина: ретраи = ответ на конкуренцию, не аномалия
+     * структуры):
+     * <ul>
+     *   <li>"does not exists" — ключ стерли параллельно;</li>
+     *   <li>"concurrent modification" — сохранение hot-записи самого дерева отказано по
+     *   first-committer-wins (все воркеры пересохраняют запись дерева после каждого
+     *   удаления);</li>
+     *   <li>"Конфликт блокировок MVCC" — lock-бюджет (R-54: производная от таймаута
+     *   транзакции, здесь 100 мс) истёк под штормом: отказ ГРОМКИЙ ПО ДИЗАЙНУ. windows CI
+     *   2026-12-04 и 2026-12-08: читатель findPhysical's cold-open lockWrite проиграл
+     *   мутаторам 2-vCPU бокса (стек в FLAKY-леджере). 2026-12-08: литерал "Нарушение
+     *   изоляции MVCC" из фикса 2026-12-04 оказался МЁРТВЫМ — реальный текст
+     *   XdStorageReadWriteLock.lockWrite = "Конфликт блокировок MVCC" (строки 226/274),
+     *   в src/main "Нарушение изоляции MVCC" не бросается ниоткуда; обе литералы
+     *   остаются в фильтре (историческая совместимость);</li>
+     *   <li>"устойчивая конкуренция" / "retry budget exhausted" — R-54/R-38 budget
+     *   семейства.</li>
+     * </ul>
+     * Пин: XdStorageTargetedDeleteTransientRefusalPinTest — сообщение из реального
+     * windows-артефакта 2026-12-08 обязано классифицироваться транзиентным.
+     */
+    static boolean isTransientRefusal(final Throwable t) {
+        final String message = String.valueOf(t.getMessage());
+        return message.contains("does not exists")
+                || message.contains("concurrent modification")
+                || message.contains("Нарушение изоляции MVCC")
+                || message.contains("Конфликт блокировок MVCC")
+                || message.contains("устойчивая конкуренция")
+                || message.contains("retry budget exhausted");
+    }
+
     @Test
     @DisplayName("Штурм Конкурентности: 8 потоков перекрестных точечных удалений и Snapshot-вычиток")
     public void testTargetedDelete_UnderHeavyConcurrency_ShouldMaintainConsistency() throws Exception {
@@ -140,26 +173,10 @@ public class XdStorageBTreeTargetedDeleteStressTest {
                             }
                         } catch (Throwable t) {
                             try { tx.rollback(); } catch (Exception ignored) {}
-                            // Пропускаем легитимные транзиентные отказы гонки:
-                            // "does not exists" — ключ стерли параллельно;
-                            // "concurrent modification" — сохранение hot-записи самого
-                            // дерева отказано по first-committer-wins (все воркеры
-                            // пересохраняют запись дерева после каждого удаления);
-                            // "Нарушение изоляции MVCC" / "устойчивая конкуренция" —
-                            // lock-бюджет (R-54: производная от таймаута транзакции,
-                            // здесь 100 мс) истёк под штормом: отказ ГРОМКИЙ ПО ДИЗАЙНУ,
-                            // воркер просто повторяет операцию на следующей итерации
-                            // (R-54 дисциплина: ретраи = ответ на конкуренцию, не
-                            // аномалия структуры). windows CI 2026-12-04: читатель
-                            // findPhysical's cold-open lockWrite проиграл мутаторам
-                            // 2-vCPU бокса (стек в FLAKY-леджере).
-                            // Структурные аномалии — всё остальное.
-                            final String message = String.valueOf(t.getMessage());
-                            if (!message.contains("does not exists")
-                                    && !message.contains("concurrent modification")
-                                    && !message.contains("Нарушение изоляции MVCC")
-                                    && !message.contains("устойчивая конкуренция")
-                                    && !message.contains("retry budget exhausted")) {
+                            // Пропускаем легитимные транзиентные отказы гонки —
+                            // isTransientRefusal (см. ниже); структурные аномалии —
+                            // всё остальное.
+                            if (!isTransientRefusal(t)) {
                                 exceptions.add(t);
                             }
                         }
