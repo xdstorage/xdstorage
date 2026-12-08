@@ -575,6 +575,10 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
      * TME10 (docs/tasks/2.3.0/08): whether this session detected the index's search tree
      * as laid out against its serving comparator (the misorder flag — the inspect and
      * the diagnostics read it; the routing consumes and clears it).
+     *
+     * @param cl        the entity class whose enum index is asked about
+     * @param indexName the search index name
+     * @return {@code true} when this session's walk flagged the tree as misordered
      */
     public boolean isMisorderedEnumTree(final Class<?> cl, final String indexName) {
         return misorderedIndexes.containsKey(cl.getName() + "#" + indexName);

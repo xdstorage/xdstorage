@@ -1,5 +1,7 @@
 ## [Unreleased]
 
+## [2.2.1] — 2026-12-08
+
 ### Fixed
 
 - **The old enum-index folders heal in place at the first search** (2.3.0/08 TME10–12).

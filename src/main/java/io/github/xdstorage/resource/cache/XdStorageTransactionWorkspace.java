@@ -247,6 +247,12 @@ public class XdStorageTransactionWorkspace {
         return null;
     }
 
+    /**
+     * Drops every record and identity this transaction's workspace holds for the given
+     * transaction — called when the workspace dies with its transaction.
+     *
+     * @param transactionId the transaction whose workspace state is cleared
+     */
     public void clear(final String transactionId) {
         readObjects.remove(transactionId);
         unidentified.remove(transactionId);
