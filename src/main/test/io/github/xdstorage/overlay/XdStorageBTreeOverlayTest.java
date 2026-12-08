@@ -220,8 +220,30 @@ public class XdStorageBTreeOverlayTest {
 
         startLatch.countDown();
         executor.shutdown();
-        assertTrue(executor.awaitTermination(120, TimeUnit.SECONDS),
-                "конвой-пин: оба потока завершились без lock-таймаутов (тотальный порядок захвата)");
+        if (!executor.awaitTermination(120, TimeUnit.SECONDS)) {
+            // TME-float 2026-12/08 (the CI catch): dump the stuck workers' stacks INTO the
+            // failure — the next occurrence names the resource it is parked on.
+            final java.lang.management.ThreadMXBean mx =
+                    java.lang.management.ManagementFactory.getThreadMXBean();
+            final StringBuilder dump = new StringBuilder(
+                    "конвой-пин: воркеры не завершились за 120с — стеки застрявших:\n");
+            for (final java.lang.management.ThreadInfo info : mx.dumpAllThreads(true, true)) {
+                final String name = info.getThreadName();
+                if (name.contains("pool") || name.contains("main")) {
+                    dump.append("--- ").append(name)
+                        .append(" state=").append(info.getThreadState()).append("\n");
+                    for (final StackTraceElement frame : info.getStackTrace()) {
+                        dump.append("    at ").append(frame).append("\n");
+                        if (dump.length() > 12_000) {
+                            dump.append("    … (truncated)\n");
+                            break;
+                        }
+                    }
+                }
+            }
+            executor.shutdownNow();
+            assertTrue(false, dump.toString());
+        }
         for (final Future<?> f : futures) {
             f.get(5, TimeUnit.SECONDS); // rethrows any worker failure
         }
