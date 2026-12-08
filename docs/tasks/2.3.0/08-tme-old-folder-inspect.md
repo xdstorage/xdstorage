@@ -1,7 +1,12 @@
 ---
 title: "[2.3.0][TME10–12] The old enum-index folders after TME9 — measured: 145 of 150 records write-locked, every single-status search wrong; no public rebuild; the inspection blind to all of it — filed by the Task Manager's application round"
 labels: [2.3.0, engine, search, agent, question]
-status: open (2026-12/07, filed from feature/tm-app-round — the application round after the dogfooding; the measurements are on a COPY of a live folder of 150 tasks, the engine 2.2.0 with the TME9 fix = main ba4af6e; the application side is handled there — this task carries the engine questions and the owner's calls)
+status: in-progress — THE MAINTAINER'S WORD «делаем» (2026-12/08): the implementation round opens. THE DESIGN DECIDED (the three owner questions answered):
+1. **The upgrade note = MANDATORY** — every folder with an enum-indexed field created before the TME9 fix must migrate (the re-population recipe while the rebuild ships; the loud README/CHANGELOG/release-note with the E10 numbers: 96% write-locked, the single-status searches wrong-worse-than-before).
+2. **The detection = YES** — the open-time walk per tree level, the keys checked against the serving comparator's order (the name-string order for the enum trees post-fix). A misordered tree = a finding in inspect + a warning at the open (non-blocking). The measured-not-measured gap (the walk-check never ran) = the probe in this round.
+3. **The rebuild = the 62-ROUTING, not a new command** — SEARCHREBUILD-62 already heals a TORN tree in place at the first query (ids/timestamps intact); a MISORDERED tree parses fine so the torn-trigger never fires. The fix: the detection (2) routes the detected misordered enum tree into the SAME 62 rebuild-from-data machinery — the old folder heals in place at the first find. E11's public-surface question rides the DATACLI family (describe/export-data landed; the rebuild exposure = the follow-up if the routing lands without one).
+E11's verify-an-index-against-records = the parity comparison lands as the inspect finding (the tm-app's Parity precedent, engine-side). E12: (a) records 0 < indexEntries N = the inspect finding; (b) the null element from a record-less index = FAIL LOUDLY (the silent null = the TME9-class concealment; the designed skip would repeat it).
+GitHub issue #193 (the E10–E12 formalization + the questions). The reproduce: the golden folder examples/task-manager/src/test/resources/tme9-golden + CliZombieTest/CliInspectParityTest pins.
 ---
 
 ## Summary
