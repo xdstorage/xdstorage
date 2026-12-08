@@ -1,0 +1,107 @@
+---
+name: xdstorage-app-developer
+description: Writing applications on the XdStorage embedded object store (the YAML-on-disk Java engine) — the model definition, the transaction/service patterns, the CLI+GUI twins, the verification discipline. Use whenever building, reviewing or debugging an application that stores data in XdStorage, or when the user asks for an app/skill using xdstorage.
+---
+
+# XdStorage application developer
+
+The distilled craft from three real applications (the task manager — 147 real
+tasks, the task board, the solar-system universe — 560 records, 13 classes,
+a 3D viewer). The reference documents live in the repo: `docs/EXPERIENCE-APPS.md`
+(the service patterns), `docs/EXPERIENCE-MODEL.md` (the model contracts),
+`docs/EXPERIENCE-DIRECT.md` (the raw folder), `docs/EXPERIENCE-TOOLS.md` (the
+operations CLI), `docs/MODEL-GUIDE.md` (the deep contracts), `docs/SEARCH-GUIDE.md`
+(the search semantics).
+
+## The stack facts (the non-negotiables)
+
+- The embedded store: one folder = one database; the data = human-readable
+  YAML fragments (`data/<Class>/<Class>-<n>.yaml`); no server, no daemon.
+- The Java 17+ facade: `XdStorageProvider.newOrGetFileStorage(name, path,
+  fragmentSize, format, config)` → `IXdFileStorage`; every operation inside a
+  transaction bound to the calling thread.
+- The exception surface: the CRUD = checked `XdStorageException`; commit/
+  rollback = UNCHECKED `XdStorageRuntimeException`; the collections never null.
+- The wrappers: generated at BUILD time (the codegen maven plugin) or compiled
+  at runtime; **any annotation change requires `clean`** — the stale wrappers
+  silently keep the old behavior.
+
+## The model checklist (before the first save)
+
+1. Top-level class, a no-arg constructor, a getter AND a setter for every
+   field including the id (a getter without a setter = the silent drop).
+2. `@XdStorageObjectPolicy(StoreAsClassObjects)` — the default is EMBEDDED;
+   the top-level entity without the policy disappears as a class.
+3. `@XdStorageObjectId` on a `Long`/`Integer`/`String` id.
+4. EXACTLY ONE `@XdStorageObjectSearchIndex` (non-repeatable, no container):
+   the dominant equality field FIRST in `indexFieldNames`; everything else
+   filters client-side.
+5. The relations: `@XdStorageAutoSave` on the parent's collection AND
+   `@XdStorageParentObject` on the child's back-reference — both, or the
+   relation does not exist (no cascade, no vetoes).
+6. The enums = the immutable name-strings (the rename breaks the stored
+   values); `java.time` limited to Instant/LocalDate/LocalDateTime/Duration.
+7. The planet-scale plan: ONE index forces the primary-field choice; the rest
+   filters client-side.
+
+## The write patterns
+
+**Create-or-link** (one transaction, both sides):
+```java
+child.setParent(parent);
+parent.getChildren().add(child);
+storage.update(parent, tx);   // the cascade upserts: id null → insert, id set → update
+```
+**The rules**: `save` = the new records only (the existing refuses «is
+exists»); `update` = the existing; the removed child = remove from the
+collection → update(parent) → delete(child); **the parent object is filled by
+the APPLICATION** — the engine never sets the back-reference; a child may be
+saved standalone (the null back-ref is legal) and linked later across
+transactions.
+
+**The reads**: every load in-transaction; the read-only operations roll back
+in `finally`; the lazy getters fire on the CALLING THREAD's bound transaction
+(the tx-free access = an internal NPE today — never call them outside);
+the collection elements = the reference shells — hydrate by
+`storage.load(ref, tx)` (in place) or `load(Class, id, tx)` (a new instance).
+
+**The refusals before the first write**: the lookups that may reject happen
+first; the rejection rolls back and throws before anything persists.
+
+## The application architecture (the verified shape)
+
+- One service class per domain: one operation = one transaction with an
+  explicit timeout; the tx-scoped consumers for the lazy walks
+  (`lazyStar(name, consumer)`); the fields copied out before the commit.
+- A tiny query-constructor helper: one place builds the `XdStorageSearchQuery`
+  (the operator/index-name pairing auditable; validate the index names — an
+  undeclared one answers silently empty).
+- The rankings without a second index: load all + sort in the service.
+- The CLI + the GUI twins share the service; the CLI verifies what the GUI
+  shows.
+- The bulk seeding: the `batch FILE` command pattern (one process, the
+  |-delimited catalog) — not N JVM starts.
+- The paths: ABSOLUTE always; the loud «creating a new one» when the folder
+  is absent; the population scripts refuse an existing base (the name indexes
+  are non-unique — a re-run duplicates silently).
+- `logback.xml` in the FIRST commit (the codegen DEBUG flood otherwise).
+- The parity anchor: `xdstorage-tools inspect --json` from day one — the
+  application's accounting vs the disk counts.
+
+## The verification discipline
+
+- The round-trip pins on a @TempDir base: save → reopen → assert (the model
+  contract never trusts the happy path).
+- The cascade pin: the child joins the collection + update(parent) → the
+  reopen sees the child through the lazy getter.
+- The cross-transaction pin: the child alone in tx A, the parent alone in tx
+  B, linked in tx C, the lazy serves in tx D.
+- The suite green on the real engine (not the mocks) — the engine's search
+  and FK machinery is where the real bugs lived (TME9, E1).
+
+## The known engine gaps (filed, the workarounds above)
+
+The tx-free lazy NPE (Q9), the undeclared-index silent empty (F-B), the
+multi-index limit (Q1/Q2), no unique-index flag (Q10), no IS NULL criterion
+(Q3), the enum ranges refused (2.3.0/01). The details + the statuses:
+`docs/tasks/2.3.0/12-app-developer-asks.md`.
