@@ -1082,7 +1082,17 @@ public class XdStorageCacheRecord {
         } else {
             this.object = this.prevObject;
         }
-        this.prevObject = null;
+        // TME MVCCFCW (docs/tasks/2.3.0/09): prevObject must NOT go null here. The restore
+        // above put the record back to its last COMMITTED state; a SNAPSHOT reader whose
+        // snapshot predates that commit resolves through prevObject
+        // (getObjectForTransaction's servesCommittedVersion branch) — the null here
+        // surfaced as a record that "does not exist" for such a reader ("account acc-NN
+        // is missing" in the load suite's contention, where the first-committer-wins
+        // refusals multiplied the staged-and-rolled-back windows; the READ_COMMITTED
+        // cells were unaffected because the snapshot gate is off there). prevObject now
+        // aliases the restored state — the same post-commit convention as commit()
+        // (prevObject = object); the task-40 aliasing layer applies unchanged.
+        this.prevObject = this.object;
         this.prevSnapshot = null;
         this.writeReadTimestamp = 0L; // the rollback clears the read stamps
         this.deleteReadTimestamp = 0L;
