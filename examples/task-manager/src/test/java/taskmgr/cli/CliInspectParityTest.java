@@ -281,21 +281,33 @@ class CliInspectParityTest extends CliTestBase {
         deleteTree(data().resolve("data").resolve("Task"));
 
         assertEquals(0, run("inspect"), err() + out());
+        // TME10-12 E12 (docs/tasks/2.3.0/08): the ENGINE's inspection finding rides first —
+        // the counters' parity (records 0 < indexEntries 1) is a finding of the inspection
+        // itself now, before the application's own parity rows
+        assertTrue(out().contains("  - RECORDS GONE: data/Task holds 0 record(s) while the indexes hold 1"
+                + " entries"), out());
         assertTrue(out().contains("  - Task: the files hold no record while the id index holds 1 entry — the"
                 + " records of the class are gone; restore the folder from a copy\n"), out());
         // the status index still answers the entry — and it loads no record
         assertTrue(out().contains("  - Task.by_status [OPEN]: the index answers 1 of 0 records — 1 of them loads"
                 + " no record\n"), out());
+        // the loud-fail wiring (E12-b): the every-status parity read REFUSES loudly instead
+        // of the silent null-skips — the application reports it as an unreadable index
+        assertTrue(out().contains("the index could not be read"), out());
+        assertTrue(out().contains("points at a record that does not exist"), out());
         assertTrue(out().contains("Verdict: CORRUPT\n"), out());
 
         final CliTestBase.Answer inspection = json("inspect");
         final List<Map<String, Object>> details = CliTestBase.objects(parity(inspection).get("findings"));
-        assertEquals(2, details.size(), out());
+        assertEquals(3, details.size(), out());
         assertEquals("records", details.get(0).get("check"));
         assertEquals("Task", details.get(0).get("class"));
         assertEquals("Task.by_status", details.get(1).get("check"));
         assertEquals("OPEN", details.get(1).get("status"));
         assertEquals(1L, details.get(1).get("loadNoRecord"), out());
+        assertEquals("Task.by_status", details.get(2).get("check"));
+        assertEquals("every status together", details.get(2).get("status"),
+                "the every-status read refuses loudly (E12-b wiring) — the parity reports the error");
         assertEquals(List.of(), ids(json("list")), "the storage answers with what is left: nothing");
 
         assertEquals(0, run("recipe"));
