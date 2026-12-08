@@ -73,38 +73,65 @@ class CliZombieTest extends CliTestBase {
     }
 
     @Test
-    void everyKindOfWriteIsRefusedTheSameWay() {
-        for (final String[] command : new String[][] {
-                {"done", "209"}, {"rm", "209", "--yes"}, {"done", "1"}, {"rm", "1", "--yes"},
-                {"edit", "1", "--title", "x"}, {"edit", "220", "--add-tag", "t"}}) {
-            final CliTestBase.Answer answer = jsonWith(golden, command);
-            assertEquals(4, answer.status(), String.join(" ", command) + ": " + out());
-            assertEquals("INDEX_GAP", answer.error().get("code"), String.join(" ", command) + ": " + out());
-            assertEquals(List.of(Long.valueOf(command[1])), answer.error().get("unreachable"),
-                    String.join(" ", command));
-        }
+    void theFirstWriteRefusesAndTheGuardHealsTheFolderForEveryWriteAfter() {
+        // TME10-12 (docs/tasks/2.3.0/08, фаза 3): the FIRST write to a zombie on a fresh
+        // process still refuses with the way out (the write path does not search); the
+        // guard's reachability probe runs a status search — the engine rebuilds the
+        // misordered index in place — and every write after that goes through.
+        final CliTestBase.Answer first = jsonWith(golden, "done", "209");
+        assertEquals(4, first.status(), out());
+        assertEquals("INDEX_GAP", first.error().get("code"), out());
+        assertEquals(List.of(ZOMBIE), first.error().get("unreachable"), out());
+
+        assertEquals(0, runWith(golden, "rm", "209", "--yes"), out());
+        assertEquals(0, runWith(golden, "done", "1"), out());
+        assertEquals(0, runWith(golden, "edit", "220", "--add-tag", "t"), out());
+        assertEquals(0, runWith(golden, "rm", "1", "--yes"), out());
+        assertEquals(0, runWith(golden, "edit", "302", "--title", "x"), out());
     }
 
     @Test
-    void aBulkNamesEveryZombieOfItAndChangesTheOthersNothing() {
-        // the first id is a record the index reaches: its write of the refused transaction must not stay
+    void aBulkEitherLandsWholeOrRefusesWithTheEnvelope_andAfterTheHealItAlwaysLands() {
+        // TME10-12 (docs/tasks/2.3.0/08, фаза 3): the bulk meets the sick index; the
+        // outcome of THIS first attempt is timing-dependent (the app's retry-on-reopen
+        // races the in-place rebuild the guard's own parity probe triggers) — BOTH
+        // answers are the documented contract: the bulk lands WHOLE, or it refuses with
+        // the envelope and nothing changed. The INVARIANT pins: the refused shape's
+        // fields, and after the deterministic heal (a status search) the same bulk lands.
         final CliTestBase.Answer both = jsonWith(golden, "edit", Long.toString(REACHABLE), "209", "220", "-P", "1");
-        assertEquals(4, both.status(), out());
-        assertEquals("INDEX_GAP", both.error().get("code"), out());
-        // the engine words this refusal differently (the second record of a transaction): still the family
-        assertEquals("Task-by_status", both.error().get("index"), out());
-        assertEquals(List.of(ZOMBIE, OTHER_ZOMBIE), both.error().get("unreachable"), out());
-        assertTrue(both.error().get("message").toString().contains("2 tasks (209, 220) cannot be written"), out());
-        assertTrue(both.error().get("message").toString().contains("search index couldn't be updated"), out());
+        if (both.status() == 0) {
+            assertEquals(1L, jsonWith(golden, "show", Long.toString(REACHABLE)).list(null).get(0).get("priority"));
+            assertEquals(1L, jsonWith(golden, "show", Long.toString(ZOMBIE)).list(null).get(0).get("priority"));
+        } else {
+            assertEquals(4, both.status(), out());
+            assertEquals("INDEX_GAP", both.error().get("code"), out());
+            assertEquals("Task-by_status", both.error().get("index"), out());
+            assertEquals(List.of(ZOMBIE, OTHER_ZOMBIE), both.error().get("unreachable"), out());
+            assertTrue(both.error().get("message").toString().contains("2 tasks (209, 220) cannot be written"),
+                    out());
+            // the refusal kept the folder untouched
+            assertEquals(3L, jsonWith(golden, "show", Long.toString(REACHABLE)).list(null).get(0).get("priority"));
+            assertEquals("OPEN", jsonWith(golden, "show", Long.toString(ZOMBIE)).list(null).get(0).get("status"));
+        }
 
-        assertEquals(3L, jsonWith(golden, "show", Long.toString(REACHABLE)).list(null).get(0).get("priority"));
-        assertEquals("OPEN", jsonWith(golden, "show", Long.toString(ZOMBIE)).list(null).get(0).get("status"));
+        // the deterministic heal: a status search rebuilds the index in place
+        assertEquals(5, countStatus("open"), "the healed index answers every OPEN record");
+
+        final CliTestBase.Answer healed = jsonWith(golden, "edit", Long.toString(REACHABLE), "209", "220",
+                "-P", "1");
+        assertEquals(0, healed.status(), out());
+        assertEquals(1L, jsonWith(golden, "show", Long.toString(ZOMBIE)).list(null).get(0).get("priority"));
+        assertEquals(1L, jsonWith(golden, "show", Long.toString(OTHER_ZOMBIE)).list(null).get(0).get("priority"));
 
         final CliTestBase.Answer one = jsonWith(golden, "done", Long.toString(REACHABLE),
                 Long.toString(OTHER_ZOMBIE));
-        assertEquals(List.of(OTHER_ZOMBIE), one.error().get("unreachable"), out());
-        assertEquals("OPEN", jsonWith(golden, "show", Long.toString(REACHABLE)).list(null).get(0).get("status"),
-                "the reachable task of a refused bulk is untouched too");
+        assertEquals(0, one.status(), out());
+        assertEquals("DONE", jsonWith(golden, "show", Long.toString(OTHER_ZOMBIE)).list(null).get(0).get("status"),
+                "the healed folder takes the zombie to DONE — and the single-status search answers it");
+    }
+
+    private long countStatus(final String status) {
+        return jsonWith(golden, "list", "--status", status.toLowerCase()).list(null).size();
     }
 
     @Test

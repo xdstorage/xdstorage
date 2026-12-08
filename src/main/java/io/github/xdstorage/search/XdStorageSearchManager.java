@@ -78,6 +78,17 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
     /** The engine's service locator (storage, resources manager, canonical instances). */
     protected final XdStorageServicesLocator services;
 
+    /** TME10 (docs/tasks/2.3.0/08): the enum trees whose misorder was checked this session. */
+    private final Map<String, Boolean> misorderChecked = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * TME10 (docs/tasks/2.3.0/08): the misordered enum trees detected this session —
+     * {@code Class#getName() + "#" + indexName}. The routing consumes the flag: the first
+     * find through a flagged tree rebuilds it from the records (the 62 machinery) and both
+     * flags die.
+     */
+    private final Map<String, Boolean> misorderedIndexes = new java.util.concurrent.ConcurrentHashMap<>();
+
     /**
      * Creates a manager bound to the engine's services.
      *
@@ -462,7 +473,36 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                                                   final IXdStorageTransaction transaction) throws
             XdStorageException, XdStorageConnectionException {
         try {
-            return storage.load(XdStorageBTree.class, treeId, transaction);
+            final XdStorageBTree tree = storage.load(XdStorageBTree.class, treeId, transaction);
+            detectMisorderedEnumTreeOnce(tree, clInfo, indexName, storage, transaction);
+            // TME10 (docs/tasks/2.3.0/08): the flagged misordered enum tree routes into the
+            // SAME rebuild-from-data machinery the torn family uses — the old folder heals
+            // in place at the first find, ids and timestamps intact. The fresh tree is
+            // built by the public insert path under the CURRENT comparator (the
+            // name-string order for the enum keys), so it re-serves correctly.
+            if (misorderedIndexes.remove(clInfo.getClazz().getName() + "#" + indexName) != null) {
+                log.warn("search index '{}' of {}: routing the misordered tree into the rebuild-from-data "
+                        + "(docs/tasks/2.2.0/62 machinery) — the index heals in place, the record ids and "
+                        + "timestamps are untouched", indexName, clInfo.getClazz().getName());
+                rebuildTornTreePair(clInfo.getClazz(), indexName);
+                // The reload MUST NOT run under the caller's transaction: the tree's
+                // reference wrapper is memoized PER (transaction, class, id) — the caller's
+                // tx memoized the OLD tree at the load above, and a same-tx reload hands
+                // back that stale wrapper (the first find would answer the pre-rebuild
+                // counts). A fresh internal read tx resolves the FRESH canonical; the
+                // rollback discards only the read-tx's own memoization — the canonical
+                // tree stays.
+                final io.github.xdstorage.transaction.IXdStorageTransactionManager txManager =
+                        services.getTransactionsManager();
+                final io.github.xdstorage.transaction.XdStorageTransaction internalRead =
+                        (io.github.xdstorage.transaction.XdStorageTransaction) txManager.beginTransaction(60_000L);
+                try {
+                    return storage.load(XdStorageBTree.class, treeId, internalRead);
+                } finally {
+                    txManager.rollbackTransaction(internalRead);
+                }
+            }
+            return tree;
         } catch (final XdStorageException torn) {
             if (!isStorageIoTornFamily(torn)) {
                 throw torn;
@@ -470,6 +510,74 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
             rebuildTornTreePair(clInfo.getClazz(), indexName);
             return storage.load(XdStorageBTree.class, treeId, transaction);
         }
+    }
+
+    /**
+     * TME10 (docs/tasks/2.3.0/08): the MISORDER DETECTOR — once per session per enum
+     * index. The engine's open is lazy (the classes are the caller's classpath — they
+     * cannot be enumerated before the first touch), so the open-time walk lives at the
+     * FIRST load of the index's search tree: the leaf chain (readRange — the same order
+     * the scans and the ranges serve) is checked against the SERVING comparator (the
+     * name-string order for the enum keys — the TME9 contract). The phase-1 probe
+     * (TmeGoldenTreeWalkProbeTest) measured that a pre-TME9 layout betrays itself INSIDE
+     * every leaf (the OPEN-rows laid before the DONE-rows against the alphabet), so the
+     * walk needs no inter-node pointers.
+     *
+     * <p>Non-blocking by design: a violation logs a WARNING and flags the tree for the
+     * rebuild routing; the folder opens, reads and (via the IN/union paths that scan)
+     * serves while flagged. The rebuilt tree is laid by the current comparator and
+     * re-checks clean.</p>
+     */
+    private void detectMisorderedEnumTreeOnce(final XdStorageBTree tree, final XdStorageClassInfo clInfo,
+                                              final String indexName, final IXdStorage storage,
+                                              final IXdStorageTransaction transaction) {
+        if (tree == null) {
+            return;
+        }
+        final String flagKey = clInfo.getClazz().getName() + "#" + indexName;
+        if (misorderChecked.putIfAbsent(flagKey, Boolean.TRUE) != null) {
+            return;
+        }
+        final XdStorageSearchIndex index = clInfo.getIndexes().get(indexName);
+        if (index == null || index.getPrimaryField() == null
+                || !index.getPrimaryField().field.getType().isEnum()) {
+            return;
+        }
+        try {
+            final List<Object> values = new ArrayList<>();
+            tree.readRange(null, true, null, true, storage, transaction, (key, value) ->
+                    values.add(((io.github.xdstorage.search.key.XdStorageSearchIndexKey) key).getValue()));
+            int violations = 0;
+            for (int i = 1; i < values.size(); ++i) {
+                if (String.valueOf(values.get(i - 1)).compareTo(String.valueOf(values.get(i))) > 0) {
+                    ++violations;
+                }
+            }
+            if (violations > 0) {
+                misorderedIndexes.put(flagKey, Boolean.TRUE);
+                log.warn("search index '{}' of {}: the tree is laid out in an order that disagrees with its "
+                        + "serving comparator ({} violations in the leaf-chain walk) — an enum index "
+                        + "written by a pre-TME9 engine; the single-value searches route wrongly and "
+                        + "the records of the unreachable keys are write-locked until the index is "
+                        + "rebuilt. The FIRST find through this index rebuilds it from the records "
+                        + "(ids/timestamps intact) — or re-populate the folder (docs/tasks/2.3.0/08)",
+                        indexName, clInfo.getClazz().getName(), violations);
+            }
+        } catch (final Exception walkFailure) {
+            // the detector never blocks: a walk failure leaves the tree unflagged and the
+            // storage serving exactly as before the check
+            log.debug("the misorder walk of {}#{} failed (non-blocking): {}", indexName,
+                    clInfo.getClazz().getName(), String.valueOf(walkFailure));
+        }
+    }
+
+    /**
+     * TME10 (docs/tasks/2.3.0/08): whether this session detected the index's search tree
+     * as laid out against its serving comparator (the misorder flag — the inspect and
+     * the diagnostics read it; the routing consumes and clears it).
+     */
+    public boolean isMisorderedEnumTree(final Class<?> cl, final String indexName) {
+        return misorderedIndexes.containsKey(cl.getName() + "#" + indexName);
     }
 
     /** SEARCHREBUILD 62: the storage-IO torn family marker walk (TRUNCATED / no EOF sentinel). */
