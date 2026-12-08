@@ -346,6 +346,43 @@ public class XdStorageCacheRecord {
     }
 
     /**
+     * TME MVCCFCW (docs/tasks/2.3.0/09-mvcc-first-committer-wins.md): the READ EVIDENCE
+     * stamp for this registration — the moment matching the version the reader was
+     * SERVED, not the wall-clock moment of the read. A SNAPSHOT reader whose snapshot is
+     * older than this record's commit is served {@code prevObject} (the version BEFORE
+     * the foreign commit); stamping such a read with the wall-clock moment would place
+     * it AFTER the foreign commit and let both conflict gates accept the stale write
+     * (the lost update through every read way that lands outside the id site). For such
+     * a read the stamp is {@code commitTimeNano - 1} — one tick before the foreign
+     * commit — so both gates (the stage gate and the commit-time revalidation) reject
+     * the stale write loudly.
+     *
+     * <p>Every other case — a READ_COMMITTED reader (always served the latest committed
+     * state), a read during a foreign LOCKED stage (the served version is the committed
+     * one; the stage was later ABORTED, and {@code commitTimeNano} never moved), a
+     * record with no in-JVM commit ({@code commitTimeNano == 0}: the reopened state,
+     * the mock fixtures) — is stamped at the read moment. PR #200's version of this
+     * stamp lacked the {@code state == committed} clause and produced the B1 false
+     * conflict.</p>
+     *
+     * <p>The caller must hold this record's monitor (or otherwise guarantee the
+     * coherence with {@code resolveVisible}: the stamp and the served version are two
+     * reads of one state).</p>
+     *
+     * @param transaction the reading transaction
+     * @param readMoment  the wall-clock moment of the read ({@code System.nanoTime()})
+     * @return the evidence stamp: {@code commitTimeNano - 1} when the PREVIOUS committed
+     *         version was served, the read moment otherwise
+     */
+    public long readEvidenceStampFor(final XdStorageTransaction transaction, final long readMoment) {
+        if (this.state == State.committed && this.commitTimeNano != 0
+                && !isChangedByTransaction(transaction) && servesCommittedVersion(transaction)) {
+            return this.commitTimeNano - 1;
+        }
+        return readMoment;
+    }
+
+    /**
      * Whether this transaction may write the record, judged against the timestamp at which the
      * transaction read the object: identical to {@link #canBeChangedByTransaction(XdStorageTransaction)}
      * except that a committed record requires the read timestamp (rather than the transaction's

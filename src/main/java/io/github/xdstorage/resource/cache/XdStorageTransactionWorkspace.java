@@ -19,7 +19,9 @@ import io.github.xdstorage.observing.IXdStorageIdObservableWrapper;
 import io.github.xdstorage.transaction.XdStorageTransaction;
 
 import java.util.ArrayDeque;
+import java.util.Collections;
 import java.util.Deque;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -54,6 +56,22 @@ public class XdStorageTransactionWorkspace {
     private final Map<String, Map<Object, IXdStorageIdObservableWrapper>> unidentified = new ConcurrentHashMap<>();
 
     private final Map<String, Map<Object, XdStorageCacheObjectChange>> readObjects = new ConcurrentHashMap<>();
+    /**
+     * TME MVCCFCW (docs/tasks/2.3.0/09-mvcc-first-committer-wins.md): the per-instance
+     * BIRTH evidence — the read stamp the instance was materialized with. Per transaction;
+     * cleared with the transaction's contour. The mutator resolves the write evidence from
+     * HERE (the instance's birth) before the id-keyed slot. The inner map is IDENTITY-keyed
+     * on purpose: the generated entities delegate hashCode()/equals() to their MUTABLE
+     * wrapped state, so a hash-keyed map loses the entry the moment the caller mutates the
+     * instance between the registration and the write (the evidence would silently fall
+     * back to the id-keyed slot). Synchronized, not concurrent: identity maps need an
+     * external lock, and the births are touched once per materialization/write. NOTE: the
+     * engine memoizes ONE wrapper per (transaction, class, id) — a re-materialization
+     * returns THE SAME instance — so on the by-id/scan/predicate/watch paths every
+     * registration site preserves the earliest read evidence (the slot's existing
+     * readTimestamp); the by-reference path re-hydrates the data and re-arms instead.
+     */
+    private final Map<String, Map<Object, Long>> birthByInstance = new ConcurrentHashMap<>();
 
     /**
      * Write-set транзакции (без создания): null, если транзакция ничего не меняла.
@@ -185,15 +203,56 @@ public class XdStorageTransactionWorkspace {
         return undoLogs.remove(transactionId);
     }
 
-    /** Полная очистка транзакционного контура (cache.clear).
+    /**
+     * TME MVCCFCW: registers the birth evidence of a materialized instance — the read
+     * evidence stamp the instance was materialized with (see
+     * XdStorageCacheRecord.readEvidenceStampFor). The stamp is the instance's
+     * first-committer-wins evidence for its whole life in the transaction.
      *
-     * @param transactionId id of the transaction whose whole contour is discarded
+     * @param transactionId the owning transaction
+     * @param instance      the materialized instance (the strong reference is held here)
+     * @param stamp         the read evidence stamp
      */
+    public void registerBirth(final String transactionId, final Object instance, final long stamp) {
+        birthByInstance.computeIfAbsent(transactionId, k -> Collections.synchronizedMap(new IdentityHashMap<>()))
+                .put(instance, stamp);
+    }
+
+    /**
+     * TME MVCCFCW: the birth stamp of the given instance, when this transaction
+     * materialized it. The lookup is by reference identity (the map is an
+     * {@link IdentityHashMap}); the caller may hold the wrapper while the birth was
+     * registered for the underlying object (or vice versa) — both forms are registered.
+     *
+     * @param transactionId the owning transaction
+     * @param instance      the instance the caller writes through
+     * @return the birth stamp, or {@code null} when this transaction did not materialize it
+     */
+    public Long birthStampFor(final String transactionId, final Object instance) {
+        final Map<Object, Long> births = birthByInstance.get(transactionId);
+        if (births == null) {
+            return null;
+        }
+        final Long birth = births.get(instance);
+        if (birth != null) {
+            return birth;
+        }
+        // the caller may hold the WRAPPER while the birth was registered for the
+        // UNDERLYING object (or vice versa) — try both forms
+        final Object alt = io.github.xdstorage.utils.XdStorageObjectUtils
+                .getWrappedObjectOrSameObject(instance);
+        if (alt != instance) {
+            return births.get(alt);
+        }
+        return null;
+    }
+
     public void clear(final String transactionId) {
         readObjects.remove(transactionId);
         unidentified.remove(transactionId);
         changes.remove(transactionId);
         undoLogs.remove(transactionId);
+        birthByInstance.remove(transactionId);
         log.debug("transaction contour of {} cleared (write-set, undo journal, unidentified wrappers, read objects)",
                 transactionId);
     }
@@ -216,6 +275,10 @@ public class XdStorageTransactionWorkspace {
             }
         }
         readObjects.remove(transactionId);
-        log.debug("transient contours of {} closed (read objects, unidentified wrappers deregistered)", transactionId);
+        // TME MVCCFCW: the birth evidence is per-transaction and holds the materialized
+        // instances strongly — it dies with the transaction here, not only at cache.clear.
+        birthByInstance.remove(transactionId);
+        log.debug("transient contours of {} closed (read objects, birth evidence, unidentified wrappers deregistered)",
+                transactionId);
     }
 }
