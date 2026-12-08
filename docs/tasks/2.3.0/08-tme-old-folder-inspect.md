@@ -107,6 +107,26 @@ record").
 inspection itself; (b) the null element from an index whose records are missing — should a load
 skip it, or fail loudly?
 
+## The phase-1 probe fact (2026-12/08, the question E10.2 measured)
+
+`TmeGoldenTreeWalkProbeTest` (the example module) walked the golden search tree's leaf
+chain in the layout order and checked the key sequence against BOTH orders:
+
+- **the misorder betrays itself WITHIN EVERY LEAF** — 2 leaves (63 + 84 entries = the 147
+  records), an intra-leaf serving-order violation in EACH (the leaf's keys run
+  OPEN…OPEN,DONE…DONE — the declaration order — while the serving order is alphabetical,
+  DONE before OPEN); the detector needs NO inter-node pointers, the per-leaf key sequence
+  is sufficient;
+- the leaf BOUNDARY is serving-consistent (leaf 1 ends DONE, leaf 2 starts OPEN — D < O
+  holds): the misorder is purely intra-leaf;
+- the in-memory leaf keys = `XdStorageSearchIndexKey` (the indexed PRIMARY value + the
+  owning id); the walk = the firstLeaf chain, the same order the scans and the ranges
+  serve.
+
+→ The detection = a per-leaf sortedness check against the serving comparator during the
+open-time walk; the STOP condition (the intra-node layout invisible to a walk) did not
+fire.
+
 ## Reproduce
 
 - E10: the golden folder of the example (`examples/task-manager/src/test/resources/tme9-golden`,
