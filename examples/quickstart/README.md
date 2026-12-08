@@ -97,6 +97,8 @@ The pom depends on exactly one production artifact — `io.github.xdstorage:xdst
 ## Where to go next
 
 - [README.md](../../README.md) — the full guide (data model, transactions, search engine).
+- [docs/MODEL-GUIDE.md](../../docs/MODEL-GUIDE.md) — building models in practice: the contracts,
+  the traps and the checklist compiled from the real application rounds.
 - [docs/DECISION-GUIDE.md](../../docs/DECISION-GUIDE.md) — when XdStorage is the right choice.
 - [docs/EMBEDDING.md](../../docs/EMBEDDING.md) — the operational contract.
 - [docs/BENCHMARKS.md](../../docs/BENCHMARKS.md) — what the engine costs, measured honestly.

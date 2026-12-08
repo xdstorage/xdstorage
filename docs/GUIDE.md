@@ -6,6 +6,11 @@ contract, section for section: the data model, the storage lifecycle, transactio
 the search engine, triggers, id generation, streaming reads, formats, structure updates,
 the concurrency internals, and the measured performance model with its tuning advice.
 
+Building the models in practice — the contracts, the nuances and the traps compiled from
+the real application rounds, with every claim verified live — is the companion page:
+[MODEL-GUIDE.md](MODEL-GUIDE.md). This page says what the annotations **do**; that one
+says how the models **behave**.
+
 ## Terminology
 
 One name per concept, used across README, GUIDE, DECISION-GUIDE, EMBEDDING and CHANGELOG:
@@ -82,6 +87,9 @@ One name per concept, used across README, GUIDE, DECISION-GUIDE, EMBEDDING and C
   SLF4J — the API jar is the only logging artifact (no backend, no configuration ships in the library).
 
 ## Defining the data model
+
+> The practitioner's companion for this whole section — the verified contracts, the traps
+> and the model author's checklist — lives in [MODEL-GUIDE.md](MODEL-GUIDE.md).
 
 Entities are ordinary JavaBeans. XdStorage reads the class structure once, caches the metadata, and uses a
 generated wrapper class per entity — generated at build time when the application ships them, otherwise

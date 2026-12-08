@@ -223,6 +223,10 @@ javadoc warning. Guide contents:
   the primary id index, search indexes, field properties, cascade save (`@XdStorageAutoSave`),
   [foreign keys and the secondary
   keys](docs/GUIDE.md#foreign-keys-and-the-secondary-keys), parent references and lazy children.
+- **[MODEL-GUIDE](docs/MODEL-GUIDE.md)** — the practitioner's companion to the data model: the
+  contracts and the traps compiled from the real application rounds — the collection-population
+  contract, the cross-transaction links, the reference hydration, the stale-wrapper trap, the
+  trap ledger, the model author's checklist.
 - [Opening and closing a storage](docs/GUIDE.md#opening-and-closing-a-storage) — the provider registry,
   the exclusive folder lock, `XdStorageConfig`, `shutdown()` semantics.
 - [Transactions](docs/GUIDE.md#transactions) — explicit transactions, timeouts, 2PC semantics,
