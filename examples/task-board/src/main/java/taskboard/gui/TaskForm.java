@@ -8,18 +8,26 @@ import taskboard.model.Task;
 import taskboard.model.TaskStatus;
 
 import javax.swing.BorderFactory;
-import javax.swing.JCheckBox;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.JToggleButton;
+import javax.swing.border.LineBorder;
 import java.awt.Color;
+import java.awt.Component;
+import java.awt.Font;
 import java.awt.GridBagConstraints;
-import java.awt.GridLayout;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.Insets;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -30,6 +38,11 @@ import java.util.Set;
  * The fields of a task: title, status, priority, due date, project, tags, description — and the
  * translation between them and a {@link TaskInput}. A pane, not a dialog: the dialog around it is
  * {@link TaskDialog}; this part builds and tests without a screen.
+ *
+ * <p>The look: the title is the headline; the status and the priority speak by COLOR (the
+ * combos render the colored chips); the tags are the colored toggle chips in each tag's own
+ * hue — selected = filled, unselected = the pale tint; the hints live in the tooltips, not
+ * on the form.
  */
 final class TaskForm extends JPanel {
 
@@ -43,17 +56,23 @@ final class TaskForm extends JPanel {
         }
     }
 
+    private static final Font SECTION = new Font(Font.SANS_SERIF, Font.BOLD, 10);
+    private static final Color SECTION_FG = new Color(0x6B7280);
+    private static final Color TITLE_FG = new Color(0x111827);
+    private static final Color PROBLEM_FG = new Color(0xB00020);
+
     private final JTextField title = new JTextField(36);
-    private final JTextArea description = new JTextArea(5, 44);
+    private final JTextArea description = new JTextArea(6, 44);
     private final JComboBox<TaskStatus> status = new JComboBox<>(TaskStatus.values());
     private final JComboBox<Integer> priority = new JComboBox<>(new Integer[] {1, 2, 3, 4, 5});
     private final JTextField due = new JTextField(12);
     private final JComboBox<ProjectChoice> project = new JComboBox<>();
-    /** The tags grid: {@link #TAGS_PER_ROW} checkboxes per row, not one endless line. */
-    private final JPanel tagChecks = new JPanel(new GridLayout(0, TAGS_PER_ROW, 12, 2));
+    /** The tags grid: the colored toggle chips, {@link #TAGS_PER_ROW} per row. */
+    private final JPanel tagChecks = new JPanel(new GridLayout(0, TAGS_PER_ROW, 8, 6));
     private static final int TAGS_PER_ROW = 10;
-    private final Map<Long, JCheckBox> tagBoxes = new LinkedHashMap<>();
+    private final Map<Long, JToggleButton> tagBoxes = new LinkedHashMap<>();
     private final Map<Long, String> tagNames = new LinkedHashMap<>();
+    private final Map<Long, Color> tagColors = new HashMap<>();
     private final JLabel problem = new JLabel();
     private Set<Long> carried = Set.of();
 
@@ -67,10 +86,17 @@ final class TaskForm extends JPanel {
         project.setToolTipText(String.valueOf(project.getSelectedItem()));
         project.addActionListener(event -> project.setToolTipText(String.valueOf(project.getSelectedItem())));
         for (final Tag tag : tags) {
-            final JCheckBox box = new JCheckBox(tag.getName());
-            tagBoxes.put(tag.getId(), box);
+            final Color color = parseColor(tag.getColor(), new Color(0x5B6470));
+            final JToggleButton chip = new JToggleButton(tag.getName());
+            chip.setFocusPainted(false);
+            chip.setHorizontalAlignment(JToggleButton.LEFT);
+            chip.setBorder(BorderFactory.createEmptyBorder(3, 9, 3, 9));
+            chip.addActionListener(event -> styleChip(chip, color, chip.isSelected()));
+            styleChip(chip, color, false);
+            tagBoxes.put(tag.getId(), chip);
             tagNames.put(tag.getId(), tag.getName());
-            tagChecks.add(box);
+            tagColors.put(tag.getId(), color);
+            tagChecks.add(chip);
         }
         build();
     }
@@ -80,69 +106,190 @@ final class TaskForm extends JPanel {
         return tagChecks;
     }
 
+    private static Color parseColor(final String hex, final Color fallback) {
+        if (hex == null || !hex.matches("#?[0-9a-fA-F]{6}")) {
+            return fallback;
+        }
+        final String v = hex.startsWith("#") ? hex.substring(1) : hex;
+        return new Color(Integer.parseInt(v, 16));
+    }
+
+    /** The chip look: the selected = the tag's own color fill with the readable text. */
+    private static void styleChip(final JToggleButton chip, final Color color, final boolean selected) {
+        if (selected) {
+            chip.setBackground(color);
+            chip.setForeground(luminance(color) < 150 ? Color.WHITE : new Color(0x111827));
+            chip.setOpaque(true);
+            chip.setBorder(new LineBorder(color.darker(), 1, true));
+        } else {
+            final Color pale = blend(color, Color.WHITE, 0.86f);
+            chip.setBackground(pale);
+            chip.setForeground(blend(color, Color.BLACK, 0.35f));
+            chip.setOpaque(true);
+            chip.setBorder(new LineBorder(blend(color, Color.WHITE, 0.55f), 1, true));
+        }
+    }
+
+    private static double luminance(final Color c) {
+        return 0.299 * c.getRed() + 0.587 * c.getGreen() + 0.114 * c.getBlue();
+    }
+
+    private static Color blend(final Color c, final Color onto, final float amount) {
+        final int r = Math.round(c.getRed() * (1 - amount) + onto.getRed() * amount);
+        final int g = Math.round(c.getGreen() * (1 - amount) + onto.getGreen() * amount);
+        final int b = Math.round(c.getBlue() * (1 - amount) + onto.getBlue() * amount);
+        return new Color(r, g, b);
+    }
+
+    private static Color statusColor(final TaskStatus status) {
+        return switch (status) {
+            case OPEN -> new Color(0x1D76DB);
+            case WIP -> new Color(0xB7791F);
+            case DONE -> new Color(0x22863A);
+            case DRAFT -> new Color(0x6B7280);
+        };
+    }
+
+    private static Color priorityColor(final int p) {
+        return switch (p) {
+            case 1 -> new Color(0xB60205);
+            case 2 -> new Color(0xD93F0B);
+            case 3 -> new Color(0x6B7280);
+            case 4 -> new Color(0x8A9199);
+            default -> new Color(0xA8AFB6);
+        };
+    }
+
+    private static String priorityLabel(final int p) {
+        return switch (p) {
+            case 1 -> "P1 · critical";
+            case 2 -> "P2 · high";
+            case 3 -> "P3 · normal";
+            case 4 -> "P4 · low";
+            default -> "P5 · whenever";
+        };
+    }
+
+    /** The colored chip renderer for the status/priority combos: the colored square + the label. */
+    private static <T> void coloredCombo(final JComboBox<T> combo,
+                                     final java.util.function.Function<T, Color> color,
+                                     final java.util.function.Function<T, String> label) {
+        combo.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(final JList<?> list, final Object value,
+                    final int index, final boolean selected, final boolean focus) {
+                super.getListCellRendererComponent(list, value, index, selected, focus);
+                @SuppressWarnings("unchecked")
+                final T typed = (T) value;
+                if (typed instanceof Integer || typed instanceof TaskStatus) {
+                    setText(label.apply(typed));
+                    setIcon(new javax.swing.Icon() {
+                        @Override public void paintIcon(final Component c, final java.awt.Graphics g,
+                                                        final int x, final int y) {
+                            g.setColor(color.apply(typed));
+                            g.fillRoundRect(x, y + 2, 12, 12, 4, 4);
+                        }
+                        @Override public int getIconWidth() {
+                            return 14;
+                        }
+                        @Override public int getIconHeight() {
+                            return 16;
+                        }
+                    });
+                }
+                return this;
+            }
+        });
+    }
+
+    private static JLabel section(final String text, final String tooltip) {
+        final JLabel l = new JLabel(text);
+        l.setFont(SECTION);
+        l.setForeground(SECTION_FG);
+        l.setToolTipText(tooltip);
+        return l;
+    }
+
     private void build() {
-        setLayout(new GridBagLayout());
-        final GridBagConstraints at = new GridBagConstraints();
-        at.insets = new Insets(4, 4, 4, 4);
-        at.anchor = GridBagConstraints.WEST;
-        at.fill = GridBagConstraints.HORIZONTAL;
-        at.gridx = 0;
-        at.gridy = 0;
-        add(new JLabel("Title:"), at);
-        at.gridx = 1;
-        at.weightx = 1;
-        at.gridwidth = 2;
-        add(title, at);
-        at.gridwidth = 1;
-        at.gridy = 1;
-        at.gridx = 0;
-        add(new JLabel("Status:"), at);
-        at.gridx = 1;
-        add(status, at);
-        at.gridx = 2;
-        add(new JLabel("  (DRAFT is not yet committed to, WIP is being worked on)"), at);
-        at.gridy = 2;
-        at.gridx = 0;
-        add(new JLabel("Priority:"), at);
-        at.gridx = 1;
-        add(priority, at);
-        at.gridx = 2;
-        add(new JLabel("  (1 is the highest)"), at);
-        at.gridy = 3;
-        at.gridx = 0;
-        add(new JLabel("Due:"), at);
-        at.gridx = 1;
-        add(due, at);
-        at.gridx = 2;
-        add(new JLabel("  (YYYY-MM-DD, today, +3d, +2w; empty = none)"), at);
-        at.gridy = 4;
-        at.gridx = 0;
-        add(new JLabel("Project:"), at);
-        at.gridx = 1;
-        add(project, at);
-        at.gridy = 5;
-        at.gridx = 0;
-        add(new JLabel("Tags:"), at);
-        at.gridx = 1;
-        at.gridwidth = 2;
-        add(tagChecks, at);
-        at.gridwidth = 1;
-        at.gridy = 6;
-        at.gridx = 0;
-        at.anchor = GridBagConstraints.NORTHWEST;
-        add(new JLabel("Description:"), at);
-        at.gridx = 1;
-        at.gridwidth = 2;
-        at.weighty = 1;
+        title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 19));
+        title.setForeground(TITLE_FG);
+        title.setToolTipText("the task's title — one line, the rest goes to the description");
         description.setLineWrap(true);
         description.setWrapStyleWord(true);
-        add(description, at);
-        at.gridwidth = 1;
-        at.gridy = 7;
+        description.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        description.setToolTipText("the free-form notes, the links, the findings — the markdown is welcome");
+        status.setToolTipText("DRAFT — not yet committed to; WIP — being worked on; DONE — finished");
+        priority.setToolTipText("1 = the highest priority, 5 = whenever it fits");
+        due.setToolTipText("YYYY-MM-DD, today, tomorrow, +N[d|w|m]; empty = none");
+        coloredCombo(status, TaskForm::statusColor, Enum::name);
+        coloredCombo(priority, TaskForm::priorityColor, TaskForm::priorityLabel);
+
+        setLayout(new GridBagLayout());
+        setBorder(BorderFactory.createEmptyBorder(10, 14, 8, 14));
+        final GridBagConstraints at = new GridBagConstraints();
+        at.insets = new Insets(3, 3, 3, 3);
+        at.anchor = GridBagConstraints.WEST;
+        at.fill = GridBagConstraints.HORIZONTAL;
+
+        at.gridy = 0;
         at.gridx = 0;
-        at.gridwidth = 3;
+        at.gridwidth = 4;
+        at.weightx = 1;
+        add(title, at);
+
+        at.gridy = 1;
+        at.weightx = 0;
+        at.gridwidth = 1;
+        add(section("STATUS", null), at);
+        at.gridx = 1;
+        add(section("PRIORITY", null), at);
+        at.gridx = 2;
+        add(section("DUE", null), at);
+        at.gridx = 3;
+        add(section("PROJECT", null), at);
+
+        at.gridy = 2;
+        at.gridx = 0;
+        at.weightx = 1;
+        add(status, at);
+        at.gridx = 1;
+        at.weightx = 1;
+        add(priority, at);
+        at.gridx = 2;
+        at.weightx = 1;
+        add(due, at);
+        at.gridx = 3;
+        at.weightx = 1;
+        add(project, at);
+
+        at.gridy = 3;
+        at.gridx = 0;
+        at.gridwidth = 4;
+        at.weightx = 0;
+        at.insets = new Insets(10, 3, 3, 3);
+        add(section("TAGS", "the click toggles the membership; the color = the tag's own"),
+                at);
+        at.insets = new Insets(3, 3, 3, 3);
+
+        at.gridy = 4;
+        at.gridwidth = 4;
+        at.weightx = 1;
+        add(tagChecks, at);
+
+        at.gridy = 5;
+        at.insets = new Insets(10, 3, 3, 3);
+        add(section("DESCRIPTION", null), at);
+        at.insets = new Insets(3, 3, 3, 3);
+
+        at.gridy = 6;
+        at.weighty = 1;
+        at.fill = GridBagConstraints.BOTH;
+        add(new JScrollPane(description), at);
+        at.fill = GridBagConstraints.HORIZONTAL;
         at.weighty = 0;
-        problem.setForeground(new Color(0xB00020));
+
+        at.gridy = 7;
+        problem.setForeground(PROBLEM_FG);
         add(problem, at);
     }
 
@@ -164,14 +311,20 @@ final class TaskForm extends JPanel {
             final Set<Long> held = new HashSet<>();
             for (final Tag tag : task.getTags()) {
                 held.add(tag.getId());
-                final JCheckBox box = tagBoxes.get(tag.getId());
-                if (box != null) {
-                    box.setSelected(true);
+                final JToggleButton chip = tagBoxes.get(tag.getId());
+                if (chip != null) {
+                    chip.setSelected(true);
                 }
             }
             carried = held;
         }
+        restyleChips();
         problem.setText(null);
+    }
+
+    /** The chips' look follows their selection state. */
+    private void restyleChips() {
+        tagBoxes.forEach((id, chip) -> styleChip(chip, tagColors.get(id), chip.isSelected()));
     }
 
     private void selectProject(final Long id) {
@@ -224,7 +377,7 @@ final class TaskForm extends JPanel {
         if (!creating || !description.getText().isBlank()) {
             input.setDescription(description.getText());
         }
-        for (final Map.Entry<Long, JCheckBox> entry : tagBoxes.entrySet()) {
+        for (final Map.Entry<Long, JToggleButton> entry : tagBoxes.entrySet()) {
             final boolean selected = entry.getValue().isSelected();
             if (selected && !carried.contains(entry.getKey())) {
                 input.setAddTags(tagNames.get(entry.getKey()));
@@ -267,11 +420,12 @@ final class TaskForm extends JPanel {
 
     /** Checks the tag with this name, or none when the list does not have it. */
     void tag(final String name, final boolean selected) {
-        tagBoxes.forEach((id, box) -> {
+        tagBoxes.forEach((id, chip) -> {
             if (tagNames.get(id).equals(name)) {
-                box.setSelected(selected);
+                chip.setSelected(selected);
             }
         });
+        restyleChips();
     }
 
     void project(final Long id) {
