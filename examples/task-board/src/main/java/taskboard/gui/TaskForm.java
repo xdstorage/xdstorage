@@ -61,8 +61,12 @@ final class TaskForm extends JPanel {
     private static final Color TITLE_FG = new Color(0x111827);
     private static final Color PROBLEM_FG = new Color(0xB00020);
 
-    private final JTextField title = new JTextField(36);
+    private final JTextArea title = new JTextArea(2, 40);
     private final JTextArea description = new JTextArea(6, 44);
+    /** The acceptance-criteria checkboxes parsed from the "[ ]"/"[x]" lines of the description. */
+    private final JPanel criteria = new JPanel();
+    private final javax.swing.JScrollPane descriptionScroll =
+            new javax.swing.JScrollPane(description);
     private final JComboBox<TaskStatus> status = new JComboBox<>(TaskStatus.values());
     private final JComboBox<Integer> priority = new JComboBox<>(new Integer[] {1, 2, 3, 4, 5});
     private final JTextField due = new JTextField(12);
@@ -211,9 +215,16 @@ final class TaskForm extends JPanel {
     }
 
     private void build() {
-        title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 19));
+        title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 17));
         title.setForeground(TITLE_FG);
-        title.setToolTipText("the task's title — one line, the rest goes to the description");
+        title.setLineWrap(true);
+        title.setWrapStyleWord(true);
+        title.setEditable(true);
+        title.setBackground(Color.WHITE);
+        title.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(0xD1D5DB)),
+                BorderFactory.createEmptyBorder(6, 8, 6, 8)));
+        title.setToolTipText("the task's title — two lines; the rest goes to the description");
         description.setLineWrap(true);
         description.setWrapStyleWord(true);
         description.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
@@ -284,13 +295,87 @@ final class TaskForm extends JPanel {
         at.gridy = 6;
         at.weighty = 1;
         at.fill = GridBagConstraints.BOTH;
-        add(new JScrollPane(description), at);
+        descriptionScroll.setVerticalScrollBarPolicy(javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+        descriptionScroll.setHorizontalScrollBarPolicy(javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        add(descriptionScroll, at);
         at.fill = GridBagConstraints.HORIZONTAL;
         at.weighty = 0;
 
         at.gridy = 7;
+        at.insets = new Insets(10, 3, 3, 3);
+        final JLabel crit = section("ACCEPTANCE CRITERIA",
+                "the \"[ ]\"/\"[x]\" lines of the description — the checkbox toggles the text");
+        add(crit, at);
+        at.insets = new Insets(3, 3, 3, 3);
+
+        at.gridy = 8;
+        criteria.setLayout(new javax.swing.BoxLayout(criteria, javax.swing.BoxLayout.Y_AXIS));
+        criteria.setOpaque(false);
+        add(criteria, at);
+
+        at.gridy = 9;
         problem.setForeground(PROBLEM_FG);
         add(problem, at);
+        description.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            @Override public void insertUpdate(final javax.swing.event.DocumentEvent e) { renderCriteria(); }
+            @Override public void removeUpdate(final javax.swing.event.DocumentEvent e) { renderCriteria(); }
+            @Override public void changedUpdate(final javax.swing.event.DocumentEvent e) { renderCriteria(); }
+        });
+        renderCriteria();
+    }
+
+    /** The acceptance-criteria line: " - [ ] the text" / " - [x] the text". */
+    private static final java.util.regex.Pattern CRITERIA =
+            java.util.regex.Pattern.compile("^\\s*[-*]\\s*\\[( |x|X)\\]\\s*(.*)$");
+
+    /** Renders the "[ ]"/"[x]" lines of the description as the checkboxes; hides when none. */
+    private void renderCriteria() {
+        criteria.removeAll();
+        final String[] lines = description.getText().split("\n", -1);
+        int found = 0;
+        for (int i = 0; i < lines.length; i++) {
+            final java.util.regex.Matcher m = CRITERIA.matcher(lines[i]);
+            if (!m.matches()) {
+                continue;
+            }
+            final boolean done = !m.group(1).isBlank();
+            final int lineIndex = i;
+            final javax.swing.JCheckBox box = new javax.swing.JCheckBox(m.group(2), done);
+            box.setOpaque(false);
+            box.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+            box.addActionListener(event -> toggleCriteria(lineIndex));
+            criteria.add(box);
+            found++;
+        }
+        final boolean any = found > 0;
+        criteria.setVisible(any);
+        for (final Component c : getComponents()) {
+            if (c instanceof JLabel l && l.getText() != null && l.getText().equals("ACCEPTANCE CRITERIA")) {
+                l.setVisible(any);
+            }
+        }
+        criteria.revalidate();
+        criteria.repaint();
+    }
+
+    /** The checkbox toggle flips the "[ ]"/"[x]" marker of its description line. */
+    private void toggleCriteria(final int lineIndex) {
+        final String[] lines = description.getText().split("\n", -1);
+        if (lineIndex >= lines.length) {
+            return;
+        }
+        final int mark = lines[lineIndex].indexOf("[ ]") >= 0 ? lines[lineIndex].indexOf("[ ]")
+                : lines[lineIndex].indexOf("[x]") >= 0 ? lines[lineIndex].indexOf("[x]")
+                : lines[lineIndex].indexOf("[X]");
+        if (mark < 0) {
+            return;
+        }
+        final int caret = description.getCaretPosition();
+        lines[lineIndex] = lines[lineIndex].charAt(mark + 1) == ' '
+                ? lines[lineIndex].substring(0, mark) + "[x]" + lines[lineIndex].substring(mark + 3)
+                : lines[lineIndex].substring(0, mark) + "[ ]" + lines[lineIndex].substring(mark + 3);
+        description.setText(String.join("\n", lines));
+        description.setCaretPosition(Math.min(caret, description.getText().length()));
     }
 
     /** Fills the fields: from the task, or with the defaults of a new one. */
