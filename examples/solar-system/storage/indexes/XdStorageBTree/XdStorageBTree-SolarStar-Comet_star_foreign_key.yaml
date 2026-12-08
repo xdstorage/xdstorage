@@ -1,0 +1,43 @@
+objects:
+  - object:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    fields:
+      - field:
+        name: 't'
+        type: 'int'
+        value: '500'
+      - field:
+        name: 'firstLeaf'
+        type: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+        value:
+          reference:
+            class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+            objectId: '63'
+      - field:
+        name: 'root'
+        type: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+        value:
+          reference:
+            class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+            objectId: '63'
+      - field:
+        name: 'multiple'
+        type: 'boolean'
+        value: 'true'
+      - field:
+        name: 'id'
+        type: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        value:
+          object:
+            class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+            fields:
+              - field:
+                name: 'name'
+                type: 'java.lang.String'
+                value: 'Comet_star_foreign_key'
+              - field:
+                name: 'cl'
+                type: 'java.lang.Class'
+                value: 'solarsys.model.SolarStar'
+
+# xdstorage-eof

@@ -1,0 +1,4161 @@
+objects:
+  - object:
+    class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+    fields:
+      - field:
+        name: 'reference'
+        type: 'boolean'
+        value: 'false'
+      - field:
+        name: 'parent'
+        type: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+        value:
+          reference:
+            class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+            objectId: '33'
+      - field:
+        name: 'children'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+      - field:
+        name: 'keys'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Adrastea'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '108'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Aegaeon'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '68'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Aegir'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '82'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Aitne'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '131'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Albiorix'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '70'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Amalthea'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '26'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Ananke'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '115'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Anthe'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '67'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Aoede'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '141'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Arche'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '143'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Ariel'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '15'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Atlas'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '58'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Autonoe'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '128'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Bebhionn'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '81'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Belinda'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '42'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Bergelmir'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '83'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Bestla'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '84'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Bianca'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '38'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Caliban'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '176'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Callirrhoe'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '117'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Callisto'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '3'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Calypso'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '63'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Carme'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '114'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Carpo'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '146'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Chaldene'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '121'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Charon'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '10'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Cordelia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '184'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Cressida'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '41'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Cupid'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '183'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Cyllene'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '148'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Daphnis'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '60'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Desdemona'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '43'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Despina'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '37'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Dia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '151'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Dione'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '13'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Dysnomia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '17'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Eirene'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '154'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Elara'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '110'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Enceladus'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '18'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Epimetheus'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '47'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Erinome'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '125'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Erriapus'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '77'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Ersa'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '153'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Euanthe'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '133'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Eukelade'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '147'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Eupheme'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '156'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Euporie'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '134'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Europa'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '6'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Eurydome'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '132'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Farbauti'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '85'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Fenrir'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '86'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Ferdinand'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '182'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Fornjot'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '87'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Francisco'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '175'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Galatea'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '36'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Ganymede'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '1'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Greip'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '94'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Halimede'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '48'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Harpalyke'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '122'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Hati'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '88'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Hegemone'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '139'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Helene'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '61'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Helike'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '145'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Hermippe'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '130'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Herse'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '150'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Himalia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '27'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Hippocamp'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '53'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Hiʻiaka'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '21'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Hydra'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '45'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Hyperion'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '30'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Hyrrokkin'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '89'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Iapetus'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '12'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Ijiraq'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '73'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Io'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '4'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Iocaste'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '124'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Isonoe'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '126'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Janus'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '46'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Jarnsaxa'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '95'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Juliet'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '34'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Kale'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '137'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Kallichore'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '144'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Kalyke'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '123'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Kari'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '90'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Kerberos'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '188'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Kiviuq'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '75'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Kore'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '149'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Laomedeia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '50'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Larissa'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '35'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Leda'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '116'
+      - field:
+        name: 'objects'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '108'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Adrastea'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Adrastea'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '68'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Aegaeon'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Aegaeon'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '82'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Aegir'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Aegir'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '131'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Aitne'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Aitne'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '70'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Albiorix'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Albiorix'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '26'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Amalthea'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Amalthea'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '115'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Ananke'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Ananke'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '67'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Anthe'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Anthe'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '141'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Aoede'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Aoede'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '143'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Arche'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Arche'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '15'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Ariel'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Ariel'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '58'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Atlas'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Atlas'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '128'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Autonoe'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Autonoe'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '81'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Bebhionn'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Bebhionn'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '42'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Belinda'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Belinda'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '83'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Bergelmir'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Bergelmir'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '84'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Bestla'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Bestla'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '38'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Bianca'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Bianca'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '176'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Caliban'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Caliban'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '117'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Callirrhoe'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Callirrhoe'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '3'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Callisto'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Callisto'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '63'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Calypso'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Calypso'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '114'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Carme'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Carme'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '146'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Carpo'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Carpo'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '121'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Chaldene'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Chaldene'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '10'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Charon'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Charon'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '184'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Cordelia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Cordelia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '41'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Cressida'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Cressida'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '183'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Cupid'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Cupid'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '148'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Cyllene'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Cyllene'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '60'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Daphnis'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Daphnis'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '43'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Desdemona'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Desdemona'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '37'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Despina'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Despina'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '151'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Dia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Dia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '13'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Dione'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Dione'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '17'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Dysnomia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Dysnomia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '154'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Eirene'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Eirene'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '110'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Elara'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Elara'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '18'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Enceladus'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Enceladus'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '47'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Epimetheus'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Epimetheus'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '125'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Erinome'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Erinome'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '77'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Erriapus'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Erriapus'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '153'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Ersa'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Ersa'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '133'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Euanthe'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Euanthe'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '147'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Eukelade'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Eukelade'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '156'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Eupheme'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Eupheme'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '134'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Euporie'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Euporie'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '6'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Europa'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Europa'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '132'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Eurydome'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Eurydome'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '85'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Farbauti'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Farbauti'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '86'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Fenrir'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Fenrir'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '182'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Ferdinand'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Ferdinand'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '87'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Fornjot'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Fornjot'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '175'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Francisco'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Francisco'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '36'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Galatea'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Galatea'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '1'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Ganymede'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Ganymede'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '94'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Greip'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Greip'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '48'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Halimede'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Halimede'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '122'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Harpalyke'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Harpalyke'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '88'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Hati'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Hati'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '139'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Hegemone'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Hegemone'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '61'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Helene'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Helene'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '145'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Helike'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Helike'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '130'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Hermippe'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Hermippe'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '150'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Herse'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Herse'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '27'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Himalia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Himalia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '53'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Hippocamp'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Hippocamp'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '21'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Hiʻiaka'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Hiʻiaka'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '45'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Hydra'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Hydra'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '30'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Hyperion'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Hyperion'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '89'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Hyrrokkin'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Hyrrokkin'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '12'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Iapetus'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Iapetus'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '73'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Ijiraq'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Ijiraq'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '4'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Io'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Io'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '124'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Iocaste'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Iocaste'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '126'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Isonoe'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Isonoe'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '46'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Janus'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Janus'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '95'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Jarnsaxa'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Jarnsaxa'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '34'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Juliet'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Juliet'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '137'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Kale'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Kale'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '144'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Kallichore'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Kallichore'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '123'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Kalyke'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Kalyke'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '90'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Kari'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Kari'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '188'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Kerberos'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Kerberos'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '75'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Kiviuq'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Kiviuq'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '149'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Kore'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Kore'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '50'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Laomedeia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Laomedeia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '35'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Larissa'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Larissa'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Moon/Moon-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '116'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Leda'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Leda'
+      - field:
+        name: 'tree'
+        type: 'io.github.xdstorage.btree.XdStorageBTree'
+        value:
+          reference:
+            class: 'io.github.xdstorage.btree.XdStorageBTree'
+            objectId:
+              object:
+                class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+                fields:
+                  - field:
+                    name: 'name'
+                    type: 'java.lang.String'
+                    value: 'by_moon_name'
+                  - field:
+                    name: 'cl'
+                    type: 'java.lang.Class'
+                    value: 'solarsys.model.Moon'
+      - field:
+        name: 'nextTreeNodeOnThisLevel'
+        type: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+        value:
+          reference:
+            class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+            objectId: '34'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '26'
+
+# xdstorage-eof

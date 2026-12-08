@@ -1,0 +1,1346 @@
+objects:
+  - object:
+    class: 'solarsys.model.AsteroidBelt'
+    fields:
+      - field:
+        name: 'outerAu'
+        type: 'double'
+        value: '3.2'
+      - field:
+        name: 'star'
+        type: 'solarsys.model.SolarStar'
+        value:
+          reference:
+            class: 'solarsys.model.SolarStar'
+            objectId: '1'
+      - field:
+        name: 'asteroids'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '1'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '2'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '3'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '4'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '5'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '6'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '7'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '8'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '9'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '10'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '11'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '12'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '13'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '14'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '15'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '16'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '17'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '18'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '19'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '20'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '21'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '22'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '23'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '24'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '25'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '26'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '27'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '28'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '29'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '30'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '31'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '32'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '33'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '34'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '35'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '36'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '37'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '38'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '39'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '40'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '41'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '42'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '43'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '44'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '45'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '46'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '47'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '48'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '49'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '50'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '51'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '52'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '53'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '54'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '55'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '56'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '57'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '58'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '59'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '60'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '61'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '62'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '63'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '64'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '65'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '66'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '67'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '68'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '69'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '70'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '71'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '72'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '73'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '74'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '75'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '76'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '77'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '78'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '79'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '80'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '81'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '82'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '83'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '84'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '85'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '86'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '87'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '88'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '89'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '90'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '91'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '92'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '93'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '94'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '95'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '96'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '97'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '98'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '99'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '100'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '101'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '102'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '103'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '104'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '105'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '106'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '107'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '108'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '109'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '110'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '111'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '112'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '113'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '114'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '115'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '116'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '117'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '118'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '119'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '120'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '121'
+              - item:
+                type: 'io.github.xdstorage.code.Asteroid_3338c2c2IdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '122'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Main Belt'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '1'
+      - field:
+        name: 'innerAu'
+        type: 'double'
+        value: '2.2'
+      - field:
+        name: 'estimatedObjectCount'
+        type: 'java.lang.Long'
+        value: '1000000'
+      - field:
+        name: 'inclinationDeg'
+        type: 'java.lang.Double'
+        value: '0.0'
+  - object:
+    class: 'solarsys.model.AsteroidBelt'
+    fields:
+      - field:
+        name: 'outerAu'
+        type: 'double'
+        value: '50.0'
+      - field:
+        name: 'star'
+        type: 'solarsys.model.SolarStar'
+        value:
+          reference:
+            class: 'solarsys.model.SolarStar'
+            objectId: '1'
+      - field:
+        name: 'asteroids'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Kuiper Belt'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '2'
+      - field:
+        name: 'innerAu'
+        type: 'double'
+        value: '30.0'
+      - field:
+        name: 'estimatedObjectCount'
+        type: 'java.lang.Long'
+        value: '100000000'
+      - field:
+        name: 'inclinationDeg'
+        type: 'java.lang.Double'
+        value: '1.6'
+  - object:
+    class: 'solarsys.model.AsteroidBelt'
+    fields:
+      - field:
+        name: 'outerAu'
+        type: 'double'
+        value: '5.4'
+      - field:
+        name: 'star'
+        type: 'solarsys.model.SolarStar'
+        value:
+          reference:
+            class: 'solarsys.model.SolarStar'
+            objectId: '1'
+      - field:
+        name: 'asteroids'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '129'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '130'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '131'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '132'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '133'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '134'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '135'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '136'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '137'
+              - item:
+                type: 'io.github.xdstorage.code.Asteroid_3338c2c2IdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '138'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Jupiter Trojans L4'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '3'
+      - field:
+        name: 'innerAu'
+        type: 'double'
+        value: '5.0'
+      - field:
+        name: 'estimatedObjectCount'
+        type: 'java.lang.Long'
+        value: '100000'
+      - field:
+        name: 'inclinationDeg'
+        type: 'java.lang.Double'
+        value: '15.0'
+  - object:
+    class: 'solarsys.model.AsteroidBelt'
+    fields:
+      - field:
+        name: 'outerAu'
+        type: 'double'
+        value: '5.4'
+      - field:
+        name: 'star'
+        type: 'solarsys.model.SolarStar'
+        value:
+          reference:
+            class: 'solarsys.model.SolarStar'
+            objectId: '1'
+      - field:
+        name: 'asteroids'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '139'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '140'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '141'
+              - item:
+                type: 'io.github.xdstorage.code.Asteroid_3338c2c2IdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '142'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Jupiter Trojans L5'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '4'
+      - field:
+        name: 'innerAu'
+        type: 'double'
+        value: '5.0'
+      - field:
+        name: 'estimatedObjectCount'
+        type: 'java.lang.Long'
+        value: '100000'
+      - field:
+        name: 'inclinationDeg'
+        type: 'java.lang.Double'
+        value: '15.0'
+  - object:
+    class: 'solarsys.model.AsteroidBelt'
+    fields:
+      - field:
+        name: 'outerAu'
+        type: 'double'
+        value: '4.6'
+      - field:
+        name: 'star'
+        type: 'solarsys.model.SolarStar'
+        value:
+          reference:
+            class: 'solarsys.model.SolarStar'
+            objectId: '1'
+      - field:
+        name: 'asteroids'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '123'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '124'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '125'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '126'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '127'
+              - item:
+                type: 'io.github.xdstorage.code.Asteroid_3338c2c2IdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '128'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Hildas'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '5'
+      - field:
+        name: 'innerAu'
+        type: 'double'
+        value: '3.7'
+      - field:
+        name: 'estimatedObjectCount'
+        type: 'java.lang.Long'
+        value: '4000'
+      - field:
+        name: 'inclinationDeg'
+        type: 'java.lang.Double'
+        value: '10.0'
+  - object:
+    class: 'solarsys.model.AsteroidBelt'
+    fields:
+      - field:
+        name: 'outerAu'
+        type: 'double'
+        value: '1.3'
+      - field:
+        name: 'star'
+        type: 'solarsys.model.SolarStar'
+        value:
+          reference:
+            class: 'solarsys.model.SolarStar'
+            objectId: '1'
+      - field:
+        name: 'asteroids'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '143'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '144'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '145'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '146'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '147'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '148'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '149'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '150'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '151'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '152'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '153'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '154'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '155'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '156'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '157'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '158'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '159'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '160'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '161'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '162'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '163'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '164'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '165'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '166'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '167'
+              - item:
+                type: 'io.github.xdstorage.code.Asteroid_3338c2c2IdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '168'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Near-Earth Asteroids'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '6'
+      - field:
+        name: 'innerAu'
+        type: 'double'
+        value: '0.7'
+      - field:
+        name: 'estimatedObjectCount'
+        type: 'java.lang.Long'
+        value: '30000'
+      - field:
+        name: 'inclinationDeg'
+        type: 'java.lang.Double'
+        value: '15.0'
+  - object:
+    class: 'solarsys.model.AsteroidBelt'
+    fields:
+      - field:
+        name: 'outerAu'
+        type: 'double'
+        value: '30.0'
+      - field:
+        name: 'star'
+        type: 'solarsys.model.SolarStar'
+        value:
+          reference:
+            class: 'solarsys.model.SolarStar'
+            objectId: '1'
+      - field:
+        name: 'asteroids'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '169'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '170'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '171'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '172'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '173'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '174'
+              - item:
+                type: 'solarsys.model.Asteroid'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '175'
+              - item:
+                type: 'io.github.xdstorage.code.Asteroid_3338c2c2IdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Asteroid'
+                    objectId: '176'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Centaurs'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '7'
+      - field:
+        name: 'innerAu'
+        type: 'double'
+        value: '20.0'
+      - field:
+        name: 'estimatedObjectCount'
+        type: 'java.lang.Long'
+        value: '50000'
+      - field:
+        name: 'inclinationDeg'
+        type: 'java.lang.Double'
+        value: '20.0'
+
+# xdstorage-eof

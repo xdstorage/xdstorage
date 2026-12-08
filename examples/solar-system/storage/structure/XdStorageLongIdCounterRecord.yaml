@@ -1,0 +1,80 @@
+objects:
+  - object:
+    class: 'io.github.xdstorage.idgeneration.XdStorageLongIdCounterRecord'
+    fields:
+      - field:
+        name: 'cl'
+        type: 'java.lang.Class'
+        value: 'solarsys.model.SolarStar'
+      - field:
+        name: 'counter'
+        type: 'java.lang.Long'
+        value: '100'
+  - object:
+    class: 'io.github.xdstorage.idgeneration.XdStorageLongIdCounterRecord'
+    fields:
+      - field:
+        name: 'cl'
+        type: 'java.lang.Class'
+        value: 'solarsys.model.Comet'
+      - field:
+        name: 'counter'
+        type: 'java.lang.Long'
+        value: '100'
+  - object:
+    class: 'io.github.xdstorage.idgeneration.XdStorageLongIdCounterRecord'
+    fields:
+      - field:
+        name: 'cl'
+        type: 'java.lang.Class'
+        value: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+      - field:
+        name: 'counter'
+        type: 'java.lang.Long'
+        value: '100'
+  - object:
+    class: 'io.github.xdstorage.idgeneration.XdStorageLongIdCounterRecord'
+    fields:
+      - field:
+        name: 'cl'
+        type: 'java.lang.Class'
+        value: 'solarsys.model.Planet'
+      - field:
+        name: 'counter'
+        type: 'java.lang.Long'
+        value: '200'
+  - object:
+    class: 'io.github.xdstorage.idgeneration.XdStorageLongIdCounterRecord'
+    fields:
+      - field:
+        name: 'cl'
+        type: 'java.lang.Class'
+        value: 'solarsys.model.Moon'
+      - field:
+        name: 'counter'
+        type: 'java.lang.Long'
+        value: '200'
+  - object:
+    class: 'io.github.xdstorage.idgeneration.XdStorageLongIdCounterRecord'
+    fields:
+      - field:
+        name: 'cl'
+        type: 'java.lang.Class'
+        value: 'solarsys.model.Asteroid'
+      - field:
+        name: 'counter'
+        type: 'java.lang.Long'
+        value: '200'
+  - object:
+    class: 'io.github.xdstorage.idgeneration.XdStorageLongIdCounterRecord'
+    fields:
+      - field:
+        name: 'cl'
+        type: 'java.lang.Class'
+        value: 'solarsys.model.AsteroidBelt'
+      - field:
+        name: 'counter'
+        type: 'java.lang.Long'
+        value: '100'
+
+# xdstorage-eof

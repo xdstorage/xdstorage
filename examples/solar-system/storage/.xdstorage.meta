@@ -1,0 +1,7 @@
+#XdStorage on-disk format marker (generated; do not edit)
+#Wed Dec 09 02:24:04 NOVT 2026
+createdAt=2026-12-09T02\:24\:04.512267478+07\:00
+format=YAML
+formatVersion=3
+libraryVersion=2.3.0
+storage=solar-system

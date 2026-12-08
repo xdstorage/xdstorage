@@ -1,0 +1,689 @@
+references:
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'by_system_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.StarSystem'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'SolarStar_star_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.AsteroidBelt'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'key_by_belt_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.AsteroidBelt'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'AsteroidBelt_belts_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.SolarStar'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'key_by_system_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.StarSystem'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'by_asteroid_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Asteroid'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'Planet_planet_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Moon'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'SolarStar_star_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Planet'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'AsteroidBelt_belt_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Asteroid'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'SolarStar_planets_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Planet'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'SolarStar_star_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Comet'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'key_by_planet_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Planet'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'SolarStar_comets_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Comet'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'id_index'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Asteroid'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'Cluster_clusters_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Universe'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'Asteroid_belt_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.AsteroidBelt'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'Cluster_galaxies_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Galaxy'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'key_by_moon_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Moon'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'SolarStar_belts_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.AsteroidBelt'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'Planet_planets_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.SolarStar'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'Galaxy_galaxies_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Cluster'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'by_universe_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Universe'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'Universe_clusters_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Cluster'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'Moon_moons_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Planet'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'Comet_comets_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.SolarStar'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'Comet_star_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.SolarStar'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'by_comet_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Comet'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'by_cluster_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Cluster'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'by_moon_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Moon'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'StarSystem_stars_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.SolarStar'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'by_galaxy_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Galaxy'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'Moon_planet_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Planet'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'Planet_moons_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Moon'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'key_by_galaxy_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Galaxy'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'Galaxy_starSystems_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.StarSystem'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'AsteroidBelt_asteroids_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Asteroid'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'key_by_star_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.SolarStar'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'key_by_comet_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Comet'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'key_by_cluster_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Cluster'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'Asteroid_asteroids_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.AsteroidBelt'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'Planet_star_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.SolarStar'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'StarSystem_starSystems_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Galaxy'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'by_planet_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Planet'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'AsteroidBelt_star_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.SolarStar'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'SolarStar_stars_foreign_key'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.StarSystem'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'by_star_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.SolarStar'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'key_by_universe_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Universe'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'by_belt_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.AsteroidBelt'
+  - reference:
+    class: 'io.github.xdstorage.btree.XdStorageBTree'
+    objectId:
+      object:
+        class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+        fields:
+          - field:
+            name: 'name'
+            type: 'java.lang.String'
+            value: 'key_by_asteroid_name'
+          - field:
+            name: 'cl'
+            type: 'java.lang.Class'
+            value: 'solarsys.model.Asteroid'
+
+# xdstorage-eof

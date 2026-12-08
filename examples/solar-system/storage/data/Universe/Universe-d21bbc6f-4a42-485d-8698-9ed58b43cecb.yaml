@@ -1,0 +1,31 @@
+objects:
+  - object:
+    class: 'solarsys.model.Universe'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'The Universe'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: 'd21bbc6f-4a42-485d-8698-9ed58b43cecb'
+      - field:
+        name: 'ageBillionYears'
+        type: 'java.lang.Double'
+        value: '13.8'
+      - field:
+        name: 'clusters'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.code.Cluster_1d857f13IdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Cluster'
+                    objectId: 'd5e363c3-04a8-408e-bc86-8720f1f7845a'
+
+# xdstorage-eof

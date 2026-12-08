@@ -1,0 +1,837 @@
+objects:
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Kepler-11'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: 'bce52b6c-7900-4c44-8b9f-e35f825bd755'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '16'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'TOI-700'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: 'a474b26a-6836-4dc9-94eb-b1ed20afbc05'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '32'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Kepler-452'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: 'ca1b3d9b-9366-4fab-9bc5-b357c268d142'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '34'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Kepler-442'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '4e8b6320-61c2-4a6c-bd3b-3abb60f9c7fd'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '33'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'HD 189733'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: 'c2687af7-3401-473c-a26c-a084dff64ca7'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '35'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Solar System'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: 'ca3e8bb8-17ac-46b2-8b8a-a6b756cb5280'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '1'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'GJ 1214'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '2e814759-dddf-48fa-999b-9fa2a01d5b1c'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '14'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: '55 Cancri'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '2aaf0803-7711-45da-ab6b-b9513527c8be'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '24'
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '25'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Mu Arae'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '245b3950-b6ef-4b02-8be3-a76e5329bcce'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '27'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'HD 10180'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '2aefbe7f-3c42-475d-95f8-3df7f7ef5e1c'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '23'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'HD 209458'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '9dc20b75-0512-43e8-8092-b5f8efc13a41'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '11'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Kepler-90'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '801b3b87-f03f-433c-990e-baea59495103'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '15'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'AU Microscopii'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '1fe8bb0f-68dd-4c5a-beec-f43a2cc8d442'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '39'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Gliese 581'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: 'a123c0e7-6f3d-49af-b4e0-3633f9e85f7e'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '20'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Upsilon Andromedae'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '63a8b1ab-1645-4843-9fdc-2597a0352b53'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '21'
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '22'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Gliese 876'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '98269d6d-2991-4ef7-88a8-3b3609d0f9fd'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '28'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Kepler-20'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: 'bfaeb626-71d3-4671-be79-604305592a14'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '18'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Beta Pictoris'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: 'e706f00c-6eca-45b9-8a28-66bcf8848381'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '38'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'KELT-9'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '921e2052-a17a-4da9-8997-c95d874c8ae8'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '12'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'HD 40307'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '34b81b1d-262c-4201-b0c0-3e1d2075013f'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '29'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'K2-138'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '117cc398-f126-4ee6-8e0d-2d1620b97a81'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '19'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'WASP-12'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '4d6bb0e3-1c1a-464f-9b71-f87888ed7bd4'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '13'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'HD 80606'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '6b0ebaef-8e44-4cfc-99eb-9eb2bc425c38'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '36'
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '37'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'LHS 1140'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '85d51869-4a53-4ab7-b005-f563fc6699ec'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '30'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'GJ 357'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '08c29758-2c63-41d5-a107-e06bb0245373'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '31'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: '51 Pegasi'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '3d2f0b7d-c994-42a0-9583-c7da8a137749'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '10'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'HD 69830'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: 'b37102a9-eafe-4228-9cac-eb72ced96ce1'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '26'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Gliese 3470'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '67acc3e2-d75f-4fbf-85da-73e97a2b943c'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '40'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Kepler-186'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '26abfc60-976e-4754-93e2-4f714e48535c'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '17'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Alpha Centauri'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '8d61a4a3-dea1-4244-ad82-32339e13e099'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '2'
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '3'
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '4'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Gliese 667'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '954e3929-5d6c-4c37-88d9-ce61d3ff218e'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '7'
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '8'
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '9'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'HR 8799 System'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '877cb3f6-fbcc-4759-a8a3-b536cc8bade0'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '6'
+  - object:
+    class: 'solarsys.model.StarSystem'
+    fields:
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'TRAPPIST-1 System'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '52ae1c97-37b6-49a7-b818-26d4ab0eb1a1'
+      - field:
+        name: 'stars'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.SolarStar'
+                value:
+                  reference:
+                    class: 'solarsys.model.SolarStar'
+                    objectId: '5'
+
+# xdstorage-eof

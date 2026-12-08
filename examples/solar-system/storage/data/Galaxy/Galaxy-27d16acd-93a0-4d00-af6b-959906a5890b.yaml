@@ -1,0 +1,58 @@
+objects:
+  - object:
+    class: 'solarsys.model.Galaxy'
+    fields:
+      - field:
+        name: 'starSystems'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+      - field:
+        name: 'diameterKly'
+        type: 'java.lang.Double'
+        value: '220.0'
+      - field:
+        name: 'starCountEstimate'
+        type: 'java.lang.Long'
+        value: '1000000000000'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Andromeda'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: '27d16acd-93a0-4d00-af6b-959906a5890b'
+      - field:
+        name: 'type'
+        type: 'solarsys.model.GalaxyType'
+        value: 'SPIRAL'
+      - field:
+        name: 'blackHoles'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.BlackHole'
+                value:
+                  object:
+                    class: 'solarsys.model.BlackHole'
+                    fields:
+                      - field:
+                        name: 'name'
+                        type: 'java.lang.String'
+                        value: 'Andromeda Central Black Hole'
+                      - field:
+                        name: 'massSolarMasses'
+                        type: 'java.math.BigDecimal'
+                        value: '140000000'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.String'
+                        value: 'BH-M31'
+
+# xdstorage-eof

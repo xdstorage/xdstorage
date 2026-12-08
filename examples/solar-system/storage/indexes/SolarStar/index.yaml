@@ -1,0 +1,443 @@
+objects:
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '1'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '2'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '3'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '4'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '5'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '6'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '7'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '8'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '9'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '10'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '11'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '12'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '13'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '14'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '15'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '16'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '17'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '18'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '19'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '20'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '21'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '22'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '23'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '24'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '25'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '26'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '27'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '28'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '29'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '30'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '31'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '32'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '33'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '34'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '35'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '36'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '37'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '38'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '39'
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/SolarStar/SolarStar-1.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: '40'
+
+# xdstorage-eof

@@ -1,0 +1,39 @@
+objects:
+  - object:
+    class: 'solarsys.model.Cluster'
+    fields:
+      - field:
+        name: 'galaxies'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.ArrayList'
+            items:
+              - item:
+                type: 'solarsys.model.Galaxy'
+                value:
+                  reference:
+                    class: 'solarsys.model.Galaxy'
+                    objectId: 'cecfb27e-e730-48b4-b279-0f1f0ce4c4b4'
+              - item:
+                type: 'solarsys.model.Galaxy'
+                value:
+                  reference:
+                    class: 'solarsys.model.Galaxy'
+                    objectId: '27d16acd-93a0-4d00-af6b-959906a5890b'
+              - item:
+                type: 'io.github.xdstorage.code.Galaxy_f6a3aed7IdObservableWrapper'
+                value:
+                  reference:
+                    class: 'solarsys.model.Galaxy'
+                    objectId: '51ea0c3c-e0da-4bc2-a266-778c63ab998e'
+      - field:
+        name: 'name'
+        type: 'java.lang.String'
+        value: 'Local Group'
+      - field:
+        name: 'id'
+        type: 'java.lang.String'
+        value: 'd5e363c3-04a8-408e-bc86-8720f1f7845a'
+
+# xdstorage-eof

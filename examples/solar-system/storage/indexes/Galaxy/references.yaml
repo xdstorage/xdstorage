@@ -1,0 +1,12 @@
+references:
+  - reference:
+    class: 'solarsys.model.Galaxy'
+    objectId: '27d16acd-93a0-4d00-af6b-959906a5890b'
+  - reference:
+    class: 'solarsys.model.Galaxy'
+    objectId: 'cecfb27e-e730-48b4-b279-0f1f0ce4c4b4'
+  - reference:
+    class: 'solarsys.model.Galaxy'
+    objectId: '51ea0c3c-e0da-4bc2-a266-778c63ab998e'
+
+# xdstorage-eof

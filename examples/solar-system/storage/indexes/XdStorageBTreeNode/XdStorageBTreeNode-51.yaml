@@ -1,0 +1,3970 @@
+objects:
+  - object:
+    class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+    fields:
+      - field:
+        name: 'reference'
+        type: 'boolean'
+        value: 'false'
+      - field:
+        name: 'parent'
+        type: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+        value:
+          reference:
+            class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+            objectId: '50'
+      - field:
+        name: 'children'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+      - field:
+        name: 'keys'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Hestia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '46'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Hilda'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '124'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Huenna'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '115'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Hygiea'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '4'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Ianthe'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '97'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Interamnia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '102'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Io'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '84'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Irene'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '14'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Iris'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '8'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Irmintraud'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '122'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Isis'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '42'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Ismene'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '125'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Itokawa'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '160'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Ivar'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '145'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Julia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '88'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Juno'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '5'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Kalliope'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '22'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Kleopatra'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '104'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Klio'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '83'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Klotho'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '96'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Klytia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '72'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Laetitia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '39'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Leda'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '38'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Leto'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '67'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Leukothea'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '35'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Lutetia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '21'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Maja'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '65'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Makhaon'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '137'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Massalia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '20'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Melete'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '55'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Melpomene'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '18'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Metis'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '10'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Minerva'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '92'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Mnemosyne'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '56'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Nemausa'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '51'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Nereus'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '166'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Nessus'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '171'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Niobe'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '70'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Nysa'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '44'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Odysseus'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '132'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Oljato'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '152'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Pales'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '49'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Pallas'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '3'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Palma'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '114'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Pandora'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '54'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Panopaea'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '69'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Parthenope'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '11'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Patientia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '108'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Patroclus'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '139'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Phaethon'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '164'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Phocaea'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '25'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Pholus'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '170'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Polyhymnia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '33'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Polyxo'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '112'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Pomona'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '32'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Proserpina'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '26'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Psyche'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '16'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Ra-Shalom'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '150'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Rollandia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '127'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Ryugu'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '162'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Sappho'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '79'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Sarpedon'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '140'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Scheila'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '121'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Semele'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '85'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Sisyphus'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '155'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Sylvia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '86'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Telamon'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '135'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Terpsichore'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '80'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Teucer'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '136'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Thalia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '23'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Themis'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '24'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Thetis'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '17'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Thia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '116'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Thisbe'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '87'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Thule'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '111'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Tokio'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '120'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Toro'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '146'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Toutatis'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '159'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Troilus'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '142'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Undina'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '91'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Urania'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '30'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Vesta'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '2'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Victoria'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '12'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'Virginia'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '50'
+              - item:
+                type: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.key.XdStorageSearchIndexKey'
+                    fields:
+                      - field:
+                        name: 'value'
+                        type: 'java.lang.Object'
+                        value: 'YORP'
+                      - field:
+                        name: 'objectId'
+                        type: 'java.lang.Object'
+                        value: '165'
+      - field:
+        name: 'objects'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '46'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Hestia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Hestia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '124'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Hilda'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Hilda'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '115'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Huenna'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Huenna'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '4'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Hygiea'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Hygiea'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '97'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Ianthe'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Ianthe'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '102'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Interamnia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Interamnia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '84'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Io'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Io'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '14'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Irene'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Irene'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '8'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Iris'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Iris'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '122'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Irmintraud'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Irmintraud'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '42'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Isis'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Isis'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '125'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Ismene'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Ismene'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '160'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Itokawa'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Itokawa'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '145'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Ivar'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Ivar'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '88'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Julia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Julia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '5'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Juno'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Juno'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '22'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Kalliope'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Kalliope'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '104'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Kleopatra'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Kleopatra'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '83'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Klio'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Klio'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '96'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Klotho'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Klotho'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '72'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Klytia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Klytia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '39'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Laetitia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Laetitia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '38'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Leda'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Leda'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '67'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Leto'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Leto'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '35'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Leukothea'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Leukothea'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '21'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Lutetia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Lutetia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '65'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Maja'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Maja'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '137'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Makhaon'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Makhaon'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '20'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Massalia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Massalia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '55'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Melete'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Melete'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '18'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Melpomene'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Melpomene'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '10'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Metis'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Metis'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '92'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Minerva'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Minerva'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '56'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Mnemosyne'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Mnemosyne'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '51'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Nemausa'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Nemausa'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '166'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Nereus'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Nereus'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '171'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Nessus'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Nessus'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '70'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Niobe'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Niobe'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '44'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Nysa'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Nysa'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '132'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Odysseus'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Odysseus'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '152'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Oljato'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Oljato'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '49'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Pales'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Pales'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '3'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Pallas'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Pallas'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '114'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Palma'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Palma'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '54'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Pandora'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Pandora'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '69'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Panopaea'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Panopaea'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '11'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Parthenope'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Parthenope'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '108'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Patientia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Patientia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '139'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Patroclus'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Patroclus'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '164'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Phaethon'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Phaethon'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '25'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Phocaea'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Phocaea'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '170'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Pholus'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Pholus'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '33'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Polyhymnia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Polyhymnia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '112'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Polyxo'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Polyxo'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '32'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Pomona'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Pomona'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '26'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Proserpina'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Proserpina'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '16'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Psyche'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Psyche'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '150'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Ra-Shalom'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Ra-Shalom'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '127'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Rollandia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Rollandia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '162'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Ryugu'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Ryugu'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '79'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Sappho'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Sappho'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '140'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Sarpedon'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Sarpedon'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '121'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Scheila'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Scheila'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '85'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Semele'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Semele'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '155'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Sisyphus'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Sisyphus'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '86'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Sylvia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Sylvia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '135'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Telamon'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Telamon'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '80'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Terpsichore'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Terpsichore'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '136'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Teucer'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Teucer'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '23'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Thalia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Thalia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '24'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Themis'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Themis'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '17'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Thetis'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Thetis'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '116'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Thia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Thia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '87'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Thisbe'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Thisbe'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '111'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Thule'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Thule'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '120'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Tokio'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Tokio'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '146'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Toro'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Toro'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '159'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Toutatis'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Toutatis'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '142'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Troilus'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Troilus'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '91'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Undina'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Undina'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '30'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Urania'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Urania'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '2'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Vesta'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Vesta'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '12'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Victoria'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Victoria'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-1.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '50'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'Virginia'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'Virginia'
+              - item:
+                type: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                value:
+                  object:
+                    class: 'io.github.xdstorage.search.data.XdStorageSearchIndexRecord'
+                    fields:
+                      - field:
+                        name: 'resourceId'
+                        type: 'java.lang.Object'
+                        value: 'data/Asteroid/Asteroid-102.yaml'
+                      - field:
+                        name: 'id'
+                        type: 'java.lang.Object'
+                        value: '165'
+                      - field:
+                        name: 'fieldValues'
+                        type: 'java.util.Map'
+                        value:
+                          map:
+                            class: 'java.util.HashMap'
+                            entries:
+                              - entry:
+                                key:
+                                  type: 'java.lang.String'
+                                  value: 'name'
+                                value:
+                                  type: 'java.lang.String'
+                                  value: 'YORP'
+                      - field:
+                        name: 'primaryIndexValue'
+                        type: 'java.lang.Object'
+                        value: 'YORP'
+      - field:
+        name: 'tree'
+        type: 'io.github.xdstorage.btree.XdStorageBTree'
+        value:
+          reference:
+            class: 'io.github.xdstorage.btree.XdStorageBTree'
+            objectId:
+              object:
+                class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+                fields:
+                  - field:
+                    name: 'name'
+                    type: 'java.lang.String'
+                    value: 'by_asteroid_name'
+                  - field:
+                    name: 'cl'
+                    type: 'java.lang.Class'
+                    value: 'solarsys.model.Asteroid'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '51'
+
+# xdstorage-eof

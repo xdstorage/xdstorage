@@ -1,0 +1,71 @@
+objects:
+  - object:
+    class: 'io.github.xdstorage.btree.XdStorageBTreeNode'
+    fields:
+      - field:
+        name: 'reference'
+        type: 'boolean'
+        value: 'false'
+      - field:
+        name: 'children'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+      - field:
+        name: 'keys'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+              - item:
+                type: 'java.lang.String'
+                value: 'd5e363c3-04a8-408e-bc86-8720f1f7845a'
+              - item:
+                type: 'java.lang.String'
+                value: 'd5e363c3-04a8-408e-bc86-8720f1f7845a'
+              - item:
+                type: 'java.lang.String'
+                value: 'd5e363c3-04a8-408e-bc86-8720f1f7845a'
+      - field:
+        name: 'objects'
+        type: 'java.util.List'
+        value:
+          collection:
+            class: 'java.util.Collections$SynchronizedList'
+            items:
+              - item:
+                type: 'java.lang.String'
+                value: '27d16acd-93a0-4d00-af6b-959906a5890b'
+              - item:
+                type: 'java.lang.String'
+                value: '51ea0c3c-e0da-4bc2-a266-778c63ab998e'
+              - item:
+                type: 'java.lang.String'
+                value: 'cecfb27e-e730-48b4-b279-0f1f0ce4c4b4'
+      - field:
+        name: 'tree'
+        type: 'io.github.xdstorage.btree.XdStorageBTree'
+        value:
+          reference:
+            class: 'io.github.xdstorage.btree.XdStorageBTree'
+            objectId:
+              object:
+                class: 'io.github.xdstorage.btree.XdStorageBTreeId'
+                fields:
+                  - field:
+                    name: 'name'
+                    type: 'java.lang.String'
+                    value: 'Galaxy_galaxies_foreign_key'
+                  - field:
+                    name: 'cl'
+                    type: 'java.lang.Class'
+                    value: 'solarsys.model.Cluster'
+      - field:
+        name: 'id'
+        type: 'java.lang.Long'
+        value: '10'
+
+# xdstorage-eof

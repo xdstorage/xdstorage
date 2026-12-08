@@ -1,0 +1,14 @@
+objects:
+  - object:
+    class: 'io.github.xdstorage.index.hash.XdStorageHashIndexRecord'
+    fields:
+      - field:
+        name: 'resourceId'
+        type: 'java.lang.Object'
+        value: 'data/Universe/Universe-d21bbc6f-4a42-485d-8698-9ed58b43cecb.yaml'
+      - field:
+        name: 'objectId'
+        type: 'java.lang.Object'
+        value: 'd21bbc6f-4a42-485d-8698-9ed58b43cecb'
+
+# xdstorage-eof
