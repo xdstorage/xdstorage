@@ -499,6 +499,12 @@ Collection<Ship> all = storage.load(Ship.class, tx);     // every object of the 
 // load into already-existing instances (their @XdStorageObjectId values are used as keys):
 storage.load(existingShip, tx);
 storage.load(collectionOfShips, tx);
+// the instances are filled IN PLACE. A reference taken from another object's field — a
+// @XdStorageParentObject back-reference, a stored child reference — loads through itself,
+// no class+id pair needed. A dangling reference (no record under its id) throws
+// XdStorageException; a reference invisible in the reader's MVCC snapshot throws
+// XdStorageReferenceInvisibleException — in the collection form the invisible elements
+// are skipped quietly (they stay unfilled).
 
 // filter with a predicate (full scan over the class):
 Collection<Ship> big = storage.load(Ship.class, s -> s.getTonnage() > 100, tx);
