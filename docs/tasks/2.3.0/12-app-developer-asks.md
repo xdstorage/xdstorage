@@ -1,7 +1,9 @@
-# [2.3.0][ENGINE] APPASKS — the application-developer asks: the loudness, the indexes, the search completeness
-
+---
+title: "[2.3.0][APPASKS] Six engine asks from three real applications — the loud tx-free-lazy refusal, the undeclared-index loudness, the multi-index per class, the unique-index flag, the null-criterion search, the engine-side bulk insert"
 labels: [2.3.0, engine, search, api, agent-experience]
-status: filed from docs/EXPERIENCE-APPS.md + docs/EXPERIENCE-MODEL.md (the
+status: open (filed 2026-12-09 from docs/EXPERIENCE-APPS.md + EXPERIENCE-MODEL.md — every ask hit a real round: the task manager, the task board, the solar-system universe)
+---
+
 compiled experience of three real applications: the task manager, the task
 board, the solar-system universe; every item hit a real round)
 

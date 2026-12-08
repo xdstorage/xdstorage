@@ -1,7 +1,9 @@
-# [2.3.0][DOCS] HONESTNICHE — the sweet-spot positioning: where XdStorage wins, stated and served
-
+---
+title: "[2.3.0][HONESTNICHE] The sweet-spot positioning — where XdStorage wins, stated and served: the human-scale datasets, the DECISION-GUIDE measured boundaries, the defaults audited to the sweet-spot profile"
 labels: [2.3.0, docs, performance, positioning]
-status: filed from the campaign's usefulness review (the honest-benchmarks
+status: open (filed 2026-12-09 from the owner's usefulness review — the honest benchmarks extended into the positioning)
+---
+
 posture extended into the positioning)
 
 ## Summary

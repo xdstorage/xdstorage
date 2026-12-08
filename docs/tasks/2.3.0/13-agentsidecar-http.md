@@ -1,7 +1,9 @@
-# [2.3.0][TOOLS] AGENTSIDECAR — the read-only HTTP sidecar: the polyglot access to a storage
-
+---
+title: "[2.3.0][AGENTSIDECAR] The read-only HTTP sidecar over the tools — the model/inspect/export/query/health as the REST, the polyglot and agent access to a storage without Java at all"
 labels: [2.3.0, tools, agents, feature]
-status: filed from the campaign's usefulness review (docs/EXPERIENCE-TOOLS.md is
+status: open (filed 2026-12-09 from the owner's usefulness review — the agent-memory niche is polyglot while the only entrance today is the Java facade)
+---
+
 the foundation; the owner's usefulness directive, 2026-12-09)
 
 ## Summary
