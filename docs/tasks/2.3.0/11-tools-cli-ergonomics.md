@@ -1,7 +1,9 @@
-# [2.3.0][TOOLS] TOOLSERG — the tools-cli ergonomics from the real agent/script usage
-
+---
+title: "[2.3.0][TOOLSERG] The tools-cli ergonomics — the storage path in every output, migrate --dry-run, the inspect parity summary, the version header"
 labels: [2.3.0, tools, agent-experience]
-status: filed from docs/EXPERIENCE-TOOLS.md (the compiled experience of the
+status: open (filed 2026-12-09 from docs/EXPERIENCE-TOOLS.md — the compiled agent/script usage: the release pipelines 2.2.0/2.2.1, the live-folder inspections, the JSON flows parsed by python dozens of times)
+---
+
 release pipelines 2.2.0/2.2.1, the live-folder inspections, the damaged-folder
 triage, the agent flows with `--json` parsed by python dozens of times)
 

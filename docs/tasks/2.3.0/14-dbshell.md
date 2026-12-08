@@ -1,7 +1,9 @@
-# [2.3.0][TOOLS] DBSHELL — the interactive shell over a storage (the sqlite3-cli analog)
-
+---
+title: "[2.3.0][DBSHELL] The interactive shell over one open storage — open/status/classes/find/get/count/export/verify/backup plus the gated edit, the sqlite3-cli analog"
 labels: [2.3.0, tools, feature]
-status: filed from the campaign's usefulness review (the direct-experience
+status: open (filed 2026-12-09 from the direct-experience gap: the tools are scriptable but not interactive — EXPERIENCE-DIRECT/EXPERIENCE-TOOLS)
+---
+
 gap: the tools are scriptable but not interactive —
 docs/EXPERIENCE-DIRECT.md, docs/EXPERIENCE-TOOLS.md)
 
