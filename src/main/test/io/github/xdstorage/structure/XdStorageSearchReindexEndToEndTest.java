@@ -257,12 +257,19 @@ public class XdStorageSearchReindexEndToEndTest {
         final Class<?> v2Class = loadVersion(compileVersion("v2", FQCN, V2_SOURCE), FQCN);
         storage = open("re74");
         try {
-            // THE RED SHAPE: the added index has no tree yet — the finds answer empty
-            // BEFORE the structure update (the drift is intact: nothing auto-triggers
-            // the structure check — executeStructureUpdate is its only entry)
-            assertEquals(0, countOf(storage, v2Class, new XdStoragePrimaryCriterion(
-                            IXdStorageCriterionOperator.EQUALS, 200L)),
-                    "before the structure update the added index serves nothing");
+            // THE DRIFT IS LOUD NOW (APPASKS A-2, docs/tasks/2.3.0/12): the added index has
+            // no tree yet while the records exist — the count REFUSES with the tree-missing
+            // message instead of the silent empty (the old concealment); nothing
+            // auto-triggers the structure check — executeStructureUpdate is its only entry
+            boolean loudBeforeUpdate = false;
+            try {
+                countOf(storage, v2Class, new XdStoragePrimaryCriterion(
+                        IXdStorageCriterionOperator.EQUALS, 200L));
+            } catch (final io.github.xdstorage.exceptions.XdStorageException loud) {
+                loudBeforeUpdate = loud.getMessage().contains("search tree is missing");
+            }
+            assertTrue(loudBeforeUpdate,
+                    "before the structure update the added index refuses loudly naming the missing tree");
 
             // the drift: the ADDED-index branch registers the built-in search re-indexer
             final List<IXdStorageStructureUpdater> executed = executeUpdate(storage, v2Class);

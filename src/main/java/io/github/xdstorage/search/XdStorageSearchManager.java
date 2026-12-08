@@ -971,6 +971,12 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         final XdStorageBTreeId searchBTreeId = new XdStorageBTreeId(clInfo.getClazz(), indexName);
 
         final XdStorageBTree tree = loadTreeServingRebuild(searchBTreeId, clInfo, indexName, storage, transaction);
+        if (tree == null) {
+            // APPASKS A-2 (docs/tasks/2.3.0/12): the declared index without its serving
+            // tree refuses loudly when the records exist (the silent empty was the
+            // concealment); a fresh storage with no records answers honestly empty
+            failIfDeclaredTreeMissing(clInfo, indexName);
+        }
         if (tree != null) {
             restoreSearchKeyTypesIfNeeded(tree, clInfo, index, storage, transaction);
             // FP-1b: ORDER BY / LIMIT / OFFSET request the shaping-aware evaluation, which
@@ -1060,6 +1066,8 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         final XdStorageBTree tree = loadTreeServingRebuild(new XdStorageBTreeId(clInfo.getClazz(), indexName),
                 clInfo, indexName, storage, transaction);
         if (tree == null) {
+            // APPASKS A-2: the declared index without its tree + the records alive = loud
+            failIfDeclaredTreeMissing(clInfo, indexName);
             return 0L;
         }
         restoreSearchKeyTypesIfNeeded(tree, clInfo, index, storage, transaction);
@@ -1823,6 +1831,40 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         }
         if (object != null) {
             result.put(record.getId(), (T) object);
+        }
+    }
+
+    /**
+     * APPASKS A-2 (docs/tasks/2.3.0/12): whether the class's data directory exists in the
+     * folder (the records live — the same spelling the 62-rebuild walk uses).
+     */
+    private boolean classDataDirExists(final XdStorageClassInfo clInfo) {
+        try {
+            final String journalDir = String.valueOf(services.getNamingService().toFileName(
+                    services.getNamingService().getDataClassJournalDir(clInfo.getClazz()), clInfo.getClazz()));
+            final java.io.File dataClassDir = new java.io.File(journalDir).getParentFile();
+            return dataClassDir != null && dataClassDir.isDirectory();
+        } catch (final Throwable probeFailure) {
+            // the probe never breaks the search: an unreadable spelling answers "no proof
+            // of damage" (the honest empty), the proven damage goes loud
+            return false;
+        }
+    }
+
+    /**
+     * APPASKS A-2 (docs/tasks/2.3.0/12): the DECLARED index whose serving tree is absent
+     * while the records exist refuses LOUDLY — the silent empty answer was the
+     * TME9-class concealment (the folder written by an older build without this index,
+     * the renamed index, the hand-removed tree headers: the search answered «nothing»
+     * instead of the truth «the index cannot serve»).
+     */
+    private void failIfDeclaredTreeMissing(final XdStorageClassInfo clInfo, final String indexName)
+            throws XdStorageException {
+        if (classDataDirExists(clInfo)) {
+            throw new XdStorageException("the index '" + indexName + "' of " + clInfo.getClazz().getName()
+                    + " is declared but its search tree is missing from the folder while the records"
+                    + " exist — the search cannot serve; rebuild the index or re-populate the folder"
+                    + " (docs/tasks/2.3.0/12 A-2)");
         }
     }
 

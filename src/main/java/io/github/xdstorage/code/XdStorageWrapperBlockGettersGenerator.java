@@ -119,6 +119,17 @@ public class XdStorageWrapperBlockGettersGenerator {
             builder.append("\t\t\t\tif(!").append(fieldName).append("Loaded) {\r\n");
             builder.append("\t\t\t\t\t" + IXdStorageTransaction.class.getName() +
                     " transaction = storage.getTransactionManager().getCurrentTransaction();\r\n");
+            // APPASKS A-1 (docs/tasks/2.3.0/12): the tx-free lazy read refuses LOUDLY — the
+            // old code fell into the load's failure path and the catch called
+            // transaction.markRollbackOnly(...) on the NULL transaction: the internal NPE
+            // masked the real cause (reading outside a transaction).
+            builder.append("\t\t\t\t\tif (transaction == null) {\r\n");
+            builder.append("\t\t\t\t\t\tthrow new ").append(XdStorageRuntimeException.class.getName())
+                    .append("(\"the lazy access requires a bound transaction: field '").append(fieldName)
+                    .append("' of ").append(getter.getDeclaringClass().getSimpleName())
+                    .append(" cannot load outside a transaction — open a transaction before reading")
+                    .append(" the lazy field\");\r\n");
+            builder.append("\t\t\t\t\t}\r\n");
             builder.append("\t\t\t\t\ttry{\r\n");
 
             if (returnType.isArray()) {
