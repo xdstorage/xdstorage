@@ -16,7 +16,9 @@ set -euo pipefail
 HOLD="${1:-14}"
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRATCH="$(mktemp -d /tmp/multi-agent-XXXXXX)"
-JAR="$ROOT/tools/xdstorage-tools/target/xdstorage-tools-2.2.0.jar"
+ENGINE_VERSION=$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "$ROOT/pom.xml" | head -1)
+TOOLS_VERSION=$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' "$ROOT/tools/xdstorage-tools/pom.xml" | head -1)
+JAR="$ROOT/tools/xdstorage-tools/target/xdstorage-tools-$TOOLS_VERSION.jar"
 
 fail() { echo "❌ FAIL: $*" >&2; exit 1; }
 pass() { echo "✅ $*"; }
@@ -27,7 +29,7 @@ cd "$ROOT"
 
 # ---- build: the engine is already installed; the shaded jar + the scenario classes
 mvn -q -f tools/xdstorage-tools/pom.xml clean package -DskipTests || fail "the tools jar failed"
-EJAR=$(find ~/.m2/repository/io/github/xdstorage/xdstorage/2.2.0 -name 'xdstorage-2.2.0.jar' | head -1)
+EJAR=$(find ~/.m2/repository/io/github/xdstorage/xdstorage/$ENGINE_VERSION -name "xdstorage-$ENGINE_VERSION.jar" | head -1)
 DEPS_FILE="$SCRATCH/deps.txt"
 mvn -q dependency:build-classpath -Dmdep.outputFile="$DEPS_FILE" || fail "the classpath failed"
 DEPS=$(cat "$DEPS_FILE")

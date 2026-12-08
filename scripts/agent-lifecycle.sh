@@ -36,7 +36,7 @@ cd "$ROOT"
 # PHASE 0 — build everything from source
 # ============================================================================
 echo ""
-echo "── PHASE 0: mvn install -DskipTests (the engine 2.2.0 → the local repo)"
+echo "── PHASE 0: mvn install -DskipTests (the engine $ENGINE_VERSION → the local repo)"
 # clean: the incremental jar/install state (target/maven-status) can deliver an
 # incoherent engine artifact (the 2026-12-04 trap: a classless 12K jar with the
 # Nov-22 entry dates while the sources carried the day's fixes)
@@ -47,7 +47,9 @@ echo "── PHASE 0b: the shaded tools jar"
 # clean: the shade plugin's incremental check misses a DEPENDENCY content change and
 # silently keeps a stale shaded jar (the trap this script hit on 2026-12-04)
 mvn -q -f tools/xdstorage-tools/pom.xml clean package || fail "the tools build failed"
-SHADED_JAR="tools/xdstorage-tools/target/xdstorage-tools-2.2.0.jar"
+ENGINE_VERSION=$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' pom.xml | head -1)
+TOOLS_VERSION=$(sed -n 's|.*<version>\(.*\)</version>.*|\1|p' tools/xdstorage-tools/pom.xml | head -1)
+SHADED_JAR="tools/xdstorage-tools/target/xdstorage-tools-$TOOLS_VERSION.jar"
 [ -f "$SHADED_JAR" ] || fail "the shaded jar missing: $SHADED_JAR"
 pass "the shaded tools jar built"
 
@@ -67,9 +69,9 @@ echo "── PHASE 1: the agent compiles the universe entities"
 mvn -q dependency:build-classpath -Dmdep.outputFile="$CLASSPATH_FILE" 2>/dev/null \
     || fail "the dependency classpath failed"
 ENGINE_DEPS="$(cat "$CLASSPATH_FILE")"
-AGENT_CP="$ROOT/xdstorage-2.2.0.jar:$ENGINE_DEPS"
+AGENT_CP="$ROOT/xdstorage-$ENGINE_VERSION.jar:$ENGINE_DEPS"
 # resolve the engine jar from the local repository
-ENGINE_JAR_PATH=$(find ~/.m2/repository/io/github/xdstorage/xdstorage/2.2.0 -name "xdstorage-2.2.0.jar" 2>/dev/null | head -1)
+ENGINE_JAR_PATH=$(find ~/.m2/repository/io/github/xdstorage/xdstorage/$ENGINE_VERSION -name "xdstorage-$ENGINE_VERSION.jar" 2>/dev/null | head -1)
 [ -n "$ENGINE_JAR_PATH" ] || fail "the engine jar not found in the local repository"
 AGENT_CP="$ENGINE_JAR_PATH:$ENGINE_DEPS"
 
