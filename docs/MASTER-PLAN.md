@@ -17,6 +17,7 @@ acquisition order**. Detailed journals stay authoritative per scope:
 | [CODEGEN-OPTIMIZATION-PLAN.md](CODEGEN-OPTIMIZATION-PLAN.md) | Wrapper codegen | Items 1/2/5 applied; **items 3/4 superseded by FP-3 (AOT)** |
 | [PERFORMANCE-RECOMMENDATIONS.md](PERFORMANCE-RECOMMENDATIONS.md) | Config study (2nd ed, post-R-53) | Recommendations APPLIED (t=64, frag=128); §5.3 **CLOSED** (2.1.0 B2: verified 0.6–0.7 ms/op flat, BENCHMARKS addendum) |
 | [ARCHITECT-EVALUATION.md](ARCHITECT-EVALUATION.md) | Outside-architect review, competitive comparison, FP-0..FP-12 feature plan | Adopted; FP-0..FP-12 tracked here as Track F |
+| [TX-JOURNAL-DESIGN.md](analysis/TX-JOURNAL-DESIGN.md) | The transactional journal protocol: the state machine (committing/EOF/COMMITTED), the redo-only recovery, the crash-window matrix | **The design AGREED 2026-12/09 (the owner)**; the implementation = 2.3.0/19 |
 | [ANALYSIS-ARCHITECTURE.md](ANALYSIS-ARCHITECTURE.md) | The full engine specification (architecture, modules, transaction model, indexes, serialization, FK, migration, codegen, cache) | Current; maintained alongside the code |
 | [docs/PRODUCT_REVIEW.md](PRODUCT_REVIEW.md) | External product review (the evaluator's perspective: positives, gaps, the agent-integration direction, adoption criteria) | Adopted: tasks 15-18 compiled from its §4 asks |
 | [BENCHMARKS.md](BENCHMARKS.md) / [FLAKY.md](FLAKY.md) | Baselines / flake ledger | Current; **one open row** (BTreeStress contention → B3) |
