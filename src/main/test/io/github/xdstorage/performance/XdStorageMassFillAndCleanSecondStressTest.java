@@ -488,7 +488,11 @@ public class XdStorageMassFillAndCleanSecondStressTest {
                         // after the full cascade purge it legitimately remains (the entries
                         // of the purged txs are obsolete but harmless; the next open
                         // compacts it to empty) — not a leaked data file
-                        || name.equals("tx-commit.yaml")) {
+                        || name.equals("tx-commit.yaml")
+                        // TXJOURNAL 19: the coordinator journal (v2) is an engine-owned
+                        // SERVICE file the same way — the purged txs' records are obsolete
+                        // but harmless (the next open folds them)
+                        || name.equals("tx-journal-v2.log")) {
                     continue;
                 }
                 // FK-индексная инфраструктура: B+деревья внешних ключей (*_foreign_key.yaml)

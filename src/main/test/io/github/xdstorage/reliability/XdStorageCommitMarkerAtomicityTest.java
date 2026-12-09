@@ -161,6 +161,26 @@ public class XdStorageCommitMarkerAtomicityTest {
                     XdStorageTxCommitJournal.commitJournalFile(folder.toString()))) {
                 w.write("");
             }
+            // TXJOURNAL v2 (docs/tasks/2.3.0/19): the same crash in the v2 era means the
+            // coordinator journal holds only BEGIN + the entries landed BEFORE the seam —
+            // no EOF, no COMMITTED. Truncate the v2 journal to that faithful state (the
+            // recovery classifies the tx COMMITTING and DISCARDS its batches).
+            final java.nio.file.Path v2 = io.github.xdstorage.transaction.XdStorageTxJournalV2
+                    .journalFile(folder.toString());
+            if (java.nio.file.Files.exists(v2)) {
+                final java.util.List<String> v2Lines = java.nio.file.Files.readAllLines(v2,
+                        java.nio.charset.StandardCharsets.UTF_8);
+                final java.util.List<String> kept = new java.util.ArrayList<>();
+                for (final String line : v2Lines) {
+                    final String trimmed = line.trim();
+                    if (trimmed.startsWith("F ") || trimmed.startsWith("C ")) {
+                        continue; // the crash was before the EOF/COMMITTED of this tx
+                    }
+                    kept.add(line);
+                }
+                java.nio.file.Files.write(v2, (String.join("\r\n", kept) + "\r\n")
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
 
             final List<String> rows = rowsReadableIn(folder, true);
             report.add(append.title + " missing -> " + rows);

@@ -174,6 +174,9 @@ public final class XdStorageFolderVerifier {
                 if (name.equals(io.github.xdstorage.model.XdStorageModelDescriptor.MODEL_FILE_NAME)) {
                     continue; // DATACLI 83: the folder's own model descriptor — a system file, not data
                 }
+                if (name.equals(io.github.xdstorage.transaction.XdStorageTxJournalV2.JOURNAL_NAME)) {
+                    continue; // TXJOURNAL 19: the transaction coordinator journal (v2) — engine-owned
+                }
                 if (name.endsWith(".tmp")) {
                     findings.add("STALE TMP: " + relative(folder, path) + " (S-5 sweeps it at the next open)");
                     warnings = true;

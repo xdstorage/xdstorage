@@ -295,6 +295,62 @@ public class XdStorageServicesLocator {
             throw new io.github.xdstorage.exceptions.XdStorageException(
                     "invalid state of database: the commit journal " + journal + " cannot be read", e);
         }
+        // TXJOURNAL v2 (docs/tasks/2.3.0/19): the v2 coordinator journal, when present,
+        // unions its COMMITTED set into the committed filter — the dual-write keeps the
+        // two journals in sync (the same transactions), the union = the safe read across
+        // the eras. The v2-absent folders (the pre-protocol) read the v1 path unchanged.
+        final java.nio.file.Path txJournalV2 = io.github.xdstorage.transaction.XdStorageTxJournalV2
+                .journalFile(storageFolder == null ? "." : storageFolder);
+        if (java.nio.file.Files.exists(txJournalV2)) {
+            final io.github.xdstorage.transaction.XdStorageTxJournalV2.Snapshot v2;
+            final java.util.List<String> v2EntryLines;
+            try {
+                v2 = io.github.xdstorage.transaction.XdStorageTxJournalV2.readStates(txJournalV2);
+                read.addAll(v2.committedTransactionIds);
+                v2EntryLines = java.nio.file.Files.readAllLines(txJournalV2,
+                        java.nio.charset.StandardCharsets.UTF_8);
+            } catch (final java.io.IOException v2ReadFailure) {
+                throw new io.github.xdstorage.exceptions.XdStorageException(
+                        "invalid state of database: the tx journal (v2) cannot be read", v2ReadFailure);
+            }
+            // TXJOURNAL v2, the DISCARD SWEEP: a transaction classified COMMITTING/BEGUN
+            // (no durable COMMITTED — the pre-commit crash or the kill) has its batches
+            // skipped at the replay (the marker filter); the per-resource journals of the
+            // resources it CREATED (the base file absent) would linger as ORPHANED JOURNAL
+            // findings forever, degrading verify() to WARNINGS. The discard sweep deletes
+            // those journal files: the tx never committed, its journals are garbage.
+            final java.io.File anchor = new java.io.File(storageFolder == null ? "." : storageFolder);
+            for (final io.github.xdstorage.transaction.XdStorageTxJournalV2.TxRecord record
+                    : v2.transactions.values()) {
+                if (record.state == io.github.xdstorage.transaction.XdStorageTxJournalV2.TxState.COMMITTED) {
+                    continue;
+                }
+                for (final String rawLine : v2EntryLines) {
+                    final String line = rawLine.trim();
+                    if (!line.startsWith("E ") || !line.endsWith(record.transactionId)) {
+                        continue;
+                    }
+                    final String tail = line.substring(2, line.length() - record.transactionId.length()).trim();
+                    final java.io.File baseFile = new java.io.File(anchor, tail);
+                    if (baseFile.exists()) {
+                        continue; // the base stands (another tx committed it) — not litter
+                    }
+                    final java.nio.file.Path orphanJournal = io.github.xdstorage.serialization.yaml
+                            .XdStorageYamlCommitJournal.journalFileFor(
+                                    baseFile.toPath().toAbsolutePath().toString());
+                    try {
+                        java.nio.file.Files.deleteIfExists(orphanJournal);
+                        org.slf4j.LoggerFactory.getLogger(XdStorageServicesLocator.class)
+                                .info("[TXJOURNAL] discard sweep: removed the orphaned journal {} of the"
+                                        + " discarded tx {}", orphanJournal, record.transactionId);
+                    } catch (final java.io.IOException sweepFailure) {
+                        org.slf4j.LoggerFactory.getLogger(XdStorageServicesLocator.class)
+                                .warn("the discard sweep could not remove {}: {}", orphanJournal,
+                                        sweepFailure.getMessage());
+                    }
+                }
+            }
+        }
         if (!read.isEmpty()) {
             try {
                 compactCommitJournal(journal, read);
@@ -305,8 +361,41 @@ public class XdStorageServicesLocator {
                                 .getMessage());
             }
         }
+        // TXJOURNAL v2: the checkpoint fold — the coordinator drops the records of the
+        // fully-committed transactions whose serials the folder no longer retains; the
+        // committing tail always survives (the fold never crosses the last COMMITTED)
+        if (java.nio.file.Files.exists(txJournalV2)) {
+            try {
+                io.github.xdstorage.transaction.XdStorageTxJournalV2.foldPastCommitted(txJournalV2,
+                        lowestRetainedSerial());
+            } catch (final java.io.IOException foldFailure) {
+                org.slf4j.LoggerFactory.getLogger(XdStorageServicesLocator.class)
+                        .warn("tx journal (v2) fold failed (the records keep): {}", foldFailure.getMessage());
+            }
+        }
         committedTransactionIds = read;
         return read;
+    }
+
+    /**
+     * TXJOURNAL v2: the lowest serial any resource journal of the folder still retains
+     * (the same walk compactCommitJournal uses); the tx-journal fold's boundary.
+     */
+    private long lowestRetainedSerial() throws java.io.IOException {
+        long lowest = Long.MAX_VALUE;
+        try (final java.util.stream.Stream<java.nio.file.Path> walk = java.nio.file.Files
+                .walk(java.nio.file.Paths.get(storageFolder == null ? "." : storageFolder))) {
+            for (final java.nio.file.Path journalFile : (Iterable<java.nio.file.Path>) walk
+                    .filter(p -> p.getFileName() != null && p.getFileName().toString().endsWith("-journal.yaml")
+                            && !p.getFileName().toString().startsWith("tx-commit"))::iterator) {
+                final long serial = io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal
+                        .lowestSerialOfResourceJournal(journalFile);
+                if (serial > 0 && serial < lowest) {
+                    lowest = serial;
+                }
+            }
+        }
+        return lowest;
     }
 
     /**

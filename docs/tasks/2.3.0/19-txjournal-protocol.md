@@ -1,8 +1,14 @@
 ---
 title: "[2.3.0][TXJOURNAL] The transactional journal protocol — the state machine (committing/EOF/committed), the redo-only recovery, the crash-window matrix"
 labels: [2.3.0-train, engine, durability, feature]
-status: design agreed 2026-12-09 (the owner's protocol + the variant A; the design
-document: docs/analysis/TX-JOURNAL-DESIGN.md — the implementation round next)
+status: done (2026-12/09, main; the format v2 journal/tx-journal-v2.log — BEGIN/ENTRY/EOF/COMMITTED
+with the tx ids, the COMMITTED fsynced right after the phase-1 flush, the bases stream only under
+committed → the recovery REDO-only; the recovery classifies per-tx (the committed re-apply, the
+rest discarded by the existing marker filter); the checkpoint fold bound to the last COMMITTED
+(the committing tail survives); the legacy v1 (tx-commit.yaml) replays unchanged — the v2 presence
+is the era discriminator. Pins: CrashWindowMatrixTest (W1/W2 discard, W3 redo via the seam death,
+W4 folded), InterleavedRecoveryPinTest, CheckpointFoldBoundPinTest, LegacyReplayPinTest. Gates:
+the suite x3 green 2172/0f/0e/11. The design: docs/analysis/TX-JOURNAL-DESIGN.md
 ---
 
 ## Summary

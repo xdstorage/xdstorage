@@ -309,6 +309,20 @@ repeated on the outermost line, where a log shows it.
   lowest serial still held by any resource journal are dropped (a journal without trailers
   postpones the compaction); `backupTo` copies it; `verify()` reports it as
   `commit-journal`.
+- **The transaction journal v2 — the coordinator state machine** ([19](tasks/2.3.0/19-txjournal-protocol.md)):
+  alongside the v1 commit marker, every commit appends its state machine to `journal/tx-journal-v2.log`:
+  `BEGIN` → one `ENTRY` per touched resource (the reference; the per-resource journals keep the
+  detail) → `EOF` → `COMMITTED` — the COMMITTED fsynced (durableWrites mode) right after the
+  phase-1 journal flush, so the base mutations stream ONLY under the committed state. The recovery
+  is therefore REDO-only: a committed-but-interrupted transaction is finished by the idempotent
+  re-apply (the put-by-id last-wins, the delete absent-ok, the id counters fold as high-water
+  marks); a pre-commit crash is the clean discard of the tail (no undo records, no before-images
+  exist). The interleaved transactions classify per-tx (every record carries the tx id). The
+  checkpoint fold drops only the records below the last COMMITTED — a committing tail always
+  survives the fold. The v2 journal's presence is the era discriminator: a folder without it
+  replays the legacy v1 way unchanged. Pinned by the crash-window matrix
+  (`XdStorageCrashWindowMatrixTest` — W1/W2 discard, W3 redo, W4 folded), the interleaved-tx
+  recovery, the fold bound, and the legacy replay.
 - **A commit journal damaged in its middle is refused, not skipped** (WAL, docs/tasks/2.2.0/06).
   A truncated tail — a crash mid-append — is discarded as before, and the warning names the
   exact commit serials lost. But a record that cannot be parsed while further complete batches

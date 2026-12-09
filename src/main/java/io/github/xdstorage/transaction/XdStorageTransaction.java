@@ -738,6 +738,28 @@ public class XdStorageTransaction implements IXdStorageTransaction {
 
         // Выполняем первую фазу коммита (запись изменений на диск) строго для отфильтрованных ресурсов
         XdStorageCommitSeams.fire(XdStorageCommitSeams.Point.BEFORE_FIRST_APPEND, this, null);
+        // TXJOURNAL (docs/tasks/2.3.0/19): BEGIN — the commit enters the coordinator
+        // journal (the v2 protocol): the tx is "committing" from the first append on.
+        final boolean txJournalActive = manager instanceof XdStorageTransactionManager
+                && !activeChangesResources.isEmpty();
+        if (txJournalActive) {
+            final io.github.xdstorage.services.XdStorageServicesLocator txServices =
+                    ((XdStorageTransactionManager) manager).getServices();
+            if (txServices.getStorageConfig().isAtomicCommits()) {
+                try {
+                    io.github.xdstorage.transaction.XdStorageTxJournalV2.begin(
+                            io.github.xdstorage.transaction.XdStorageTxJournalV2.journalFile(
+                                    txServices.getStorageFolder() == null ? "." : txServices
+                                            .getStorageFolder()),
+                            getCommitSerial(), transactionId);
+                } catch (final java.io.IOException beginFailure) {
+                    // the journal failure must not silently drop the coordinator record —
+                    // soundness over availability, exactly like the commit marker below
+                    throw new XdStorageRuntimeException("commit of transaction " + transactionId
+                            + " failed to write its BEGIN to the tx journal (v2)", beginFailure);
+                }
+            }
+        }
         for (final ComparableResourceObject resObject : activeChangesResources) {
             if (hasError.get()) {
                 break;
@@ -752,6 +774,25 @@ public class XdStorageTransaction implements IXdStorageTransaction {
                 // leaves is exactly "the earlier appends on disk, this one and the rest not"
                 XdStorageCommitSeams.fire(XdStorageCommitSeams.Point.AFTER_RESOURCE_APPEND, this,
                         String.valueOf(res.getResourceId()));
+                // TXJOURNAL: ENTRY — this resource's phase-1 append landed; the reference
+                // (the per-resource journal keeps the detail)
+                if (txJournalActive) {
+                    final io.github.xdstorage.services.XdStorageServicesLocator txEntryServices =
+                            ((XdStorageTransactionManager) manager).getServices();
+                    if (txEntryServices.getStorageConfig().isAtomicCommits()) {
+                        try {
+                            io.github.xdstorage.transaction.XdStorageTxJournalV2.entry(
+                                    io.github.xdstorage.transaction.XdStorageTxJournalV2.journalFile(
+                                            txEntryServices.getStorageFolder() == null ? "." : txEntryServices
+                                                    .getStorageFolder()),
+                                    transactionId, res.getResourceId());
+                        } catch (final java.io.IOException entryFailure) {
+                            throw new XdStorageRuntimeException("commit of transaction " + transactionId
+                                    + " failed to write its ENTRY for " + res.getResourceId()
+                                    + " to the tx journal (v2)", entryFailure);
+                        }
+                    }
+                }
             } catch (final Throwable e) {
                 if (hasError.get()) {
                     break;
@@ -816,6 +857,15 @@ public class XdStorageTransaction implements IXdStorageTransaction {
                     // against the cached set; without this the post-open commits were
                     // invisible to them
                     commitServices.recordCommittedTransaction(transactionId);
+                    // TXJOURNAL: EOF + COMMITTED — the durable commit point of the v2
+                    // coordinator (fsynced here in the durableWrites mode; the phase-2
+                    // base mutations follow only under this marker)
+                    io.github.xdstorage.transaction.XdStorageTxJournalV2.eofAndCommit(
+                            io.github.xdstorage.transaction.XdStorageTxJournalV2.journalFile(
+                                    commitServices.getStorageFolder() == null ? "." : commitServices
+                                            .getStorageFolder()),
+                            getCommitSerial(), transactionId,
+                            commitServices.getStorageConfig().isDurableWrites());
                 } catch (final java.io.IOException markerFailure) {
                     // soundness over cleverness: without its marker the commit MUST NOT
                     // proceed to phase 2 — the prepared batches would be skipped at
