@@ -63,6 +63,13 @@ public interface IXdStorageCriterionOperator {
     };
 
     /** Equality ({@code equals} semantics; {@code null} matches only {@code null}). */
+    /**
+     * Exact equality. The secondary-field EQUALS accepts both the enum constant and
+     * its name string (EQIN, docs/tasks/2.3.0/21): the criterion enum normalizes to
+     * its name before the comparison — the same normalization the IN ladder uses
+     * (the javadoc's "the same normalization as the EQUALS seek" now holds on the
+     * secondary field too). A collection-valued field equals the ELEMENT.
+     */
     IXdStorageCriterionOperator EQUALS = new IXdStorageCriterionOperator() {
         @Override
         public boolean passed(final XdStorageSearchIndexRecord record, final String fieldName, final Object value) {
@@ -75,18 +82,30 @@ public interface IXdStorageCriterionOperator {
             // List<String> etc. admitted by the index gate) EQUALS the ELEMENT — the
             // multi-valued field matches when any element equals the criterion value
             if (objectValue instanceof java.util.Collection<?>) {
+                if (criterionValue instanceof Enum) {
+                    // EQIN (docs/tasks/2.3.0/21): the enum-constant criterion normalizes
+                    // to its name string (the same ladder IN uses)
+                    return ((java.util.Collection<?>) objectValue)
+                            .contains(((Enum<?>) criterionValue).name());
+                }
                 return ((java.util.Collection<?>) objectValue).contains(criterionValue);
             }
+            // EQIN (docs/tasks/2.3.0/21): the enum-constant criterion normalizes to its
+            // name string BEFORE the comparison — the secondary-field EQUALS accepts both
+            // the enum constant and its name string (the SEARCH-GUIDE both-forms contract;
+            // the record values are the name strings by the build normalization)
+            final Object normalizedCriterion = criterionValue instanceof Enum
+                    ? ((Enum<?>) criterionValue).name() : criterionValue;
             boolean result;
 
             if (objectValue == null) {
-                if (criterionValue == null) {
+                if (normalizedCriterion == null) {
                     result = true;
                 } else {
                     result = false;
                 }
             } else {
-                result = objectValue.equals(criterionValue);
+                result = objectValue.equals(normalizedCriterion);
             }
 
             return result;
