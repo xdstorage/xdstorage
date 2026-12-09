@@ -13,7 +13,6 @@
 
 package io.github.xdstorage.foreignkey;
 
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.transaction.XdStorageTransaction;
 
@@ -34,11 +33,12 @@ public interface IXdStorageForeignKeyEngine {
      * @param transaction the owning transaction
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     void process(Object object, XdStorageForeignKeyObjectChangeType type, XdStorageTransaction transaction) throws
-            XdStorageException, XdStorageConnectionException;
+            XdStorageException;
 
     /**
      * Commit all cached FK pairs to the B+tree. Called from the 2PC commit protocol.

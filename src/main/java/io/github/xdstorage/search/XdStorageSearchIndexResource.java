@@ -18,7 +18,6 @@ import io.github.xdstorage.IXdStorageWatcher;
 import io.github.xdstorage.btree.IXdStorageBTreeViewer;
 import io.github.xdstorage.btree.XdStorageBTree;
 import io.github.xdstorage.btree.XdStorageBTreeId;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.resource.IXdStorageInternalListener;
 import io.github.xdstorage.transaction.IXdStorageTransaction;
 import org.slf4j.LoggerFactory;
@@ -510,8 +509,8 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
     private final Lock createTreeLock = new ReentrantLock();
 
     @Override
-    public void insert(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void insert(final Object object, final XdStorageTransaction transaction) throws XdStorageException {
+
         final XdStorageSearchIndexRecord record = (XdStorageSearchIndexRecord) object;
         final IXdStorage storage = services.getStorage();
 
@@ -599,8 +598,8 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
                 String.valueOf(record.getPrimaryIndexValue()), String.valueOf(record.getId()));
     }
 
-    public void update(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void update(final Object object, final XdStorageTransaction transaction) throws XdStorageException {
+
         final XdStorageSearchIndexRecord record = (XdStorageSearchIndexRecord) object;
 
         final IXdStorage storage = services.getStorage();
@@ -698,8 +697,8 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
     }
 
     @Override
-    public void delete(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void delete(final Object object, final XdStorageTransaction transaction) throws XdStorageException {
+
         final XdStorageSearchIndexRecord record = (XdStorageSearchIndexRecord) object;
 
         final IXdStorage storage = services.getStorage();
@@ -773,7 +772,7 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
     }
 
     public <T> void watch(final XdStorageTransaction transaction, final IXdStorageWatcher<T> watcher) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         final IXdStorage storage = services.getStorage();
 
         final XdStorageBTreeId searchBTreeId = new XdStorageBTreeId(objectClInfo.getClazz(), indexName);
@@ -782,8 +781,8 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
         if (tree != null) {
             tree.read(storage, transaction, new IXdStorageBTreeViewer() {
                 @Override
-                public void look(Comparable comparable, Object value) throws XdStorageException,
-                        XdStorageConnectionException {
+                public void look(Comparable comparable, Object value) throws XdStorageException {
+
                     watcher.watch((T) value);
                 }
             });

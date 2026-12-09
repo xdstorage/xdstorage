@@ -19,7 +19,6 @@ import org.slf4j.Logger;
 import io.github.xdstorage.IXdStorage;
 import io.github.xdstorage.XdStoragePolicy;
 import io.github.xdstorage.annotations.*;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.idgeneration.XdStorageIdGeneratorType;
 import io.github.xdstorage.lock.XdStorageReadWriteLock;
@@ -372,8 +371,8 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
      * happened, so the double delete is skipped loudly instead of failing the worker.
      */
     private void deleteNodeRecordIdempotent(final XdStorageBTreeNode node, final IXdStorage storage,
-                                            final IXdStorageTransaction transaction) throws XdStorageException,
-                                                    XdStorageConnectionException {
+                                            final IXdStorageTransaction transaction) throws XdStorageException {
+
         try {
             storage.delete(node, transaction);
         } catch (final XdStorageException alreadyGone) {
@@ -606,7 +605,7 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
     }
 
     private XdStorageBTreeNode loadThisNode(final IXdStorage storage, final IXdStorageTransaction transaction) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         lockRead(transaction);
         try {
             final XdStorageBTreeNode nextTreeNode = getNextTreeNodeOnThisLevel();
@@ -746,12 +745,13 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
      * @throws XdStorageException           when a unique tree already contains the key, or a
      *                                      lock acquisition is interrupted
      * @throws XdStorageException when persisting a node fails
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public void insert(final IXdStorageBTreeNode toUnlock, final Comparable key, final Object object, final IXdStorage
             storage, final IXdStorageTransaction transaction, final AtomicBoolean retryInsert) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         loadThisNode(storage, transaction);
         if (this.getChildren().isEmpty()) {
             try {
@@ -797,7 +797,7 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
 
     private void findChildAndInsert(final IXdStorageBTreeNode toUnlock, final Comparable key, final Object object, final
             IXdStorage storage, final IXdStorageTransaction transaction, final AtomicBoolean retryInsert) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         XdStorageBTreeNode current = this, child = null;
         try {
             current.lockWrite(transaction);
@@ -1137,7 +1137,7 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
 
     private boolean insertIntoThisNode(final Comparable key, final Object object, final IXdStorage storage,
                                        final IXdStorageTransaction transaction, AtomicBoolean retryInsert) throws
-                                               XdStorageException, XdStorageConnectionException {
+                                               XdStorageException {
         boolean isInserted = false;
         // RECIDENT (the BTreeStress family): the leaf's key list may be concurrently
         // emptied by another worker's merge between this descent's position scan and the
@@ -1281,8 +1281,8 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
     }
 
     private Comparable findLeftKey(final XdStorageBTreeNode deepLockedNode, final XdStorageBTreeNode node, final
-            IXdStorage storage, final IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+            IXdStorage storage, final IXdStorageTransaction transaction) throws XdStorageException {
+
         node.lockAndAddToDeepLock(deepLockedNode, transaction);
         // ГВАРДЬЯН ПУСТОГО РАЗДЕЛИТЕЛЯ: транзитно пустая нода не имеет левого ключа —
         // возвращаем null, вызывающие стороны обязаны пропустить добавление разделителя
@@ -1311,12 +1311,13 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
      * @throws XdStorageException           when the key is not present in a reached leaf
      *                                      (loud miss) or a lock acquisition is interrupted
      * @throws XdStorageException when persisting or deleting a node fails
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public void delete(final IXdStorageBTreeNode toUnlock, final Comparable key, final IXdStorage storage, final
-            IXdStorageTransaction transaction, final AtomicBoolean retryDelete) throws XdStorageException,
-            XdStorageConnectionException {
+            IXdStorageTransaction transaction, final AtomicBoolean retryDelete) throws XdStorageException {
+
         loadThisNode(storage, transaction);
         if (this.getChildren().isEmpty()) {
             try {
@@ -1364,8 +1365,8 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
     }
 
     private void findChildAndDelete(final IXdStorageBTreeNode toUnlock, final Comparable key, final IXdStorage storage,
-            final IXdStorageTransaction transaction, final AtomicBoolean retryDelete) throws XdStorageException,
-            XdStorageConnectionException {
+            final IXdStorageTransaction transaction, final AtomicBoolean retryDelete) throws XdStorageException {
+
         XdStorageBTreeNode current = this, child = null;
         try {
             current.lockWrite(transaction);
@@ -1536,8 +1537,8 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
     }
 
     private void joinWithRightNeightbor(final XdStorageBTreeNode deepLockedNode, final int currentNodeIndex, final
-            IXdStorage storage, final IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+            IXdStorage storage, final IXdStorageTransaction transaction) throws XdStorageException {
+
         final XdStorageBTreeNode right = this.getParent().loadChildOfThisNode(currentNodeIndex + 1, storage,
                 transaction);
         // ГВАРДЬЯН САМОСЛИЯНИЯ: clamp индекса в loadChildOfThisNode может вернуть нас самих
@@ -1623,8 +1624,8 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
     }
 
     private void joinWithLeftNeightbor(final XdStorageBTreeNode deepLockedNode, final int currentNodeIndex, final
-            IXdStorage storage, final IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+            IXdStorage storage, final IXdStorageTransaction transaction) throws XdStorageException {
+
         final XdStorageBTreeNode left = this.getParent().loadChildOfThisNode(currentNodeIndex - 1, storage,
                 transaction);
         // ГВАРДЬЯН САМОСЛИЯНИЯ: clamp индекса в loadChildOfThisNode может вернуть нас самих
@@ -1740,8 +1741,8 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
     }
 
     private boolean tryToMoveKeyFromRightNeightbor(final XdStorageBTreeNode deepLockedNode, final int currentNodeIndex,
-            final IXdStorage storage, final IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+            final IXdStorage storage, final IXdStorageTransaction transaction) throws XdStorageException {
+
         final XdStorageBTreeNode right = this.getParent().loadChildOfThisNode(currentNodeIndex + 1, storage,
                 transaction);
         // ГВАРДЬЯН САМОЗАИМСТВОВАНИЯ: clamp индекса может вернуть нас самих
@@ -1806,8 +1807,8 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
     }
 
     private boolean tryToMoveKeyFromLeftNeightbor(final XdStorageBTreeNode deepLockedNode, final int currentNodeIndex,
-            final IXdStorage storage, final IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+            final IXdStorage storage, final IXdStorageTransaction transaction) throws XdStorageException {
+
         final XdStorageBTreeNode left = this.getParent().loadChildOfThisNode(currentNodeIndex - 1, storage,
                 transaction);
         // ГВАРДЬЯН САМОЗАИМСТВОВАНИЯ: clamp индекса может вернуть нас самих
@@ -2186,12 +2187,13 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
      *                    caller must retry
      * @throws XdStorageException           when the key is not present in the reached leaf
      * @throws XdStorageException when persisting the leaf fails
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public void update(final IXdStorageBTreeNode toUnlock, final Comparable key, final Object value, final IXdStorage
             storage, final IXdStorageTransaction transaction, final AtomicBoolean retryUpdate) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         XdStorageBTreeNode current = this, child = null;
         try {
             if (!current.tryLockWrite(transaction)) {
@@ -2280,12 +2282,13 @@ public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstor
      *         {@code retryFind} was set
      * @throws XdStorageException           when a lock acquisition is interrupted
      * @throws XdStorageException when lazily loading a child node fails
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public List<Object> find(final IXdStorageBTreeNode toUnlock, final Comparable key, final IXdStorage storage, final
-            IXdStorageTransaction transaction, final AtomicBoolean retryFind) throws XdStorageException,
-            XdStorageConnectionException {
+            IXdStorageTransaction transaction, final AtomicBoolean retryFind) throws XdStorageException {
+
         XdStorageBTreeNode current = this, child = null;
         try {
             if (!current.tryLockRead(transaction)) {

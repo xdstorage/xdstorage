@@ -14,7 +14,6 @@
 package io.github.xdstorage.structure.update;
 
 import io.github.xdstorage.XdStoragePolicy;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.index.IXdStorageIndexDaoResource;
 import io.github.xdstorage.index.hash.XdStorageHashIndexResource;
@@ -134,8 +133,8 @@ public abstract class XdStorageAbstractStructureUpdater<T> implements IXdStorage
      */
     @Override
     public XdStorageUpdateStructureResult execute(final XdStorageAbstractResourcesManager resourcesManager,
-                                                  final XdStorageTransaction transaction) throws XdStorageException,
-                                                          XdStorageConnectionException {
+                                                  final XdStorageTransaction transaction) throws XdStorageException {
+
         final Class<?> cl = getDataClass();
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
         final XdStoragePolicy policy = clInfo.getPolicy();

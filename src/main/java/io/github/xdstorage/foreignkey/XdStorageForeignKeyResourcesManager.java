@@ -13,7 +13,6 @@
 
 package io.github.xdstorage.foreignkey;
 
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.resource.XdStorageAbstractResourcesManager;
 import io.github.xdstorage.resource.XdStorageResourceCommitOrder;
@@ -197,13 +196,14 @@ public class XdStorageForeignKeyResourcesManager {
      * @return the locked, registered and prepared resource
      * @throws XdStorageException          on a storage-level failure (including preparation)
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     protected final <T extends IXdStorageForeignKeyResource> T internalLockResource(final IResourceFactory factory,
                                                                                     final XdStorageTransaction
-                                                                transaction) throws XdStorageException,
-                                                                XdStorageConnectionException {
+                                                                transaction) throws XdStorageException {
+
         final Object resourceId = factory.getResourceId();
         IXdStorageForeignKeyResource returnResource = resources.computeIfAbsent(resourceId, k -> factory.create());
         returnResource.prepare(transaction);

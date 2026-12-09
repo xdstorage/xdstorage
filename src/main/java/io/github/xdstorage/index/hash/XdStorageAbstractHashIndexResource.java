@@ -23,7 +23,6 @@ import org.slf4j.Logger;
 
 import io.github.xdstorage.IXdStoragePredicate;
 import io.github.xdstorage.IXdStorageWatcher;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.idgeneration.IXdStorageIdGenerator;
 import io.github.xdstorage.index.IXdStorageChangeIndexRollback;
@@ -313,8 +312,8 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
      * @throws XdStorageException           on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
      */
-    public boolean has(final Object id, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public boolean has(final Object id, final XdStorageTransaction transaction) throws XdStorageException {
+
         return index.getResourceId(id) != null;
     }
 
@@ -327,8 +326,8 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
      * @throws XdStorageException           on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
      */
-    public Collection<Object> read(final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public Collection<Object> read(final XdStorageTransaction transaction) throws XdStorageException {
+
         final List<Object> result = new ArrayList<>();
         final Collection<Object> ids = index.getResourcesIds();
         for (final Object resourceId : ids) {
@@ -350,7 +349,7 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
      * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     public <T> Collection<T> read(final XdStorageTransaction transaction, final IXdStoragePredicate<T> predicate) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         final List<T> result = new ArrayList<>();
         final Collection<Object> ids = index.getResourcesIds();
         for (final Object resourceId : ids) {
@@ -371,7 +370,7 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
      * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     public <T> void watch(final XdStorageTransaction transaction, final IXdStorageWatcher<T> watcher) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         final Collection<Object> ids = index.getResourcesIds();
         for (final Object resourceId : ids) {
             final IXdStorageDaoResource resource = manager.lockResource(resourceId, objectClInfo, transaction);
@@ -390,7 +389,7 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
      * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     public void readByReference(final Object reference, final XdStorageTransaction transaction) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         final Object objectId = objectIdField.get(reference);
         final Object resourceId = index.getResourceId(objectId);
         if (resourceId == null) {
@@ -412,8 +411,8 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
      * @throws XdStorageException           on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
      */
-    public Object read(final Object id, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public Object read(final Object id, final XdStorageTransaction transaction) throws XdStorageException {
+
         final Object resourceId = index.getResourceId(id);
         if (resourceId == null) {
             return null;
@@ -434,8 +433,8 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
      * @throws XdStorageException           on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
      */
-    public void insert(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void insert(final Object object, final XdStorageTransaction transaction) throws XdStorageException {
+
         final Object objectId = objectIdField.get(object);
         boolean isInserted = false;
         final Object freeResourceId = index.getFreeResourceId();
@@ -485,8 +484,8 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
      *         storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
      */
-    public void update(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void update(final Object object, final XdStorageTransaction transaction) throws XdStorageException {
+
         final Object objectId = objectIdField.get(object);
         final Object resourceId = index.getResourceId(objectId);
         if (resourceId == null) {
@@ -508,8 +507,8 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
      *         storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
      */
-    public void delete(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void delete(final Object object, final XdStorageTransaction transaction) throws XdStorageException {
+
         final Object objectId = objectIdField.get(object);
         final Object resourceId = index.getResourceId(objectId);
         if (resourceId == null) {
@@ -524,8 +523,8 @@ public abstract class XdStorageAbstractHashIndexResource implements IXdStorageIn
     }
 
     @Override
-    public boolean isDeleted(Object objectId, XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public boolean isDeleted(Object objectId, XdStorageTransaction transaction) throws XdStorageException {
+
         XdStorageCacheRecord record = cache.records().get(objectId);
         return record != null && record.isDeleteChange() && record.isChangedByTransaction(transaction);
     }

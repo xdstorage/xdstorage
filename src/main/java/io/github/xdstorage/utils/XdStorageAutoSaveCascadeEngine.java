@@ -14,6 +14,7 @@
 package io.github.xdstorage.utils;
 
 import io.github.xdstorage.IXdFileStorage;
+import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.XdStoragePolicy;
 import io.github.xdstorage.index.IXdStorageIndexDaoResource;
 import io.github.xdstorage.resource.IXdStorageDaoResource;
@@ -75,14 +76,14 @@ public final class XdStorageAutoSaveCascadeEngine {
      * @param facade the storage facade child saves re-enter (triggers, id generation and MVCC
      *               therefore behave exactly as for explicit saves)
      * @throws io.github.xdstorage.exceptions.XdStorageException when a child upsert fails
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException when the underlying
+    
+
      *         resource is unavailable
      */
     public static void cascadeAfterPersist(final Object object, final IXdStorageTransaction tx,
                                            final XdStorageServicesLocator services,
                                            final IXdFileStorage facade)
-            throws io.github.xdstorage.exceptions.XdStorageException,
-            io.github.xdstorage.exceptions.XdStorageConnectionException {
+            throws XdStorageException {
         final boolean outermost = DEPTH.get() == 0;
         DEPTH.set(DEPTH.get() + 1);
         try {
@@ -105,8 +106,7 @@ public final class XdStorageAutoSaveCascadeEngine {
                                       final XdStorageServicesLocator services,
                                       final IXdFileStorage facade,
                                       final Set<Object> visited)
-            throws io.github.xdstorage.exceptions.XdStorageException,
-            io.github.xdstorage.exceptions.XdStorageConnectionException {
+            throws XdStorageException {
         final Object unwrapped = XdStorageObjectUtils.getWrappedObjectOrSameObject(object);
         if (!visited.add(unwrapped)) {
             return; // fully processed earlier in this operation (dedup + cycle guard)
@@ -177,8 +177,7 @@ public final class XdStorageAutoSaveCascadeEngine {
     private static void upsert(final Object child, final XdStorageClassInfo childInfo,
                                final IXdStorageTransaction tx, final XdStorageServicesLocator services,
                                final IXdFileStorage facade)
-            throws io.github.xdstorage.exceptions.XdStorageException,
-            io.github.xdstorage.exceptions.XdStorageConnectionException {
+            throws XdStorageException {
         final Object id = childInfo.getIdField() != null ? childInfo.getIdField().get(child) : null;
         if (id == null) {
             facade.save(child, tx);

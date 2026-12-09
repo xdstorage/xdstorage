@@ -17,7 +17,6 @@ import io.github.xdstorage.IXdStorage;
 import io.github.xdstorage.XdStoragePolicy;
 import io.github.xdstorage.annotations.XdStorageObjectId;
 import io.github.xdstorage.annotations.XdStorageObjectPolicy;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import org.slf4j.LoggerFactory;
 import org.slf4j.Logger;
 import io.github.xdstorage.exceptions.XdStorageException;
@@ -335,11 +334,12 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @param storage     хранилище, в которое пишут infra-ресурсы при применении
      * @throws XdStorageException           отказ пакета (после undo-повтора; TX откатывается)
      * @throws XdStorageException отказ на уровне соединения
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public void applyOverlays(final IXdStorageTransaction transaction, final IXdStorage storage) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         if (transaction == null) {
             return;
         }
@@ -408,7 +408,7 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
                     throw headerStageFailure;
                 }
             }
-        } catch (final XdStorageConnectionException connectionFailure) {
+        } catch (final XdStorageException connectionFailure) {
             try {
                 undoBatch(undo, storage, transaction);
             } catch (final Exception suppressed) {
@@ -443,11 +443,12 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @param storage     хранилище, фиксируемое для последующего apply по реестру
      * @throws XdStorageException           отказ применения (после undo-повтора)
      * @throws XdStorageException отказ на уровне соединения
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public static void applyAllOverlays(final IXdStorageTransaction transaction, final IXdStorage storage) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         TX_OVERLAY_STORAGE.putIfAbsent(transaction.getTransactionId(), storage);
         applyAllOverlays(transaction);
     }
@@ -461,11 +462,12 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @param transaction транзакция-владелец overlay-пакетов
      * @throws XdStorageException           отказ применения (после undo-повтора)
      * @throws XdStorageException отказ на уровне соединения
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    public static void applyAllOverlays(final IXdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public static void applyAllOverlays(final IXdStorageTransaction transaction) throws XdStorageException {
+
         if (transaction == null) {
             return;
         }
@@ -874,12 +876,13 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      *                                      budget is exhausted, or a unique tree already
      *                                      contains the key
      * @throws XdStorageException when persisting a node or the tree fails
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public void insert(final Comparable key, final Object object,
-                       final IXdStorage storage, final IXdStorageTransaction transaction) throws XdStorageException,
-                               XdStorageConnectionException {
+                       final IXdStorage storage, final IXdStorageTransaction transaction) throws XdStorageException {
+
         // ИСПРАВЛЕНИЕ: Fail-fast проверка прерывания потока на входе в СУБД
         if (Thread.currentThread().isInterrupted()) {
             throw new XdStorageException("interrupted", new
@@ -895,8 +898,8 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
     }
 
     private void doInsert(final Comparable key, final Object object,
-                          final IXdStorage storage, final IXdStorageTransaction transaction) throws XdStorageException,
-                                  XdStorageConnectionException {
+                          final IXdStorage storage, final IXdStorageTransaction transaction) throws XdStorageException {
+
         // ИСПРАВЛЕНИЕ: Fail-fast проверка прерывания потока на входе в СУБД
         if (Thread.currentThread().isInterrupted()) {
             throw new XdStorageException("interrupted", new
@@ -989,7 +992,7 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
     }
 
     private void createRoot(final IXdStorage storage, final IXdStorageTransaction transaction) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         log.debug("B+Tree {} created root (first key stored)", id);
         firstLeaf = root = new XdStorageBTreeNode(this, null);
         this.wasInitialized = true; // Фиксируем факт рождения структуры Б+ Дерева
@@ -1010,11 +1013,12 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
      * @throws XdStorageException           when the thread is interrupted, the key is not
      *                                      present, or the rebalance retry budget is exhausted
      * @throws XdStorageException when persisting a node or the tree fails
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public void delete(final Comparable key, final IXdStorage storage, final IXdStorageTransaction transaction) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         if (Thread.currentThread().isInterrupted()) {
             throw new XdStorageException("interrupted", new
                     InterruptedException("Поток прерван перед удалением из B+ Дерева"));
@@ -1817,8 +1821,8 @@ public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.
         try {
             read(storage, transaction, new IXdStorageBTreeViewer() {
                 @Override
-                public void look(final Comparable key, final Object value) throws XdStorageException,
-                        XdStorageConnectionException {
+                public void look(final Comparable key, final Object value) throws XdStorageException {
+
                     if (fromKey != null) {
                         final int cmp = XdStorageBTreeNode.compareMixedKeys(key, fromKey);
                         if (cmp < 0 || (cmp == 0 && !fromInclusive)) {

@@ -18,7 +18,6 @@ import io.github.xdstorage.XdStoragePolicy;
 import io.github.xdstorage.annotations.XdStorageAutoSave;
 import io.github.xdstorage.btree.XdStorageBTree;
 import io.github.xdstorage.btree.XdStorageBTreeId;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.exceptions.XdStorageRuntimeException;
 import io.github.xdstorage.index.IXdStorageIndexDaoResource;
@@ -396,7 +395,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
         try {
             childIdIndex = services.getStorage().load(XdStorageBTree.class,
                     new XdStorageBTreeId(clChildInfo.getClazz(), "id_index"), transaction);
-        } catch (final XdStorageConnectionException e) {
+        } catch (final XdStorageException e) {
             throw new XdStorageRuntimeException(e);
         }
         if (childIdIndex == null) {
@@ -419,7 +418,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
                             XdStorageForeignKeyObjectChangeType.DELETE), transaction);
                     changeRegistry.resolveArmedDeletePair(transaction, parentObjectId, childObjectId);
                 }
-            } catch (final XdStorageConnectionException e) {
+            } catch (final XdStorageException e) {
                 throw new XdStorageRuntimeException(e);
             }
         }
@@ -507,8 +506,8 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
      * @throws XdStorageException on a connection-level failure
      */
     @Override
-    public Collection<Object> readByParentObjectId(Comparable<?> objectId, XdStorageTransaction transaction) throws
-            XdStorageException, XdStorageConnectionException {
+    public Collection<Object> readByParentObjectId(Comparable<?> objectId, XdStorageTransaction transaction)
+            throws XdStorageException {
         IXdStorage storage = services.getStorage();
         XdStorageBTree treeParentChild = storage.load(XdStorageBTree.class, bTreeParentChildId, transaction);
         // FNKEY A2.3 (corrected): the search stays TYPED. The tree's in-memory staged keys
@@ -539,8 +538,8 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
     }
 
     @Override
-    public Collection<Object> readByParentObjectIdRaw(Comparable<?> objectId, XdStorageTransaction transaction) throws
-            XdStorageException, XdStorageConnectionException {
+    public Collection<Object> readByParentObjectIdRaw(Comparable<?> objectId, XdStorageTransaction transaction)
+            throws XdStorageException {
         // Raw FK tree read WITHOUT overlay: reads the FK tree's MVCC snapshot only.
         // Used for orphan detection in processUpdateParentObjectWithChildren to avoid
         // false positives from children committed by other transactions between this
@@ -642,8 +641,8 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
      * @throws XdStorageException on a connection-level failure
      */
     @Override
-    public Collection<Object> readByChildObjectId(Comparable<?> objectId, XdStorageTransaction transaction) throws
-            XdStorageException, XdStorageConnectionException {
+    public Collection<Object> readByChildObjectId(Comparable<?> objectId, XdStorageTransaction transaction)
+            throws XdStorageException {
         IXdStorage storage = services.getStorage();
         XdStorageBTree treeChildParent = storage.load(XdStorageBTree.class, bTreeChildParentId, transaction);
         // FNKEY A2.3 (corrected): typed search + the restore-once machinery — the mirror
@@ -1098,8 +1097,8 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
     }
 
     private void waitForChildDelete(Comparable<?> parentObjectId, Comparable<?> childObjectId, XdStorageTransaction
-            transaction, IXdStorage storage, XdStorageBTree treeParentChild, XdStorageBTree treeChildParent) throws
-            XdStorageException, XdStorageConnectionException {
+            transaction, IXdStorage storage, XdStorageBTree treeParentChild, XdStorageBTree treeChildParent)
+                    throws XdStorageException {
         waitForChildDelete(parentObjectId, childObjectId, transaction, storage, treeParentChild, treeChildParent,
                 false);
     }
@@ -1237,8 +1236,8 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
     }
 
     private void waitForParentDelete(Comparable<?> parentObjectId, Comparable<?> childObjectId, XdStorageTransaction
-            transaction, IXdStorage storage, XdStorageBTree treeParentChild, XdStorageBTree treeChildParent) throws
-            XdStorageException, XdStorageConnectionException {
+            transaction, IXdStorage storage, XdStorageBTree treeParentChild, XdStorageBTree treeChildParent)
+                    throws XdStorageException {
         XdStoragePolicy policy = clParentInfo.getPolicy();
         XdStorageObjectIdField parentIdField = clParentInfo.getIdField();
 
@@ -1328,7 +1327,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
         try {
             getOrCreateForeignKeyBTree(bTreeParentChildId, clParentInfo, createParentChildTreeLock, tx);
             getOrCreateForeignKeyBTree(bTreeChildParentId, clChildInfo, createChildParentTreeLock, tx);
-        } catch (XdStorageConnectionException e) {
+        } catch (XdStorageException e) {
             throw new XdStorageRuntimeException(e);
         }
 
@@ -1404,7 +1403,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
                         throw alreadyThere;
                     }
                 }
-            } catch (XdStorageConnectionException e) {
+            } catch (XdStorageException e) {
                 throw new XdStorageRuntimeException(e);
             }
 
@@ -1502,7 +1501,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
                     throw e;
                 }
             }
-        } catch (XdStorageConnectionException e) {
+        } catch (XdStorageException e) {
             // Connection-level errors (I/O, disk, etc.) are NOT idempotent — rethrow
             throw new XdStorageRuntimeException(e);
         }
@@ -1551,7 +1550,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
                 return index.read(parentId, tx) != null;
             }
             return true; // StoreWithParentObject
-        } catch (XdStorageConnectionException e) {
+        } catch (XdStorageException e) {
             return false;
         }
     }
@@ -1575,7 +1574,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
                 return index.read(childId, tx) != null;
             }
             return true; // StoreWithParentObject
-        } catch (XdStorageConnectionException e) {
+        } catch (XdStorageException e) {
             return false;
         }
     }
@@ -1600,7 +1599,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
                 return index.read(childId, tx) != null;
             }
             return true; // StoreWithParentObject
-        } catch (XdStorageConnectionException e) {
+        } catch (XdStorageException e) {
             return false;
         }
     }
@@ -1755,7 +1754,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
                     } else {
                         parentExists = true;
                     }
-                } catch (XdStorageConnectionException e) {
+                } catch (XdStorageException e) {
                     throw new XdStorageRuntimeException(e);
                 }
                 if (!parentExists) {
@@ -1836,7 +1835,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
                     } else {
                         parentExists = true;
                     }
-                } catch (XdStorageConnectionException e) {
+                } catch (XdStorageException e) {
                     throw new XdStorageRuntimeException(e);
                 }
 
@@ -1878,8 +1877,8 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
     }
 
     private XdStorageBTree getOrCreateForeignKeyBTree(XdStorageBTreeId bTreeId, XdStorageClassInfo objectClInfo,
-                                                      Lock createTreeLock, IXdStorageTransaction transaction) throws
-                                                              XdStorageException, XdStorageConnectionException {
+                                                      Lock createTreeLock, IXdStorageTransaction transaction)
+                                                              throws XdStorageException {
         IXdStorage storage = services.getStorage();
         XdStorageBTree tree = storage.load(XdStorageBTree.class, bTreeId, transaction);
         if (tree == null) {

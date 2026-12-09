@@ -15,7 +15,6 @@ package io.github.xdstorage.resource;
 
 import io.github.xdstorage.IXdStoragePredicate;
 import io.github.xdstorage.IXdStorageWatcher;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.exceptions.XdStorageRuntimeException;
 import io.github.xdstorage.idgeneration.IXdStorageIdGenerator;
@@ -248,8 +247,8 @@ public abstract class XdStorageAbstractResource implements IXdStorageResourceObj
         throw new XdStorageRuntimeException("unsupported operation exception");
     }
 
-    public boolean hasObject(final Object objectId, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public boolean hasObject(final Object objectId, final XdStorageTransaction transaction) throws XdStorageException {
+
         return cache.hasObject(objectId);
     }
 
@@ -258,7 +257,7 @@ public abstract class XdStorageAbstractResource implements IXdStorageResourceObj
     }
 
     public void insertReference(final Object reference, final XdStorageTransaction transaction) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         Object objectId = idField.get(reference);
         if ((idField.getIdGeneratorType() == XdStorageIdGeneratorType.DATABASE_GENERATOR
                 || idField.getIdGeneratorType() == XdStorageIdGeneratorType.CUSTOM_GENERATOR)
@@ -279,44 +278,44 @@ public abstract class XdStorageAbstractResource implements IXdStorageResourceObj
         return cache.findUnidentified(object, transaction);
     }
 
-    public <T> Collection<T> read(final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public <T> Collection<T> read(final XdStorageTransaction transaction) throws XdStorageException {
+
         return cache.read(transaction);
     }
 
     public <T> Collection<T> read(final XdStorageTransaction transaction, final IXdStoragePredicate<T> predicate) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         return cache.read(transaction, predicate);
     }
 
     public <T> void watch(final XdStorageTransaction transaction, final IXdStorageWatcher<T> watcher) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         cache.watch(transaction, watcher);
     }
 
     public void readByReference(final Object reference, final XdStorageTransaction transaction) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         cache.readByReference(reference, transaction);
     }
 
-    public Object read(final Object id, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public Object read(final Object id, final XdStorageTransaction transaction) throws XdStorageException {
+
         return cache.read(id, transaction);
     }
 
-    public void insert(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void insert(final Object object, final XdStorageTransaction transaction) throws XdStorageException {
+
         cache.insert(object, transaction);
         manager.updateCounterByObjectAdded(clInfo.getClazz(), this);
     }
 
-    public void update(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void update(final Object object, final XdStorageTransaction transaction) throws XdStorageException {
+
         cache.update(object, transaction);
     }
 
-    public void delete(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void delete(final Object object, final XdStorageTransaction transaction) throws XdStorageException {
+
         cache.delete(idField.get(object), transaction);
         manager.updateCounterByObjectRemoved(clInfo.getClazz(), this);
     }

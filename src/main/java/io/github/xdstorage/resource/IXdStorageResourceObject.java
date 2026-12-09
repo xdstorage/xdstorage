@@ -13,7 +13,6 @@
 
 package io.github.xdstorage.resource;
 
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.transaction.XdStorageTransaction;
 import io.github.xdstorage.transaction.XdStorageTransactionResourceChanges;
@@ -100,11 +99,12 @@ public interface IXdStorageResourceObject<DaoInterface> extends IXdStorageListen
      *                    old and new object) for phase 2 and compensation
      * @throws XdStorageException on a connection-level failure (a retry may help)
      * @throws XdStorageException           on a storage-level failure
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    void performFirstPhaseCommit(XdStorageTransaction transaction, XdStorageTransactionResourceChanges record) throws
-            XdStorageConnectionException, XdStorageException;
+    void performFirstPhaseCommit(XdStorageTransaction transaction, XdStorageTransactionResourceChanges record)
+        throws XdStorageException;
 
     /**
      * Phase 2 of the two-phase commit: publishes the phase-1 persisted changes into the
@@ -115,11 +115,12 @@ public interface IXdStorageResourceObject<DaoInterface> extends IXdStorageListen
      * @param record      the collector filled by phase 1
      * @throws XdStorageException on a connection-level failure (a retry may help)
      * @throws XdStorageException           on a storage-level failure
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    void performSecondPhaseCommit(XdStorageTransaction transaction, XdStorageTransactionResourceChanges record) throws
-            XdStorageConnectionException, XdStorageException;
+    void performSecondPhaseCommit(XdStorageTransaction transaction, XdStorageTransactionResourceChanges record)
+        throws XdStorageException;
 
     /**
      * Discards the transaction's staged changes in this resource (pre-commit rollback);

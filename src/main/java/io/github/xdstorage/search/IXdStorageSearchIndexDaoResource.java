@@ -14,7 +14,6 @@
 package io.github.xdstorage.search;
 
 import io.github.xdstorage.IXdStorageWatcher;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.transaction.XdStorageTransaction;
 
@@ -40,11 +39,11 @@ public interface IXdStorageSearchIndexDaoResource {
      * @param transaction the caller's transaction
      * @throws XdStorageException         when the index structure cannot be initialized
      * @throws XdStorageException on a storage access failure
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    void insert(Object object, XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void insert(Object object, XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Re-indexes an object's assembled record: rewrites the search-tree entry in place when
@@ -55,11 +54,11 @@ public interface IXdStorageSearchIndexDaoResource {
      * @param transaction the caller's transaction
      * @throws XdStorageException         when the object has no key-tree entry (never indexed)
      * @throws XdStorageException on a storage access failure
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    void update(Object object, XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void update(Object object, XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Removes an object's search-tree and key-tree entries. Absent entries (or a missing
@@ -69,11 +68,11 @@ public interface IXdStorageSearchIndexDaoResource {
      * @param transaction the caller's transaction
      * @throws XdStorageException         on an index access failure
      * @throws XdStorageException on a storage access failure
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    void delete(Object object, XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void delete(Object object, XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Streams every record of the index tree to the watcher, in the tree's iteration order.
@@ -89,9 +88,9 @@ public interface IXdStorageSearchIndexDaoResource {
      * @param watcher     the per-record callback
      * @throws XdStorageException         on an index access failure
      * @throws XdStorageException on a storage access failure
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    <T> void watch(XdStorageTransaction transaction, IXdStorageWatcher<T> watcher) throws XdStorageException,
-            XdStorageConnectionException;
+    <T> void watch(XdStorageTransaction transaction, IXdStorageWatcher<T> watcher) throws XdStorageException;
 }

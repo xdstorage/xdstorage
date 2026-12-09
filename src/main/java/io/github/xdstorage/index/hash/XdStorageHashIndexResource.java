@@ -16,7 +16,6 @@ package io.github.xdstorage.index.hash;
 import org.slf4j.LoggerFactory;
 import org.slf4j.Logger;
 
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Set;
@@ -314,11 +313,12 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
      * @throws XdStorageRuntimeException when the file exists but cannot be parsed — treated
      *         as an invalid database state
      * @throws XdStorageException on an I/O error reading the backing file (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    public Collection<XdStorageIdentifiableObject> readAsData(XdStorageTransaction transaction) throws
-            XdStorageConnectionException {
+    public Collection<XdStorageIdentifiableObject> readAsData(XdStorageTransaction transaction)
+        throws XdStorageException {
         Collection<XdStorageIdentifiableObject> objects = null;
         try {
             final File file = new File(getFileName());
@@ -332,9 +332,9 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
                 }
             }
         } catch (final XdStorageIOException e) {
-            throw new XdStorageConnectionException("I/O error reading resource " + resourceId, e);
+            throw new XdStorageException("I/O error reading resource " + resourceId, e);
         } catch (final IOException e) {
-            throw new XdStorageConnectionException("I/O error reading resource " + resourceId, e);
+            throw new XdStorageException("I/O error reading resource " + resourceId, e);
         } catch (final XdStorageException e) {
             throw new XdStorageRuntimeException("invalid state of database: error by reading resource " + resourceId,
                     e);
@@ -539,7 +539,7 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
                             transaction.getCommitSerial(), transaction.getTransactionId(), record.getChangesObjects(),
                             services, yamlJournalFactory, services.getStorageConfig().isDurableWrites());
                 } catch (final Throwable e) {
-                    throw new XdStorageConnectionException("I/O error appending commit journal of index resource " +
+                    throw new XdStorageException("I/O error appending commit journal of index resource " +
                             resourceId, e);
                 }
                 checkpointIndexJournalIfTooBig(transaction);
@@ -591,7 +591,7 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
                 io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.appendCompensation(indexJournalFile,
                         changes, services, yamlJournalFactory, services.getStorageConfig().isDurableWrites());
             } catch (final Throwable e) {
-                throw new XdStorageConnectionException("I/O error appending index journal compensation of resource " +
+                throw new XdStorageException("I/O error appending index journal compensation of resource " +
                         resourceId, e);
             }
         } else {
@@ -813,8 +813,8 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
      * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     @Override
-    public void insert(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void insert(final Object object, final XdStorageTransaction transaction) throws XdStorageException {
+
         Object objectId = objectIdField.get(object);
         // BUG-D (docs/tasks/2.1.0/14): UUID_GENERATOR generates here too — the mux
         // dispatches by id type and validates UUID_GENERATOR to String id fields.

@@ -15,7 +15,6 @@ package io.github.xdstorage.resource;
 
 import io.github.xdstorage.IXdStoragePredicate;
 import io.github.xdstorage.IXdStorageWatcher;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.object.XdStorageIdentifiableObject;
 import io.github.xdstorage.transaction.XdStorageTransaction;
@@ -61,11 +60,11 @@ public interface IXdStorageDaoResource extends IXdStorageListenableResource {
      * @return {@code true} when the object is present and visible to the transaction
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    boolean hasObject(final Object objectId, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    boolean hasObject(final Object objectId, final XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * All reference records held by this resource — for a references resource, the objects
@@ -86,11 +85,11 @@ public interface IXdStorageDaoResource extends IXdStorageListenableResource {
      * @param transaction the transaction to stage the insert in
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    void insertReference(final Object reference, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void insertReference(final Object reference, final XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Removes the reference with the id carried by the passed object. The change is staged in
@@ -123,11 +122,11 @@ public interface IXdStorageDaoResource extends IXdStorageListenableResource {
      * @return the snapshot-visible objects of the resource
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    <T> Collection<T> read(final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    <T> Collection<T> read(final XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Reads the snapshot-visible objects that pass the predicate — a filtered in-snapshot scan;
@@ -139,11 +138,12 @@ public interface IXdStorageDaoResource extends IXdStorageListenableResource {
      * @return the snapshot-visible objects passing the filter
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     <T> Collection<T> read(final XdStorageTransaction transaction, final IXdStoragePredicate<T> predicate) throws
-            XdStorageException, XdStorageConnectionException;
+            XdStorageException;
 
     /**
      * Streams every object visible in the transaction's snapshot to the watcher without
@@ -154,11 +154,12 @@ public interface IXdStorageDaoResource extends IXdStorageListenableResource {
      * @param watcher     the per-object callback
      * @throws XdStorageException          on a storage-level failure or a callback failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     <T> void watch(final XdStorageTransaction transaction, final IXdStorageWatcher<T> watcher) throws
-            XdStorageException, XdStorageConnectionException;
+            XdStorageException;
 
     /**
      * Loads the stored state of the object with the id carried by {@code reference} into
@@ -168,11 +169,11 @@ public interface IXdStorageDaoResource extends IXdStorageListenableResource {
      * @param transaction the transaction whose snapshot the load resolves in
      * @throws XdStorageException          when the referenced object cannot be loaded
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    void readByReference(final Object reference, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void readByReference(final Object reference, final XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * The object with the given id, as visible in the transaction's snapshot.
@@ -183,11 +184,11 @@ public interface IXdStorageDaoResource extends IXdStorageListenableResource {
      *         in the snapshot
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    Object read(final Object id, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    Object read(final Object id, final XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Stages the insert of a new object into the transaction's write set; the object becomes
@@ -197,11 +198,11 @@ public interface IXdStorageDaoResource extends IXdStorageListenableResource {
      * @param transaction the transaction to stage the insert in
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    void insert(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void insert(final Object object, final XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Stages the update of an existing object into the transaction's write set; the new state
@@ -211,11 +212,11 @@ public interface IXdStorageDaoResource extends IXdStorageListenableResource {
      * @param transaction the transaction to stage the update in
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    void update(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void update(final Object object, final XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Stages the deletion of the object with the id carried by the passed object; the record
@@ -225,11 +226,11 @@ public interface IXdStorageDaoResource extends IXdStorageListenableResource {
      * @param transaction the transaction to stage the delete in
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    void delete(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void delete(final Object object, final XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Whether the record with the given id is currently staged-deleted BY the given

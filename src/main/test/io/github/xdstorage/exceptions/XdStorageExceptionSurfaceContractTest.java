@@ -115,15 +115,48 @@ public class XdStorageExceptionSurfaceContractTest {
     @Test
     @DisplayName("тип-дерево: именованные типы, достижимые через операции, — под checked-корнем")
     public void typeTree_OperationReachableNamedTypes_AreCheckedBucketSubtypes() {
-        assertTrue(XdStorageConnectionException.class.isAssignableFrom(XdStorageException.class)
-                        || XdStorageException.class.isAssignableFrom(XdStorageConnectionException.class),
-                "the connection family shares the checked bucket");
         assertTrue(XdStorageException.class.isAssignableFrom(XdStorageTrustBoundaryException.class),
                 "the trust refusal is an operation refusal — the checked bucket");
         assertTrue(XdStorageException.class.isAssignableFrom(XdStorageWrapperGenerationException.class),
                 "the runtime codegen failure rides the FIRST save — the checked bucket");
         assertTrue(XdStorageException.class.isAssignableFrom(XdStorageReferenceInvisibleException.class),
                 "the invisible-reference family is already under the root");
+    }
+
+    // ==== the CONNEXIT guard (task 2.3.0/18): the server-era fossil stays unthrown ====
+
+    @Test
+    @DisplayName("ни одна операция движка больше не объявляет и не бросает ConnectionException")
+    public void connexit_NoOperationDeclaresOrThrowsTheConnectionException() throws Exception {
+        final List<String> violations = new ArrayList<>();
+        for (final Class<?> contract : new Class<?>[] {io.github.xdstorage.IXdStorage.class, IXdFileStorage.class}) {
+            for (final Method method : contract.getDeclaredMethods()) {
+                for (final Class<?> declared : method.getExceptionTypes()) {
+                    if (declared.getName().equals(
+                            "io.github.xdstorage.exceptions.XdStorageConnectionException")) {
+                        violations.add(contract.getSimpleName() + "." + method.getName());
+                    }
+                }
+            }
+        }
+        final java.util.List<String> throwing = new ArrayList<>();
+        final java.nio.file.Path root = java.nio.file.Paths.get("src/main/java");
+        try (final java.util.stream.Stream<java.nio.file.Path> walk = java.nio.file.Files.walk(root)) {
+            walk.filter(p -> p.toString().endsWith(".java")).forEach(p -> {
+                try {
+                    for (final String line : java.nio.file.Files.readAllLines(p)) {
+                        if (line.contains("throw new XdStorageConnectionException")) {
+                            throwing.add(p.toString());
+                        }
+                    }
+                } catch (final java.io.IOException ignored) {
+                }
+            });
+        }
+        assertTrue(violations.isEmpty(),
+                "the facade must not declare the connection exception; violations: " + violations);
+        assertTrue(throwing.isEmpty(),
+                "nothing in main may throw the deprecated connection exception; sites: " + throwing);
     }
 
     // ==== (b) the behavioral probes per failure family ====

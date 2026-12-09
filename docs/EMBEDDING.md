@@ -40,7 +40,7 @@ by contract, enforced at one boundary (the facade proxy installed at `XdStorageP
 
 | Method family | The guaranteed type | Notes |
 |---|---|---|
-| `save` / `update` / `load` / `delete`, `has`, the search loads, `count` | **`XdStorageException`** (checked) | any internal failure (a raw runtime, the IO codec errors, the codegen at the first save, the closed-storage refusal) arrives wrapped cause-chained; the named subtypes (`XdStorageConnectionException`, `XdStorageReferenceInvisibleException`, `XdStorageTrustBoundaryException`, `XdStorageWrapperGenerationException`) pass through as-is — they ARE the bucket |
+| `save` / `update` / `load` / `delete`, `has`, the search loads, `count` | **`XdStorageException`** (checked) | any internal failure (a raw runtime, the IO codec errors, the codegen at the first save, the closed-storage refusal) arrives wrapped cause-chained; the named subtypes (`XdStorageReferenceInvisibleException`, `XdStorageTrustBoundaryException`, `XdStorageWrapperGenerationException`) pass through as-is — they ARE the bucket |
 | `commitTransaction` / `rollbackTransaction` | **`XdStorageRuntimeException`** (unchecked) | the FK veto, the rollback-only commit refusal, the shutdown race refusals — always this type |
 | `beginTransaction` / `shutdown` / `close` | **`XdStorageRuntimeException`** (unchecked) | the lifecycle: a consumer's `finally { rollback }`/shutdown never masks the original failure with a checked exception |
 | `executeStructureUpdate`, `verify`, `backupTo` | **`XdStorageException`** (checked) | the same operation bucket |

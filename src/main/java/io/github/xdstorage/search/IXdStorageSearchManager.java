@@ -13,7 +13,6 @@
 
 package io.github.xdstorage.search;
 
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.search.query.XdStorageSearchQuery;
 import io.github.xdstorage.transaction.XdStorageTransaction;
@@ -46,7 +45,7 @@ public interface IXdStorageSearchManager {
      * parity report.
      */
     io.github.xdstorage.IndexVerifyReport verifyIndexAgainstRecords(Class<?> cl, String indexName)
-            throws XdStorageException, XdStorageConnectionException;
+            throws XdStorageException;
 
     /**
      * Whether the object's class declares at least one search index.
@@ -64,11 +63,11 @@ public interface IXdStorageSearchManager {
      * @param transaction the caller's transaction
      * @throws XdStorageException           on an indexing or storage failure
      * @throws XdStorageException on a storage I/O failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    void insert(Object object, XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void insert(Object object, XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Indexes a collection of objects of one entity class, skipping already-indexed
@@ -78,11 +77,11 @@ public interface IXdStorageSearchManager {
      * @param transaction the caller's transaction
      * @throws XdStorageException           on an indexing or storage failure
      * @throws XdStorageException on a storage I/O failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    void insert(Collection<?> objects, XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void insert(Collection<?> objects, XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Re-indexes one object after a change, inside the caller's transaction. The object
@@ -92,11 +91,11 @@ public interface IXdStorageSearchManager {
      * @param transaction the caller's transaction
      * @throws XdStorageException           when the object is not indexed, or on a storage failure
      * @throws XdStorageException on a storage I/O failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    void update(Object object, XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void update(Object object, XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Removes one object from every search index declared on its class, inside the
@@ -106,11 +105,11 @@ public interface IXdStorageSearchManager {
      * @param transaction the caller's transaction
      * @throws XdStorageException           on a de-indexing or storage failure
      * @throws XdStorageException on a storage I/O failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    void delete(Object reference, XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void delete(Object reference, XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Removes a collection of objects of one entity class from every search index
@@ -120,11 +119,11 @@ public interface IXdStorageSearchManager {
      * @param transaction the caller's transaction
      * @throws XdStorageException           on a de-indexing or storage failure
      * @throws XdStorageException on a storage I/O failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    void delete(Collection<?> references, XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException;
+    void delete(Collection<?> references, XdStorageTransaction transaction) throws XdStorageException;
 
     /**
      * Executes the query against the named index of the entity class, inside the caller's

@@ -16,7 +16,6 @@ package io.github.xdstorage.resource;
 import io.github.xdstorage.XdStoragePolicy;
 import io.github.xdstorage.btree.XdStorageBTree;
 import io.github.xdstorage.btree.XdStorageBTreeNode;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.index.IXdStorageIndexDaoResource;
 import io.github.xdstorage.index.IXdStorageIndexResourceObject;
@@ -103,12 +102,13 @@ public abstract class XdStorageAbstractResourcesManager {
      * @return the DAO view of the locked index resource
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public IXdStorageIndexDaoResource lockIndexResource(final XdStorageClassInfo clInfo,
                                                         final XdStorageTransaction transaction) throws
-                                                                XdStorageException, XdStorageConnectionException {
+                                                                XdStorageException {
         IXdStorageIndexResourceObject resource = null;
         final XdStoragePolicy policy = clInfo.getPolicy();
         if (policy == XdStoragePolicy.StoreAsClassObjects || policy == XdStoragePolicy.StoreWithParentObject) {
@@ -192,7 +192,7 @@ public abstract class XdStorageAbstractResourcesManager {
             for (final io.github.xdstorage.btree.XdStorageBTreeId treeId : treeIds) {
                 ((XdStorageResource) references).evictRecordForRebuild(treeId);
             }
-        } catch (final io.github.xdstorage.exceptions.XdStorageConnectionException swallow) {
+        } catch (final XdStorageException swallow) {
             // best-effort: an unreachable references resource = nothing to evict
         }
     }
@@ -235,12 +235,13 @@ public abstract class XdStorageAbstractResourcesManager {
      * @param transaction the transaction to lock and register the resource for
      * @return the DAO view of the locked resource
      * @throws io.github.xdstorage.exceptions.XdStorageException          on a storage-level failure
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException on a connection-level failure (a retry may
+    
+
                 help)
      */
     public IXdStorageDaoResource lockResource(final Object resourceId, final XdStorageClassInfo clInfo,
-                                              final XdStorageTransaction transaction) throws XdStorageException,
-                                                      XdStorageConnectionException {
+                                              final XdStorageTransaction transaction) throws XdStorageException {
+
         final IXdStorageResourceObject<IXdStorageDaoResource> resource = internalLockResource(new IResourceFactory() {
             @Override
             public Object getResourceId() {
@@ -276,12 +277,13 @@ public abstract class XdStorageAbstractResourcesManager {
      * @return the DAO view of the locked resource
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public IXdStorageDaoResource lockResource(final XdStorageClassInfo clInfo, final Object id,
-                                              final XdStorageTransaction transaction) throws XdStorageException,
-                                                      XdStorageConnectionException {
+                                              final XdStorageTransaction transaction) throws XdStorageException {
+
         final XdStoragePolicy policy = clInfo.getPolicy();
         final Object resourceId = getNamingService().getResourceId(policy, clInfo.getClazz(), null, id);
         final IXdStorageResourceObject<IXdStorageDaoResource> resource = internalLockResource(new IResourceFactory() {
@@ -330,12 +332,13 @@ public abstract class XdStorageAbstractResourcesManager {
      * @return the DAO view of the locked references resource
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public IXdStorageDaoResource lockReferencesResource(final XdStorageClassInfo clInfo,
                                                         final XdStorageTransaction transaction) throws
-                                                                XdStorageException, XdStorageConnectionException {
+                                                                XdStorageException {
         IXdStorageResourceObject<IXdStorageDaoResource> resource = null;
         final XdStoragePolicy policy = clInfo.getPolicy();
         if (policy == XdStoragePolicy.StoreAsSingleObject) {
@@ -383,12 +386,13 @@ public abstract class XdStorageAbstractResourcesManager {
      * @return the DAO view of the locked class-shared resource
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public IXdStorageDaoResource lockClassResource(final Object object, final XdStorageClassInfo clInfo,
-                                                   final XdStorageTransaction transaction) throws XdStorageException,
-                                                           XdStorageConnectionException {
+                                                   final XdStorageTransaction transaction) throws XdStorageException {
+
         IXdStorageResourceObject<IXdStorageDaoResource> resource = null;
         final XdStoragePolicy policy = clInfo.getPolicy();
         if (policy == XdStoragePolicy.StoreAsClassObjects) {
@@ -430,12 +434,13 @@ public abstract class XdStorageAbstractResourcesManager {
      * @return the DAO view of the locked resource
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public <T> IXdStorageDaoResource lockObjectResource(final T object,
                                                         final XdStorageTransaction transaction) throws
-                                                                XdStorageException, XdStorageConnectionException {
+                                                                XdStorageException {
         IXdStorageResourceObject<IXdStorageDaoResource> resource = null;
         final Class<?> cl = XdStorageObjectUtils.getEntityClass(object.getClass());
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
@@ -479,12 +484,13 @@ public abstract class XdStorageAbstractResourcesManager {
      * @return the DAO view of the locked resource
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public IXdStorageDaoResource lockObjectResource(final XdStorageClassInfo clInfo, final Object id,
-                                                    final XdStorageTransaction transaction) throws XdStorageException,
-                                                            XdStorageConnectionException {
+                                                    final XdStorageTransaction transaction) throws XdStorageException {
+
         IXdStorageResourceObject<IXdStorageDaoResource> resource = null;
         final XdStoragePolicy policy = clInfo.getPolicy();
         if (policy == XdStoragePolicy.StoreAsSingleObject) {
@@ -524,13 +530,14 @@ public abstract class XdStorageAbstractResourcesManager {
      * @return the DAO view of the locked search index resource
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public IXdStorageSearchIndexDaoResource lockSearchIndexResource(final XdStorageClassInfo clInfo, final String
             indexName,
                                                                     final XdStorageTransaction transaction) throws
-                                                                XdStorageException, XdStorageConnectionException {
+                                                                XdStorageException {
         final XdStoragePolicy policy = clInfo.getPolicy();
         final Object resourceId = getNamingService().getIndexResourceId(indexName, policy, clInfo.getClazz());
         final IXdStorageSearchIndexResourceObject resource = internalLockResource(new IResourceFactory() {
@@ -573,12 +580,13 @@ public abstract class XdStorageAbstractResourcesManager {
      * @return the DAO view of the locked structure resource
      * @throws XdStorageException          on a storage-level failure
      * @throws XdStorageException on a connection-level failure (a retry may help)
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
     public IXdStorageDaoResource lockStructureResource(final XdStorageClassInfo clInfo,
                                                        final XdStorageTransaction transaction) throws
-                                                               XdStorageException, XdStorageConnectionException {
+                                                               XdStorageException {
         final Object resourceId = getNamingService().getStructureResourceId(clInfo.getClazz());
         final IXdStorageResourceObject<IXdStorageDaoResource> resource = internalLockResource(new IResourceFactory() {
             @Override

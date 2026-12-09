@@ -15,7 +15,6 @@ package io.github.xdstorage.structure;
 
 import org.slf4j.LoggerFactory;
 import org.slf4j.Logger;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.resource.IXdStorageDaoResource;
 import io.github.xdstorage.search.XdStorageSearchIndex;
@@ -147,7 +146,6 @@ public class XdStorageStructureManager {
         // Локальный контейнер для безопасного выноса результатов из асинхронного таска
         final List<IXdStorageStructureUpdater> result = new ArrayList<>();
         final XdStorageException[] exceptionContainer = new XdStorageException[]{null};
-        final XdStorageConnectionException[] connectionExceptionContainer = new XdStorageConnectionException[]{null};
 
         try {
             lockStructure(cl);
@@ -191,9 +189,6 @@ public class XdStorageStructureManager {
                     // Атомарно взводим стейт готовности класса в Lock-Free мапе
                     states.put(cl, new AtomicBoolean(true));
 
-                } catch (final XdStorageConnectionException e) {
-                    autonomousTx.rollback();
-                    connectionExceptionContainer[0] = e;
                 } catch (final XdStorageException e) {
                     autonomousTx.rollback();
                     exceptionContainer[0] = e;
@@ -214,7 +209,6 @@ public class XdStorageStructureManager {
         }
 
         // Пробрасываем накопленные исключения миграции вверх по стеку в исходных типах
-        if (connectionExceptionContainer[0] != null) throw connectionExceptionContainer[0];
         if (exceptionContainer[0] != null) throw exceptionContainer[0];
 
         return result;
@@ -247,11 +241,12 @@ public class XdStorageStructureManager {
      * @return {@code true} when the class already has a persisted structure record
      * @throws XdStorageException           when the structure resource cannot be accessed
      * @throws XdStorageException when the storage connection fails
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    public boolean hasStructure(final Class<?> cl, final XdStorageTransaction tx) throws XdStorageException,
-            XdStorageConnectionException {
+    public boolean hasStructure(final Class<?> cl, final XdStorageTransaction tx) throws XdStorageException {
+
         final Class<?> structureCl = XdStorageClassStructure.class;
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(structureCl);
 
@@ -270,8 +265,8 @@ public class XdStorageStructureManager {
     }
 
     private boolean isStructureChanged(final Class<?> cl, final XdStorageClassStructure currentStructure,
-                                       final XdStorageTransaction tx) throws XdStorageException,
-                                               XdStorageConnectionException {
+                                       final XdStorageTransaction tx) throws XdStorageException {
+
         final Class<?> structureCl = XdStorageClassStructure.class;
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(structureCl);
 
@@ -284,8 +279,8 @@ public class XdStorageStructureManager {
 
     private void generateAndRegisterSearchIndexUpdaters(final Class<?> cl, final XdStorageClassStructure
             currentStructure,
-                                                        final XdStorageTransaction tx) throws XdStorageException,
-                                                                XdStorageConnectionException {
+                                                        final XdStorageTransaction tx) throws XdStorageException {
+
         final Class<?> structureCl = XdStorageClassStructure.class;
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(structureCl);
 
@@ -388,8 +383,8 @@ public class XdStorageStructureManager {
 
     private List<IXdStorageStructureUpdater> updateStructure(final Class<?> cl, final XdStorageClassStructure
             currentStructure,
-                                                             final XdStorageTransaction tx) throws XdStorageException,
-                                                                XdStorageConnectionException {
+                                                             final XdStorageTransaction tx) throws XdStorageException {
+
         final List<IXdStorageStructureUpdater> result = new ArrayList<>();
 
         // STRUCTFIX (docs/tasks/2.1.0/36): res is the result OF THE LAST EXECUTED SCRIPT,

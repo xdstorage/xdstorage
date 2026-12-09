@@ -13,11 +13,14 @@
 
 package io.github.xdstorage.exceptions;
 
-/** The checked exception for storage-level I/O failures: the file system refused or
- * interrupted a read/write (a missing file, a full disk, a lock conflict). Thrown by
- * every CRUD method declared on {@link io.github.xdstorage.IXdStorage} alongside
- * {@link XdStorageException}, which it does NOT extend — catch both (or catch this
- * first: it means "retry may help", not "your data is wrong"). */
+/**
+ * Deprecated — the server-era vocabulary fossil: an embedded store has no connections.
+ * Nothing in the engine throws it anymore (the IO failures it used to label are
+ * {@link XdStorageException} with the IO message; {@link XdStorageIOException} where the
+ * unchecked form fits). Kept compiling for the external catch blocks — they stay
+ * dead-correct. Removal in 3.0.0.
+ */
+@Deprecated
 public class XdStorageConnectionException extends XdStorageException {
 
     /** Creates an exception without a message or cause. */

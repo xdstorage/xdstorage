@@ -324,7 +324,7 @@ The surface is pinned (EXSURF, task 78) and deliberate — build the service lay
 
 - the CRUD operations (`save`, `load`, `update`, `delete`, the search) throw the **checked**
   `XdStorageException` and its subclasses (`XdStorageIOException`,
-  `XdStorageConnectionException`, `XdStorageWrapperGenerationException`,
+  `XdStorageWrapperGenerationException`,
   `XdStorageTrustBoundaryException`, `XdStorageReferenceInvisibleException`);
 - `commitTransaction`/`rollback` throw the **unchecked** `XdStorageRuntimeException`
   (a commit failure cannot be meaningfully caught-and-continued — the catch→rollback

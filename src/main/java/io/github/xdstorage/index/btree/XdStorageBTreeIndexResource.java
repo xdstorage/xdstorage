@@ -24,7 +24,6 @@ import io.github.xdstorage.IXdStorageWatcher;
 import io.github.xdstorage.btree.IXdStorageBTreeViewer;
 import io.github.xdstorage.btree.XdStorageBTree;
 import io.github.xdstorage.btree.XdStorageBTreeId;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.exceptions.XdStorageIOException;
 import io.github.xdstorage.exceptions.XdStorageRuntimeException;
@@ -299,11 +298,12 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @throws XdStorageRuntimeException    when the file exists but cannot be parsed — treated
      *         as an invalid database state
      * @throws XdStorageException on a connection-level failure
-     * @throws io.github.xdstorage.exceptions.XdStorageConnectionException
+    
+
               the connection-level failure (I/O, the lock, the descriptor) — the retry may help
      */
-    public Collection<XdStorageIdentifiableObject> readAsData(final XdStorageTransaction transaction) throws
-            XdStorageConnectionException {
+    public Collection<XdStorageIdentifiableObject> readAsData(final XdStorageTransaction transaction)
+        throws XdStorageException {
         Collection<XdStorageIdentifiableObject> objects = null;
         try {
             final File file = new File(getFileName());
@@ -317,9 +317,9 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
                 }
             }
         } catch (final XdStorageIOException e) {
-            throw new XdStorageConnectionException("I/O error reading resource " + resourceId, e);
+            throw new XdStorageException("I/O error reading resource " + resourceId, e);
         } catch (final IOException e) {
-            throw new XdStorageConnectionException("I/O error reading resource " + resourceId, e);
+            throw new XdStorageException("I/O error reading resource " + resourceId, e);
         } catch (final XdStorageException e) {
             throw new XdStorageRuntimeException("invalid state of database: error by reading resource " + resourceId,
                     e);
@@ -454,7 +454,7 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     public Object getObjectResourceId(final Object id, final XdStorageTransaction transaction) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         final IXdStorage storage = services.getStorage();
         final XdStorageBTreeId bTreeId = new XdStorageBTreeId(objectClInfo.getClazz(), "id_index");
         final XdStorageBTree tree = storage.load(XdStorageBTree.class, bTreeId, transaction);
@@ -484,8 +484,8 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     @Override
-    public boolean has(final Object id, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public boolean has(final Object id, final XdStorageTransaction transaction) throws XdStorageException {
+
         return getObjectResourceId(id, transaction) != null;
     }
 
@@ -502,8 +502,8 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     @Override
-    public <T> Collection<T> read(final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public <T> Collection<T> read(final XdStorageTransaction transaction) throws XdStorageException {
+
         final List<T> result = new ArrayList<>();
 
         final IXdStorage storage = services.getStorage();
@@ -513,8 +513,8 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
         if (tree != null) {
             tree.read(storage, transaction, new IXdStorageBTreeViewer() {
                 @Override
-                public void look(final Comparable objectId, final Object resourceId) throws XdStorageException,
-                        XdStorageConnectionException {
+                public void look(final Comparable objectId, final Object resourceId) throws XdStorageException {
+
                     final IXdStorageDaoResource resource = manager.lockResource(resourceId, objectClInfo, transaction);
                     final T object = (T) resource.read(objectId, transaction);
                     // ФАЗА 2: индекс без версионирования может сослаться на объект, невидимый
@@ -546,7 +546,7 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      */
     @Override
     public <T> Collection<T> read(final XdStorageTransaction transaction, final IXdStoragePredicate<T> predicate) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         final List<T> result = new ArrayList<>();
 
         final IXdStorage storage = services.getStorage();
@@ -558,8 +558,8 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
             final AtomicBoolean hasError = new AtomicBoolean(false);
             tree.read(storage, transaction, new IXdStorageBTreeViewer() {
                 @Override
-                public void look(final Comparable objectId, final Object resourceId) throws XdStorageException,
-                        XdStorageConnectionException {
+                public void look(final Comparable objectId, final Object resourceId) throws XdStorageException {
+
                     if (hasError.get()) {
                         return;
                     }
@@ -605,7 +605,7 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      */
     @Override
     public <T> void watch(final XdStorageTransaction transaction, final IXdStorageWatcher<T> watcher) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         final IXdStorage storage = services.getStorage();
 
         final XdStorageBTreeId bTreeId = new XdStorageBTreeId(objectClInfo.getClazz(), "id_index");
@@ -613,8 +613,8 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
         if (tree != null) {
             tree.read(storage, transaction, new IXdStorageBTreeViewer() {
                 @Override
-                public void look(final Comparable objectId, final Object resourceId) throws XdStorageException,
-                        XdStorageConnectionException {
+                public void look(final Comparable objectId, final Object resourceId) throws XdStorageException {
+
                     final IXdStorageDaoResource resource = manager.lockResource(resourceId, objectClInfo, transaction);
                     final T object = (T) resource.read(objectId, transaction);
                     // ФАЗА 2: пропуск snapshot-невидимых объектов (см. полный read)
@@ -639,7 +639,7 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      */
     @Override
     public void readByReference(final Object reference, final XdStorageTransaction transaction) throws
-            XdStorageException, XdStorageConnectionException {
+            XdStorageException {
         final Object objectId = objectIdField.get(reference);
         final Object resourceId = getObjectResourceId(objectId, transaction);
         if (resourceId == null) {
@@ -662,8 +662,8 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     @Override
-    public Object read(final Object id, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public Object read(final Object id, final XdStorageTransaction transaction) throws XdStorageException {
+
         final Object resourceId = getObjectResourceId(id, transaction);
         if (resourceId == null) {
             return null;
@@ -717,8 +717,8 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     @Override
-    public void insert(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void insert(final Object object, final XdStorageTransaction transaction) throws XdStorageException {
+
         final IXdStorageIdGenerator idGenerator = services.getIdGenerator();
 
         Object objectId = objectIdField.get(object);
@@ -811,8 +811,8 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     @Override
-    public void update(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void update(final Object object, final XdStorageTransaction transaction) throws XdStorageException {
+
         final Object objectId = objectIdField.get(object);
 
         final IXdStorage storage = services.getStorage();
@@ -855,8 +855,8 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
      * @throws XdStorageException on a connection-level failure (a retry may help)
      */
     @Override
-    public void delete(final Object object, final XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public void delete(final Object object, final XdStorageTransaction transaction) throws XdStorageException {
+
         final Object objectId = objectIdField.get(object);
 
         final IXdStorage storage = services.getStorage();
@@ -915,8 +915,8 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
     }
 
     @Override
-    public boolean isDeleted(Object id, XdStorageTransaction transaction) throws XdStorageException,
-            XdStorageConnectionException {
+    public boolean isDeleted(Object id, XdStorageTransaction transaction) throws XdStorageException {
+
         Object rid = seenKeysByTransaction.computeIfAbsent(transaction.getTransactionId(), k -> new
                 ConcurrentHashMap<>()).get(id);
         if (rid != null) {

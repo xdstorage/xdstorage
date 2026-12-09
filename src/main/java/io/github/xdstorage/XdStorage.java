@@ -16,7 +16,6 @@ package io.github.xdstorage;
 import io.github.xdstorage.foreignkey.XdStorageForeignKeyObjectChangeType;
 import org.slf4j.LoggerFactory;
 import org.slf4j.Logger;
-import io.github.xdstorage.exceptions.XdStorageConnectionException;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.exceptions.XdStorageRuntimeException;
 import io.github.xdstorage.utils.XdStorageFormatMeta;
@@ -429,8 +428,7 @@ class XdStorage implements IXdFileStorage {
             final IXdStorageSearchManager searchManager = services.getSearchManager();
 
             final XdStorageException[] exceptions = new XdStorageException[]{null};
-            final XdStorageConnectionException[] conExceptions = new XdStorageConnectionException[]{null};
-            final AtomicBoolean hasError = new AtomicBoolean(false);
+                    final AtomicBoolean hasError = new AtomicBoolean(false);
 
             objects.forEach(object -> {
                 if (hasError.get()) {
@@ -478,12 +476,6 @@ class XdStorage implements IXdFileStorage {
                     XdStorageAutoSaveCascadeEngine.cascadeAfterPersist(object, tx, services, this);
 
                     services.getForeignKeyEngine().process(object, XdStorageForeignKeyObjectChangeType.INSERT, tx);
-                } catch (final XdStorageConnectionException e) {
-                    if (hasError.get()) {
-                        return;
-                    }
-                    hasError.set(true);
-                    conExceptions[0] = e;
                 } catch (final XdStorageException e) {
                     if (hasError.get()) {
                         return;
@@ -495,8 +487,6 @@ class XdStorage implements IXdFileStorage {
 
             if (exceptions[0] != null)
                 throw exceptions[0];
-            if (conExceptions[0] != null)
-                throw conExceptions[0];
 
             log.debug("saved collection of {} ({} objects) by tx {}", objects.iterator().hasNext() ? objects.iterator()
                     .next().getClass().getSimpleName() : "?", objects.size(), transaction.getTransactionId());
@@ -525,8 +515,8 @@ class XdStorage implements IXdFileStorage {
     }
 
     @Override
-    public boolean has(final Class<?> cl, final Object id, final IXdStorageTransaction transaction) throws
-            XdStorageException, XdStorageConnectionException {
+    public boolean has(final Class<?> cl, final Object id, final IXdStorageTransaction transaction)
+            throws XdStorageException {
         ensureOpen();
         if (cl == null)
             throw new XdStorageException("class cannot be null");
@@ -641,8 +631,8 @@ class XdStorage implements IXdFileStorage {
 
     @Override
     @SuppressWarnings("unchecked")
-    public <T> T load(final Class<T> cl, final Object id, final IXdStorageTransaction transaction) throws
-            XdStorageException, XdStorageConnectionException {
+    public <T> T load(final Class<T> cl, final Object id, final IXdStorageTransaction transaction)
+            throws XdStorageException {
         ensureOpen();
         if (cl == null)
             throw new XdStorageException("class cannot be null");
@@ -727,8 +717,7 @@ class XdStorage implements IXdFileStorage {
             final XdStorageAbstractResourcesManager resourcesManager = services.getResourcesManager();
 
             final XdStorageException[] exceptions = new XdStorageException[]{null};
-            final XdStorageConnectionException[] conExceptions = new XdStorageConnectionException[]{null};
-            final AtomicBoolean hasError = new AtomicBoolean(false);
+                    final AtomicBoolean hasError = new AtomicBoolean(false);
 
             references.forEach(reference -> {
                 if (hasError.get()) {
@@ -757,12 +746,6 @@ class XdStorage implements IXdFileStorage {
                                 .StoreAsClassObjects + " or "
                                 + XdStoragePolicy.StoreAsSingleObject);
                     }
-                } catch (final XdStorageConnectionException e) {
-                    if (hasError.get()) {
-                        return;
-                    }
-                    hasError.set(true);
-                    conExceptions[0] = e;
                 } catch (final io.github.xdstorage.exceptions.XdStorageReferenceInvisibleException e) {
                     // R-58: the element is invisible in the reader snapshot (committed after its start /
                     // transiently rolled back) - normal MVCC answer, not an error: the element is not
@@ -779,8 +762,6 @@ class XdStorage implements IXdFileStorage {
             if (exceptions[0] != null)
                 throw exceptions[0];
 
-            if (conExceptions[0] != null)
-                throw conExceptions[0];
         } finally {
             txManager.decrementActiveThreads(transaction.getTransactionId());
         }
@@ -837,8 +818,7 @@ class XdStorage implements IXdFileStorage {
                 final IXdStorageDaoResource referencesResource = resourcesManager.lockReferencesResource(clInfo, tx);
 
                 final XdStorageException[] exceptions = new XdStorageException[]{null};
-                final XdStorageConnectionException[] conExceptions = new XdStorageConnectionException[]{null};
-                final AtomicBoolean hasError = new AtomicBoolean(false);
+                            final AtomicBoolean hasError = new AtomicBoolean(false);
 
                 final Collection<Object> references = referencesResource.readReferences(tx);
                 references.forEach(reference -> {
@@ -849,12 +829,6 @@ class XdStorage implements IXdFileStorage {
                     try {
                         final IXdStorageDaoResource resource = resourcesManager.lockObjectResource(reference, tx);
                         resource.readByReference(reference, tx);
-                    } catch (final XdStorageConnectionException e) {
-                        if (hasError.get()) {
-                            return;
-                        }
-                        hasError.set(true);
-                        conExceptions[0] = e;
                     } catch (final XdStorageException e) {
                         if (hasError.get()) {
                             return;
@@ -867,8 +841,6 @@ class XdStorage implements IXdFileStorage {
                 if (exceptions[0] != null)
                     throw exceptions[0];
 
-                if (conExceptions[0] != null)
-                    throw conExceptions[0];
 
                 return (Collection<T>) references;
             } else {
@@ -932,8 +904,7 @@ class XdStorage implements IXdFileStorage {
             final IXdStorageDaoResource referencesResource = resourcesManager.lockReferencesResource(clInfo, tx);
 
             final XdStorageException[] exceptions = new XdStorageException[]{null};
-            final XdStorageConnectionException[] conExceptions = new XdStorageConnectionException[]{null};
-            final AtomicBoolean hasError = new AtomicBoolean(false);
+                    final AtomicBoolean hasError = new AtomicBoolean(false);
 
             final Collection<Object> references = referencesResource.readReferences(tx);
             references.forEach(reference -> {
@@ -947,12 +918,6 @@ class XdStorage implements IXdFileStorage {
                     if (predicate.passed((T) reference)) {
                         result.add((T) reference);
                     }
-                } catch (final XdStorageConnectionException e) {
-                    if (hasError.get()) {
-                        return;
-                    }
-                    hasError.set(true);
-                    conExceptions[0] = e;
                 } catch (final XdStorageException e) {
                     if (hasError.get()) {
                         return;
@@ -965,8 +930,6 @@ class XdStorage implements IXdFileStorage {
             if (exceptions[0] != null)
                 throw exceptions[0];
 
-            if (conExceptions[0] != null)
-                throw conExceptions[0];
 
             return result;
         } else {
@@ -977,8 +940,8 @@ class XdStorage implements IXdFileStorage {
     }
 
     @Override
-    public <T> Collection<T> load(final Class<T> cl, final String indexName, final XdStorageSearchQuery query) throws
-            XdStorageException, XdStorageConnectionException {
+    public <T> Collection<T> load(final Class<T> cl, final String indexName, final XdStorageSearchQuery query)
+            throws XdStorageException {
         ensureOpen();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
@@ -1087,8 +1050,8 @@ class XdStorage implements IXdFileStorage {
     }
 
     @Override
-    public long count(final Class<?> cl, final String indexName, final XdStorageSearchQuery query) throws
-            XdStorageException, XdStorageConnectionException {
+    public long count(final Class<?> cl, final String indexName, final XdStorageSearchQuery query)
+            throws XdStorageException {
         ensureOpen();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
@@ -1189,8 +1152,7 @@ class XdStorage implements IXdFileStorage {
                 final IXdStorageDaoResource referencesResource = resourcesManager.lockReferencesResource(clInfo, tx);
 
                 final XdStorageException[] exceptions = new XdStorageException[]{null};
-                final XdStorageConnectionException[] conExceptions = new XdStorageConnectionException[]{null};
-                final AtomicBoolean hasError = new AtomicBoolean(false);
+                            final AtomicBoolean hasError = new AtomicBoolean(false);
 
                 final Collection<Object> references = referencesResource.readReferences(tx);
                 references.forEach(reference -> {
@@ -1201,12 +1163,6 @@ class XdStorage implements IXdFileStorage {
                     try {
                         final IXdStorageDaoResource resource = resourcesManager.lockObjectResource(reference, tx);
                         resource.watch(tx, watcher);
-                    } catch (final XdStorageConnectionException e) {
-                        if (hasError.get()) {
-                            return;
-                        }
-                        hasError.set(true);
-                        conExceptions[0] = e;
                     } catch (final XdStorageException e) {
                         if (hasError.get()) {
                             return;
@@ -1219,8 +1175,6 @@ class XdStorage implements IXdFileStorage {
                 if (exceptions[0] != null)
                     throw exceptions[0];
 
-                if (conExceptions[0] != null)
-                    throw conExceptions[0];
             } else {
                 throw new XdStorageException("class " + cl.getName() + " must have policy " + XdStoragePolicy
                         .StoreAsClassObjects + " or "
@@ -1352,8 +1306,7 @@ class XdStorage implements IXdFileStorage {
             final IXdStorageSearchManager searchManager = services.getSearchManager();
 
             final XdStorageException[] exceptions = new XdStorageException[]{null};
-            final XdStorageConnectionException[] conExceptions = new XdStorageConnectionException[]{null};
-            final AtomicBoolean hasError = new AtomicBoolean(false);
+                    final AtomicBoolean hasError = new AtomicBoolean(false);
 
             objects.forEach(object -> {
                 if (hasError.get()) {
@@ -1396,12 +1349,6 @@ class XdStorage implements IXdFileStorage {
                     XdStorageAutoSaveCascadeEngine.cascadeAfterPersist(object, tx, services, this);
 
                     services.getForeignKeyEngine().process(object, XdStorageForeignKeyObjectChangeType.UPDATE, tx);
-                } catch (final XdStorageConnectionException e) {
-                    if (hasError.get()) {
-                        return;
-                    }
-                    hasError.set(true);
-                    conExceptions[0] = e;
                 } catch (final XdStorageException e) {
                     if (hasError.get()) {
                         return;
@@ -1414,8 +1361,6 @@ class XdStorage implements IXdFileStorage {
             if (exceptions[0] != null)
                 throw exceptions[0];
 
-            if (conExceptions[0] != null)
-                throw conExceptions[0];
         } finally {
             txManager.decrementActiveThreads(transaction.getTransactionId());
             txManager.leaveStagedWrite();
@@ -1520,8 +1465,8 @@ class XdStorage implements IXdFileStorage {
     }
 
     @Override
-    public void delete(final Collection<?> references, final IXdStorageTransaction transaction) throws
-            XdStorageException, XdStorageConnectionException {
+    public void delete(final Collection<?> references, final IXdStorageTransaction transaction)
+            throws XdStorageException {
         if (references == null)
             throw new XdStorageException("references collection cannot be null");
         if (transaction == null)
@@ -1545,8 +1490,7 @@ class XdStorage implements IXdFileStorage {
             final IXdStorageSearchManager searchManager = services.getSearchManager();
 
             final XdStorageException[] exceptions = new XdStorageException[]{null};
-            final XdStorageConnectionException[] conExceptions = new XdStorageConnectionException[]{null};
-            final AtomicBoolean hasError = new AtomicBoolean(false);
+                    final AtomicBoolean hasError = new AtomicBoolean(false);
 
             references.forEach(reference -> {
                 if (hasError.get()) {
@@ -1589,12 +1533,6 @@ class XdStorage implements IXdFileStorage {
                     log.debug("deleted {} by tx {}", cl.getSimpleName(), transaction.getTransactionId());
 
                     services.getForeignKeyEngine().process(reference, XdStorageForeignKeyObjectChangeType.DELETE, tx);
-                } catch (final XdStorageConnectionException e) {
-                    if (hasError.get()) {
-                        return;
-                    }
-                    hasError.set(true);
-                    conExceptions[0] = e;
                 } catch (final XdStorageException e) {
                     if (hasError.get()) {
                         return;
@@ -1607,8 +1545,6 @@ class XdStorage implements IXdFileStorage {
             if (exceptions[0] != null)
                 throw exceptions[0];
 
-            if (conExceptions[0] != null)
-                throw conExceptions[0];
         } finally {
             txManager.decrementActiveThreads(transaction.getTransactionId());
             txManager.leaveStagedWrite();
@@ -1718,7 +1654,7 @@ class XdStorage implements IXdFileStorage {
                             + " not empty — a backup goes into a new or an empty directory");
                 }
             } catch (final IOException e) {
-                throw new XdStorageConnectionException("the backup destination " + destination + " cannot be read",
+                throw new XdStorageException("the backup destination " + destination + " cannot be read",
                         e);
             }
         }
@@ -1734,7 +1670,7 @@ class XdStorage implements IXdFileStorage {
             if (fresh) {
                 FilesCopy.deleteRecursively(target);
             }
-            throw new XdStorageConnectionException("backup of storage '" + name + "' into " + destination + " failed:"
+            throw new XdStorageException("backup of storage '" + name + "' into " + destination + " failed:"
                     + " " + failure.getMessage(), failure);
         }
     }
