@@ -71,6 +71,12 @@ public interface IXdStorageCriterionOperator {
 
         @Override
         public boolean passed(final Object objectValue, final Object criterionValue) {
+            // SECINDEX (docs/tasks/2.3.0/20): the COLLECTION secondary field (the
+            // List<String> etc. admitted by the index gate) EQUALS the ELEMENT — the
+            // multi-valued field matches when any element equals the criterion value
+            if (objectValue instanceof java.util.Collection<?>) {
+                return ((java.util.Collection<?>) objectValue).contains(criterionValue);
+            }
             boolean result;
 
             if (objectValue == null) {

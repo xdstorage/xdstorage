@@ -141,7 +141,16 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         record.setPrimaryIndexValue(primaryField.get(object));
 
         for (final Map.Entry<String, XdStorageObjectField> entry : index.getFieldAccesors().entrySet()) {
-            record.setFieldValue(entry.getKey(), entry.getValue().get(object));
+            Object value = entry.getValue().get(object);
+            // SECINDEX (docs/tasks/2.3.0/20): the enum accessor values normalize to their
+            // NAME strings — the same shape the yaml reload produces — so the record-level
+            // criterion comparison behaves identically in-session and after the reopen
+            // (the pre-fix asymmetry: the live enum vs the criterion's name string never
+            // matched, and the unindexed field answered the inverted null pair instead).
+            if (value != null && entry.getValue().getFieldInfo().getClazz().isEnum()) {
+                value = ((Enum<?>) value).name();
+            }
+            record.setFieldValue(entry.getKey(), value);
         }
         final Collection<List<XdStoragePair<String, XdStorageObjectField>>> childsByProperties = index
                 .getChildAccessors();
@@ -1272,6 +1281,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                                                                        final String indexName,
                                                                        final XdStorageSearchQuery query,
                                                                        final boolean treeAvailable) {
+        final XdStorageSearchIndex index = clInfo.getIndexes().get(indexName);
         final String idIndexType = clInfo.getIndexType() != null ? clInfo.getIndexType().name() : "BTree";
         final List<String> steps = new ArrayList<>();
         final List<String> postFilters = new ArrayList<>();
@@ -1310,6 +1320,20 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                 }
                 if (pair.b != null) {
                     postFilters.add("secondary criterion on the fetched record: " + pair.b);
+                    // SECINDEX (docs/tasks/2.3.0/20): the criterion on a field this index
+                    // does NOT carry (not declared in indexFieldNames — or silently dropped
+                    // by a fossil gate) must name the degradation: the per-record filter
+                    // reads nulls for it and answers empty, however many records match
+                    final String fieldName = criterionFieldName(pair.b);
+                    final String primaryFieldName = index.getPrimaryField() == null ? null
+                            : index.getPrimaryField().getName();
+                    if (fieldName != null && !index.getFieldAccesors().containsKey(fieldName)
+                            && !fieldName.equals(primaryFieldName)) {
+                        postFilters.add("WARNING: secondary field '" + fieldName
+                                + "' is not part of this index — its filter reads nulls and answers"
+                                + " empty for every record (declare the field in the index's"
+                                + " indexFieldNames)");
+                    }
                 }
             }
         }
@@ -1335,6 +1359,18 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         final String shaping = describeShaping(query);
         return new io.github.xdstorage.search.query.XdStorageQueryPlan(
                 indexName, idIndexType, path, boundShape, postFilters, steps, fallbackReason, shaping);
+    }
+
+    /**
+     * SECINDEX (docs/tasks/2.3.0/20): the field name a secondary criterion tests, when
+     * statically extractable (XdStorageCriterion carries it; the complex/negated forms
+     * return null — their nesting is walked by the caller if ever needed).
+     */
+    private static String criterionFieldName(final io.github.xdstorage.search.query.IXdStorageCriterion criterion) {
+        if (criterion instanceof io.github.xdstorage.search.query.XdStorageCriterion) {
+            return ((io.github.xdstorage.search.query.XdStorageCriterion) criterion).fieldName;
+        }
+        return null;
     }
 
     private static boolean isRangeOperator(final IXdStorageCriterionOperator operator) {

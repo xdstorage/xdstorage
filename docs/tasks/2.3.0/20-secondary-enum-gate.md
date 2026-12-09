@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][SECINDEX] The enum/List secondary fields of a class's own index silently don't index — and IS_NULL/IS_NOT_NULL invert on the unindexed secondaries"
 labels: [2.3.0-train, P0, engine, search, bug]
-status: open (filed 2026-12-10 from the independent application attempt on the 2.2.1
+status: done (2026-12-10, the gate fix + the pins landed in 2b5f5536; filed 2026-12-10 from the independent application attempt on the 2.2.1
 artifact — the reviewer's repro with the four records per class, the numbers
 below; VERIFIED LIVE ON MAIN: the gate at XdStorageClassIndexBuilder and the
 isSimpleType predicate carry no isEnum)

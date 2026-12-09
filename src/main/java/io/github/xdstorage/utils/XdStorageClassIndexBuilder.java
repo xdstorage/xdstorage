@@ -55,7 +55,21 @@ public final class XdStorageClassIndexBuilder {
             for (final String fieldName : annotation.indexFieldNames()) {
                 final XdStorageObjectField field = fields.get(fieldName);
                 if (i == 0) { index.setPrimaryField(field); ++i; }
-                if (XdStorageObjectUtils.isSimpleType(field.getFieldInfo().getClazz(), null)) {
+                // SECINDEX (docs/tasks/2.3.0/20): the OWN-FIELD gate admits the enums and
+                // the simple-element collections alongside the simple types. The old gate
+                // (bare isSimpleType — no isEnum, no Collection) silently dropped the
+                // enum/List secondary fields from the index tree: EQUALS/IN answered 0 on
+                // the present values, IS_NULL/IS_NOT_NULL inverted (the all-null semantics
+                // of the unindexed field), no warning. CHILDGAPS (2.2.0/76) fixed the
+                // CHILD-join side the same way; the own-field gate kept the fossil.
+                final XdStorageObjectFieldInfo info = field.getFieldInfo();
+                final boolean simple = XdStorageObjectUtils.isSimpleType(info.getClazz(), null)
+                        || info.getClazz().isEnum();
+                final boolean simpleCollection = (info.isCollection() || info.isArray())
+                        && info.getValueClass() != null
+                        && (XdStorageObjectUtils.isSimpleType(info.getValueClass(), null)
+                            || info.getValueClass().isEnum());
+                if (simple || simpleCollection) {
                     index.addFieldAccessor(fieldName, field);
                 }
             }
