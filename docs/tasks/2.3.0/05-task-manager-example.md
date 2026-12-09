@@ -1,6 +1,6 @@
 ---
 title: "[2.3.0][TMEXAMPLE] examples/task-manager — from the prototype to an application (the single-command CLI with JSON for agents, the shell, the window); the engine 2.2.0 findings the build produced — filed for the engine"
-labels: [2.3.0, examples, engine, search, transactions]
+labels: [2.3.0-train, examples, engine, search, transactions]
 status: "the application — done (2026-12-06, on feature/task-manager over main d049ffa); the engine findings — OPEN, § The findings"
 ---
 

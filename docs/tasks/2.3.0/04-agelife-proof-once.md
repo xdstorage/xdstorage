@@ -1,6 +1,6 @@
 ---
 title: "[2.3.0][AGELIFEPROOF] The agent-lifecycle CI job's proof-once — the deliberate break proving the job catches a regression (moved from 2.2.0/60 by the maintainer's call)"
-labels: [2.3.0, ci, testing]
+labels: [2.3.0-train, ci, testing]
 status: open (2026-12/06: MOVED from 2.2.0/60 by the maintainer's decision — the job itself LANDED and VERIFIED in 2.2.0 (ci.yml 1a36679; run 47567758214: `agent-lifecycle: success` alongside gate/windows/jdk21; the 40-run scan = 0 failures); the proof-once was the ONE acceptance cell never executed — no `ci/agelife-proof` branch was ever pushed)
 ---
 

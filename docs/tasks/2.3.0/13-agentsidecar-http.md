@@ -1,6 +1,6 @@
 ---
 title: "[2.3.0][AGENTSIDECAR] The read-only HTTP sidecar over the tools — the model/inspect/export/query/health as the REST, the polyglot and agent access to a storage without Java at all"
-labels: [2.3.0, tools, agents, feature]
+labels: [2.3.0-train, tools, agents, feature]
 status: open (filed 2026-12-09 from the owner's usefulness review — the agent-memory niche is polyglot while the only entrance today is the Java facade)
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: "[2.3.0][DBDIFF] The data-level diff of two storage folders — the records by id, the field granularity, the console and --md printers; the capability unique to the human-readable-record engine"
-labels: [2.3.0, tools, feature]
+labels: [2.3.0-train, tools, feature]
 status: open (filed 2026-12-09 from the owner's usefulness review — the bases ARE folders; the binary engines cannot diff by field)
 ---
 

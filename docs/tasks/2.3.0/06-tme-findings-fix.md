@@ -1,6 +1,6 @@
 ---
 title: "[2.3.0][TMEFIX] The task-manager example's engine findings E1–E7 — the fix round (E8 excluded: the documented correct behavior)"
-labels: [2.3.0, P0, engine, search, transactions, foreign-keys]
+labels: [2.3.0-train, P0, engine, search, transactions, foreign-keys]
 status: DONE (2026-12/06, feature/2.3.0-tmefix, UNPUSHED: ac2b7c5 = the E1 triage probe; 6ae57f6 = E4; bf4632d = E3; d1bd45a+bcb7b0a+c60a04e = E7 (the pin, the fix, the soak follow-up); a324e4d+6692f13 = E2 (the guard + the E1/E2 unification); 29729ec = E5; 9ed390d = E6; the closing proof = feature/task-manager 2d034c4 (the indexes back, CliFlowsTest 13/13, the soak green, the suite 185/0f/0e); the final gate 2008/0f/0e × 3; E8 = EXCLUDED per the maintainer)
 --- — fix ALL the findings except E8; the shapes/reproducers live in docs/tasks/2.3.0/05-task-manager-example.md § The findings + the handover ~/tmp/xdstore-runs/tm/findings/FINDINGS.md; the priority: E1 (the blocker candidate) → E4 → E7 → E3 → E2 (the isolation) → E5 → E6)
 ---

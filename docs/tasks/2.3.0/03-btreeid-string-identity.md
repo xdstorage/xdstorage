@@ -1,6 +1,6 @@
 ---
 title: "[2.3.0][BTREEID] The BTreeId Class-object identity vs the persisted-id round-trip — a dual-classloader entity's search-tree lookup misses after the reopen (the BUG-B family; the structure records solved it with the FQCN string identity)"
-labels: [2.3.0-train, engine, search, bug]
+labels: [2.3.0-train-train, engine, search, bug]
 status: done (2026-12/06, feature/2.2.0-btreeid — pulled into the 2.2.0 release work by the maintainer's word «не хочу с таким багом релиз выпускать»; the name-based BTreeId identity landed; THE PREMISE CORRECTED: the filed "the reopen misses" repro = TWO test artifacts — see the resolution; the real cross-loader hazard was real and is now closed)
 ---
 

@@ -1,6 +1,6 @@
 ---
 title: "[2.3.0][CONNEXIT] Eliminate XdStorageConnectionException from the surface — the server-era vocabulary with one live throw site and zero external references"
-labels: [2.3.0, engine, api, cleanup, agent-experience]
+labels: [2.3.0-train, engine, api, cleanup, agent-experience]
 status: done (2026-12-09, implemented on main in the CONNEXIT commit; filed 2026-12-09 by the owner's word «заведи задачу на то чтобы избавиться от исключения
 XdStorageConnectionException»; the map below = the audited main, 2026-12-09)
 ---

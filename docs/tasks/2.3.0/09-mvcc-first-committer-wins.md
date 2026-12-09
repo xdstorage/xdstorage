@@ -1,6 +1,6 @@
 ---
 title: "[2.3.0][MVCCFCW] First-committer-wins on every read way — the read evidence must match the served version, and the write evidence must belong to the data the instance carries"
-labels: [2.3.0, P0, engine, mvcc, bug]
+labels: [2.3.0-train, P0, engine, mvcc, bug]
 status: done (2026-12/08, feature/mvcc-first-committer-wins; the fix executed: F2 — the record-level readEvidenceStampFor on every read-registration site; F3 — the per-instance birth evidence + the earliest-stamp preservation on the stale-data re-reads; the peer suite #198 mergeable with F1/F4 disabled; the pins red-before ×72 red on the pre-fix engine, all green after)
 ---
 
