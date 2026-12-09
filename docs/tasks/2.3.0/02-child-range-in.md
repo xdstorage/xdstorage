@@ -1,6 +1,6 @@
 ---
 title: "[2.3.0][CHILDRANGE] The range/IN operators through the child join — the child criterion today has ONE operator (EQUALS, the deprecated CONTAINS alias); GT/GTE/LT/LTE/BETWEEN/IN reach-throughs are not expressible"
-labels: [2.3.0-train-train, engine, search, feature]
+labels: [2.3.0-train, engine, search, feature]
 status: open (filed 2026-12-05 by CHILDGAPS 76: the fix round landed the EQUALS ladder + the loud validation and scoped the operator EXPANSION out — one variable per round; this task owns the expansion design)
 ---
 

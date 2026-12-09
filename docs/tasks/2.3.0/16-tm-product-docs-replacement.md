@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][TMPRODUCT] The Task Manager becomes the project's task-management system — the docs/tasks markdown migrates into the DB, export-md keeps the GitHub-facing tree byte-stable, the indexed queries replace the 90-file greps"
 labels: [2.3.0-train, examples, dogfooding, feature, agents]
-status: THE OWNER'S DIRECTIVE (2026-12-09): «Task Manager должен стать полноценной альтернативой markdown — заменить нашу папку docs настолько, насколько это возможно»; the honest scope proposal inside = the review item
+status: open (THE OWNER'S DIRECTIVE (2026-12-09): «Task Manager должен стать полноценной альтернативой markdown — заменить нашу папку docs настолько, насколько это возможно»; the honest scope proposal inside = the review item)
 ---
 
 ## Summary
