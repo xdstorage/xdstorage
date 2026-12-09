@@ -293,6 +293,10 @@ repeated on the outermost line, where a log shows it.
   is a **layout discovery** — not a format break — the format version stays the same.
 - Default write-out is process-crash-safe (atomic rename), NOT power-loss-safe. Enable
   `XdStorageConfig.builder().durableWrites(true)` for fsync-per-commit power-loss safety.
+  Two flags govern the durability shape: `atomicCommits` (default on) turns the
+  transaction-coordinator journal on/off; `durableWrites` (default off) turns the
+  commit-point fsync on/off — together they pick the crash tier
+  (see docs/analysis/TX-JOURNAL-DESIGN.md).
 - **Cross-resource commit atomicity** ([50](tasks/2.2.0/50-commit-marker-cross-resource-atomicity.md)):
   one commit is appended to several journals in a row — the data journal and the id-index journal
   of every class it touches. With `atomicCommits(false)` a crash WHILE a commit

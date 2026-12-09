@@ -14,6 +14,10 @@ companion documents: [EXPERIENCE-MODEL](EXPERIENCE-MODEL.md),
 - **The explicit transaction model**: begin(timeout) → operate → commit /
   rollback; the read-your-own-writes inside; the MVCC snapshots across. No
   hidden sessions, no lazy-loading traps beyond the documented lazy getters.
+  Two flags govern the durability shape: `atomicCommits` (default on) turns
+  the transaction-coordinator journal on/off; `durableWrites` (default off)
+  turns the commit-point fsync on/off — together they pick the crash tier
+  (see docs/analysis/TX-JOURNAL-DESIGN.md).
 - **The exception surface is designed** (pinned by the EXSURF proxy): the CRUD
   throws the checked `XdStorageException` family; commit/rollback throw the
   UNCHECKED (a commit failure cannot be caught-and-continued); the collections

@@ -52,6 +52,16 @@ import java.util.Set;
  * recovery classifies from the VALID records only. The checkpoint folds the
  * records of the fully-committed-and-applied transactions away and NEVER crosses
  * a {@code committing} transaction (the fold bound = the last COMMITTED).</p>
+ *
+ * <p>THE FORMAT CONTRACT: the records are space-delimited — the tx ids and the
+ * resource ids must not contain spaces (today: the UUID tx ids and the data paths
+ * of the house layout — {@code data/<Class>/<Class>-<n>.yaml} — are space-free by
+ * construction; a space in an id would break the record parsing).</p>
+ *
+ * <p>THE FSYNC INTENT: BEGIN and ENTRY appends are deliberately NOT fsynced — a
+ * power loss mid-phase-1 loses their lines, the transaction classifies as BEGUN
+ * or COMMITTING without COMMITTED, and the recovery discards it; the durable
+ * tier is the commit point only.</p>
  */
 public final class XdStorageTxJournalV2 {
 
@@ -102,11 +112,11 @@ public final class XdStorageTxJournalV2 {
         }
         boolean fresh = !Files.exists(file);
         if (fresh) {
-            Files.write(file, (HEADER + "\r\n").getBytes(StandardCharsets.UTF_8),
+            Files.write(file, (HEADER + "\n").getBytes(StandardCharsets.UTF_8),
                     StandardOpenOption.CREATE);
             fresh = false;
         }
-        Files.write(file, (line + "\r\n").getBytes(StandardCharsets.UTF_8),
+        Files.write(file, (line + "\n").getBytes(StandardCharsets.UTF_8),
                 StandardOpenOption.CREATE, StandardOpenOption.APPEND);
         if (durable) {
             try (FileChannel channel = FileChannel.open(file,
@@ -203,6 +213,7 @@ public final class XdStorageTxJournalV2 {
      * COMMITTED and whose commit serial is below {@code lowestSerialStillNeeded}
      * (the applied-and-folded); a {@code committing} transaction's records ALWAYS
      * survive (the fold never crosses the last COMMITTED into an unfinished tx).
+     * Runs at the open, single-threaded, before any transaction is admitted.
      *
      * @return the removed record count
      */
@@ -238,7 +249,7 @@ public final class XdStorageTxJournalV2 {
             }
             kept.add(raw);
         }
-        Files.write(file, (String.join("\r\n", kept) + "\r\n").getBytes(StandardCharsets.UTF_8));
+        Files.write(file, (String.join("\n", kept) + "\n").getBytes(StandardCharsets.UTF_8));
         return removed;
     }
 }
