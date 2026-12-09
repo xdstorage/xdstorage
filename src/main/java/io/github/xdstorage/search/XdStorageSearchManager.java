@@ -1216,18 +1216,8 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
     }
 
     private static String operatorName(final IXdStorageCriterionOperator operator) {
-        // the operator constants are anonymous classes (toString = the JVM name) —
-        // resolve the human name by the constant identity
-        if (operator == IXdStorageCriterionOperator.EQUALS) return "EQUALS";
-        if (operator == IXdStorageCriterionOperator.NOT_EQUALS) return "NOT_EQUALS";
-        if (operator == IXdStorageCriterionOperator.CONTAINS) return "CONTAINS";
-        if (operator == IXdStorageCriterionOperator.GT) return "GT";
-        if (operator == IXdStorageCriterionOperator.GTE) return "GTE";
-        if (operator == IXdStorageCriterionOperator.LT) return "LT";
-        if (operator == IXdStorageCriterionOperator.LTE) return "LTE";
-        if (operator == IXdStorageCriterionOperator.BETWEEN) return "BETWEEN";
-        if (operator == IXdStorageCriterionOperator.IN) return "IN";
-        return String.valueOf(operator);
+        // QPOLISH: the shared dictionary (the criterion toString() renders the same words)
+        return IXdStorageCriterionOperator.humanName(operator);
     }
 
     private static String describeShaping(final XdStorageSearchQuery query) {

@@ -36,6 +36,26 @@ import java.util.Collection;
  * </ul> */
 public interface IXdStorageCriterionOperator {
 
+    /**
+     * QPOLISH (docs/tasks/2.3.0/22): the human operator name for the explain text and
+     * the criterion {@code toString()} renders — the constants are anonymous classes
+     * (their JVM toString is useless), so the name resolves by the constant identity.
+     */
+    static String humanName(final IXdStorageCriterionOperator operator) {
+        if (operator == EQUALS) return "EQUALS";
+        if (operator == NOT_EQUALS) return "NOT_EQUALS";
+        if (operator == CONTAINS) return "CONTAINS";
+        if (operator == GT) return "GT";
+        if (operator == GTE) return "GTE";
+        if (operator == LT) return "LT";
+        if (operator == LTE) return "LTE";
+        if (operator == BETWEEN) return "BETWEEN";
+        if (operator == IN) return "IN";
+        if (operator == IS_NULL) return "IS_NULL";
+        if (operator == IS_NOT_NULL) return "IS_NOT_NULL";
+        return String.valueOf(operator);
+    }
+
     /** Passes when the indexed field value is {@code null}. The criterion value is ignored. */
     IXdStorageCriterionOperator IS_NULL = new IXdStorageCriterionOperator() {
         @Override

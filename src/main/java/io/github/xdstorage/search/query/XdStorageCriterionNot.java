@@ -36,4 +36,12 @@ public class XdStorageCriterionNot implements IXdStorageCriterion {
     public boolean passed(XdStorageSearchIndexRecord record) {
         return !criterion.passed(record);
     }
+
+    /**
+     * QPOLISH (docs/tasks/2.3.0/22): the readable render for the explain text.
+     */
+    @Override
+    public String toString() {
+        return "NOT (" + criterion + ")";
+    }
 }

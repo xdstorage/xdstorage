@@ -106,4 +106,26 @@ public class XdStorageComplexCriterion implements IXdStorageCriterion {
 
         return result;
     }
+
+    /**
+     * QPOLISH (docs/tasks/2.3.0/22): the readable render for the explain text — the
+     * sub-criteria joined by their logical functions (AND/OR), rendered recursively
+     * (each sub-criterion renders by its own toString).
+     */
+    @Override
+    public String toString() {
+        final StringBuilder builder = new StringBuilder();
+        boolean first = true;
+        final java.util.Iterator<XdStorageCriterionLogicalFunction> functionsIterator =
+                functions.iterator();
+        for (final IXdStorageCriterion sub : criterions) {
+            if (!first) {
+                final XdStorageCriterionLogicalFunction function = functionsIterator.next();
+                builder.append(function == XdStorageCriterionLogicalFunction.AND ? " AND " : " OR ");
+            }
+            builder.append(sub);
+            first = false;
+        }
+        return "(" + builder + ")";
+    }
 }

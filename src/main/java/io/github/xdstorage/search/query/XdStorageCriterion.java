@@ -57,4 +57,19 @@ public class XdStorageCriterion implements IXdStorageCriterion {
     public boolean passed(final XdStorageSearchIndexRecord record) {
         return operator.passed(record, fieldName, value);
     }
+
+    /**
+     * QPOLISH (docs/tasks/2.3.0/22): the readable render for the explain text —
+     * {@code <field> <OPERATOR> <value>} — the same operator dictionary the rest of
+     * the plan speaks. The valueless criteria (IS_NULL/IS_NOT_NULL) render without
+     * the value.
+     */
+    @Override
+    public String toString() {
+        final String rendered = IXdStorageCriterionOperator.humanName(operator);
+        if (value == null) {
+            return fieldName + " " + rendered;
+        }
+        return fieldName + " " + rendered + " " + value;
+    }
 }
