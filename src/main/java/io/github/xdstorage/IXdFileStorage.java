@@ -157,6 +157,30 @@ public interface IXdFileStorage extends IXdStorage {
     long count(Class<?> cl, String indexName, XdStorageSearchQuery query) throws XdStorageException;
 
     /**
+     * E11 (docs/tasks/2.3.0/08): rebuilds a DECLARED search index from the records,
+     * atomically, in an internal transaction. The index's tree pair is reset and
+     * re-inserted from the records through the same machinery the torn-base self-heal
+     * uses; on any failure the transaction rolls back and the previous trees stand.
+     * The undeclared index name refuses loudly.
+     *
+     * @param cl        the entity class the index is declared on
+     * @param indexName the declared index name
+     */
+    void rebuildSearchIndex(Class<?> cl, String indexName) throws XdStorageException;
+
+    /**
+     * E11 (docs/tasks/2.3.0/08): verifies a DECLARED search index against the records —
+     * the read-only parity comparison (no writes). The report holds the records count,
+     * the entries count, and the divergences: the records the index does not answer
+     * ({@code missing}) and the entries with no record behind them ({@code stale}).
+     *
+     * @param cl        the entity class the index is declared on
+     * @param indexName the declared index name
+     * @return the parity report
+     */
+    IndexVerifyReport verifySearchIndex(Class<?> cl, String indexName) throws XdStorageException;
+
+    /**
      * EXPLAIN (docs/tasks/2.1.0/25): the read-only query plan — which path the engine would
      * take (INDEX_SEEK / INDEX_RANGE_WALK / SCAN), the index, the bound shape, the
      * post-filters, the degradation reason and the shaping summary — WITHOUT executing the

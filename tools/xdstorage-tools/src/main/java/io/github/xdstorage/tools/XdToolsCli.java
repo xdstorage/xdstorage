@@ -93,6 +93,12 @@ public final class XdToolsCli {
                 case "compact":
                     // TOOLSCLI: the uniform contract (2 = usage, 3 = the storage failure)
                     return io.github.xdstorage.tools.Compact.run(positional.toArray(new String[0]));
+                case "rebuild-index":
+                case "verify-index":
+                    // E11 (docs/tasks/2.3.0/08): the index operations are CLASS-AWARE —
+                    // the entity classes must be on the classpath (the same contract as
+                    // generate-wrappers); the engine rebuilds/verifies through its facade
+                    return io.github.xdstorage.tools.IndexOps.run(command, positional.toArray(new String[0]));
                 case "generate-wrappers":
                     // TOOLSCLI SCOPE AMENDMENT: GenerateWrappers stays in the main jar
                     // (the JRE runtime flow spawns it by classpath); the delegation
@@ -317,5 +323,9 @@ public final class XdToolsCli {
         System.err.println("  schema-diff <a> <b> [--json]  the two-folder comparison (0 = same, 1 = differ);");
         System.err.println("  compact <folder> [name]    force-checkpoint every journal (0 = done, 3 = failed)");
         System.err.println("  generate-wrappers [flags]  the build-time wrapper generation (the FP-3 path)");
+        System.err.println("  verify-index <folder> <fqcn> <index>   the records-vs-entries parity (0 = parity,"
+                + " 1 = divergences); the entity classes on the classpath required");
+        System.err.println("  rebuild-index <folder> <fqcn> <index>  the atomic rebuild from the records"
+                + " (0 = done, 3 = failed); the entity classes on the classpath required");
     }
 }

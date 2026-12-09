@@ -36,6 +36,19 @@ import java.util.Collection;
 public interface IXdStorageSearchManager {
 
     /**
+     * E11 (docs/tasks/2.3.0/08): the public rebuild — the declared index's tree pair
+     * reset and rebuilt from the records atomically (the 62 machinery).
+     */
+    void rebuildIndexFromRecords(Class<?> cl, String indexName) throws XdStorageException;
+
+    /**
+     * E11 (docs/tasks/2.3.0/08): the public verify — the read-only records-vs-entries
+     * parity report.
+     */
+    io.github.xdstorage.IndexVerifyReport verifyIndexAgainstRecords(Class<?> cl, String indexName)
+            throws XdStorageException, XdStorageConnectionException;
+
+    /**
      * Whether the object's class declares at least one search index.
      *
      * @param object the object to inspect (its class is the authority)

@@ -1066,6 +1066,27 @@ class XdStorage implements IXdFileStorage {
     }
 
     @Override
+    public void rebuildSearchIndex(final Class<?> cl, final String indexName) throws XdStorageException {
+        ensureOpen();
+        if (cl == null)
+            throw new XdStorageException("class cannot be null");
+        if (indexName == null)
+            throw new XdStorageException("index name cannot be null");
+        services.getSearchManager().rebuildIndexFromRecords(cl, indexName);
+    }
+
+    @Override
+    public io.github.xdstorage.IndexVerifyReport verifySearchIndex(final Class<?> cl, final String indexName)
+            throws XdStorageException {
+        ensureOpen();
+        if (cl == null)
+            throw new XdStorageException("class cannot be null");
+        if (indexName == null)
+            throw new XdStorageException("index name cannot be null");
+        return services.getSearchManager().verifyIndexAgainstRecords(cl, indexName);
+    }
+
+    @Override
     public long count(final Class<?> cl, final String indexName, final XdStorageSearchQuery query) throws
             XdStorageException, XdStorageConnectionException {
         ensureOpen();

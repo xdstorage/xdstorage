@@ -1835,6 +1835,85 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
     }
 
     /**
+     * E11 (docs/tasks/2.3.0/08): THE PUBLIC REBUILD — the declared index's tree pair is
+     * reset and rebuilt from the records, atomically, through the SAME machinery the
+     * torn-base self-heal uses ({@code rebuildTornTreePair}: walk-first — the destroyed
+     * data side refuses loudly with the trees untouched; the pair rule — either tree
+     * reset = both; the internal transaction — the caller's tx may roll back, the
+     * rebuild survives it). Nothing new: the thin public surface over the 62 family.
+     *
+     * @param cl        the entity class (the index must be declared on it)
+     * @param indexName the declared index name
+     */
+    public void rebuildIndexFromRecords(final Class<?> cl, final String indexName) throws XdStorageException {
+        requireDeclaredIndex(cl, indexName);
+        rebuildTornTreePair(cl, indexName);
+    }
+
+    /**
+     * E11 (docs/tasks/2.3.0/08): THE PUBLIC VERIFY — the read-only records-vs-entries
+     * parity (the 71 parity, engine-side). The records side = what the storage serves
+     * for the class (the id-index-driven read in an internal read transaction); the
+     * entries side = the index's search tree walked in its layout order. No writes.
+     *
+     * @param cl        the entity class (the index must be declared on it)
+     * @param indexName the declared index name
+     * @return the parity report (the missing = the records without entries, the stale =
+     *         the entries without records)
+     */
+    public io.github.xdstorage.IndexVerifyReport verifyIndexAgainstRecords(final Class<?> cl,
+            final String indexName) throws XdStorageException, XdStorageConnectionException {
+        requireDeclaredIndex(cl, indexName);
+        final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
+        final io.github.xdstorage.transaction.IXdStorageTransactionManager txManager =
+                services.getTransactionsManager();
+        final io.github.xdstorage.transaction.XdStorageTransaction read =
+                (io.github.xdstorage.transaction.XdStorageTransaction) txManager.beginTransaction(60_000L);
+        try {
+            final IXdStorage storage = services.getStorage();
+            // the records side: what the storage serves (the 71 brute)
+            final java.util.Set<Object> recordIds = new java.util.HashSet<>();
+            for (final Object record : storage.load(cl, read)) {
+                recordIds.add(clInfo.getIdField().get(record));
+            }
+            // the entries side: the search tree walked in its layout order (the tree may
+            // be absent — a fresh storage, the hand-removed trees: zero entries then)
+            final java.util.Set<Object> entryIds = new java.util.HashSet<>();
+            final XdStorageBTree tree = storage.load(XdStorageBTree.class,
+                    new XdStorageBTreeId(clInfo.getClazz(), indexName), read);
+            if (tree != null) {
+                tree.readRange(null, true, null, true, storage, read, (key, value) -> entryIds.add(
+                        ((io.github.xdstorage.search.key.XdStorageSearchIndexKey) key).getObjectId()));
+            }
+            final List<Object> missing = new ArrayList<>();
+            for (final Object id : recordIds) {
+                if (!entryIds.contains(id)) {
+                    missing.add(id);
+                }
+            }
+            final List<Object> stale = new ArrayList<>();
+            for (final Object id : entryIds) {
+                if (!recordIds.contains(id)) {
+                    stale.add(id);
+                }
+            }
+            return new io.github.xdstorage.IndexVerifyReport(cl.getName(), indexName,
+                    recordIds.size(), entryIds.size(), missing, stale);
+        } finally {
+            txManager.rollbackTransaction(read);
+        }
+    }
+
+    /** The declaration gate for the public index surface (the same message as the search paths). */
+    private void requireDeclaredIndex(final Class<?> cl, final String indexName) throws XdStorageException {
+        final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
+        if (clInfo.getIndexes().get(indexName) == null) {
+            throw new XdStorageException("required index '" + indexName + "' for class " + cl.getName()
+                    + " doesn't exist");
+        }
+    }
+
+    /**
      * APPASKS A-2 (docs/tasks/2.3.0/12): whether the class's data directory exists in the
      * folder (the records live — the same spelling the 62-rebuild walk uses).
      */
