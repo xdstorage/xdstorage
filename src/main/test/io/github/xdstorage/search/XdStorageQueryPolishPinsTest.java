@@ -93,13 +93,7 @@ public class XdStorageQueryPolishPinsTest {
     }
 
     @Test
-    @org.junit.jupiter.api.Disabled("QPOLISH FINDING (docs/tasks/2.3.0/22): the no-args query answers 0 "
-            + "records while its javadoc promises match-all — and the ESTATE DEPENDS on the "
-            + "match-nothing behavior: the match-all change broke 63 estate tests across the "
-            + "engine's internal flows (the count/load parity, the backup/upgrade walks, the "
-            + "cache validation). The contract conflict (the javadoc vs the load-bearing "
-            + "empty-answer) needs its own design round; this pin documents the demanded "
-            + "shape and stays disabled until the owner words the resolution")
+    @DisplayName("пин 1: no-args запрос отвечает всеми 4 записями")
     public void theNoArgsQueryMatchesEveryRecord() throws Exception {
         final IXdFileStorage storage = seeded();
         try {

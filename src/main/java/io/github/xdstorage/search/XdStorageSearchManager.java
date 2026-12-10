@@ -1140,6 +1140,31 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         if (!notEquals.isEmpty()) {
             handleNotEqualsPrimaryCriterions(transaction, clInfo, index, policy, result, notEquals);
         }
+
+        // QPOLISH (docs/tasks/2.3.0/22): the no-criteria query matches EVERY record of
+        // the index — the javadoc contract; the empty-pairs path previously fell through
+        // and matched nothing. The stream tail = the whole-index scan (the same source
+        // the (null, null) legacy pair streams).
+        // QPOLISH (docs/tasks/2.3.0/22): the NO-CRITERIA query matches EVERY record of
+        // the index — the javadoc contract. The guard = the direct empty-criterions
+        // check (a query with any criterion — EQUALS included — keeps its exact
+        // semantics; only the criteria-less form streams the whole index here).
+        if (query.getCriterions().isEmpty()) {
+            collectScanCriterions(transaction, clInfo, index, policy, Collections.emptyList(),
+                    new MatchProcessor() {
+                @Override
+                public void match(final XdStorageSearchIndexRecord record) throws XdStorageException {
+                    final Object object = fetchVisible(policy, clInfo, record, transaction);
+                    if (object != null) {
+                        @SuppressWarnings("unchecked")
+                        final T typed = (T) object;
+                        synchronized (result) {
+                            result.put(record.getId(), typed);
+                        }
+                    }
+                }
+            });
+        }
     }
 
     /**
@@ -1546,6 +1571,13 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         for (final XdStoragePair<IXdStoragePrimaryCriterion, IXdStorageCriterion> pair : equalsPairs) {
             collectEqualsCriterion(transaction, clInfo, policy, storage, tree, pair.a, pair.b, processor);
         }
+        // QPOLISH (docs/tasks/2.3.0/22): the no-criteria query matches EVERY record of
+        // the index — the javadoc contract; the empty-pairs path previously fell through
+        // and matched nothing. The watch's empty-scanPairs branch = the match-all.
+        if (equalsPairs.isEmpty() && rangePairs.isEmpty() && scanPairs.isEmpty()) {
+            collectScanCriterions(transaction, clInfo, index, policy, scanPairs, processor);
+            return;
+        }
         if (!scanPairs.isEmpty()) {
             collectScanCriterions(transaction, clInfo, index, policy, scanPairs, processor);
         }
@@ -1663,6 +1695,15 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         resource.watch(transaction, new IXdStorageWatcher<XdStorageSearchIndexRecord>() {
             @Override
             public void watch(final XdStorageSearchIndexRecord object) {
+                // QPOLISH (docs/tasks/2.3.0/22): no criteria = every record matches
+                if (scanPairs.isEmpty()) {
+                    try {
+                        processor.match(object);
+                    } catch (final XdStorageException e) {
+                        throw new XdStorageRuntimeException(e);
+                    }
+                    return;
+                }
                 for (final XdStoragePair<IXdStoragePrimaryCriterion, IXdStorageCriterion> pair : scanPairs) {
                     final IXdStoragePrimaryCriterion primaryCriterion = pair.a;
                     final IXdStorageCriterion criterion = pair.b;

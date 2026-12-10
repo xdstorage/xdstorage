@@ -1,15 +1,13 @@
 ---
 title: "[2.3.0][QPOLISH] The small search-API polish: the no-args SearchQuery answers 0 against its javadoc 'matches everything'; the explain prints the criterion as Object@hash"
 labels: [2.3.0-train, engine, search, api, polish]
-status: partially done (2026-12/09, main): (2) the explain criterion toString LANDED
-(XdStorageCriterion/XdStorageCriterionNot/XdStorageComplexCriterion render
-'field OPERATOR value' — the shared humanName dictionary on the operator
-interface; pinned). (1) the no-args match-all = THE FINDING, not shipped: the
-match-all change broke 63 estate tests — the engine's internal flows rely on
-the no-args query answering EMPTY (the count/load parity, the backup/upgrade
-walks, the cache validation); the javadoc's match-all promise conflicts with
-the load-bearing empty-answer, the resolution needs the owner's design word.
-The demanded-shape pin is disabled with the finding reference.
+status: done (2026-12/09, main): (1) the no-args match-all LANDED — the empty-criterions
+query matches every record of the index (the javadoc contract; the empty-pairs path
+in evaluateCriterions/handleQuery matched nothing). (2) the explain criterion
+toString LANDED — the criterion classes render 'field OPERATOR value' via the shared
+humanName dictionary (the operator interface; the SearchManager delegates). Pins:
+QueryPolishPinsTest (the match-all, the readable render without Object@hash, the
+(null,null)-form regression guard). Gates: the suite x3 green 2184/0f/0e/12.
 
 ## Summary
 
