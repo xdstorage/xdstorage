@@ -1,7 +1,11 @@
 ---
 title: "[2.3.0][ENUMRANGE] The enum range API — a bounded range over an enum-typed index field, with an EXPLICIT order (the name-alphabetical vs the declaration ordinal), instead of the 2.2.0 loud refusal"
 labels: [2.3.0-train, engine, search, feature]
-status: open (filed 2026-12-05 by ENUMBOUNDS 73: the 2.2.0 round normalized the IN elements (the ladder) and refused the range family LOUDLY in both forms — the refusal names this task; the order question is the maintainer's design call, not a silent default)
+status: open — PARTIALLY RESOLVED AROUND (2026-12/10): the enum/List secondary
+fields CAN now carry their own dedicated index (the SECINDEX 20 gate + the IDXREPT
+23 @Repeatable), and the EQUALS/IN normalize the enum constants (the EQIN c43c8f37)
+— the REMAINING core of this task = the RANGE API over the enum-typed index field
+with the explicit order contract. Filed 2026-12-05 by ENUMBOUNDS 73: the 2.2.0 round normalized the IN elements (the ladder) and refused the range family LOUDLY in both forms — the refusal names this task; the order question is the maintainer's design call, not a silent default)
 ---
 
 ## Summary

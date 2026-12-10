@@ -1,7 +1,11 @@
 ---
 title: "[2.3.0][APPASKS] Six engine asks from three real applications — the loud tx-free-lazy refusal, the undeclared-index loudness, the multi-index per class, the unique-index flag, the null-criterion search, the engine-side bulk insert"
 labels: [2.3.0-train, engine, search, api, agent-experience]
-status: open (filed 2026-12-09 from docs/EXPERIENCE-APPS.md + EXPERIENCE-MODEL.md — every ask hit a real round: the task manager, the task board, the solar-system universe)
+status: PARTIALLY DONE (2026-12/10): A-1 the loud tx-free-lazy refusal + A-2 the
+undeclared-index loudness LANDED in 79d9d4c (the LOUDNESS round); A-3 the
+multi-index per class LANDED in the IDXREPT 23 round (54e91fb7, the @Repeatable
++ the container + the repeated-only fossil fix); A-4 the unique flag, A-5 IS NULL,
+A-6 the bulk insert remain open. Filed 2026-12-09 from docs/EXPERIENCE-APPS.md + EXPERIENCE-MODEL.md — every ask hit a real round: the task manager, the task board, the solar-system universe)
 ---
 
 compiled experience of three real applications: the task manager, the task
@@ -14,7 +18,7 @@ application layer that the engine could own. Ordered by the pain.
 
 ## The items
 
-### A-1 (P1) — the loud tx-free-lazy refusal (Q9)
+### A-1 (P1) — the loud tx-free-lazy refusal (Q9) — **DONE, 79d9d4c**
 
 The generated wrapper's lazy getter with NO bound transaction dies with an
 internal `NullPointerException` (`markRollbackOnly` on the null tx — caught
@@ -22,14 +26,14 @@ live by `SolarUniverseModelTest`'s round). Ask: the named refusal
 «the lazy access requires a bound transaction» from the wrapper; the in-tx
 null-reference lazy already returns null cleanly (verified).
 
-### A-2 (P1) — the undeclared-index-name loudness (10/F-B, promoted)
+### A-2 (P1) — the undeclared-index-name loudness (10/F-B, promoted) — **DONE, 79d9d4c**
 
 An undeclared index name answers silently EMPTY on some read paths — the
 application loses data without knowing. Ask: the named exception
 `unknown index <name> for <Class>` uniformly on ALL the read paths (the task
 manager's unknown-indexName = the loud precedent from the 76 round).
 
-### A-3 (P2) — the multi-index per class (Q1/Q2)
+### A-3 (P2) — the multi-index per class (Q1/Q2) — **DONE, the IDXREPT 23 round (54e91fb7)**
 
 `@XdStorageObjectSearchIndex` is non-repeatable, no container. The rankings
 (the ranges over radius/mass) and the enum filters (the type searches) want
