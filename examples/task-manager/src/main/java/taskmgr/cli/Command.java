@@ -76,8 +76,9 @@ public enum Command {
             Option.value("priority", 'P', "1-5", "this priority"),
             Option.value("tag", 't', "NAME", "the tasks carrying this tag"),
             Option.value("due", 'd', "WINDOW", "overdue, today, week, none, before:D, after:D or on:D"),
-            Option.value("query", 'q', "TEXT", "every word of TEXT, in any case, must occur in the title or the"
-                    + " description"),
+            Option.value("query", 'q', "TEXT", "the query: is:open|done, status:NAME, label:NAME, project:NAME,"
+                    + " priority:N, the bare words = the text search (every word must occur); '-' excludes,"
+                    + " e.g. 'is:open label:P0 -draft'"),
             Option.value("sort", Option.NONE, "SORT", "due, priority, status, title, id or updated (due)"),
             Option.flag("desc", Option.NONE, "reverse the sort"),
             Option.value("limit", Option.NONE, "N", "print the first N tasks — the answer says how many there are")},

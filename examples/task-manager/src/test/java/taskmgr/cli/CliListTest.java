@@ -196,6 +196,38 @@ class CliListTest extends CliTestBase {
         assertEquals(List.of("=quoted"), titles(json("list", "-q", "=quoted")));
     }
 
+    @Test
+    void theQueryGrammarSelectsByStatusLabelAndExclusion() {
+        fill();
+
+        assertEquals(List.of("Closed"), titles(json("list", "--query", "is:done")));
+        assertEquals(List.of("Fix the build", "Write notes", "Dated draft", "Loose"),
+                titles(json("list", "--query", "is:open")));
+        assertEquals(List.of("Loose", "Dated draft"),
+                titles(json("list", "--sort", "id", "--query", "status:draft")));
+        assertEquals(List.of("Fix the build", "Closed"),
+                titles(json("list", "--sort", "id", "--query", "label:bug")));
+        assertEquals(List.of("Write notes", "Loose", "Dated draft"),
+                titles(json("list", "--sort", "id", "--query", "-label:bug")));
+        assertEquals(List.of("Fix the build"),
+                titles(json("list", "--query", "is:open label:bug priority:1")));
+        assertEquals(List.of("Fix the build", "Write notes"),
+                titles(json("list", "--query", "project:Engine")));
+        // the grammar composes with the option filters — the storage narrows first, the query after
+        assertTrue(titles(json("list", "--open", "--query", "is:done")).isEmpty());
+        assertEquals(List.of("Closed"), titles(json("list", "--tag", "bug", "--query", "is:done")));
+        // a page counts what the query left, not what the storage returned
+        assertEquals(pageOf(1L, 1L, 5L),
+                json("list", "--query", "is:done", "--limit", "5").document().get("page"));
+
+        // a token the grammar does not know = a usage error naming the valid keys
+        final Answer bad = json("list", "--query", "bogus:x");
+        assertEquals(1, bad.status());
+        assertEquals("USAGE", bad.error().get("code"));
+        assertTrue(bad.error().get("message").toString().contains("bogus"));
+        assertTrue(bad.error().get("message").toString().contains("is"));
+    }
+
     private static Map<String, Object> pageOf(final Object total, final Object shown, final Object limit) {
         final Map<String, Object> page = new LinkedHashMap<>();
         page.put("total", total);

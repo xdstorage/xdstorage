@@ -8,6 +8,7 @@ import taskmgr.model.Project;
 import taskmgr.model.Tag;
 import taskmgr.model.Task;
 import taskmgr.model.TaskStatus;
+import taskmgr.query.TaskQuery;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -177,12 +178,25 @@ final class TasksPanel extends JPanel {
                 refill(statuses, statusChoices(), selectedId(statuses));
                 refill(tags, tagChoices(), selectedId(tags));
                 final DueWindow due = dues.getItemAt(Math.max(0, dues.getSelectedIndex()));
+                // the search bar speaks the query grammar; a text it cannot parse stays a plain
+                // text search — no error dialog in the middle of typing
+                final TaskQuery parsed = parseQuietly(query.getText());
                 final TaskFilter filter = TaskFilter.withText(statusSet(), selectedId(projects), null,
-                        selectedId(tags), due, query.getText());
-                table.setRows(manager.tasks(filter, sort, descending));
+                        selectedId(tags), due, parsed == null ? query.getText() : null);
+                final List<Task> found = manager.tasks(filter, sort, descending);
+                table.setRows(parsed == null ? found : parsed.filter(found));
             });
         } finally {
             refreshing = false;
+        }
+    }
+
+    /** The search-bar query; null when the text is not a valid query — it is searched as plain text then. */
+    private static TaskQuery parseQuietly(final String text) {
+        try {
+            return TaskQuery.parse(text);
+        } catch (final IllegalArgumentException e) {
+            return null;
         }
     }
 

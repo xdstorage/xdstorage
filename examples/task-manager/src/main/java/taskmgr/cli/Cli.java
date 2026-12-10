@@ -19,6 +19,7 @@ import taskmgr.model.Project;
 import taskmgr.model.Tag;
 import taskmgr.model.Task;
 import taskmgr.model.TaskStatus;
+import taskmgr.query.TaskQuery;
 
 import java.awt.GraphicsEnvironment;
 import java.io.Closeable;
@@ -341,16 +342,31 @@ public final class Cli implements Closeable {
         final Long project = options.isSet("no-project") ? Long.valueOf(TaskFilter.UNASSIGNED)
                 : options.value("project") == null ? null : projectRef(manager, options.value("project")).getId();
         final Long tag = options.value("tag") == null ? null : manager.tag(options.value("tag")).getId();
-        final List<Task> found = manager.tasks(values.filter(options, project, tag), sort, options.isSet("desc"));
-        final List<Task> tasks = found.size() > limit ? List.copyOf(found.subList(0, limit)) : found;
+        // a query that parses owns the words: the storage filter runs without the text,
+        // the grammar narrows the sorted answer (the same language as the GUI search bar)
+        final TaskQuery query = options.value("query") == null ? null : query(options.value("query"));
+        final List<Task> found = manager.tasks(
+                values.filter(options, project, tag, query == null ? options.value("query") : null),
+                sort, options.isSet("desc"));
+        final List<Task> filtered = query == null ? found : query.filter(found);
+        final List<Task> tasks = filtered.size() > limit ? List.copyOf(filtered.subList(0, limit)) : filtered;
         // a page says how much of the whole it is — in the text, and in the envelope next to the data
         final Map<String, Object> page = JsonCodec.object("page", JsonCodec.object(
-                "total", (long) found.size(), "shown", (long) tasks.size(),
+                "total", (long) filtered.size(), "shown", (long) tasks.size(),
                 "limit", options.value("limit") == null ? null : Integer.valueOf(limit)));
         emit(Command.LIST, JsonCodec.tasks(tasks), beside(page, warnings), globals,
-                out -> TextOutput.taskList(out, tasks, found.size()));
+                out -> TextOutput.taskList(out, tasks, filtered.size()));
         say(warnings);
         return 0;
+    }
+
+    /** The search query for {@code list --query}; a token the grammar does not know is a usage error. */
+    private static TaskQuery query(final String text) {
+        try {
+            return TaskQuery.parse(text);
+        } catch (final IllegalArgumentException e) {
+            throw new AppException.Usage("--query: " + e.getMessage());
+        }
     }
 
     private int show(final Options options, final Globals globals) {

@@ -203,6 +203,30 @@ class ScreensTest {
     }
 
     @Test
+    @DisplayName("the search bar speaks the query grammar: the status buckets, the negation, the labels; "
+            + "a text it cannot parse stays a plain text search")
+    void theSearchBarSpeaksTheQueryGrammar() {
+        fill();
+        final TasksPanel tasks = screens.tasks();
+        tasks.refresh();
+
+        tasks.search("is:done");
+        assertEquals(List.of("Done"), taskTitles());
+        tasks.search("is:open");
+        assertEquals(List.of("Late", "Today", "Soon"), taskTitles());
+        tasks.search("is:open -today");
+        assertEquals(List.of("Late", "Soon"), taskTitles());
+        tasks.search("is:open label:bug");
+        assertEquals(List.of("Late"), taskTitles());
+        // the empty field is match-all again
+        tasks.search("");
+        assertEquals(List.of("Late", "Today", "Soon", "Done"), taskTitles());
+        // a colon text the grammar does not know is searched as plain words — no error dialog
+        tasks.search("unknown:key");
+        assertTrue(host.failures.isEmpty(), String.valueOf(host.failures));
+    }
+
+    @Test
     @DisplayName("done and delete act on the selected rows; delete asks first")
     void theActionsActOnTheSelection() {
         fill();
