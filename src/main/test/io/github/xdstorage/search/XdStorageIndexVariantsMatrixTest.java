@@ -63,9 +63,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * V7 java.time (Instant/LocalDate/LocalDateTime/Duration — объявленные поля);
  * V7b secondary вне indexFieldNames = 0 + WARNING (дисклейм SECINDEX); V8 UUID;
  * V9 малая страница t=8 на 300 записях; V10 child-join (childrenIndexes);
- * V11 НАХОДКА: аннотация НЕ repeatable — два индекса на классе не объявить
- * (docs/tasks/2.3.0/23); V12 explain Hash/BTree; V4 также пинует громкий отказ
- * enum-диапазонов (task 2.3.0/01).</p>
+ * V11 Повторяемая аннотация (IDXREPT 23): два индекса класса обслуживают,
+ * reopen держит деревья, пин на мета-аннотации; V12 explain Hash/BTree; V4
+ * также пинует громкий отказ enum-диапазонов (task 2.3.0/01).</p>
  *
  * <p>Всё на @TempDir; живые базы не затрагиваются.</p>
  */
@@ -679,14 +679,69 @@ public class XdStorageIndexVariantsMatrixTest {
         }
     }
 
+    @XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsClassObjects)
+    @XdStorageObjectSearchIndex(indexName = "v11_by_name_idx", indexFieldNames = {"name"})
+    @XdStorageObjectSearchIndex(indexName = "v11_by_tag_idx", indexFieldNames = {"tag"})
+    public static class V11MultiIndex {
+        @XdStorageObjectId
+        private String id;
+        private String name;
+        private String tag;
+
+        public String getId() { return id; }
+        public void setId(final String id) { this.id = id; }
+        public String getName() { return name; }
+        public void setName(final String name) { this.name = name; }
+        public String getTag() { return tag; }
+        public void setTag(final String tag) { this.tag = tag; }
+    }
+
     @Test
-    @DisplayName("V11 НАХОДКА: @XdStorageObjectSearchIndex не repeatable — второй индекс класса не объявить")
-    public void v11TheSearchIndexAnnotationIsNotRepeatable() {
-        assertTrue(!XdStorageObjectSearchIndex.class.isAnnotationPresent(java.lang.annotation.Repeatable.class),
-                "пин текущего состояния: buildIndexes циклит getAnnotationsByType и javadoc "
-                        + "зовёт аннотацию repeatable, но @Repeatable на ней нет — объявить два "
-                        + "поисковых индекса одного класса нельзя (ошибка компиляции); "
-                        + "когда починят — перевернуть в assertTrue (см. составную задачу)");
+    @DisplayName("V11 повторяемая аннотация (IDXREPT 23): оба индекса класса обслуживают, reopen держит деревья")
+    public void v11BothIndexesOfTheClassServeAndSurviveReopen() throws Exception {
+        final IXdFileStorage s = open("v11");
+        try {
+            final IXdStorageTransaction tx = s.beginTransaction(60_000L);
+            for (int n = 0; n < 3; ++n) {
+                final V11MultiIndex r = new V11MultiIndex();
+                r.setId("id-" + n);
+                r.setName("name-" + n);
+                r.setTag("tag-" + n);
+                s.save(r, tx);
+            }
+            s.commitTransaction(tx);
+            assertEquals(1, sizeOf(s, V11MultiIndex.class, "v11_by_name_idx",
+                    new XdStorageSearchQuery(new XdStoragePrimaryCriterion(
+                            IXdStorageCriterionOperator.EQUALS, "name-1"), null)));
+            assertEquals(1, sizeOf(s, V11MultiIndex.class, "v11_by_tag_idx",
+                    new XdStorageSearchQuery(new XdStoragePrimaryCriterion(
+                            IXdStorageCriterionOperator.EQUALS, "tag-2"), null)));
+        } finally {
+            s.shutdown();
+        }
+        // the reopen: both trees rebuild from the repeated declarations and serve again
+        final IXdFileStorage reopened = open("v11");
+        try {
+            assertEquals(3, sizeOf(reopened, V11MultiIndex.class, "v11_by_name_idx",
+                    new XdStorageSearchQuery(new XdStoragePrimaryCriterion(
+                            IXdStorageCriterionOperator.IN,
+                            Arrays.asList("name-0", "name-1", "name-2")), null)));
+            assertEquals(1, sizeOf(reopened, V11MultiIndex.class, "v11_by_tag_idx",
+                    new XdStorageSearchQuery(new XdStoragePrimaryCriterion(
+                            IXdStorageCriterionOperator.EQUALS, "tag-1"), null)));
+        } finally {
+            reopened.shutdown();
+        }
+    }
+
+    @Test
+    @DisplayName("V11 пин: @XdStorageObjectSearchIndex repeatable — мета-аннотация на месте (IDXREPT 23)")
+    public void v11TheSearchIndexAnnotationIsRepeatable() {
+        assertTrue(XdStorageObjectSearchIndex.class.isAnnotationPresent(
+                        java.lang.annotation.Repeatable.class),
+                "the declaration side must honor the builder's repeatable contract "
+                        + "(getAnnotationsByType loop; the container "
+                        + "XdStorageObjectSearchIndexes synthesizes under the hood)");
     }
 
     @Test

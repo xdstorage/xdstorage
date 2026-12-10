@@ -44,6 +44,9 @@ public static class Task {
 - The **first** field of `indexFieldNames` is the *primary index value* — the queries
   below run against it. The remaining entries become filterable secondary values (§3.5).
 - `indexName` is what you pass to every query — an unknown name throws `XdStorageException`.
+- The annotation is **repeatable**: one class may declare several search indexes —
+  an independent primary key per query shape (e.g. by `name` and by `tag`); each
+  declaration names its own `indexName`, and every index gets its own B+tree pair.
 - `t` is the B+tree minimum degree (default 64; the configuration-study optimum —
   [PERFORMANCE-RECOMMENDATIONS.md](PERFORMANCE-RECOMMENDATIONS.md)). Leave it alone
   unless you have measured a reason.

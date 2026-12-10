@@ -16,7 +16,6 @@ package io.github.xdstorage.utils;
 import io.github.xdstorage.annotations.*;
 import io.github.xdstorage.search.XdStorageSearchIndex;
 import java.lang.reflect.Type;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -41,8 +40,13 @@ public final class XdStorageClassIndexBuilder {
      */
     public static Map<String, XdStorageSearchIndex> buildIndexes(final Class<?> cl, final Map<String,
             XdStorageObjectField> fields) {
-        if (!cl.isAnnotationPresent(XdStorageObjectSearchIndex.class)) return Collections.emptyMap();
-
+        // IDXREPT (docs/tasks/2.3.0/23): the guard here was the singular-form fossil —
+        // isAnnotationPresent(XdStorageObjectSearchIndex.class) is FALSE for a class
+        // declaring ONLY repeated instances (their direct presence is the synthesized
+        // CONTAINER annotation; getAnnotation per-type returns null), so a fully
+        // repeatable declaration yielded the empty map and the class silently lost
+        // every search index. getAnnotationsByType sees through the container — the
+        // loop below alone is the truth; no annotations = the empty map.
         final Map<String, XdStorageSearchIndex> indexes = new HashMap<>();
         final XdStorageObjectIdField idField = XdStorageClassMetadataRegistry.getClassIdField(cl);
 

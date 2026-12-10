@@ -14,6 +14,7 @@
 package io.github.xdstorage.annotations;
 
 import java.lang.annotation.ElementType;
+import java.lang.annotation.Repeatable;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
@@ -22,6 +23,12 @@ import java.lang.annotation.Target;
  * Declares a named search index over the entity's fields — the surface queried by
  * {@code IXdFileStorage.load(cl, indexName, query)} and {@code count(...)}.
  *
+ * <p><b>Repeatable</b>: one class may declare several search indexes (IDXREPT,
+ * docs/tasks/2.3.0/23) — an independent primary key per query shape; each
+ * declaration names its own {@code indexName()}. The builder has always iterated
+ * the repeated instances ({@code getAnnotationsByType}); this meta-annotation is
+ * what makes the declaration side legal.
+ *
  * <p>The FIRST declared index field is the index's PRIMARY value: it becomes the
  * B+tree key that {@code XdStoragePrimaryCriterion} compares against and the value
  * ORDER BY sorts on; the remaining fields are stored alongside each record and answer
@@ -29,6 +36,7 @@ import java.lang.annotation.Target;
  * {@code childrenIndexes()} joins child-class indexes into the query plan (see
  * {@link XdStorageObjectChildSearchIndex}).
  */
+@Repeatable(XdStorageObjectSearchIndexes.class)
 @Target(value = ElementType.TYPE)
 @Retention(value = RetentionPolicy.RUNTIME)
 public @interface XdStorageObjectSearchIndex {

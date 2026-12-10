@@ -41,10 +41,11 @@ manual: [GUIDE](GUIDE.md); the deep model companion: [MODEL-GUIDE](MODEL-GUIDE.m
    until the app sets the back-reference itself. Confirmed by the owner as
    by-design. Not a defect — but nobody guesses it up front
    (`MoonPlanetReferenceLoadTest`).
-2. **ONE search index per class** — `@XdStorageObjectSearchIndex` is
-   non-repeatable and no container exists. Every class gets exactly one primary
-   field; everything else filters client-side. The dominant-lookup-field choice
-   is a real design decision per class.
+2. **Search indexes are repeatable now** (IDXREPT 2.3.0/23, 2026-12/10) —
+   `@XdStorageObjectSearchIndex` may be declared several times per class, one
+   primary lookup each (was: one index per class, everything else filtered
+   client-side — the old constraint that shaped many of the workarounds in
+   this doc).
 3. **A getter without a setter is silently dropped from persistence** — a
    metadata WARN only, the field never round-trips. Audit the accessors once
    per model; the Lombok-generated pairs count.

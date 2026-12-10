@@ -87,7 +87,7 @@ The hard rules — violating any of them fails fast except where marked:
 | `@XdStorageObjectPolicy` | class | the storage shape | the default embeds; top-level entities must opt out explicitly |
 | `@XdStorageObjectId` | field | marks the id | `Long`/`Integer`/`String`; a `String` id still requires the annotation — the message names it |
 | `@XdStorageObjectIdIndexType` | class | the id index's physical type | `Hash` (default) for point lookups; `BTree` for ordered ids and ~2× bulk inserts |
-| `@XdStorageObjectSearchIndex` | class | a named secondary index | **exactly ONE per class** — the annotation is non-repeatable and no container exists (§ 9) |
+| `@XdStorageObjectSearchIndex` | class | a named secondary index | **repeatable** — several indexes per class, one primary lookup each; `indexName` is unique per class (§ 9) |
 | `@XdStorageObjectChildSearchIndex` | inside the search index | attaches child-class indexes | `childFieldName` is on THIS class, `childClassIndexName` is declared on the child |
 | `@XdStorageObjectFieldProperties` | field | the length, the id generator | the reopen burns the unused Hi-Lo batch remainder (≤ batch−1 ids) — cosmetic |
 | `@XdStorageAutoSave` | parent's field | the cascade upsert | the cascade is NOT a delete-cascade and NOT a collection-population service (§ 6) |
@@ -295,11 +295,11 @@ storage.load(Planet.class, item -> true);
 
 ## 9. Search integration
 
-- **One index per class.** `@XdStorageObjectSearchIndex` is non-repeatable; no container
-  annotation exists. Plan the single index around the class's dominant lookup: the FIRST
-  field of `indexFieldNames` is the primary (the B+tree seek), the remaining fields are
-  filterable after the lookup. Cross-class needs ride `childrenIndexes`.
-- With one index gone, the rest of the lookups are client-side: load by the indexed field,
+- **Repeatable indexes.** `@XdStorageObjectSearchIndex` may be declared several times
+  per class (IDXREPT 2.3.0/23) — an independent primary per query shape. Per index:
+  the FIRST field of `indexFieldNames` is the primary (the B+tree seek), the remaining
+  fields are filterable after the lookup. Cross-class needs ride `childrenIndexes`.
+- The lookups no index serves stay client-side: load by an indexed field,
   filter in the application (`examples/solar-system`'s `planets --type` does exactly this).
 - **The undeclared index name can answer silently empty** on some read paths — no error,
   no warning (task 2.3.0/10 F-B). Until the engine refuses uniformly, validate index names

@@ -1,17 +1,25 @@
 ---
 title: "[2.3.0][IDXREPT] @XdStorageObjectSearchIndex is not repeatable — the second search index of one class cannot be declared, against the builder's repeatable contract"
 labels: [2.3.0-train, engine, search, api, bug]
-status: open (2026-12/10, filed from the owner-requested index-variants matrix audit;
-the matrix test landed green 13/13 on main, uncommitted — the V11 pin holds the
-finding until this task lands)
+status: done (2026-12/10, same day): the fix = @Repeatable + the container
+XdStorageObjectSearchIndexes AND the second half of the finding — the builder's
+isAnnotationPresent GUARD was the singular-form fossil (false for a
+repeated-only class: the direct presence is the container, getAnnotation per
+type returns null) — the class silently lost every search index even with the
+meta-annotation in place; the guard dropped (the getAnnotationsByType loop
+alone is the truth). The matrix V11 = the live two-index fixture (both
+indexes serve, the reopen keeps both trees) + the flipped meta-annotation
+pin; SEARCH-GUIDE names the repeated form. Gates: the matrix 14/14, the full
+suite green ×3.
 provenance: the owner's verify-the-annotation-combinations round (2026-12/10);
 the finding surfaced as a compile error at the declaration site, then the
 builder-side contract check
 
 ## Summary
 
-The index-variants matrix (XdStorageIndexVariantsMatrixTest, 13 tests green)
-verified the annotation combinations live — single/multi-field, enum primary and
+The index-variants matrix (XdStorageIndexVariantsMatrixTest, 14 tests green
+after the V11 fixture joins) verified the annotation combinations live —
+single/multi-field, enum primary and
 secondary, List secondary, numeric and java.time and UUID primaries, the small
 page t=8, the child join, the Hash/BTree id-index types, the explain plans.
 One combination is broken:
@@ -67,17 +75,20 @@ Everything else either works or is already disclosed/filed — no new fix items:
 
 ## Acceptance
 
-- [ ] `@Repeatable(XdStorageObjectSearchIndexes.class)` on the annotation +
+- [x] `@Repeatable(XdStorageObjectSearchIndexes.class)` on the annotation +
       the container `XdStorageObjectSearchIndexes` (the release=8-compatible
       plain form).
-- [ ] The live two-index fixture in the matrix: both indexes of one class
+- [x] The live two-index fixture in the matrix: both indexes of one class
       serve their own primary EQUALS; the reopen keeps both trees.
-- [ ] The V11 pin in XdStorageIndexVariantsMatrixTest flips to
-      `assertTrue(isAnnotationPresent(Repeatable.class))` (the pin's message
-      already names the flip).
-- [ ] The builder javadoc's «(repeatable)» becomes true; the SEARCH-GUIDE
-      names the repeated form if the guide speaks about the one-index-per-class
-      shape anywhere.
+- [x] The V11 pin in XdStorageIndexVariantsMatrixTest flips to
+      `assertTrue(isAnnotationPresent(Repeatable.class))`.
+- [x] The builder javadoc's «(repeatable)» becomes true; the SEARCH-GUIDE
+      names the repeated form.
+- [x] THE SECOND HALF found during the fix: the builder's
+      `isAnnotationPresent` guard (the singular-form fossil) silently
+      discarded a repeated-only class — dropped; the reflection probe pinned
+      the semantics (`isAnnotationPresent` = false, `getAnnotationsByType`
+      = 2 on the repeated-only class).
 
 Estimate: ~0.5 session.
 
