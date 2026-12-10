@@ -1,9 +1,11 @@
 ---
 title: "[2.3.0][EQIN] EQUALS on a secondary field doesn't normalize the enum constant while IN does — the documented 'the same normalization' holds only for IN"
 labels: [2.3.0-train, P1, engine, search, bug]
-status: open (filed 2026-12-10 from the independent application attempt on the
-2.2.1 artifact; verified on main: the EQUALS branch compares the bare equals,
-the IN branch goes through the normalizing ladder)
+status: done (2026-12-10, the fix landed in c43c8f37 EQIN: the secondary-field
+EQUALS normalizes the enum constants through the shared ladder — the bare-equals
+asymmetry removed; the pin EQINNormalizationPinTest: the enum-constant criterion
+on the String secondary 0 -> the correct matches; filed 2026-12-10 from the
+independent application attempt on the 2.2.1 artifact)
 ---
 
 ## Summary
