@@ -194,7 +194,9 @@ never below 8 — see [Performance](#performance)).
 
 Declares a named secondary index over one or more fields. The **first** field of `indexFieldNames` is the
 *primary* index value (backed by a B+tree — the fast path for `EQUALS` queries); the remaining fields are
-secondary values filterable after the lookup. `childrenIndexes` attaches indexes of child objects
+secondary values filterable after the lookup. The annotation is **repeatable** — several search indexes per
+class are allowed, an independent primary lookup each; every declaration names its own `indexName`.
+`childrenIndexes` attaches indexes of child objects
 (`childFieldName` is the field on this class, `childClassIndexName` is the index name declared on the child
 class).
 

@@ -75,7 +75,7 @@ There are **no native dependencies** and **no external databases** — everythin
 | Module (package) | Files | Purpose |
 |---|---|---|
 | `io.github.xdstorage` | 4 | Core facade (`XdStorage`, `XdStorageProvider`), config (`XdStorageConfig`), policies (`XdStoragePolicy`), metrics (`XdStorageMetrics`) |
-| `io.github.xdstorage.annotations` | 9 | Class-level and field-level annotations (`@XdStorageObjectId`, `@XdStorageObjectPolicy`, `@XdStorageObjectSearchIndex`, `@XdStorageParentObject`, `@XdStorageAutoSave`, etc.) |
+| `io.github.xdstorage.annotations` | 10 | Class-level and field-level annotations (`@XdStorageObjectId`, `@XdStorageObjectPolicy`, `@XdStorageObjectSearchIndex` + the `XdStorageObjectSearchIndexes` repeat container, `@XdStorageParentObject`, `@XdStorageAutoSave`, etc.) |
 | `io.github.xdstorage.btree` | 6 | B+tree implementation (`XdStorageBTree`, `XdStorageBTreeNode`, `XdStorageBTreeId`, invariants, viewer) |
 | `io.github.xdstorage.code` | 16 | Runtime code generation: simple wrappers, unmodifiable wrappers, observable wrappers, abstract class generators, block getters/setters generators |
 | `io.github.xdstorage.exceptions` | 6 | Exception hierarchy (`XdStorageException` → `XdStorageRuntimeException`, `XdStorageConnectionException`, `XdStorageIOException`, `XdStorageReferenceInvisibleException`) |

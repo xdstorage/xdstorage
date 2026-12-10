@@ -33,16 +33,17 @@ operations CLI), `docs/MODEL-GUIDE.md` (the deep contracts), `docs/SEARCH-GUIDE.
 2. `@XdStorageObjectPolicy(StoreAsClassObjects)` — the default is EMBEDDED;
    the top-level entity without the policy disappears as a class.
 3. `@XdStorageObjectId` on a `Long`/`Integer`/`String` id.
-4. EXACTLY ONE `@XdStorageObjectSearchIndex` (non-repeatable, no container):
-   the dominant equality field FIRST in `indexFieldNames`; everything else
+4. `@XdStorageObjectSearchIndex` is **repeatable** (IDXREPT 2.3.0/23): several
+   indexes per class, an independent primary lookup each; per index the
+   dominant equality field FIRST in `indexFieldNames`; everything else
    filters client-side.
 5. The relations: `@XdStorageAutoSave` on the parent's collection AND
    `@XdStorageParentObject` on the child's back-reference — both, or the
    relation does not exist (no cascade, no vetoes).
 6. The enums = the immutable name-strings (the rename breaks the stored
    values); `java.time` limited to Instant/LocalDate/LocalDateTime/Duration.
-7. The planet-scale plan: ONE index forces the primary-field choice; the rest
-   filters client-side.
+7. The primary-field choice stays the design decision per index: the FIRST
+   `indexFieldNames` entry is the B+tree seek; the rest filters client-side.
 
 ## The write patterns
 
