@@ -20,7 +20,7 @@ tools_jar="$here/tools/xdstorage-tools/target/xdstorage-tools-2.3.0.jar"
 app_classes="$here/$app/target/classes"
 
 [ -f "$tm_jar" ] || { echo "the task-manager jar missing — building"; (cd "$here/$app" && mvn -q package -DskipTests); }
-[ -f "$tools_jar" ] || { echo "the tools jar missing — building"; (cd "$here/tools/xdstorage-tools" && mvn -q package -DskipTests); }
+[ -f "$tools_jar" ] || { echo "the tools jar missing — building"; (cd "$here" && mvn -q -f tools/xdstorage-tools package -DskipTests); }
 
 rm -rf "$work"; mkdir -p "$work"
 cp_txt="$here/$app/target/cp.txt"

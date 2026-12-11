@@ -33,6 +33,17 @@ current code, stated so embedding surprises are design-time, not production-time
 - **Timeouts are enforced lazily:** a timed-out transaction is actually rolled back when a lock wait,
   record latch, or the rollback-only sweeper trips — not by an independent expiry timer.
 
+
+**The read-only MOUNT (MULTIREAD, 2.3.0/28).** A second process may open the same
+folder WITHOUT the writer seat: `XdStorageConfig.builder().readOnlyMount(true).build()`
+— no exclusive lock is taken, no open-time writes happen (the format marker, the
+MODEL.yaml refresh and the stale-.tmp sweep are skipped), and every mutation refuses.
+The mount serves the committed state **as of the mount** (the snapshot semantics — the
+writer's later commits become visible at the next mount). The single-writer contract
+stands untouched: the writer's seat is not taken, not shared, not weakened. This is
+what the agent surfaces (the sidecar/the MCP, read-only by default) sit on — see
+[AGENT-ACCESS-GUIDE](AGENT-ACCESS-GUIDE.md).
+
 ## The exception-surface contract (EXSURF 78)
 
 The library guarantees an unambiguous exception surface — the consumer's catch → rollback flow works

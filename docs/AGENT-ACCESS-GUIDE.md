@@ -200,6 +200,17 @@ application classpath, filter the JSON lines — the agents' recipes do `grep '^
 | `plan: FULL SCAN …` (the shell) | no predicate sits on a declared index's first field — the whole class was read and filtered; fine at the human scale, a cost signal at the growth |
 | the SLF4J provider warnings inside the MCP stream | the mixed application classpath carries a logback — filter the JSON lines (`grep '^{')`) |
 
+## The runnable showcase
+
+The whole complex in one command —
+[scripts/agent-memory-demo.sh](../scripts/agent-memory-demo.sh): the owner declares the
+schema (the seed task puts the class into MODEL.yaml), the sidecar `--write` becomes the
+seat holder, the «agent» writes its memory notes through the gated POST /write (every
+answer verified), the lock-free readers open BESIDE the seat holder (the lock-free
+inspect + the read-only MOUNT sidecar — MULTIREAD), a new agent reads the memory through
+the MCP `storage_export`. The base stays for the poke-around
+(`./scripts/xdshell.sh <app-dir> <the demo base>`).
+
 ## The references
 
 - [SHELL-GUIDE](SHELL-GUIDE.md) — the interactive session (the same base, the same rules);

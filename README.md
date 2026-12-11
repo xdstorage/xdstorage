@@ -122,7 +122,7 @@ generate them while the application is built — the `xdstorage-codegen-maven-pl
 - **Run on a JRE.** Wrappers generate at build time (the Maven plugin or the CLI — both
   published to Central): no JDK, no `./gencode`, a read-only working directory is fine, and
   the cold start is 2× faster without runtime codegen (FP-3/08).
-- **The operations CLI on Maven Central.** One shaded jar (`xdstorage-tools`), 12 subcommands,
+- **The operations CLI on Maven Central.** One shaded jar (`xdstorage-tools`), 14 subcommands,
   the uniform 0/1/2/3 exit contract, `--json` (56) — beside `backupTo(Path)` (15),
   `schema-diff`/`migrate` (17), the agent adoption walkthrough script (57) and the interactive
   `shell` (14): one session over one open storage — status/classes/schema/find/get/count/
