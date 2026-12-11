@@ -146,6 +146,58 @@ application (e.g. `task-manager add "seed" -p … -s done`) — the MODEL gains 
 and the agents' writes pass the trust gate. This is deliberate: the tools never invent
 a schema; the schema is the owner's declaration.
 
+## The memory pattern — the transfer of the working knowledge
+
+The killer use case of the whole complex: **an agent's working memory that survives
+the process**. The session N notes what it learned; the session N+1 reads it back and
+answers with the accumulated experience. The storage IS the memory: the readable YAML
+records, the trust gate, the no-seat reads beside the owner's application.
+
+### The loop
+
+1. **The owner declares the schema** — once: the application's classes (the notes'
+   carrier) must reach MODEL.yaml. The ritual: `task-manager add "[seed] …" -s done`
+   — one record through the application, the MODEL gains the class, the agents' writes
+   pass the trust gate. (The tools never invent a schema — the schema is the owner's
+   declaration.)
+2. **The write door**: `xdstorage sidecar <folder> --write` — the seat holder. The
+   agent POSTs its notes: `{"op":"save","class":"Task","fields":{…}}` — the answers
+   VERIFIED (`"ok":true` or the loud refusal naming the way out).
+3. **The process dies.** The notes survive: the readable YAML fragments on disk.
+4. **The next session** (any process, any language): `GET /export?class=…` or the MCP
+   `storage_export` — the notes return into the context; `storage_query` — the indexed
+   retrieval (on the settled bases; § The seat and the mount).
+5. **The audit**: the owner opens the folder in the editor and READS what the agents
+   remember — no tool needed, that is what the human-readable format is for.
+
+### The reference implementations (all in the repo)
+
+- [scripts/agent-memory-demo.sh](../scripts/agent-memory-demo.sh) — the 6-step scripted
+  loop (the schema seed → the gated writes → the lock-free readers beside the seat →
+  the MCP read-back);
+- [scripts/qwen_memory_chat.py](../scripts/qwen_memory_chat.py) — the llama.cpp-served
+  local model reading the whole memory through the sidecar (the dump-and-ask v1: the
+  memory in the system prompt, the answers citing the note slugs);
+- [scripts/qwen_memory_eval.md](../scripts/qwen_memory_eval.md) — the memory-quality
+  eval: the five questions, the source notes, the grading scale, and the CONTROL run
+  (the same questions without the memory — the delta is the experiment's number).
+
+### The rules the experiment taught
+
+- **The version alignment**: the mount and the writer run the SAME engine version —
+  the mixed versions trigger the index-maintenance writes the mount refuses (§ The
+  seat and the mount);
+- **The scalars only**: the notes = the flat fields; the relations/collections go
+  through the application's write sequences;
+- **The truncation cuts the corrections first**: if the memory view truncates the
+  note bodies, the model invents confidently from the heads — the eval caught the
+  700-char limit hiding a fresh correction at a note's tail; keep the tails (or the
+  indexed retrieval, when the base outgrows the context);
+- **The `/no_think` lever**: the reasoning models think long on the diagnostic
+  questions — the QWEN3 soft switch in the question text keeps the loop snappy;
+- **The control run**: the memory's value = measured against the same questions
+  without the memory — never asserted, always measured.
+
 ## The MCP reference
 
 The agent runtimes mount the server by config (the shape every MCP client accepts;
