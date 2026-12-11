@@ -1,7 +1,18 @@
 ---
 title: "[2.3.0][QWENMEM] The QWEN experiment — the owner's local QWEN (on the GPU) wired to the storage as the agent memory through the sidecar/MCP: the agent remembers between sessions"
 labels: [2.3.0-train, agents, experiment]
-status: open (filed 2026-12-11 by the owner's request: «нужно qwen который у меня на видюхе
+status: done (2026-12-12, feature/agent-memory): THE EXPERIMENT PROVED — the llama.cpp
+QWEN (Qwen3.8-35B-A3B-Distill, the owner's GPU) answered with MY memory: the question 1
+(the folder lock) = 10/10 with the note slugs cited; the question 2 (the hardest — the
+test of the FRESH correction) = 10/10: the version-mix diagnosis, the
+loadTreeServingRebuild mechanism, the suites, the 31 IDXCONC pointer, the release-
+checklist lesson — all from the memory. The eval found TWO bonus items: the bulk-index
+engine bug (32 BULKINDEX, P1) and the token-truncation lesson (the corrections live at
+the tails of the long notes — the 700-char cut made the model confidently hallucinate
+the mechanism; the 2000-char limit fixed it). The memory loop = PROVEN end to end:
+the assistant's notes → the base → another model cites them. The open follow-ups:
+the QWEN writes (the function-calling round), the v2 indexed selection (the token
+economy as the base grows).: «нужно qwen который у меня на видюхе
 будет крутиться подружить с твоими знаниями» — THE EXPERIMENT REMINDER TASK; the
 foundation landed the same day: the sidecar (13), the MCP (26), the gated writes (27))
 

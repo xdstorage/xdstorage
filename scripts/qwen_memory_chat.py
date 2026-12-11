@@ -23,13 +23,14 @@ QWEN_MODEL (default qwen), SIDECAR (default http://127.0.0.1:18096).
 """
 
 import json
+import re
 import sys
 import urllib.request
 
 QWEN_URL = __import__("os").environ.get("QWEN_URL", "http://127.0.0.1:8080/v1/chat/completions")
 QWEN_MODEL = __import__("os").environ.get("QWEN_MODEL", "qwen")
 SIDECAR = __import__("os").environ.get("SIDECAR", "http://127.0.0.1:18096")
-BODY_LIMIT = 700  # the chars per note — the memory fits the context comfortably
+BODY_LIMIT = 2000  # the chars per note — the CORRECTIONS live at the tails of the long notes: the truncation cut the fresh fix from the model (the eval found it)
 
 
 def http_get(url: str) -> str:
@@ -62,6 +63,8 @@ def ask(memory: str, messages: list) -> str:
         "If the memory does not cover the question — say so plainly.\n\n"
         "=== THE PROJECT MEMORY ===\n" + memory + "\n=== END OF THE MEMORY ==="
     )
+    print("   … the QWEN is thinking (the ~35k-token prefill + the reasoning;"
+          " the first answer can take 5–30 minutes — the next ones come faster) …")
     payload = json.dumps({
         "model": QWEN_MODEL,
         "messages": [{"role": "system", "content": system}] + messages,
@@ -69,9 +72,11 @@ def ask(memory: str, messages: list) -> str:
     }).encode("utf-8")
     request = urllib.request.Request(QWEN_URL, data=payload,
                                      headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=300) as response:
+    with urllib.request.urlopen(request, timeout=1800) as response:
         answer = json.loads(response.read().decode("utf-8"))
-    return answer["choices"][0]["message"]["content"]
+    content = answer["choices"][0]["message"]["content"] or ""
+    # the reasoning models inline the <think> block into the content — strip it
+    return re.sub(r"<think>.*?</think>", "", content, flags=__import__("re").S).strip()
 
 
 def main() -> None:
@@ -87,7 +92,8 @@ def main() -> None:
             break
         messages.append({"role": "user", "content": question})
         answer = ask(memory, messages)
-        messages.append({"role": "assistant", "content": answer})
+        messages.clear()  # the standalone Q&A: the memory lives in the system prompt;
+                          # the growing history would re-prefill and slow every next question
         print("---")
         print(answer)
         print("---")
