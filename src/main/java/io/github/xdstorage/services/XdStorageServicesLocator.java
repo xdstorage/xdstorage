@@ -608,7 +608,23 @@ public class XdStorageServicesLocator {
      * Called once when the storage closes.
      */
     public void shutdown() {
+        // BULKINDEX (docs/tasks/2.3.0/32): the daemon worker pool + the immediate process
+        // exit killed the ASYNC writes mid-flight (the index tree header torn after a
+        // clean commit+shutdown — the agent-memory experiment's find). The shutdown()
+        // CALL must DRAIN the pool (the bounded await); the FORGOTTEN shutdown (the JVM
+        // exit without the call) still cannot hang the JVM — the threads stay daemon.
         this.executor.shutdown();
+        try {
+            if (!this.executor.awaitTermination(30, java.util.concurrent.TimeUnit.SECONDS)) {
+                final java.util.List<Runnable> neverRan = this.executor.shutdownNow();
+                org.slf4j.LoggerFactory.getLogger(XdStorageServicesLocator.class).warn(
+                        "the worker pool did not drain in 30s — {} queued task(s) dropped"
+                        + " (the writes may be incomplete)", neverRan.size());
+            }
+        } catch (final InterruptedException drainInterrupted) {
+            Thread.currentThread().interrupt();
+            this.executor.shutdownNow();
+        }
         this.canonicalInstances.clear();
         // FNKEY: release FK resources so their changeRegistry / cache does not
         // pollute the next storage (the same resourceId = class-based key is reused).

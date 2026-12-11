@@ -3,6 +3,7 @@ package io.github.xdstorage.entities;
 import io.github.xdstorage.XdStoragePolicy;
 import io.github.xdstorage.annotations.XdStorageObjectId;
 import io.github.xdstorage.annotations.XdStorageObjectPolicy;
+import io.github.xdstorage.annotations.XdStorageObjectSearchIndex;
 
 import java.util.List;
 
@@ -17,10 +18,7 @@ import java.util.List;
  * includes this test tree.</p>
  */
 @XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsClassObjects)
-// THE SEARCH INDEX REMOVED (the experiment v1): the bulk import of 71 records with the
-// index produced a header-only tree (the node records never folded) — the engine bug
-// filed as docs/tasks/2.3.0/32-bulk-index-tree.md; the v1 harness reads via load-all
-// (the export), the indexed seek returns in v2 with the bug fix.
+@XdStorageObjectSearchIndex(indexName = "by_slug", indexFieldNames = {"slug"})
 public class MemoryEntry {
 
     @XdStorageObjectId

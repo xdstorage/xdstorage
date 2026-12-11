@@ -1,9 +1,12 @@
----
-title: "[2.3.0][BULKINDEX] The bulk-tx save with a search index leaves the index tree file TORN — the header truncated mid-field, no EOF sentinel, unreadable at the next open"
-labels: [2.3.0-train, engine, bug, P1]
-status: open (filed 2026-12-12 from the agent-memory experiment: the ONE-TRANSACTION bulk
-save of 71 records with a declared search index produced an UNREADABLE index tree —
-the experiment's first engine find)
+title: "[2.3.0][IDXTORN] The index tree files are outside the atomic-write family — a kill during the checkpoint fold leaves a torn tree the recovery does not recognize; plus the misleading «invalid state» read error"
+title: "[2.3.0][IDXTORN] The bulk-tx save with a search index leaves the index tree file TORN — the header truncated mid-field, no EOF sentinel, unreadable at the next open"
+labels: [2.3.0-train, engine, resilience, reliability]
+status: reframed (2026-12-12): THE FILED PREMISE WAS WRONG — the "torn tree after a clean
+commit+shutdown" was the DIAGNOSTIC PIPELINE's own artifact: the `| head -2` in the
+debug shell killed the import process by SIGPIPE mid-checkpoint (the clean run with no
+pipe = the tree file complete with the EOF sentinel, the indexed query serves — the
+engine is innocent in the "torn write"). THE TWO REAL FINDINGS extracted from the
+investigation, re-scoped below.
 
 ## Summary
 
