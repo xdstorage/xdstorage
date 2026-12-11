@@ -55,7 +55,7 @@ Estimate: ~0.5 session.
 
 - The self-authored evaluation 2026-11-23, §4.3 (all three critiques; their numbers cited
   above) and §5 (the developer analysis that motivates the honest labeling)
-- docs/ARCHITECT-EVALUATION.md, docs/PRODUCT_REVIEW.md (the docs to re-label)
+- docs/history/ARCHITECT-EVALUATION.md, docs/history/PRODUCT_REVIEW.md (the docs to re-label)
 - docs/analysis/README.md (the internal-analyses home)
 
 

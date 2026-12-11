@@ -78,6 +78,6 @@ mvn clean test && mvn clean test
 ## References
 
 - Discovered in docs/tasks/2.1.0/06 (T-3a) — repro pointers and probe history
-- [WRITE-PATH-DESIGN.md](../../WRITE-PATH-DESIGN.md) (commit/journal protocol context)
+- [WRITE-PATH-DESIGN.md](../../history/WRITE-PATH-DESIGN.md) (commit/journal protocol context)
 
 Estimate: 2–3 dev-days.

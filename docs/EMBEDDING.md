@@ -878,7 +878,7 @@ the application (`executeStructureUpdate`, GUIDE § Structure updates).
   two MINOR releases before removal, with the removal and its migration recipe in
   CHANGELOG.md.
 - **Flake transparency**: known rare stress flakes are tracked publicly in
-  [FLAKY.md](FLAKY.md); a release ships either with zero open rows or with the open rows
+  [FLAKY.md](history/FLAKY.md); a release ships either with zero open rows or with the open rows
   named in its release notes (2.0.0: the BTreeStress full-suite-load contention row, Track B3).
 - **Performance contract**: numbers and baselines live in [BENCHMARKS.md](BENCHMARKS.md);
   a release that regresses a benchmark scenario >25% vs the recorded baseline is called out

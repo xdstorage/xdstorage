@@ -3,10 +3,10 @@ name: xdstorage release
 # E-4: tag push v* → JMH smoke → version sanity → signed build + NON-STRESS test suite +
 # deploy (Maven Central via the Central Portal) → GitHub Release with the CHANGELOG section.
 # The release profile excludes the stress families (*StressTest + the Xml multithread stress,
-# docs/FLAKY.md) and the integration package — they are the nightly's and the RC protocol's
-# job (docs/RELEASE-PLAN.md § Quality bar), run there ×3 BEFORE the tag is cut. Tests and
+# docs/history/FLAKY.md) and the integration package — they are the nightly's and the RC protocol's
+# job (docs/history/RELEASE-PLAN.md § Quality bar), run there ×3 BEFORE the tag is cut. Tests and
 # deploy share one Maven invocation: the deploy phase cannot run unless the test phase passed.
-# Required secrets (see docs/RELEASE-PLAN.md §1):
+# Required secrets (see docs/history/RELEASE-PLAN.md §1):
 #   CENTRAL_USERNAME / CENTRAL_PASSWORD — Central Portal user token (server id "central")
 #   GPG_PRIVATE_KEY — armored signing key (export -a --export-secret-keys)
 #   GPG_PASSPHRASE  — that key's passphrase

@@ -190,7 +190,7 @@ jobs:
           # The full suite as the pom defines it. XdStorageNestedTransactionIsolationStressTest
           # and XdStorageFacadeStressTest were excluded from 2026-11-08 (2c43b8c) and are
           # back in since 2026-11-21 (59ff544) — the default surefire config has no exclusion
-          # for them; docs/FLAKY.md "Excluded by decision" carries the record.
+          # for them; docs/history/FLAKY.md "Excluded by decision" carries the record.
           for i in 1 2 3; do
             mvn clean test > /tmp/mvn-nightly-$i.log 2>&1 || { tail -100 /tmp/mvn-nightly-$i.log; exit 1; }
             grep -E "Tests run: [0-9]+, Failures" /tmp/mvn-nightly-$i.log | tail -1

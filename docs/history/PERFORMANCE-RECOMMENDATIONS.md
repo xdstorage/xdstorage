@@ -1,5 +1,9 @@
 # XdStorage — Performance Study & Configuration Recommendations (YAML format)
 
+> **FROZEN 2026-10-24** — the working document of the third-edition performance study (YAML format). The canonical tuning guidance lives in docs/decision-guide.md (§ the sweet spot); this study stays the deep evidence behind it.
+> Kept under `docs/history/` for the provenance; the content below is not maintained.
+
+
 > **THIRD-EDITION UPDATE 2026-10-24 (W-4a/B2): the two biggest findings below are
 > RESOLVED and the defaults moved.** §5.3's read-only-transaction wall is FIXED (B2: the
 > no-change commit skip — 0.63–0.74 ms/op flat to N=40k; canonical `readOnlyTx` 78.5k
@@ -11,7 +15,7 @@
 > **BENCH (docs/tasks/2.1.0/13): the numbers in this document are EDITION-SPECIFIC STUDY
 > DATA, not the canonical baseline.** They were measured under this study's own conditions
 > (per-section; see PERF §2 methodology and §9's logging admission). The canonical, current
-> baseline lives in [BENCHMARKS.md](BENCHMARKS.md) § Canonical baseline (generated from
+> baseline lives in [BENCHMARKS.md](../BENCHMARKS.md) § Canonical baseline (generated from
 > `scripts/run-benchmarks.sh full` result sets). Use this document for the reasoning and the
 > studies; use BENCHMARKS.md for the numbers you quote.
 
@@ -48,7 +52,7 @@ Recorded: 2026-10-19 (**post-fix re-run** — re-measured after the B+Tree re-op
 (12 cores / 24 threads), 62 GB RAM, **NVMe SSD (Samsung 970 EVO Plus), ext4** — quiet load (loadavg < 0.5).
 The storage type matters for this study's durability guidance: the fsync costs in §8 are
 NVMe-ext4 fsyncs — on an HDD they are materially higher.
-Harness: `io.github.xdstorage.performance.sweep.XdStorageConfigSweep` (test sources), raw results in [`docs/perf/`](perf/)
+Harness: `io.github.xdstorage.performance.sweep.XdStorageConfigSweep` (test sources), raw results in [`docs/perf/`](../perf/)
 
 **Study scope:** how the two storage-engine structural knobs — the **B+Tree fill factor `t`** and the
 **fragment size** (objects per fragment file) — plus the id-index type (**Hash vs B+Tree**) and the
@@ -156,7 +160,7 @@ Harness: `io.github.xdstorage.performance.sweep.XdStorageConfigSweep` (test sour
 
 ## 4. Results: B+Tree fill factor `t` (id index)
 
-N=5000, fragment=512, YAML, Hash→BTree variation only. Full data: [`docs/perf/tsweep.json`](perf/tsweep.json).
+N=5000, fragment=512, YAML, Hash→BTree variation only. Full data: [`docs/perf/tsweep.json`](../perf/tsweep.json).
 
 | t | tree+node files | tree bytes (KB) | insert ops/s | commit mean (ms) | warm find (µs/op) | **cold find (µs/op)** | **delete-all (s)** | write-outs during insert | avg write-out (µs) |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -173,12 +177,12 @@ Re-open itself is lazy and cheap at every `t` (10–59 ms); the first cold find 
 t≤128 and **14.3 ms at t=500** (parsing the ~999-key root node file). Per-op-transaction reads are
 overhead-bound and t-insensitive (~580–613 ops/s).
 
-![Files vs t](perf/t-files.svg)
-![Insert vs t](perf/t-insert.svg)
-![Commit vs t](perf/t-commit.svg)
-![Cold vs t](perf/t-cold.svg)
-![Delete vs t](perf/t-delete.svg)
-![Bytes vs t](perf/t-bytes.svg)
+![Files vs t](../perf/t-files.svg)
+![Insert vs t](../perf/t-insert.svg)
+![Commit vs t](../perf/t-commit.svg)
+![Cold vs t](../perf/t-cold.svg)
+![Delete vs t](../perf/t-delete.svg)
+![Bytes vs t](../perf/t-bytes.svg)
 
 **Reading:**
 
@@ -211,7 +215,7 @@ target volume before finalizing.
 
 ## 5. Results: fragment size (Hash id index)
 
-N=5000 (~430 B/entity → ~4.5 MB of data), YAML. Full data: [`docs/perf/fragsweep.json`](perf/fragsweep.json).
+N=5000 (~430 B/entity → ~4.5 MB of data), YAML. Full data: [`docs/perf/fragsweep.json`](../perf/fragsweep.json).
 
 | frag (obj/file) | data files | insert ops/s | commit mean (ms) | update-all (ms) | cold scan (ms) | warm scan (ms) | cold find (µs/op) | read w/ per-op tx (ops/s) | delete-all (ms) |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -222,11 +226,11 @@ N=5000 (~430 B/entity → ~4.5 MB of data), YAML. Full data: [`docs/perf/fragswe
 | 2048 | 4 | 18 980 | 9.0 | 546 | 55.6 | 53.5 | 50 | 30.4 | 269 |
 | 8192 | 2 | 14 757 | 10.7 | **742** | 57.4 | 52.9 | 52 | **20.3** | 374 |
 
-![Files vs frag](perf/frag-files.svg)
-![Insert vs frag](perf/frag-insert.svg)
-![Update vs frag](perf/frag-update.svg)
-![Scan vs frag](perf/frag-scan.svg)
-![Find vs frag](perf/frag-find.svg)
+![Files vs frag](../perf/frag-files.svg)
+![Insert vs frag](../perf/frag-insert.svg)
+![Update vs frag](../perf/frag-update.svg)
+![Scan vs frag](../perf/frag-scan.svg)
+![Find vs frag](../perf/frag-find.svg)
 
 **Reading:**
 
@@ -339,7 +343,7 @@ and the id-index recommendation becomes a genuine workload trade-off
 ## 7. Results: search index `t` (+ Hash vs BTree id index)
 
 Search graph: 2 500 ships, each with a captain + 2-member crew (`StoreWithParentObject` children),
-id index fixed BTree t=64, search-tree `t` swept. Full data: [`docs/perf/search.json`](perf/search.json).
+id index fixed BTree t=64, search-tree `t` swept. Full data: [`docs/perf/search.json`](../perf/search.json).
 
 | search t | tree files | tree KB (index) | indexed save (ops/s) | EQUALS (µs/op) | EQUALS + child (µs/op) | full scan (ms) | cold first search (ms) | cold search (µs/op) |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -347,9 +351,9 @@ id index fixed BTree t=64, search-tree `t` swept. Full data: [`docs/perf/search.
 | **64** | **133** | **7 486** | **8 910** | 20.4 | 52.4 | **53.2** | **15.6** | **134** |
 | 500 (default) | 57 | 7 359 | 1 769 | 26.3 | 56.9 | 52.5 | 34.4 | 152 |
 
-![Search preload](perf/search-preload.svg)
-![Search query](perf/search-query.svg)
-![Search cold](perf/search-cold.svg)
+![Search preload](../perf/search-preload.svg)
+![Search query](../perf/search-query.svg)
+![Search cold](../perf/search-cold.svg)
 
 **Reading:** indexed insert peaks at t=64 (5× over t=500 — same node-rewrite law as §4, applied to
 both trees per index: the main value tree and the `key_` tree). Query latency is t-insensitive warm;
@@ -381,7 +385,7 @@ gap grows linearly with the data.
 | Delete-all | 214 ms | 183 ms |
 | Range/ordered traversal | not supported (equality only) | **native** (leaf-chain order) |
 
-![Hash vs BTree](perf/idindex-hash-vs-btree.svg)
+![Hash vs BTree](../perf/idindex-hash-vs-btree.svg)
 
 Both are restart-safe now (R-53) — the choice is a genuine workload trade-off:
 
@@ -464,8 +468,8 @@ alerting surface:
 
 ## 11. Appendix: archived artifacts
 
-* Raw results: [`perf/tsweep.json`](perf/tsweep.json) · [`perf/fragsweep.json`](perf/fragsweep.json) ·
-  [`perf/search.json`](perf/search.json) (+ `.csv` twins) · [`perf/full-run-console.log`](perf/full-run-console.log)
+* Raw results: [`perf/tsweep.json`](../perf/tsweep.json) · [`perf/fragsweep.json`](../perf/fragsweep.json) ·
+  [`perf/search.json`](../perf/search.json) (+ `.csv` twins) · [`perf/full-run-console.log`](../perf/full-run-console.log)
 * Harness & entities: `src/main/test/io/github/xdstorage/performance/sweep/` —
   `XdStorageConfigSweep`, `SweepReopenRepro` (re-open sanity — must stay green), `SweepFindTxVerify`
   (read-tx write-out check), `SweepHashEntity`, `SweepBTreeT{2,4,8,16,32,64,128,500}Entity`,

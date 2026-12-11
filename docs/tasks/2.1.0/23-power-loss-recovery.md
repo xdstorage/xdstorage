@@ -123,8 +123,8 @@ Estimate: 2–3 dev-days (the matrix is the bulk; the two decisions are maintain
 ## References
 
 - [EMBEDDING.md](../../EMBEDDING.md) § Files and durability (the contract this extends)
-- [WRITE-PATH-DESIGN.md](../../WRITE-PATH-DESIGN.md) (the journal's torn-tail policy)
+- [WRITE-PATH-DESIGN.md](../../history/WRITE-PATH-DESIGN.md) (the journal's torn-tail policy)
 - BUG-A (docs/tasks/2.1.0/15) — the stranding precedent; S-1/S-2/S-5/W-1 history in
-  [SRE-OPTIMIZATION-PLAN.md](../../SRE-OPTIMIZATION-PLAN.md)
+  [SRE-OPTIMIZATION-PLAN.md](../../history/SRE-OPTIMIZATION-PLAN.md)
 - [BENCHMARKS.md](../../BENCHMARKS.md) § Canonical (`writeDurable` — the 8× number)
 - [DECISION-GUIDE.md](../../DECISION-GUIDE.md) § durability notes (the reader-facing warning)

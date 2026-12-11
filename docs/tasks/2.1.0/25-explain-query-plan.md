@@ -64,7 +64,7 @@ Estimate: ~1–2 dev-days (the routing extraction is the careful half).
 
 ## References
 
-- [ARCHITECT-EVALUATION.md](../../ARCHITECT-EVALUATION.md) FP-2 ("small, high-leverage")
+- [ARCHITECT-EVALUATION.md](../../history/ARCHITECT-EVALUATION.md) FP-2 ("small, high-leverage")
 - [DECISION-GUIDE.md](../../DECISION-GUIDE.md) § the numbers table (the cost model explained
   makes visible)
 - [MASTER-PLAN.md](../../MASTER-PLAN.md) Step 4 — pulled into this train, 2026-10-23

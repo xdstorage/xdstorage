@@ -7,9 +7,9 @@ status: done (2026-11-22 — the pass landed; the five surfaces + BENCHMARKS re-
 ## Summary
 
 A technical-writer pass over the entire user-facing documentation surface, treating it as
-one story: the README landing, [docs/GUIDE.md](../../docs/GUIDE.md) (the full reference),
-[docs/DECISION-GUIDE.md](../../docs/DECISION-GUIDE.md) (the evaluation page),
-[docs/EMBEDDING.md](../../docs/EMBEDDING.md) (the operational contract), and
+one story: the README landing, [docs/GUIDE.md](../../GUIDE.md) (the full reference),
+[docs/DECISION-GUIDE.md](../../DECISION-GUIDE.md) (the evaluation page),
+[docs/EMBEDDING.md](../../EMBEDDING.md) (the operational contract), and
 [CHANGELOG.md](../../../CHANGELOG.md). The 2.1.0 train added a wave of features and
 changed several defaults — each was documented by the engineer who built it, in isolation.
 This pass makes the documents read like one voice and one consistent set of facts.
@@ -246,7 +246,7 @@ notable verified-and-fixed: the README's one-arg `XdStorageSearchQuery` call did
 compile (only `()` and `(primary, criterion)` exist) and its import block was wrong and
 incomplete — proven red-before/green-after by the compile-proof; the GUIDE
 `UUID_GENERATOR` row contradicted the BUG-D matrix; the fsync figure said "modest"
-against the published ~95×; CHANGELOG carried dead `[W4-DESIGN.md](W4-DESIGN.md)` links.
+against the published ~95×; CHANGELOG carried dead `[W4-DESIGN.md](../../history/W4-DESIGN.md)` links.
 
 **Gate:** full suite **1345/0f/0e, BUILD SUCCESS** (twice — once with the extended
 DOCSLINT in-run), DOCSLINT green standalone, README quickstart compile-proof OK

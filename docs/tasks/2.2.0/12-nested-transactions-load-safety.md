@@ -125,7 +125,7 @@ Changing flat-transaction semantics; the facade load investigation (task 13 of t
 - Task 45 (2.1.0) — the mid-commit poisoning diagnosis
 - `59ff544` (2026-11-21) — the commit that put both stress classes back into every suite
 - [EMBEDDING.md](../../EMBEDDING.md) § Transactions and threads (the nested-transaction rules)
-- [FLAKY.md](../../FLAKY.md) § Excluded by decision (the corrected record)
+- [FLAKY.md](../../history/FLAKY.md) § Excluded by decision (the corrected record)
 
 ## DECISION (2026-12-02, the maintainer): the API stays AS IS
 

@@ -57,8 +57,8 @@ Project-wide deep dives (keep in sync; the skill references them):
 - [docs/analysis/FK_INTEGRITY_MODEL.md](../../../docs/analysis/FK_INTEGRITY_MODEL.md)
 - [docs/analysis/W4_WRITE_PATH_STATUS.md](../../../docs/analysis/W4_WRITE_PATH_STATUS.md)
 - [docs/analysis/FOREIGN_KEYS.md](../../../docs/analysis/FOREIGN_KEYS.md)
-- [docs/W4-DESIGN.md](../../../docs/W4-DESIGN.md) — W-4a/c (implemented), the bottleneck ledger
-- [docs/ANALYSIS-ARCHITECTURE.md](../../../docs/ANALYSIS-ARCHITECTURE.md) — the full architectural spec
+- [docs/history/W4-DESIGN.md](../../../docs/history/W4-DESIGN.md) — W-4a/c (implemented), the bottleneck ledger
+- [docs/history/ANALYSIS-ARCHITECTURE.md](../../../docs/history/ANALYSIS-ARCHITECTURE.md) — the full architectural spec
 
 ## 2. The engine in one screen
 

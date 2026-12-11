@@ -13,7 +13,7 @@ commit-protocol CPU scaling with resource-cache size).
 
 ## Why
 
-[PERFORMANCE-RECOMMENDATIONS.md](../../PERFORMANCE-RECOMMENDATIONS.md) § 5.3 names this the
+[PERFORMANCE-RECOMMENDATIONS.md](../../history/PERFORMANCE-RECOMMENDATIONS.md) § 5.3 names this the
 **top optimization candidate for read-heavy workloads**: request-scoped read transactions hit
 a ~40 ops/s ceiling per storage at N≈5000 regardless of fragment size. The fix is confined to
 the commit protocol (post-R-46: `io.github.xdstorage.resource.cache.XdStorageCacheCommitProtocol`)
@@ -67,7 +67,7 @@ mvn clean test
 
 ## References
 
-- [PERFORMANCE-RECOMMENDATIONS.md](../../PERFORMANCE-RECOMMENDATIONS.md) § 5.3 (the evidence)
+- [PERFORMANCE-RECOMMENDATIONS.md](../../history/PERFORMANCE-RECOMMENDATIONS.md) § 5.3 (the evidence)
 - [MASTER-PLAN.md](../../MASTER-PLAN.md) § Step 1 (B2) — FP-4's quick win
 - R-46's collaborator split (where the change lives)
 

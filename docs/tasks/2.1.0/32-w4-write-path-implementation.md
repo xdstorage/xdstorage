@@ -13,7 +13,7 @@ numbers (docs/perf/w4a-write-scaling.md): the small-write cost at N=50k **64.9 �
 ms/tx (the ≤3× constant-factor gate met at 0.48×)** — the O(N) term is eliminated.
 W-4b (search-tree logical-op journal) and W-4d (eviction) remain gated as below.
 
-Implement the write-path fix per [W4-DESIGN.md](../../../W4-DESIGN.md) — the design
+Implement the write-path fix per [W4-DESIGN.md](../../history/W4-DESIGN.md) — the design
 delivered by task 31 from the field-feedback demand ("very low write numbers — surface them
 with the plan"). Phased by the design's risk gates:
 
@@ -38,7 +38,7 @@ The write wall is a **scaling wall**, not an absolute one: sub-millisecond commi
 O(N) IO plus O(N) `readUnsafe` CPU — on every touched write commit, exactly across the
 published design point of 10⁴–10⁵ objects per class. Journaling it converts O(N) → O(delta)
 with the machinery, recovery semantics and naming already proven by W-1..W-3 and tasks
-23/24. Full analysis and the rejected alternatives: [W4-DESIGN.md](../../../W4-DESIGN.md) §1–§2.
+23/24. Full analysis and the rejected alternatives: [W4-DESIGN.md](../../history/W4-DESIGN.md) §1–§2.
 
 ## Scope (W-4a + W-4c, in-train)
 
@@ -95,11 +95,11 @@ machinery, BUG-C restore), and the flag lifecycle.
 
 ## References
 
-- [W4-DESIGN.md](../../../W4-DESIGN.md) — the governing design (analysis §1, design §2,
+- [W4-DESIGN.md](../../history/W4-DESIGN.md) — the governing design (analysis §1, design §2,
   targets, risks)
 - Task 31 (this task's parent — the analysis/design deliverable), task 29/30 (the pages
   that publish the fix plan)
-- W-1..W-3 history in [WRITE-PATH-DESIGN.md](../../../WRITE-PATH-DESIGN.md); the W-3 soak
+- W-1..W-3 history in [WRITE-PATH-DESIGN.md](../../history/WRITE-PATH-DESIGN.md); the W-3 soak
   lesson (documented exclusions over forced flips)
 - BUG-C fix `3575ffb` (the replay key-type pattern); task 24 (journal naming); task 23
   (checkpoint-on-shutdown size note)

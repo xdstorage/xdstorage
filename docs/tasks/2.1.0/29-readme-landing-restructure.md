@@ -27,7 +27,7 @@ it lands before 30 and alongside 31.
    - **What is it** — one paragraph (embedded, file-backed, ACID, annotated POJOs, no
      server, no native deps);
    - **A runnable example in ≤10 lines** — distilled from
-     [examples/quickstart](../../examples/quickstart/README.md) (open → save → query →
+     [examples/quickstart](../../../examples/quickstart/README.md) (open → save → query →
      shutdown; it must compile as written — copied from the green test, not paraphrased);
    - **When to take it / when not** — three to five bullets each, distilled from
      DECISION-GUIDE § checklists (design point 10⁴–10⁵ objects/class, ≤10²–10³ write-tx/s);
@@ -100,6 +100,6 @@ Estimate: ~1 dev-day (restructuring + link hygiene, the content exists).
 ## References
 
 - [DECISION-GUIDE.md](../../DECISION-GUIDE.md) (the content being surfaced)
-- [examples/quickstart](../../examples/quickstart/README.md) (the 10-line source)
+- [examples/quickstart](../../../examples/quickstart/README.md) (the 10-line source)
 - Task 31 (the write-performance plan the limitations block links to)
 - Task 21 DOCSLINT (the link contract to keep green)

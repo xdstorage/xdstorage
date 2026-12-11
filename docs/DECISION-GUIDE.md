@@ -1,7 +1,7 @@
 # Choosing XdStorage — a decision guide
 
 For the architect or tech lead evaluating embedded persistence for a JVM application.
-Compiled from the outside-architect evaluation ([ARCHITECT-EVALUATION.md](ARCHITECT-EVALUATION.md)
+Compiled from the outside-architect evaluation ([ARCHITECT-EVALUATION.md](history/ARCHITECT-EVALUATION.md)
 §3–§4) and re-grounded in the canonical benchmark baseline
 ([BENCHMARKS.md](BENCHMARKS.md), 2026-11-21) — every number below cites a section there.
 
@@ -59,7 +59,7 @@ BENCHMARKS-HISTORY § the FK A/B); the durable fsync tier costs ~×170 (10,094 v
   (the keyed descent); parent updates sit inside the ≤×1.5 band. FK for
   integrity-critical graphs, not hot write loops.
 - **The id-index choice** (MODEL-GUIDE § the annotation table,
-  [PERFORMANCE-RECOMMENDATIONS.md](PERFORMANCE-RECOMMENDATIONS.md) § 7): the
+  [PERFORMANCE-RECOMMENDATIONS.md](history/PERFORMANCE-RECOMMENDATIONS.md) § 7): the
   `Hash` default serves point lookups — the sweet spot's dominant access;
   `BTree` buys ordered ids and ~2× bulk inserts, and its absence degrades range
   queries to `SCAN` (the explain fallback, § Query plans below).
@@ -265,7 +265,7 @@ with it, and it never executes anything.
   open → tx → save → indexed query → range query → commit → reopen → shutdown.
 - [EMBEDDING.md](EMBEDDING.md) — the operational contract (lifecycle, threads, codegen,
   durability, compatibility matrix).
-- [PERFORMANCE-RECOMMENDATIONS.md](PERFORMANCE-RECOMMENDATIONS.md) — how index type, fill
+- [PERFORMANCE-RECOMMENDATIONS.md](history/PERFORMANCE-RECOMMENDATIONS.md) — how index type, fill
   factor and fragment size trade off; the structural knobs.
-- [FLAKY.md](FLAKY.md) and [BENCHMARKS.md](BENCHMARKS.md) — how the project measures and
+- [FLAKY.md](history/FLAKY.md) and [BENCHMARKS.md](BENCHMARKS.md) — how the project measures and
   discloses its own quality. Trust, but verify — the tools to verify are in the repo.

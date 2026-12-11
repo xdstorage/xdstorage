@@ -1,5 +1,9 @@
 # XdStorage — Architectural Analysis & Specification
 
+> **FROZEN 2026-12-10** — the working document of the architect analysis round. The outcomes live in docs/tasks/2.3.0/ (13–17 filed from it) and docs/decision-guide.md.
+> Kept under `docs/history/` for the provenance; the content below is not maintained.
+
+
 **Project:** XdStorage (`io.github.xdstorage:xdstorage`)
 **Version:** 2.1.0 (SNAPSHOT)
 **Repository:** `./Java/projects/xdstore`

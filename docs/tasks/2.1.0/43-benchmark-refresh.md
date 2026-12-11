@@ -6,7 +6,7 @@ status: done
 
 ## Summary
 
-The canonical baseline ([docs/perf/canonical-baseline-2026-10-24/](perf/canonical-baseline-2026-10-24/))
+The canonical baseline ([docs/perf/canonical-baseline-2026-10-24/](../../perf/canonical-baseline-2026-10-24/))
 predates the recent feature wave: the foreign-key engine (task 42, default ON — every
 save/update/delete of a related class now maintains front/reverse B+tree entries),
 `explain()` groundwork, and the W-4 series' final state all landed after it. Re-run the full
@@ -48,9 +48,9 @@ baseline hides it; if the W-4a gains offset it, the baseline proves it. Either w
    or fixed).
 6. **Cascading number updates** (every doc quoting the baseline):
    - [DECISION-GUIDE.md](../../DECISION-GUIDE.md) § numbers table + design-point sentence;
-   - [W4-DESIGN.md](../../W4-DESIGN.md) status (the W-4a gains confirmed on the new set);
-   - [README.md](../../README.md) honest-limitation block (write numbers);
-   - [PERFORMANCE-RECOMMENDATIONS.md](../../PERFORMANCE-RECOMMENDATIONS.md) banner (only if
+   - [W4-DESIGN.md](../../history/W4-DESIGN.md) status (the W-4a gains confirmed on the new set);
+   - [README.md](../../../README.md) honest-limitation block (write numbers);
+   - [PERFORMANCE-RECOMMENDATIONS.md](../../history/PERFORMANCE-RECOMMENDATIONS.md) banner (only if
      the headline numbers moved materially).
 7. **The delta-scope note (updated 2026-11-14)**: the 2026-10-24 baseline PREDATES the
    W-4b search-key journal (64d33f5), the W-4c checkpoint-on-shutdown (06007c9) and the

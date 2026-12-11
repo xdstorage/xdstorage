@@ -13,7 +13,7 @@ the capabilities that actually ship in 2.1.0.
 
 ## Why
 
-The evaluation ([ARCHITECT-EVALUATION.md](../../ARCHITECT-EVALUATION.md) § 2.3, FP-11) found
+The evaluation ([ARCHITECT-EVALUATION.md](../../history/ARCHITECT-EVALUATION.md) § 2.3, FP-11) found
 the project's niche invisible in the vocabulary users search for: no comparison page, no
 "when to use / when not to use", no runnable end-to-end sample. The claims became publishable
 the day 2.0.0 shipped with a license; they must reflect 2.1.0's range queries, or the page is
@@ -61,7 +61,7 @@ mvn clean test                        # repo root unchanged
 
 ## References
 
-- [ARCHITECT-EVALUATION.md](../../ARCHITECT-EVALUATION.md) § 2.3, § 3, § 4, FP-11
+- [ARCHITECT-EVALUATION.md](../../history/ARCHITECT-EVALUATION.md) § 2.3, § 3, § 4, FP-11
 - [MASTER-PLAN.md](../../MASTER-PLAN.md) § Step 1 (FP-11 — lands last in the train)
 
 Estimate: ~1 dev-day. Depends on: 09, 10 (query pack capabilities).

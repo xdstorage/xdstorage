@@ -132,7 +132,7 @@ JMH vs the refreshed 2026-11-21 baseline, the fresh-clone + the 2.0.0-upgrade wa
 ## Conventions (binding for every task)
 
 - A run is judged by Maven's own `BUILD SUCCESS` / `Tests run: N, Failures: M` line — never
-  by a piped grep's exit code ([FLAKY.md](../../FLAKY.md), the R-52 gotcha).
+  by a piped grep's exit code ([FLAKY.md](../../history/FLAKY.md), the R-52 gotcha).
 - **Never run two maven builds on one `target/`** — concurrent builds destroy each other's
   class files (the 112-error cascade of 2026-10-26 was exactly this, not code).
 - Storage name + directory unique per test run; never gate test logic on `deleteDir` success.

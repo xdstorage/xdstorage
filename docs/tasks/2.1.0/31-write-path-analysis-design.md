@@ -85,7 +85,7 @@ design only — the risk lives in the 2.2.0 implementation, gated by this docume
 
 ## References
 
-- [WRITE-PATH-DESIGN.md](../../WRITE-PATH-DESIGN.md) (the W-1..W-3 state this extends)
+- [WRITE-PATH-DESIGN.md](../../history/WRITE-PATH-DESIGN.md) (the W-1..W-3 state this extends)
 - [BENCHMARKS.md](../../BENCHMARKS.md) § Canonical (the anchors; task 13's protocol)
 - Task 23 (checkpoint-on-shutdown size note — input to the checkpoint design)
 - Task 29/30 (the pages that publish the plan)

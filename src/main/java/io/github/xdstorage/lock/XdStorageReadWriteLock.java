@@ -63,7 +63,7 @@ public class XdStorageReadWriteLock {
     // Потокобезопасный учет реентерабельных читателей
     private final Map<Thread, AtomicLong> readLocksCounters = new ConcurrentHashMap<>();
 
-    // R-26/R-28/R-29 (эксперименты отклонены, полная история в docs/OPTIMIZATION-PLAN.md):
+    // R-26/R-28/R-29 (эксперименты отклонены, полная история в docs/history/OPTIMIZATION-PLAN.md):
     // читательский приоритет голодал писателей; waiting-writers барьер голодал читателей;
     // condition-wait не убрал голодание (просыпание != победа в mainLock-гонке);
     // fair-RRWL ЗАВИСАЛ под 25 воркерами (queue-handoff при deep-lock цепях не дренируется).

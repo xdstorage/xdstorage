@@ -52,7 +52,7 @@ Estimate: ~2–3 sessions (investigation + the plan; the fixes are separate issu
 
 ## References
 
-- [FLAKY.md](../../FLAKY.md) (the historical facade families), MASTER-PLAN Step 2 (B3)
+- [FLAKY.md](../../history/FLAKY.md) (the historical facade families), MASTER-PLAN Step 2 (B3)
 - Task 45 (the commit-refusal diagnosis), W4-DESIGN (the write-path methodology)
 - [EMBEDDING.md](../../EMBEDDING.md) § Transactions and threads (the facade contract)
 

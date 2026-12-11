@@ -1,12 +1,16 @@
 # XdStorage — Optimization Plan
 
+> **FROZEN 2026-10-21** — the working document of the 2.1.0 optimization program. The measured results live in docs/benchmarks.md (§ before/after) and the tuning guidance in docs/decision-guide.md.
+> Kept under `docs/history/` for the provenance; the content below is not maintained.
+
+
 > Whole-project SRE view (durability, lifecycle, observability, build/CI hygiene, write-path
 > design): see [SRE-OPTIMIZATION-PLAN.md](SRE-OPTIMIZATION-PLAN.md). This file remains the
 > engine-internal campaign journal (R-entries) and the phased engine plan.
 > Consolidated forward-looking roadmap (priorities, frozen-items inventory, release train):
-> [MASTER-PLAN.md](MASTER-PLAN.md).
+> [MASTER-PLAN.md](../MASTER-PLAN.md).
 
-JMH baselines (search engine via facade, resource cache, facade tx flow): see [BENCHMARKS.md](BENCHMARKS.md)
+JMH baselines (search engine via facade, resource cache, facade tx flow): see [BENCHMARKS.md](../BENCHMARKS.md)
 (recorded 2026-10-18, JDK 17).
 
 Baseline (2026-10-16, re-measured at HEAD `158a191`, full `mvn test` with retained surefire reports):

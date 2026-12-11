@@ -64,7 +64,7 @@ Estimate: ~2–3 sessions (the repro design is the hard half).
 
 - Task 53's ledger — the R-56 sections (the stash baseline 24810, the latch-held
   experiment and its revert, the "the proper fix" note)
-- [FLAKY.md](../../FLAKY.md) — the BTreeStress row (RESOLVED-masked note) and the
+- [FLAKY.md](../../history/FLAKY.md) — the BTreeStress row (RESOLVED-masked note) and the
   BTreeResourceCacheIntegration watch row
 - MASTER-PLAN item 20 (the intake record: "folds into 01/03" superseded by this filing)
 - The failed-experiment record — the F-2 rule: rejected variants are deliverables

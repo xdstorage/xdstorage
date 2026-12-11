@@ -79,7 +79,7 @@ the release discussion for the compatibility notes on every bump.
    invisible; interpret the leaf-level shares with this in mind.
 7. **Feed the ledger, not the ego**: every profile lands as ranked shares mapped to fix
    families, each with its evidence artifact — the format of the task-31/14 bottleneck
-   ledgers (docs/W4-DESIGN.md § Bottleneck ledger).
+   ledgers (docs/history/W4-DESIGN.md § Bottleneck ledger).
 8. **The pre-measured-share check**: before profiling for a feasibility question, check
    whether the share is already measured (the ceiling may already exist — the task-33
    pattern: serialization 84–86% was measured before anyone profiled the cold load again).

@@ -3,7 +3,7 @@
 The practical guide for an AI agent (or its operator) adopting XdStorage as the local
 memory store. The contract document: every command line here is a runnable string, every
 exit code is the pinned contract. The prose-level story lives in the
-[README](README.md); the operational contract in [EMBEDDING](EMBEDDING.md); this guide is
+[README](../README.md); the operational contract in [EMBEDDING](EMBEDDING.md); this guide is
 the agent-facing distillation.
 
 ## 1. Adopt in one command

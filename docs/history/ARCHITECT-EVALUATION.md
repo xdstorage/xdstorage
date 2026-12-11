@@ -1,5 +1,9 @@
 # XdStorage — Architect's Evaluation & Feature Proposal
 
+> **FROZEN 2026-12-05** — the working document of the architect's evaluation round. The outcomes live in docs/tasks/2.3.0/ (the intake) and docs/decision-guide.md.
+> Kept under `docs/history/` for the provenance; the content below is not maintained.
+
+
 ---
 
 **Origin note (2026-12-06):** this review was written by the project's own assistant
@@ -14,10 +18,10 @@ store for a JVM application, reads the documentation, compares it against the us
 and writes down the verdict — including what would have to change for XdStorage to win more of
 those evaluations. Compiled 2026-10-20, branch `xdstorage-2.0`.
 
-Sources reviewed: [README.md](../README.md), [EMBEDDING.md](EMBEDDING.md),
-[WRITE-PATH-DESIGN.md](WRITE-PATH-DESIGN.md), [BENCHMARKS.md](BENCHMARKS.md),
+Sources reviewed: [README.md](../../README.md), [EMBEDDING.md](../EMBEDDING.md),
+[WRITE-PATH-DESIGN.md](WRITE-PATH-DESIGN.md), [BENCHMARKS.md](../BENCHMARKS.md),
 [PERFORMANCE-RECOMMENDATIONS.md](PERFORMANCE-RECOMMENDATIONS.md),
-[MASTER-PLAN.md](MASTER-PLAN.md), [FLAKY.md](FLAKY.md), `pom.xml`, CI workflow.
+[MASTER-PLAN.md](../MASTER-PLAN.md), [FLAKY.md](FLAKY.md), `pom.xml`, CI workflow.
 
 ---
 

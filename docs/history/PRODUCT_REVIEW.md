@@ -1,5 +1,9 @@
 # Product Review: XdStorage 2.1.0 — A Potential User's Perspective
 
+> **FROZEN 2026-12-05** — the working document of the product review round. The outcomes live in docs/decision-guide.md (the positioning) and readme § the sweet spot.
+> Kept under `docs/history/` for the provenance; the content below is not maintained.
+
+
 ---
 
 **Origin note (2026-12-06):** this review was written by the project's own assistant
@@ -99,9 +103,9 @@ There are no production references. No customer logos. No adoption story. The RE
 
 ### 2.2 The JDK requirement. No JRE. No AOT.
 
-> *Resolved in 2.2.0 ([task 2.2.0/08](tasks/2.2.0/08-fp3-jre-aot.md))*: the wrapper classes
+> *Resolved in 2.2.0 ([task 2.2.0/08](../tasks/2.2.0/08-fp3-jre-aot.md))*: the wrapper classes
 > can be generated at build time (the `xdstorage-codegen-maven-plugin`), after which a JRE
-> and a read-only working directory are enough — [EMBEDDING.md § Running on a JRE](EMBEDDING.md#running-on-a-jre).
+> and a read-only working directory are enough — [EMBEDDING.md § Running on a JRE](../EMBEDDING.md#running-on-a-jre).
 > The text below is the 2.1.0 state this review looked at.
 
 The engine generates wrapper classes at runtime via the system Java compiler. **"A JRE silently degrades to broken wrappers."** The codegen target `./gencode/` must be writable. Entity classes must be top-level. The AOT fix (FP-3) is on the roadmap but not implemented.

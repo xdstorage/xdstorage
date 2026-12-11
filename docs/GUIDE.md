@@ -1008,7 +1008,7 @@ use the CLI).
 
 Two measurement sources back this section: JMH facade benchmarks
 ([BENCHMARKS.md](BENCHMARKS.md)) and the configuration-tuning study
-([PERFORMANCE-RECOMMENDATIONS.md](PERFORMANCE-RECOMMENDATIONS.md)), which swept the
+([PERFORMANCE-RECOMMENDATIONS.md](history/PERFORMANCE-RECOMMENDATIONS.md)), which swept the
 structural knobs — B+tree fill factor `t`, fragment size, id-index type, search-index `t` — through the
 full data lifecycle (bulk insert → warm reads → update → cold restart → delete).
 
@@ -1046,7 +1046,7 @@ JDK 21.0.7, quiet machine, 2026-11-21; full numbers and methodology there):
 
 ### Tuning recommendations
 
-Compiled from [PERFORMANCE-RECOMMENDATIONS.md](PERFORMANCE-RECOMMENDATIONS.md) (measured at
+Compiled from [PERFORMANCE-RECOMMENDATIONS.md](history/PERFORMANCE-RECOMMENDATIONS.md) (measured at
 N=5000 YAML entities; the relative gaps are the signal — re-run the sweep at production volume before
 locking choices, recipe in its § 9). The first three recommendations are **already the engine
 defaults**:
@@ -1087,7 +1087,7 @@ defaults**:
   remaining write-latency wall is the **relation-write path**: FK maintenance scales linearly
   with the FK-tree size ([BENCHMARKS.md](BENCHMARKS.md) § FK A/B; the 2.2.0 fix is filed),
   plus sustained multi-10³ writes/s under concurrency. Design record:
-  [WRITE-PATH-DESIGN.md](WRITE-PATH-DESIGN.md), [W4-DESIGN.md](W4-DESIGN.md).
+  [WRITE-PATH-DESIGN.md](history/WRITE-PATH-DESIGN.md), [W4-DESIGN.md](history/W4-DESIGN.md).
 - **Entity layout:** `StoreAsClassObjects` (fragmented) for "many small objects of one class" domains;
   `StoreAsSingleObject` only for genuinely large top-level graphs — one file per object is what makes
   infrastructure file counts explode at small object sizes.
@@ -1128,5 +1128,5 @@ Main packages (`io.github.xdstorage`):
 | `factories`, `utils`, `helpers`, `lock`, `btree`, `object`, `exceptions` | Cloning, reflection helpers, read-write lock, B+tree engine, generic object holders, exception hierarchy |
 
 Related pages: [EMBEDDING.md](EMBEDDING.md) (the operational contract),
-[BENCHMARKS.md](BENCHMARKS.md) (measurements), [FLAKY.md](FLAKY.md) (flake ledger),
-[WRITE-PATH-DESIGN.md](WRITE-PATH-DESIGN.md) (the write-path roadmap).
+[BENCHMARKS.md](BENCHMARKS.md) (measurements), [FLAKY.md](history/FLAKY.md) (flake ledger),
+[WRITE-PATH-DESIGN.md](history/WRITE-PATH-DESIGN.md) (the write-path roadmap).

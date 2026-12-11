@@ -48,7 +48,7 @@ public static class Task {
   an independent primary key per query shape (e.g. by `name` and by `tag`); each
   declaration names its own `indexName`, and every index gets its own B+tree pair.
 - `t` is the B+tree minimum degree (default 64; the configuration-study optimum —
-  [PERFORMANCE-RECOMMENDATIONS.md](PERFORMANCE-RECOMMENDATIONS.md)). Leave it alone
+  [PERFORMANCE-RECOMMENDATIONS.md](history/PERFORMANCE-RECOMMENDATIONS.md)). Leave it alone
   unless you have measured a reason.
 
 **Physically, one index = a pair of B+trees**, materialized as two files per index under

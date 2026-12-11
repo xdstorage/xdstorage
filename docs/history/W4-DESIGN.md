@@ -1,5 +1,9 @@
 # W-4 Design: index journaling and the write-path fix
 
+> **FROZEN 2026-11-21** — the working document of the W-4 write-path program's design. The results live in docs/benchmarks.md (§ before/after w-4a) and changelog.md.
+> Kept under `docs/history/` for the provenance; the content below is not maintained.
+
+
 Status: **W-4a + W-4c IMPLEMENTED (2026-10-23, task 32)** — index journaling is the
 default write path; gate numbers in docs/perf/w4a-write-scaling.md (small write at N=50k:
 64.9 → 0.13 ms/tx, the ≤3× gate met at 0.48×) — canonically confirmed 2026-10-24
@@ -13,13 +17,13 @@ full honest delta lives in BENCHMARKS.md § the honest delta vs BOTH predecessor
 W-4b/W-4d remain gated as designed (the W-4b readiness question answered by the same
 data: the search-write cost is visible and bounded).
 Design delivered by task 31 (docs/tasks/2.1.0/31); the implementation task is
-[docs/tasks/2.1.0/32](tasks/2.1.0/32-w4-write-path-implementation.md).
+[docs/tasks/2.1.0/32](../tasks/2.1.0/32-w4-write-path-implementation.md).
 Supersedes the W-4 sections of [WRITE-PATH-DESIGN.md](WRITE-PATH-DESIGN.md) (W-1..W-3 remain
 accurate there and are reused, not redesigned). Rules honored: design round before code,
 kill-9 recovery tests, honest benchmark verdicts.
 
 **2026-11-20 update**: the concurrent-write layer (B6-B8) mapped and measured
-(see the ledger below + [analysis/W4_WRITE_PATH_STATUS.md](analysis/W4_WRITE_PATH_STATUS.md)
+(see the ledger below + [analysis/W4_WRITE_PATH_STATUS.md](../analysis/W4_WRITE_PATH_STATUS.md)
 — the program status, the overlay prototype (task 53), the continuation plan,
 and the pinning-test list).
 
@@ -78,7 +82,7 @@ commit ≈ C_fixed + Σ journal appends (small) + O(N_ids)·k_hash + O(depth·fi
 | B3 | Phase-1 serialization across resources is serial (per-resource lock order) | WRITE-PATH-DESIGN §1 | accepted for now; re-evaluate after W-4a/b measurements |
 | B4 | Heap ≈ DB: no eviction; open parses everything; scans need the cache | SRE plan §2.3; F-3 | **W-4d: disk-anchored scans** (separate section, highest risk) |
 | B5 | `durableWrites=false` — the durability knob | task 23 decision (kept off with data) | not a perf bug; documented |
-| B6 | **Concurrent-write collapse ~140×** (measured 2026-11-20, FKBENCH Step 0): the class-btree change-slot held per-tx until commit — id-indexes, FK-independent | [task 50 Step 0](tasks/2.1.0/50-fk-cost-benchmark.md) + [task 53 overlay prototype](tasks/2.1.0/53-tree-overlay.md) | **the tree-overlay program** — the prototype 365/372, three integration layers remain (see [BTREE_MUTATION_OVERLAY.md](analysis/BTREE_MUTATION_OVERLAY.md), [W4_WRITE_PATH_STATUS.md](analysis/W4_WRITE_PATH_STATUS.md)) |
+| B6 | **Concurrent-write collapse ~140×** (measured 2026-11-20, FKBENCH Step 0): the class-btree change-slot held per-tx until commit — id-indexes, FK-independent | [task 50 Step 0](../tasks/2.1.0/50-fk-cost-benchmark.md) + [task 53 overlay prototype](../tasks/2.1.0/53-tree-overlay.md) | **the tree-overlay program** — the prototype 365/372, three integration layers remain (see [BTREE_MUTATION_OVERLAY.md](../analysis/BTREE_MUTATION_OVERLAY.md), [W4_WRITE_PATH_STATUS.md](../analysis/W4_WRITE_PATH_STATUS.md)) |
 | B7 | **The commit-lock convoy** — each commit holds shared trees through both phases → queues to 8-20s timeouts under ≥5 concurrent commits | MassFillSecond diagnostics 2026-11-20 | the commit-lock granularity design (post-overlay) |
 | B8 | **The lost-update window stage→commit** — no commit-time version revalidation | MassFillSecond "Рассинхрон 1 vs 0" 2026-11-20 | the commit-time conflict revalidation (phase-1) |
 

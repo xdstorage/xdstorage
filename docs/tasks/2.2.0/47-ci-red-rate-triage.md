@@ -52,7 +52,7 @@ Estimate: ~1–2 sessions + the two-week watch window.
 - The self-authored evaluation 2026-11-23, §4.3 (the census numbers)
 - Task 10 ci-stress-gate-policy (the policy decision this task feeds)
 - Tasks 23/32 (the nightly-watch pattern the race-family spins follow)
-- docs/FLAKY.md (the existing registry — the census folds into it)
+- docs/history/FLAKY.md (the existing registry — the census folds into it)
 
 
 ## THE RE-CENSUS (2026-12-06, the tech-debt session)

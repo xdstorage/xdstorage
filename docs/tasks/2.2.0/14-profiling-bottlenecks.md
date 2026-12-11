@@ -72,7 +72,7 @@ Runs on a quiet machine (the task-13 gate); coordinates with task 43's refreshed
 - Task 31 (the write-path ledger — the method this extends), task 13 (the protocol)
 - discovery.md § First priority (the consistency core — needs the lock-wait evidence)
   and § Memory (the allocation evidence for W-4d)
-- [W4-DESIGN.md](../../W4-DESIGN.md) § Bottleneck ledger (the format to extend)
+- [W4-DESIGN.md](../../history/W4-DESIGN.md) § Bottleneck ledger (the format to extend)
 - MASTER-PLAN Step 2 (B3/W-4d — the consumers)
 
 

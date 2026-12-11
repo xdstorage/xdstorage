@@ -15,7 +15,7 @@ contract unbreakable.
 
 Today grouping is implicit: a class is excluded from the release gate only if someone remembered
 the naming convention — duplicated exclusion lists live in two profiles and in
-[RELEASE-PLAN.md](../../RELEASE-PLAN.md) prose. A misnamed stress test silently joins the
+[RELEASE-PLAN.md](../../history/RELEASE-PLAN.md) prose. A misnamed stress test silently joins the
 release gate. Ground truth (2026-10-21): 160 test classes, **zero** `@Tag`/`@Category` usage;
 JUnit 5 dominates (154 classes vs 2 JUnit-4-only + 1 mixed) — tags are viable with a tiny
 vintage cleanup. Decision record: [MASTER-PLAN.md](../../MASTER-PLAN.md) § Track T-2.
@@ -40,7 +40,7 @@ vintage cleanup. Decision record: [MASTER-PLAN.md](../../MASTER-PLAN.md) § Trac
    Source-walking (`Files.walk` over the test source root, resolved relative to the working
    directory — works locally and in CI checkouts) is acceptable; a broken pairing fails with a
    message naming the file.
-5. **Codify the contract** — [FLAKY.md](../../FLAKY.md) and [RELEASE-PLAN.md](../../RELEASE-PLAN.md)
+5. **Codify the contract** — [FLAKY.md](../../history/FLAKY.md) and [RELEASE-PLAN.md](../../history/RELEASE-PLAN.md)
    § Quality bar updated: "a stress/integration class is BOTH named per convention AND tagged."
 
 ## Out of scope
@@ -110,6 +110,6 @@ before/after (before-lists captured on the pre-change tree).
 ## References
 
 - [MASTER-PLAN.md](../../MASTER-PLAN.md) § Track T-2
-- [FLAKY.md](../../FLAKY.md) · [RELEASE-PLAN.md](../../RELEASE-PLAN.md) § Quality bar
+- [FLAKY.md](../../history/FLAKY.md) · [RELEASE-PLAN.md](../../history/RELEASE-PLAN.md) § Quality bar
 
 Estimate: ~1 dev-day.

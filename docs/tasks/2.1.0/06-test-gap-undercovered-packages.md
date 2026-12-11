@@ -36,7 +36,7 @@ Per package — a dedicated suite class with happy-path AND failure-path tests:
   crash contract), UUID/custom generator SPI.
 
 Conventions (binding): unique storage name+dir per test; no sleeps/time-gating; R-52 verdict
-rule; anything load-sensitive gets `@Tag("stress")` and lands in [FLAKY.md](../../FLAKY.md).
+rule; anything load-sensitive gets `@Tag("stress")` and lands in [FLAKY.md](../../history/FLAKY.md).
 
 ## Out of scope
 

@@ -88,6 +88,6 @@ namespace is `io.github.xdstorage` since 2.0.0.)
 ## References
 
 - Task 09 (the ordered fast path this composes with)
-- [MASTER-PLAN.md](../../MASTER-PLAN.md) § Step 1; [ARCHITECT-EVALUATION.md](../../ARCHITECT-EVALUATION.md) FP-1
+- [MASTER-PLAN.md](../../MASTER-PLAN.md) § Step 1; [ARCHITECT-EVALUATION.md](../../history/ARCHITECT-EVALUATION.md) FP-1
 
 Estimate: ~1–2 dev-days. Depends on: 09.

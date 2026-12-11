@@ -54,7 +54,7 @@ Estimate: ~0.5 dev-day.
   post-FP-3 extension this deliberately does NOT pull)
 - [BENCHMARKS.md](../../BENCHMARKS.md) § Canonical (the JDK-21 conditions this makes
   testable)
-- [FLAKY.md](../../FLAKY.md) (the ledger both legs feed)
+- [FLAKY.md](../../history/FLAKY.md) (the ledger both legs feed)
 
 
 ---

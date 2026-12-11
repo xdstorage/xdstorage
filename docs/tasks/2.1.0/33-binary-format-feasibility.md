@@ -61,9 +61,9 @@ Estimate: ~0.5–1 dev-day.
 
 ## References
 
-- [OPTIMIZATION-PROPSAL-01.md](../OPTIMIZATION-PROPSAL-01.md) + its
-  [analysis](../OPTIMIZATION-PROPSAL-01-ANALYSIS.md) (the mapping and verdicts)
-- [PERFORMANCE-RECOMMENDATIONS.md](../../PERFORMANCE-RECOMMENDATIONS.md) §4 (the cold-path
+- [OPTIMIZATION-PROPSAL-01.md](../../history/OPTIMIZATION-PLAN.md) + its
+  [analysis](../../history/OPTIMIZATION-PLAN.md) (the mapping and verdicts)
+- [PERFORMANCE-RECOMMENDATIONS.md](../../history/PERFORMANCE-RECOMMENDATIONS.md) §4 (the cold-path
   parse cost data)
 - [MASTER-PLAN.md](../../MASTER-PLAN.md) Step 4, FP-9 (the gate this resolves)
 

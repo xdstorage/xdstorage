@@ -1,7 +1,7 @@
 # Architecture map — subsystems, layers, interconnections
 
 The condensed engine map for the working developer. The full specification:
-[docs/ANALYSIS-ARCHITECTURE.md](../../../docs/ANALYSIS-ARCHITECTURE.md) (19 sections).
+[docs/history/ANALYSIS-ARCHITECTURE.md](../../../docs/history/ANALYSIS-ARCHITECTURE.md) (19 sections).
 The transaction algorithms: [TX_COMMIT_ROLLBACK_MODEL.md](../../../docs/analysis/TX_COMMIT_ROLLBACK_MODEL.md).
 
 ## 1. The call graph (write path)

@@ -154,6 +154,6 @@ Estimate: 2–4 dev-days (spike included). Risk: LOW-MEDIUM — no persisted-for
 
 - `XdStorage.save/update` dispatch (the hook point), `XdStorageDefaultObjectsWriter.writeObject`
   (the inline-child fact), `annotations/` (naming)
-- [README.md](../../README.md) § Defining the data model (to extend)
+- [README.md](../../../README.md) § Defining the data model (to extend)
 - [EMBEDDING.md](../../EMBEDDING.md) § Transactions and threads (the contract being extended)
 - BUG-C history (docs/tasks/2.1.0/17) — why the deferred-id spike is mandatory

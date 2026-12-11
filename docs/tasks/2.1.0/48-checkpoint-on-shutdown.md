@@ -129,8 +129,8 @@ Estimate: ~2 dev-days (the infrastructure wiring is the bulk; the tests are the 
 
 ## References
 
-- [WRITE-PATH-DESIGN.md](../../WRITE-PATH-DESIGN.md) (the W-1 checkpoint machinery)
-- [SRE-OPTIMIZATION-PLAN.md](../../SRE-OPTIMIZATION-PLAN.md) (the checkpoint baseline)
+- [WRITE-PATH-DESIGN.md](../../history/WRITE-PATH-DESIGN.md) (the W-1 checkpoint machinery)
+- [SRE-OPTIMIZATION-PLAN.md](../../history/SRE-OPTIMIZATION-PLAN.md) (the checkpoint baseline)
 - [EMBEDDING.md](../../EMBEDDING.md) § After a power loss (the recipe this makes actionable)
 - [DECISION-GUIDE.md](../../DECISION-GUIDE.md) § durability notes (the reader-facing
   "after a clean close" guarantee this task adds)

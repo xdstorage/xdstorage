@@ -207,7 +207,7 @@ loops. The indexed save+delete shape carried a
 -24% correctness-wave cost on the 2026-11-21 baseline set (the JMH scenario; attributed
 honestly in BENCHMARKS.md § the honest delta).
 **The analysis, design, and measurements are public**:
-[docs/W4-DESIGN.md](docs/W4-DESIGN.md),
+[docs/history/W4-DESIGN.md](docs/history/W4-DESIGN.md),
 [docs/perf/w4a-write-scaling.md](docs/perf/w4a-write-scaling.md), the full before/after
 canonical delta in [docs/BENCHMARKS.md](docs/BENCHMARKS.md). Also know before adopting:
 power-loss safety is opt-in (`durableWrites(true)`, ~95× write cost on the canonical shape —
@@ -320,32 +320,35 @@ Notes:
 - Test storages are created under `./target/`; stale storage folders from interrupted runs can pollute a
   re-run, so prefer `mvn clean test` when tests misbehave.
 - The full suite is run in a single fork; rare stress flakes under extreme machine load are documented
-  in [docs/FLAKY.md](docs/FLAKY.md).
+  in [docs/history/FLAKY.md](docs/history/FLAKY.md).
 - Releases are cut by pushing a `v*` tag (`.github/workflows/release.yml`); the procedure is
-  [docs/RELEASE-PLAN.md](docs/RELEASE-PLAN.md).
+  [docs/history/RELEASE-PLAN.md](docs/history/RELEASE-PLAN.md).
 
 ## Project documentation
 
-| Page | Contents |
+**The rule: one question — one document.** The frozen working documents of the finished
+waves (the plans, the reviews, the designs) live in [docs/history/](docs/history/), each
+with a FROZEN banner naming where its results live — they are not maintained.
+
+| I want to… | read |
 |---|---|
-| [docs/GUIDE.md](docs/GUIDE.md) | the full reference manual (all sections above) |
-| [docs/SEARCH-GUIDE.md](docs/SEARCH-GUIDE.md) | the search engine guide: the query reference, the type × criteria matrix, the child-search join, the MVCC posture, the lifecycle recipes — every example runs in the suite |
-| [docs/ANALYSIS-ARCHITECTURE.md](docs/ANALYSIS-ARCHITECTURE.md) | the full engine specification: architecture, modules, transaction model, indexes, serialization, FK, migration, codegen, the MVCC cache |
-| [docs/PRODUCT_REVIEW.md](docs/PRODUCT_REVIEW.md) | an external product review: the evaluator's positives, gaps, and the adoption criteria |
-| [docs/DECISION-GUIDE.md](docs/DECISION-GUIDE.md) | the competitive comparison, the design point, the honest limits |
-| [docs/EMBEDDING.md](docs/EMBEDDING.md) | the operational contract: lifecycle, threads, codegen, durability, compatibility |
-| [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | the JMH methodology and the canonical baseline, with run manifests |
-| [docs/PERFORMANCE-RECOMMENDATIONS.md](docs/PERFORMANCE-RECOMMENDATIONS.md) | the configuration-tuning study (fragment size, B+tree `t`, index types) |
-| [docs/W4-DESIGN.md](docs/W4-DESIGN.md) | the W-4 write-path design record — journals, the measured acceptance |
-| [docs/WRITE-PATH-DESIGN.md](docs/WRITE-PATH-DESIGN.md) | the journal-based commit design — the write-path roadmap |
-| [docs/OPTIMIZATION-PLAN.md](docs/OPTIMIZATION-PLAN.md) | the performance/architecture optimization backlog |
-| [docs/SRE-OPTIMIZATION-PLAN.md](docs/SRE-OPTIMIZATION-PLAN.md) | the operational hardening plan (durability, locking, metrics) |
-| [docs/MASTER-PLAN.md](docs/MASTER-PLAN.md) | the roadmap |
-| [docs/ARCHITECT-EVALUATION.md](docs/ARCHITECT-EVALUATION.md) | the outside-architect review |
-| [docs/FLAKY.md](docs/FLAKY.md) | known flaky test families and quarantine conventions |
-| [docs/RELEASE-PLAN.md](docs/RELEASE-PLAN.md) | release engineering |
-| [examples/quickstart](examples/quickstart/README.md) | the runnable end-to-end sample (the code behind the example) |
-| [examples/task-manager](examples/task-manager/README.md) | the worked application: a task tracker with a single-command CLI (JSON for programs and agents), a shell and a window — one relation, a search index, one transaction per command; its README has the commands, the JSON contract, the exit codes and the section for agents |
+| store and read objects — the full reference | [GUIDE](docs/GUIDE.md) (the section index above) |
+| define a data model without stepping on the traps | [MODEL-GUIDE](docs/MODEL-GUIDE.md) · [EXPERIENCE-MODEL](docs/EXPERIENCE-MODEL.md) |
+| search, index and order properly | [SEARCH-GUIDE](docs/SEARCH-GUIDE.md) |
+| write an application on it, fast | [EXPERIENCE-APPS](docs/EXPERIENCE-APPS.md) · the [app-developer skill](.agents/skills/xdstorage-app-developer/SKILL.md) |
+| embed it: the lifecycle, the threads, the durability, the JRE | [EMBEDDING](docs/EMBEDDING.md) |
+| know whether it is fast enough FOR ME | [DECISION-GUIDE](docs/DECISION-GUIDE.md) → the numbers in [BENCHMARKS](docs/BENCHMARKS.md) |
+| operate a folder: inspect, back up, recover | [EXPERIENCE-TOOLS](docs/EXPERIENCE-TOOLS.md) · [AGENTS-GUIDE §2](docs/AGENTS-GUIDE.md#2-the-tools-one-jar-twelve-subcommands-one-exit-contract) · the interactive [`shell`](tools/xdstorage-tools/src/main/java/io/github/xdstorage/tools/XdShell.java) |
+| read the raw folder, repair with the hands | [EXPERIENCE-DIRECT](docs/EXPERIENCE-DIRECT.md) |
+| drive it as an AI agent | [AGENTS-GUIDE](docs/AGENTS-GUIDE.md) |
+| know what changed and what broke | [CHANGELOG](CHANGELOG.md) |
+| run something end to end right now | [examples/quickstart](examples/quickstart/README.md) · the [agent lifecycle script](scripts/agent-lifecycle.sh) |
+| see a worked application | [examples/task-manager](examples/task-manager/README.md) · [examples/task-board](examples/task-board/README.md) · [examples/solar-system](examples/solar-system) |
+
+**The planning side:** the live roadmap is [MASTER-PLAN](docs/MASTER-PLAN.md); the per-task
+filings live in [docs/tasks/](docs/tasks) (and in the task board). **The history
+shelf:** [docs/history/](docs/history/) — the optimization programs, the write-path designs,
+the reviews and the studies of the finished rounds, frozen with provenance.
 
 ## Contributing
 

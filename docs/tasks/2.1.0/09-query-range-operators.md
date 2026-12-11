@@ -15,7 +15,7 @@ identified in the architect's evaluation, and it is cheap to close.
 
 Today every non-EQUALS primary criterion falls back to a full leaf-chain scan
 ([BENCHMARKS.md](../../BENCHMARKS.md): scans are ~3.5–4× slower than indexed lookups, and the
-gap grows linearly with the dataset). The evaluation ([ARCHITECT-EVALUATION.md](../../ARCHITECT-EVALUATION.md)
+gap grows linearly with the dataset). The evaluation ([ARCHITECT-EVALUATION.md](../../history/ARCHITECT-EVALUATION.md)
 FP-1) calls this pack "P0: cheap differentiator". Decision record:
 [MASTER-PLAN.md](../../MASTER-PLAN.md) § Step 1 (FP-1, phase 1).
 
@@ -76,7 +76,7 @@ java -cp "$CP" org.flib.xdstorage.performance.XdStorageSearchEngineBenchmark qui
 
 ## References
 
-- [ARCHITECT-EVALUATION.md](../../ARCHITECT-EVALUATION.md) § 5 FP-1 (the why)
+- [ARCHITECT-EVALUATION.md](../../history/ARCHITECT-EVALUATION.md) § 5 FP-1 (the why)
 - [MASTER-PLAN.md](../../MASTER-PLAN.md) § Step 1 (FP-1 phase 1 + acceptance)
 - [BENCHMARKS.md](../../BENCHMARKS.md) (scan-vs-index cost model to cite)
 

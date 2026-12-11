@@ -241,7 +241,7 @@
 
 ## [2.2.0] — 2026-12-07
 
-**The release-notes disclosures**: the open flake watch = `BTreeResourceCacheIntegrationTest.testIntegration_HeavyParallelLoad_NoDeadlocksOrTimeouts` (the lock-contention backpressure under 15-worker load, no corruption; green ×3 in the 2.1.0 RC; tracked in [FLAKY.md](docs/FLAKY.md)). The upgrade note for the enum-indexed folders built by the pre-TME9 engines: the on-disk index layout of that generation stays misordered — re-populate the folder or rebuild the index (the details in docs/tasks/2.3.0/07, the RC fork recorded). The on-disk format generation is unchanged (v3 — no migration needed from 2.1.x).
+**The release-notes disclosures**: the open flake watch = `BTreeResourceCacheIntegrationTest.testIntegration_HeavyParallelLoad_NoDeadlocksOrTimeouts` (the lock-contention backpressure under 15-worker load, no corruption; green ×3 in the 2.1.0 RC; tracked in [FLAKY.md](docs/history/FLAKY.md)). The upgrade note for the enum-indexed folders built by the pre-TME9 engines: the on-disk index layout of that generation stays misordered — re-populate the folder or rebuild the index (the details in docs/tasks/2.3.0/07, the RC fork recorded). The on-disk format generation is unchanged (v3 — no migration needed from 2.1.x).
 
 ### Fixed
 - **The task-manager example's engine findings are fixed** (TMEFIX,
@@ -999,7 +999,7 @@ format generations are recorded in the header above). Known flake row at release
 (documented, load-specific, no structure corruption):
 `XdStorageBTreeResourceCacheIntegrationTest.testIntegration_HeavyParallelLoad_NoDeadlocksOrTimeouts`
 (`@Tag integration`) — lock-contention backpressure under full-suite load only; see
-[FLAKY.md](docs/FLAKY.md).
+[FLAKY.md](docs/history/FLAKY.md).
 
 ### Breaking
 
@@ -1136,7 +1136,7 @@ format generations are recorded in the header above). Known flake row at release
 
 - **Index journaling (W-4a/c)** — the hash id-index commits are journaled
   ([32](docs/tasks/2.1.0/32-w4-write-path-implementation.md), design in
-  [W4-DESIGN.md](docs/W4-DESIGN.md)): the O(N)-per-commit full-file index rewrite becomes an
+  [W4-DESIGN.md](docs/history/W4-DESIGN.md)): the O(N)-per-commit full-file index rewrite becomes an
   O(delta) append; measured small-write cost at 50 000 objects: **64.9 → 0.13 ms/tx** (the
   write-scaling wall across the design point is gone). A clean shutdown now checkpoints
   every journal — after a clean close, a power loss loses nothing even with
@@ -1147,7 +1147,7 @@ format generations are recorded in the header above). Known flake row at release
   what-it-is / when-to-take-it / when-not, carries a worked example (entity sketch + save +
   query + reopen) copied line-for-line from the green quickstart test, the comparison mini-table
   vs the close relatives, and the honest write-throughput limitation **with the fix plan**
-  ([docs/W4-DESIGN.md](docs/W4-DESIGN.md)). The deep reference moved
+  ([docs/history/W4-DESIGN.md](docs/history/W4-DESIGN.md)). The deep reference moved
   section-for-section to [docs/GUIDE.md](docs/GUIDE.md) (the README halved); the quickstart
   example's stale known-defect note (BUG-E, fixed in this train) was corrected.
 - **Benchmarks in context** (landed,
@@ -1158,7 +1158,7 @@ format generations are recorded in the header above). Known flake row at release
   terms" reading; the write numbers carry the same limitation + fix-plan link as the README.
   The write-path analysis and the W-4 design round landed on the same train
   ([31](docs/tasks/2.1.0/31-write-path-analysis-design.md),
-  [32](docs/tasks/2.1.0/32-w4-write-path-implementation.md) — [W4-DESIGN.md](docs/W4-DESIGN.md)).
+  [32](docs/tasks/2.1.0/32-w4-write-path-implementation.md) — [W4-DESIGN.md](docs/history/W4-DESIGN.md)).
 
 - **W-4b — search-key logical-op journal** ([49](docs/tasks/2.1.0/49-w4b-search-key-journal.md)):
   search-index key-tree mutations append O(delta) redo per search tree instead of rewriting
@@ -1306,10 +1306,10 @@ limitation; see Known issues at the end of this section):
 ## [2.0.0] — 2026-10-21 (first public release)
 
 The 2.0 engineering campaign is journaled in detail in
-[OPTIMIZATION-PLAN.md](docs/OPTIMIZATION-PLAN.md) (engine, R-1..R-59),
-[SRE-OPTIMIZATION-PLAN.md](docs/SRE-OPTIMIZATION-PLAN.md) (S-1..S-5, W-1..W-3, O/C phases),
-[CODEGEN-OPTIMIZATION-PLAN.md](docs/CODEGEN-OPTIMIZATION-PLAN.md) and
-[PERFORMANCE-RECOMMENDATIONS.md](docs/PERFORMANCE-RECOMMENDATIONS.md). Highlights below.
+[OPTIMIZATION-PLAN.md](docs/history/OPTIMIZATION-PLAN.md) (engine, R-1..R-59),
+[SRE-OPTIMIZATION-PLAN.md](docs/history/SRE-OPTIMIZATION-PLAN.md) (S-1..S-5, W-1..W-3, O/C phases),
+[CODEGEN-OPTIMIZATION-PLAN.md](docs/history/CODEGEN-OPTIMIZATION-PLAN.md) and
+[PERFORMANCE-RECOMMENDATIONS.md](docs/history/PERFORMANCE-RECOMMENDATIONS.md). Highlights below.
 
 ### Breaking
 
@@ -1354,12 +1354,12 @@ The 2.0 engineering campaign is journaled in detail in
 ### Changed
 
 - Engine defaults from the configuration study: worker threads **t=64**, fragment size
-  **frag=128** ([PERFORMANCE-RECOMMENDATIONS.md](docs/PERFORMANCE-RECOMMENDATIONS.md)).
+  **frag=128** ([PERFORMANCE-RECOMMENDATIONS.md](docs/history/PERFORMANCE-RECOMMENDATIONS.md)).
 - Wrapper codegen hardened to the JavaBean specification
-  ([CODEGEN-OPTIMIZATION-PLAN.md](docs/CODEGEN-OPTIMIZATION-PLAN.md)).
+  ([CODEGEN-OPTIMIZATION-PLAN.md](docs/history/CODEGEN-OPTIMIZATION-PLAN.md)).
 - Test suite: ~706 tests (up from ~120 at the 2.0 campaign start), stress/JMH families
   included; benchmarks and baselines in [BENCHMARKS.md](docs/BENCHMARKS.md); flake ledger in
-  [FLAKY.md](docs/FLAKY.md) (one documented, tolerated full-suite-load row → Track B3).
+  [FLAKY.md](docs/history/FLAKY.md) (one documented, tolerated full-suite-load row → Track B3).
 
 ### Fixed
 
@@ -1369,7 +1369,7 @@ The 2.0 engineering campaign is journaled in detail in
   `node.read/find`.
 - **Reopen divergence** (R-53): commit journal now covers DATA classes only (B+tree
   infrastructure exclusion), caught by a 24h soak.
-- Full engine journal: R-1..R-59 in [OPTIMIZATION-PLAN.md](docs/OPTIMIZATION-PLAN.md).
+- Full engine journal: R-1..R-59 in [OPTIMIZATION-PLAN.md](docs/history/OPTIMIZATION-PLAN.md).
   (The reopen defect family BUG-A/C/D/E and the FK/defect-train fixes of 2.1.0 live in the
   [Unreleased] section above — they were discovered and shipped after this release.)
 

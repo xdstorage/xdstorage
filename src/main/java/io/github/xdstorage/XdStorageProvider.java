@@ -53,7 +53,7 @@ public class XdStorageProvider {
 
     /**
      * Default fragment size (objects per class file, {@code StoreAsClassObjects} policy).
-     * 128 — the measured optimum of the configuration sweep (docs/PERFORMANCE-RECOMMENDATIONS.md
+     * 128 — the measured optimum of the configuration sweep (docs/history/PERFORMANCE-RECOMMENDATIONS.md
      * &sect;5): lowest commit latency, best insert throughput, flat scans; roughly tens-to-hundreds
      * of KB per file for typical small entities. Fragment files above ~1 MB are a red flag (the
      * whole file is rewritten on every commit), below ~10 KB they pay per-file overhead (cold

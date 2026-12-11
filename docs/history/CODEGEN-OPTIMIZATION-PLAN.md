@@ -1,5 +1,9 @@
 # Codegen optimization plan (generated storage wrappers)
 
+> **FROZEN 2026-10-21** — the working document of the codegen optimization wave. The results live in docs/embedding.md (fp-3, the runtime codegen) and the tools' generate-wrappers.
+> Kept under `docs/history/` for the provenance; the content below is not maintained.
+
+
 Scope: the runtime wrapper code-generation subsystem — `io.github.xdstorage.code`
 (`XdStorageClassGenerator`, `*ClassCodeGenerator`, `XdStorageProxyCompilationEngine`)
 and the generated Simple / Unmodifiable / IdObservable wrapper families.

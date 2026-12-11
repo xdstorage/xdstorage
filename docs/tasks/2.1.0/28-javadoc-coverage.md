@@ -20,7 +20,7 @@ only in a doc page nobody opened yet.
   blocks** exist — the published javadoc jar is mostly empty method signatures.
 - `pom.xml` (release profile) says it outright: `<doclint>none</doclint>`,
   `failOnError=false`, *«doclint stays off for 2.0.0, tightening is a follow-up
-  (docs/RELEASE-PLAN.md §3)»*. This task IS that follow-up — without it the promise rots
+  (docs/history/RELEASE-PLAN.md §3)»*. This task IS that follow-up — without it the promise rots
   like the README test count did before DOCSLINT.
 - The language is mixed (engine-internals javadoc is largely Russian, the R-campaign
   heritage) while the audience on Central is international.
@@ -95,7 +95,7 @@ doclint tightening is the train's deliverable, not the prose alone.
 
 ## References
 
-- [RELEASE-PLAN.md](../../RELEASE-PLAN.md) §3 — the deferred doclint promise this closes
+- [RELEASE-PLAN.md](../../history/RELEASE-PLAN.md) §3 — the deferred doclint promise this closes
 - [EMBEDDING.md](../../EMBEDDING.md) — the contract the Tier-1 javadoc mirrors
 - Task 12/21 precedent — the docs-rot lesson (the javadoc jar had the same rot)
 - [DOCSLINT](21-adoption-docs-contract.md) — the house style of mechanical docs gates

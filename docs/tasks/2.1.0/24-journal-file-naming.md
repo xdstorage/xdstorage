@@ -80,7 +80,7 @@ Estimate: ~0.5–1 dev-day (single choke point; the compat test is the careful p
 
 - `XdStorageYamlCommitJournal` (the choke point), `XdStorageResource` constructor
   (the resolution site), S-5 `.tmp` sweep (the name-adjacent machinery)
-- [WRITE-PATH-DESIGN.md](../../WRITE-PATH-DESIGN.md) §2.1 (layout to update)
+- [WRITE-PATH-DESIGN.md](../../history/WRITE-PATH-DESIGN.md) §2.1 (layout to update)
 - [EMBEDDING.md](../../EMBEDDING.md) § Files and durability (the contract to update)
 
 ## Implementation notes (2026-10-24)

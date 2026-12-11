@@ -138,7 +138,7 @@ mvn clean test                              # suite untouched
 ## References
 
 - [BENCHMARKS.md](../../BENCHMARKS.md) (current scattered baseline + gotchas #1/#3)
-- [PERFORMANCE-RECOMMENDATIONS.md](../../PERFORMANCE-RECOMMENDATIONS.md) §2 (methodology), §5.3
+- [PERFORMANCE-RECOMMENDATIONS.md](../../history/PERFORMANCE-RECOMMENDATIONS.md) §2 (methodology), §5.3
   (read-tx cost — the B2 scenario seed), §9 (the TRACE-logging admission)
 - [MASTER-PLAN.md](../../MASTER-PLAN.md) § Step 1 (position in the train: first engine-lane item)
 - Tasks 08/09/10 (already-done number producers — their addenda/sections get absorbed here)

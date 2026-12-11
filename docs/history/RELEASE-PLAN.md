@@ -1,5 +1,9 @@
 # XdStorage — Release Engineering Plan
 
+> **FROZEN 2026-11-08** — the working document of the 2.2.0 release preparation. The results: v2.2.0/2.2.1 shipped (the tags); the current release mechanics live in .github/workflows/release.yml.
+> Kept under `docs/history/` for the provenance; the content below is not maintained.
+
+
 Prepared 2026-10-20 (release-engineering pass over MASTER-PLAN Step 0). This document is the
 operating manual for cutting releases: what is already in place, the exact first-release
 checklist, the recurring release procedure, and standing recommendations.
@@ -37,7 +41,7 @@ checklist, the recurring release procedure, and standing recommendations.
   `.xdstorage.meta`; the library refuses folders written by a newer generation and flags
   legacy v1 folders at open. A format generation bump is a MINOR event; removing read support
   for a generation is MAJOR. Bump `XdStorageFormatMeta.FORMAT_VERSION` only together with a
-  migration section in [EMBEDDING.md](EMBEDDING.md).
+  migration section in [EMBEDDING.md](../EMBEDDING.md).
 - **Branches and tags** — work lands on the working branch and `main`; a release is an
   **annotated tag `vMAJOR.MINOR.PATCH`** on a commit where the gate is green (2.0.0 is the
   first tag ever). Hotfixes: branch `release/x.y` from the tag, cherry-pick, tag `x.y+1`.
@@ -63,7 +67,7 @@ evaluation): **a stranger can add the dependency from Central and read a license
 | E-3 distribution | `central-publishing-maven-plugin` in the `release` profile, server id `central` (Central Portal — the 2025+ path for first-time publishers; supersedes the legacy-OSSRH plan) | SCAFFOLDED — activation below |
 | E-4 release workflow | `.github/workflows/release.yml`: tag `v*` → version/tag sanity → JMH smoke rows → signed build + NON-STRESS suite + deploy in one Maven invocation (`-Prelease` excludes the stress families — see Quality bar) → GitHub Release with CHANGELOG section | DONE — activation below |
 | E-5 RC protocol | documented in §1.2 step 5 / §2 | DONE (docs) — execution below |
-| E-6 compatibility statement | [EMBEDDING.md](EMBEDDING.md) § Compatibility & support statement: JDK matrix, format matrix, 1.x JSON migration recipe, deprecation policy, flake/benchmark disclosure rules | DONE |
+| E-6 compatibility statement | [EMBEDDING.md](../EMBEDDING.md) § Compatibility & support statement: JDK matrix, format matrix, 1.x JSON migration recipe, deprecation policy, flake/benchmark disclosure rules | DONE |
 | D-3 dependency freshness | `.github/dependabot.yml` (maven + github-actions, weekly) | DONE |
 
 ### 1.2 Step-by-step: what remains before 2.0.0 is public
@@ -102,8 +106,8 @@ root on branch `xdstorage-2.0`.
      mid-load, reopen — the journal replay must restore a consistent state (the suite covers
      this family: `XdStorageW2ReopenBTreeTest` et al.; the manual kill-9 walk is the
      belt-and-braces check);
-   - `durableWrites=true` spot benchmark; compare against [BENCHMARKS.md](BENCHMARKS.md);
-   - 1.x migration walkthrough per [EMBEDDING.md](EMBEDDING.md) § Compatibility
+   - `durableWrites=true` spot benchmark; compare against [BENCHMARKS.md](../BENCHMARKS.md);
+   - 1.x migration walkthrough per [EMBEDDING.md](../EMBEDDING.md) § Compatibility
      (`acceptMissingEofSentinel` on a 1.x YAML folder; the `*.json`→`*.xml` rename on a 1.x
      JSON-constant folder);
    - fresh-clone README walkthrough: `git clone` into a scratch dir, follow README
@@ -133,7 +137,7 @@ root on branch `xdstorage-2.0`.
 
 ## 2. Recurring release procedure (follow releases)
 
-Rough cadence per [MASTER-PLAN.md](MASTER-PLAN.md): 2.0.x/2.1 after Step 1, 2.1.x after
+Rough cadence per [MASTER-PLAN.md](../MASTER-PLAN.md): 2.0.x/2.1 after Step 1, 2.1.x after
 Step 2, 2.2 after Step 3, demand-driven minors after that. Version is chosen by content, not
 ambition:
 
@@ -151,7 +155,7 @@ ambition:
 4. **Run the gates**: `mvn clean test` (FULL suite, stress included — not `quick-gate`, not
    `-Prelease`; the pipeline's non-stress run is not a substitute, it exists for tag-day
    speed), the JMH smoke, and — for any engine/write-path change — the nightly ×3. Compare
-   JMH against [BENCHMARKS.md](BENCHMARKS.md); a >25% regression in any scenario is either
+   JMH against [BENCHMARKS.md](../BENCHMARKS.md); a >25% regression in any scenario is either
    fixed or disclosed in the release notes, never silent.
 5. **RC** (for MINOR/MAJOR): tag `v2.1.0-rc1`, run the §1.2 step-5 protocol scaled to the
    change: recovery tests mandatory if the write path/journal/format touched; migration
@@ -163,7 +167,7 @@ ambition:
 7. **Post-release housekeeping** (same day): `CHANGELOG.md` link-check; move the working
    version (`2.1.1-SNAPSHOT` mindset — bump the pom at the start of the next train instead of
    carrying SNAPSHOT through the cycle, per this project's no-SNAPSHOT enforcer rule);
-   refresh [BENCHMARKS.md](BENCHMARKS.md) baseline for MINOR/MAJOR releases; update
+   refresh [BENCHMARKS.md](../BENCHMARKS.md) baseline for MINOR/MAJOR releases; update
    [FLAKY.md](FLAKY.md) if the RC protocol surfaced anything; journal the release in the
    MASTER-PLAN table.
 8. **Hotfix flow** (production bug on the current minor): branch `release/2.1` from
@@ -209,7 +213,7 @@ ambition:
 10. **Format-version changes ride MINOR, announced one minor ahead** — if v3 is coming, 2.x
     release notes say so and EMBEDDING.md's matrix gains the v3 row before any code writes it.
 11. **Benchmark the release, not the release candidate's vibes** — MINOR/MAJOR releases
-    refresh [BENCHMARKS.md](BENCHMARKS.md) baselines so the *next* release has a real
+    refresh [BENCHMARKS.md](../BENCHMARKS.md) baselines so the *next* release has a real
     comparison point; the Step-2 gate (≥10× writes vs the 2026-10-18 baseline) depends on it.
 12. **Scaling up later** — this manual checklist is right for a train of a few releases per
     year. If cadence grows (Step-4 ecosystem modules), adopt `versions-maven-plugin` +

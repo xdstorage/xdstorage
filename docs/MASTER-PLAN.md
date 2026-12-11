@@ -11,16 +11,16 @@ acquisition order**. Detailed journals stay authoritative per scope:
 
 | Plan | Scope | State |
 |---|---|---|
-| [OPTIMIZATION-PLAN.md](OPTIMIZATION-PLAN.md) | Engine campaign journal R-1..R-59 | Phases A/B/D done; **Track A family FIXED (R-54..R-58)**; R-59 SOE fix |
-| [SRE-OPTIMIZATION-PLAN.md](SRE-OPTIMIZATION-PLAN.md) | Whole-project SRE plan (Phases 0/S/W/O/C) | 0, S, O, C **DONE**; W-1..W-3 **DONE**; **W-4a/b/c DONE (2.1.0); W-4d = 2.2.0 task 05** |
-| [WRITE-PATH-DESIGN.md](WRITE-PATH-DESIGN.md) | Phase W design (journal + checkpoint) | W-1..W-3 implemented; W-4 = the deferred design round |
-| [CODEGEN-OPTIMIZATION-PLAN.md](CODEGEN-OPTIMIZATION-PLAN.md) | Wrapper codegen | Items 1/2/5 applied; **items 3/4 superseded by FP-3 (AOT)** |
-| [PERFORMANCE-RECOMMENDATIONS.md](PERFORMANCE-RECOMMENDATIONS.md) | Config study (2nd ed, post-R-53) | Recommendations APPLIED (t=64, frag=128); §5.3 **CLOSED** (2.1.0 B2: verified 0.6–0.7 ms/op flat, BENCHMARKS addendum) |
-| [ARCHITECT-EVALUATION.md](ARCHITECT-EVALUATION.md) | Outside-architect review, competitive comparison, FP-0..FP-12 feature plan | Adopted; FP-0..FP-12 tracked here as Track F |
+| [OPTIMIZATION-PLAN.md](history/OPTIMIZATION-PLAN.md) | Engine campaign journal R-1..R-59 | Phases A/B/D done; **Track A family FIXED (R-54..R-58)**; R-59 SOE fix |
+| [SRE-OPTIMIZATION-PLAN.md](history/SRE-OPTIMIZATION-PLAN.md) | Whole-project SRE plan (Phases 0/S/W/O/C) | 0, S, O, C **DONE**; W-1..W-3 **DONE**; **W-4a/b/c DONE (2.1.0); W-4d = 2.2.0 task 05** |
+| [WRITE-PATH-DESIGN.md](history/WRITE-PATH-DESIGN.md) | Phase W design (journal + checkpoint) | W-1..W-3 implemented; W-4 = the deferred design round |
+| [CODEGEN-OPTIMIZATION-PLAN.md](history/CODEGEN-OPTIMIZATION-PLAN.md) | Wrapper codegen | Items 1/2/5 applied; **items 3/4 superseded by FP-3 (AOT)** |
+| [PERFORMANCE-RECOMMENDATIONS.md](history/PERFORMANCE-RECOMMENDATIONS.md) | Config study (2nd ed, post-R-53) | Recommendations APPLIED (t=64, frag=128); §5.3 **CLOSED** (2.1.0 B2: verified 0.6–0.7 ms/op flat, BENCHMARKS addendum) |
+| [ARCHITECT-EVALUATION.md](history/ARCHITECT-EVALUATION.md) | Outside-architect review, competitive comparison, FP-0..FP-12 feature plan | Adopted; FP-0..FP-12 tracked here as Track F |
 | [TX-JOURNAL-DESIGN.md](analysis/TX-JOURNAL-DESIGN.md) | The transactional journal protocol: the state machine (committing/EOF/COMMITTED), the redo-only recovery, the crash-window matrix | **The design AGREED 2026-12/09 (the owner)**; the implementation = 2.3.0/19 |
-| [ANALYSIS-ARCHITECTURE.md](ANALYSIS-ARCHITECTURE.md) | The full engine specification (architecture, modules, transaction model, indexes, serialization, FK, migration, codegen, cache) | Current; maintained alongside the code |
-| [docs/PRODUCT_REVIEW.md](PRODUCT_REVIEW.md) | External product review (the evaluator's perspective: positives, gaps, the agent-integration direction, adoption criteria) | Adopted: tasks 15-18 compiled from its §4 asks |
-| [BENCHMARKS.md](BENCHMARKS.md) / [FLAKY.md](FLAKY.md) | Baselines / flake ledger | Current; **one open row** (BTreeStress contention → B3) |
+| [ANALYSIS-ARCHITECTURE.md](history/ANALYSIS-ARCHITECTURE.md) | The full engine specification (architecture, modules, transaction model, indexes, serialization, FK, migration, codegen, cache) | Current; maintained alongside the code |
+| [docs/history/PRODUCT_REVIEW.md](history/PRODUCT_REVIEW.md) | External product review (the evaluator's perspective: positives, gaps, the agent-integration direction, adoption criteria) | Adopted: tasks 15-18 compiled from its §4 asks |
+| [BENCHMARKS.md](BENCHMARKS.md) / [FLAKY.md](history/FLAKY.md) | Baselines / flake ledger | Current; **one open row** (BTreeStress contention → B3) |
 
 **Verified state (2026-10-21, post-release):** **2.0.0 is PUBLISHED on Maven Central**
 (tag `v2.0.0` = `6224066`; namespace `io.github.xdstorage`; Central Portal pipeline after two
@@ -242,7 +242,7 @@ grouping is tags, not layout.
     measured share, produce the solution design (index journaling + disk-anchored scans +
     checkpointing) and publish the fix plan in the README. **AMENDED
     same day (architect execution of task 31): the analysis and design are DONE
-    ([W4-DESIGN.md](W4-DESIGN.md) — the wall is the hash id-index's O(N) full-file rewrite;
+    ([W4-DESIGN.md](history/W4-DESIGN.md) — the wall is the hash id-index's O(N) full-file rewrite;
     BTree id-index is already near-delta at t=64), and the W-4a+c IMPLEMENTATION is pulled
     into this train as task 32 (P0) — W-4b follows W-4a's soak, W-4d stays decision-gated
     (2.2.0 if the RC timeline demands). The design-before-code rule is intact: task 32

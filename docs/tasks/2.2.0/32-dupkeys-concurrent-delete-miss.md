@@ -76,7 +76,7 @@ Estimate: ~2 sessions (the repro design is the hard half — the same lesson as 
   simultaneously — the race evidence)
 - The DUPKEYS fix (the CHANGELOG [2.1.0] §Fixed; the descent + the exclusive mutation)
 - Task 23 R56SCAN (the read-side sibling — the shared choreography)
-- [FLAKY.md](../../FLAKY.md) — the new row (1 CI occurrence, 0/3 local)
+- [FLAKY.md](../../history/FLAKY.md) — the new row (1 CI occurrence, 0/3 local)
 - docs/perf/PROPTEST-FINDINGS.md — the harness patterns (the seed-model, the
   staged choreography)
 

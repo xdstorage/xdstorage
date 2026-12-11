@@ -177,11 +177,11 @@ Estimate: ~3 dev-days (the replay implementation is the bulk; the soak is the ga
 
 ## References
 
-- [WRITE-PATH-DESIGN.md](../../WRITE-PATH-DESIGN.md) (the W-4 design: search-key logical-op
+- [WRITE-PATH-DESIGN.md](../../history/WRITE-PATH-DESIGN.md) (the W-4 design: search-key logical-op
   journal, O(delta) writes, replay at open)
 - Task 32 (W-4a implementation: the hash-id-index journal pattern this task mirrors)
 - Task 49 (W-4c checkpoint-on-shutdown: the prerequisite for W-4b's bounded journal)
-- [SRE-OPTIMIZATION-PLAN.md](../../SRE-OPTIMIZATION-PLAN.md) (the W-4 design, the O(N)
+- [SRE-OPTIMIZATION-PLAN.md](../../history/SRE-OPTIMIZATION-PLAN.md) (the W-4 design, the O(N)
   wall analysis for the search-index)
 - [BENCHMARKS.md](../../BENCHMARKS.md) § Canonical (the unmeasured search-index wall;
   the W-4b delta will be measured here)

@@ -1,10 +1,14 @@
 # XdStorage — SRE Analysis & Whole-Project Optimization Plan
 
+> **FROZEN 2026-10-19** — the working document of the SRE/operations wave. The results live in the tools cli (verify/inspect/recipe) and docs/agents-guide.md.
+> Kept under `docs/history/` for the provenance; the content below is not maintained.
+
+
 Written 2026-10-18, branch `xdstorage-2.0`, working tree after R-52.
 Scope: the **whole project** — engine, build, tests, observability, lifecycle, docs — from an
 SRE standpoint (data integrity → availability → performance → operability → hygiene).
 The engine-internal campaign lives in [OPTIMIZATION-PLAN.md](OPTIMIZATION-PLAN.md) (R-1..R-52);
-this document complements it and does not repeat it. Benchmarks: [BENCHMARKS.md](BENCHMARKS.md).
+this document complements it and does not repeat it. Benchmarks: [BENCHMARKS.md](../BENCHMARKS.md).
 
 Every finding below is grounded in the current source (file:line refs). The plan is phased;
 each phase lists its acceptance gate. Priorities: **P0** = data-loss / hang risks,

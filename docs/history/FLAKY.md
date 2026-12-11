@@ -1,5 +1,9 @@
 # Known flaky test families (quarantine ledger)
 
+> **FROZEN 2026-12-08** — the working document of the flaky-test investigation ledger. The resolved investigations; a new flaky = a new investigation, not an edit here.
+> Kept under `docs/history/` for the provenance; the content below is not maintained.
+
+
 The full suite is the default gate (`mvn clean test`). The families below are **documented,
 rare flakes under peak load** — each has been A/B-verified as pre-existing and characterized in
 [OPTIMIZATION-PLAN.md](OPTIMIZATION-PLAN.md) (R-54..R-58 session, 2026-10-19). They are NOT quarantined from
@@ -67,7 +71,7 @@ the box with a second Maven build — and 10/10 isolated on `main`.
   `File.delete` legally fails on IDE-held files → the storage parses stale disk state → confusing
   first-save failures. Never gate test logic on `deleteDir` success.
 - JMH trials that fail are **silently skipped** — count the rows in the final table
-  ([BENCHMARKS.md](BENCHMARKS.md) gotcha #1; the nightly CI job asserts 9 rows).
+  ([BENCHMARKS.md](../BENCHMARKS.md) gotcha #1; the nightly CI job asserts 9 rows).
 - Un-quarantine a family only after its R-entry records a fix with A/B evidence.
 - Track-A gate (2026-10-19): **10/10 green consecutive runs of all 20 stress tests** +
   the full suite green except the in-suite BTreeStress tail (Track B3).
