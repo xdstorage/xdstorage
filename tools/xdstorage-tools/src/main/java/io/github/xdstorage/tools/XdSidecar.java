@@ -47,15 +47,27 @@ public final class XdSidecar {
     private XdSidecar() {
     }
 
-    /** The process entry: {@code xdstorage sidecar <folder> [--port N] [--write]}. */
+    /** The process entry: {@code xdstorage sidecar <folder> [--port N] [--bind ADDR] [--write]}.
+     *  The bind defaults to the LOOPBACK — the base is not on the network by default;
+     *  --bind names the address for the deliberate remote cases. */
     public static int run(final String[] args) {
         String folder = null;
         int port = 8080;
+        String bindAddress = "127.0.0.1";
         boolean write = false;
         for (int i = 0; i < args.length; i++) {
             final String arg = args[i];
             if ("--write".equals(arg)) {
                 write = true;
+            } else if (arg.startsWith("--bind=")) {
+                bindAddress = arg.substring("--bind=".length());
+            } else if ("--bind".equals(arg)) {
+                if (i + 1 >= args.length) {
+                    System.err.println("usage: xdstorage sidecar <folder> [--port N] [--bind ADDR] [--write]");
+                    return 2;
+                }
+                i++;
+                bindAddress = args[i];
             } else if (arg.startsWith("--port=")) {
                 try {
                     port = Integer.parseInt(arg.substring("--port=".length()));
@@ -152,10 +164,10 @@ public final class XdSidecar {
         final IXdFileStorage storage = opened;
         HttpServer created = null;
         try {
-            created = HttpServer.create(new InetSocketAddress(port), 0);
-        } catch (final IOException portFailure) {
+            created = HttpServer.create(new InetSocketAddress(bindAddress, port), 0);
+        } catch (final IOException bindFailure) {
             storage.shutdown();
-            System.err.println("cannot bind the port " + port + ": " + portFailure.getMessage());
+            System.err.println("cannot bind " + bindAddress + ":" + port + ": " + bindFailure.getMessage());
         }
         if (created == null) {
             return null;

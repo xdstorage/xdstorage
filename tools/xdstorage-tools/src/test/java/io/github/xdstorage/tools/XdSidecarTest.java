@@ -176,6 +176,15 @@ public class XdSidecarTest {
     }
 
     @Test
+    @DisplayName("SIDECARSEC: the server binds the LOOPBACK by default — the base is not on the network")
+    public void theDefaultBindIsTheLoopback() throws Exception {
+        // the wildcard bind (0.0.0.0) would expose the base to the network — the default
+        // must be the loopback; --bind exists for the deliberate remote cases
+        final java.net.InetAddress bind = serving.server.getAddress().getAddress();
+        assertTrue(bind.isLoopbackAddress(), "the default bind = the loopback, got: " + bind.getHostAddress());
+    }
+
+    @Test
     @DisplayName("AGENTWRITE: POST /write is LOCKED on the read-only server; --write unlocks update/delete through the engine")
     public void theGatedHttpPost() throws Exception {
         final int port = serving.server.getAddress().getPort();
