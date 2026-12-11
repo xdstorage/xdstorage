@@ -1,7 +1,16 @@
 ---
 title: "[2.3.0][AGENTWRITE] The agent memory WRITER — the design round for a gated write surface an agent can use between sessions, without opening the write path to anything else"
 labels: [2.3.0-train, agents, design, feature]
-status: open (filed 2026-12-11 as a DESIGN task — the write-side of the agent-memory niche;
+status: in progress (2026-12-11): THE POSTURE PICKED — (2) the gated CRUD on the declared
+classes. Why not (1): the reserved MemoryNote class must be declared by the BASE's own
+model (the tools never invent a schema — the invariant below), so the posture is unusable
+for every existing base without a schema change per base. Why not (3): the app-owned
+proxy re-erects the Java wall the sidecar exists to remove. (2) holds every invariant:
+the one-writer seat (the writes through the sidecar/MCP process's open storage), the
+trust boundary (the declared classes only), one transaction per operation, the audit
+line per write, the reversibility (backupTo before the session = the documented
+recommendation). The gates: --write on the spawn (the sidecar/the MCP), the scalars
+only (the relations go through the application's write sequences). — the write-side of the agent-memory niche;
 deliberately separated from the read-only sidecar (13) and the MCP read surface (26):
 the write decision changes the safety posture and must be made explicitly)
 
