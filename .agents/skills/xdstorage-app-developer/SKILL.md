@@ -139,9 +139,10 @@ Landed 2026-12/11 in both example apps (QUERYLANG/TASKCARD, suite 238+267):
 - A wrapping `JTextArea`'s preferred size OSCILLATES after the first layout
   (258→604 observed) — wrap it in a `JScrollPane` (the TaskForm pattern) and
   size the buffer from the PRE-layout preference.
-- `pkill -f` / a grep pattern matches YOUR OWN shell's cmdline (bitten twice:
-  the pattern text itself sits in `bash -c …`); use a `[.]` character class
-  (`task-board[.]jar`) or the `/proc/*/cmdline` sweep with a `case` glob.
+- `pkill -f` / a keyword pattern matches YOUR OWN shell's cmdline (bitten THREE times —
+  even `[.]` classes fail when the script TEXT contains the real words of the launch
+  line). The definitive discipline: sweep `/proc/*/` and require `/proc/PID/comm == java`
+  BEFORE the cmdline glob — `comm` never lies about the process kind.
 - `nohup … &` launch: the follow-up statements must chain with `;` — an
   `&&` chain after `&` dies with the harness process group and kills the
   freshly launched child.
