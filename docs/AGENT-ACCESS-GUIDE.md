@@ -104,7 +104,7 @@ at the next mount.
 | `GET /model` | — | the MODEL.yaml inventory (the classes, the fields, the indexes) |
 | `GET /inspect` | — | the per-class counts and the index entries |
 | `GET /export?class=C` | `class` (the declared name or the unique simple name) | `{class, count, records:[…the shallow records…]}` |
-| `GET /query?class=C&index=I&op=O&value=V` | `op` = `EQUALS` or `IN` (`value=a,b`) | `{class, index, op, value, count, records}` |
+| `GET /query?class=C&index=I&op=O&value=V` | `op` = `EQUALS` or `IN` (`value=a,b`) | `{class, index, op, value, count, records}` — `I` = any index DECLARED for the class; a class may declare SEVERAL (the repeatable annotation — e.g. one by `status`, another by `label`); each = an independent primary lookup |
 | `POST /write` | the JSON body — see § The gated writes | `{ok, op, class, id}` |
 | anything else | | `404` + the endpoint catalog |
 
