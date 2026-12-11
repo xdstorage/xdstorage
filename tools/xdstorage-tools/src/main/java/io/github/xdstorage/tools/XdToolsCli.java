@@ -90,6 +90,11 @@ public final class XdToolsCli {
                     // the native exit contract (0 no differences / 1 differences /
                     // 2 usage / 3 failure); --json handled inside
                     return XdStorageSchemaDiff.run(positional.toArray(new String[0]), System.out, System.err);
+                case "shell":
+                    // DBSHELL (docs/tasks/2.3.0/14): the interactive shell over ONE open
+                    // storage — the read-only default, --write unlocks edit; the native
+                    // contract (0 = the clean session, 2 = the usage, 1 = the failure)
+                    return XdShell.run(positional.toArray(new String[0]));
                 case "compact":
                     // TOOLSCLI: the uniform contract (2 = usage, 3 = the storage failure)
                     return io.github.xdstorage.tools.Compact.run(positional.toArray(new String[0]));
@@ -321,6 +326,9 @@ public final class XdToolsCli {
         System.err.println("  migrate <folder> [flags]   the migration recipe"
                 + " (dry-run first; 0 done / 1 work / 3 failure)");
         System.err.println("  schema-diff <a> <b> [--json]  the two-folder comparison (0 = same, 1 = differ);");
+        System.err.println("  shell [<folder>] [--write] the interactive session over ONE open storage"
+                + " (open/status/classes/schema/find/get/count/verify/backup/export,"
+                + " edit behind --write; read-only by default)");
         System.err.println("  compact <folder> [name]    force-checkpoint every journal (0 = done, 3 = failed)");
         System.err.println("  generate-wrappers [flags]  the build-time wrapper generation (the FP-3 path)");
         System.err.println("  verify-index <folder> <fqcn> <index>   the records-vs-entries parity (0 = parity,"

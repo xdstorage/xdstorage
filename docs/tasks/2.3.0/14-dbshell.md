@@ -1,7 +1,22 @@
 ---
 title: "[2.3.0][DBSHELL] The interactive shell over one open storage — open/status/classes/find/get/count/export/verify/backup plus the gated edit, the sqlite3-cli analog"
 labels: [2.3.0-train, tools, feature]
-status: open (filed 2026-12-09 from the direct-experience gap: the tools are scriptable but not interactive — EXPERIENCE-DIRECT/EXPERIENCE-TOOLS)
+status: done (2026-12-11, main): XdShell LANDED as `xdstorage shell [<folder>] [--write]` in
+tools/xdstorage-tools (the owner's placement: a tools verb, the engine untouched, zero new
+artifacts). The commands: open/close/status, classes/schema (off MODEL.yaml, no classpath),
+find/get/count/export (the entity classes on the classpath, the seek through the DECLARED
+index whose first field matches — the loud refusal naming the declared ones otherwise),
+verify/backup in-session, edit behind --write (the scalar fields through the engine — the
+indexes/FK trees/journal stay maintained). The read-only default = the boundary honesty.
+The craft lessons inside: the runtime wrappers SHADOW the model fields (read via the
+getters, write via the setters — the model Field objects read the never-set parent slots),
+the lazy references print <unreadable> honestly (the hydration = the application's
+contract), one unreadable field never aborts the record. The up-arrow history + the tab
+completion = the follow-up (v1 = the line REPL + `history`; JLine = the explicit decision
+the owner makes). Gates: the tools suite 33/0f/0e (4 shell pins: the read commands, the
+--write gate + the fragment truth, the guards, the session survival); the live session on
+the copy of the board base: find status=DONE = 151 via by_status, count OPEN = 13, get
+Task 146, backup = the self-contained copy, verify clean.
 ---
 
 gap: the tools are scriptable but not interactive —

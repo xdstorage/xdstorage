@@ -1,0 +1,865 @@
+package io.github.xdstorage.tools;
+
+import io.github.xdstorage.IXdFileStorage;
+import io.github.xdstorage.XdStorageConfig;
+import io.github.xdstorage.XdStorageProvider;
+import io.github.xdstorage.XdStorageVerifyReport;
+import io.github.xdstorage.agent.XdAgentStore;
+import io.github.xdstorage.transaction.IXdStorageTransaction;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.security.MessageDigest;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * DBSHELL (docs/tasks/2.3.0/14): the interactive shell over ONE open storage — the sqlite3
+ * CLI analog. A NEW VERB of the existing tools CLI (XdToolsCli), zero new artifacts; the
+ * engine library is untouched — every command goes through the public API.
+ *
+ * <p>The commands: open/close/status, classes/schema (off MODEL.yaml — no classpath),
+ * find/get/count (the entity classes on the classpath — the same contract as
+ * rebuild-index; find seeks the DECLARED index whose first field matches, and refuses
+ * loudly naming the declared ones otherwise), verify/backup in-session, edit (the ONE
+ * sanctioned write path — through the engine, so the indexes/FK trees/journal stay
+ * maintained) gated behind {@code --write}. The reference shells print as Class#id and
+ * edit supports the scalar fields only — the relations go through the application.</p>
+ *
+ * <p>The exit contract: 0 = the clean session end, 2 = the usage error, 1 = the failure.</p>
+ */
+public final class XdShell {
+
+    private XdShell() {
+    }
+
+    /** The process entry: {@code xdstorage shell [<folder>] [--write]}. */
+    public static int run(final String[] args) {
+        String folder = null;
+        boolean write = false;
+        for (final String arg : args) {
+            if ("--write".equals(arg)) {
+                write = true;
+            } else if (arg.startsWith("-")) {
+                System.err.println("unknown option: " + arg);
+                return 2;
+            } else if (folder == null) {
+                folder = arg;
+            } else {
+                System.err.println("usage: xdstorage shell [<folder>] [--write]");
+                return 2;
+            }
+        }
+        final Session session = new Session(write);
+        if (folder != null && session.open(folder) != 0) {
+            return 1;
+        }
+        try (final BufferedReader stdin = new BufferedReader(
+                new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
+            while (true) {
+                System.out.print("xdshell> ");
+                System.out.flush();
+                final String line = stdin.readLine();
+                if (line == null) {
+                    System.out.println();
+                    break;
+                }
+                final List<String> reply = session.process(line);
+                for (final String out : reply) {
+                    System.out.println(out);
+                }
+                if (session.quitRequested) {
+                    break;
+                }
+            }
+        } catch (final IOException ioFailure) {
+            System.err.println("the session failed: " + ioFailure.getMessage());
+            return 1;
+        } finally {
+            session.close();
+        }
+        return 0;
+    }
+
+    /** The testable session core: one line in, the reply lines out. */
+    static final class Session {
+
+        private final boolean writeUnlocked;
+        private IXdFileStorage storage;
+        private String folder;
+        private Map<String, Object> model;
+        private int openCounter;
+        private final List<String> history = new ArrayList<>();
+
+        /** Set by {@code quit} — the loop reads it after printing the reply. */
+        boolean quitRequested;
+
+        Session(final boolean writeUnlocked) {
+            this.writeUnlocked = writeUnlocked;
+        }
+
+        /** Opens at start; 0 = ok, 1 = refused (the message is in the reply). */
+        int open(final String path) {
+            final List<String> reply = process("open " + path);
+            for (final String line : reply) {
+                System.out.println(line);
+            }
+            return storage == null ? 1 : 0;
+        }
+
+        void close() {
+            if (storage != null) {
+                storage.shutdown();
+                storage = null;
+            }
+        }
+
+        /** One line in, the reply lines out. The empty line = no reply. */
+        List<String> process(final String rawLine) {
+            final List<String> out = new ArrayList<>();
+            final List<String> words = tokenize(rawLine);
+            if (words.isEmpty()) {
+                return out;
+            }
+            history.add(rawLine.trim());
+            final String command = words.get(0).toLowerCase(Locale.ROOT);
+            try {
+                dispatch(command, words, out);
+            } catch (final Exception failure) {
+                out.add("error: " + failure.getMessage());
+            }
+            return out;
+        }
+
+        private void dispatch(final String command, final List<String> words, final List<String> out)
+                throws Exception {
+            switch (command) {
+                case "quit":
+                case "exit":
+                    quitRequested = true;
+                    out.add("bye");
+                    return;
+                case "help":
+                    help(out);
+                    return;
+                case "history":
+                    for (int i = 0; i < history.size(); i++) {
+                        out.add(String.format(Locale.ROOT, "%4d  %s", i + 1, history.get(i)));
+                    }
+                    return;
+                case "open":
+                    open(words.size() == 2 ? words.get(1) : null, out);
+                    return;
+                case "close":
+                    close();
+                    out.add("closed");
+                    return;
+                case "status":
+                    status(out);
+                    return;
+                case "classes":
+                    classes(out);
+                    return;
+                case "schema":
+                    if (words.size() != 2) {
+                        out.add("usage: schema <Class>");
+                    } else {
+                        schema(words.get(1), out);
+                    }
+                    return;
+                case "find":
+                    if (words.size() != 3 || !words.get(2).contains("=")) {
+                        out.add("usage: find <Class> <field>=<value>   (the field = the FIRST field"
+                                + " of a declared index)");
+                    } else {
+                        final int eq = words.get(2).indexOf('=');
+                        find(words.get(1), words.get(2).substring(0, eq), words.get(2).substring(eq + 1), out);
+                    }
+                    return;
+                case "get":
+                    if (words.size() != 3) {
+                        out.add("usage: get <Class> <id>");
+                    } else {
+                        get(words.get(1), words.get(2), out);
+                    }
+                    return;
+                case "count":
+                    if (words.size() == 2) {
+                        countAll(words.get(1), out);
+                    } else if (words.size() == 3 && words.get(2).contains("=")) {
+                        final int eq = words.get(2).indexOf('=');
+                        countWhere(words.get(1), words.get(2).substring(0, eq),
+                                words.get(2).substring(eq + 1), out);
+                    } else {
+                        out.add("usage: count <Class> [<field>=<value>]");
+                    }
+                    return;
+                case "verify":
+                    verify(out);
+                    return;
+                case "backup":
+                    if (words.size() != 2) {
+                        out.add("usage: backup <destination-folder>");
+                    } else {
+                        backup(words.get(1), out);
+                    }
+                    return;
+                case "export":
+                    if (words.size() != 2) {
+                        out.add("usage: export <Class>");
+                    } else {
+                        export(words.get(1), out);
+                    }
+                    return;
+                case "edit":
+                    if (!writeUnlocked) {
+                        out.add("edit is locked — the shell is read-only by default; restart with --write");
+                        return;
+                    }
+                    if (words.size() != 4 || !words.get(3).contains("=")) {
+                        out.add("usage: edit <Class> <id> <field>=<value>   (the scalar fields only)");
+                    } else {
+                        final int eq = words.get(3).indexOf('=');
+                        edit(words.get(1), words.get(2), words.get(3).substring(0, eq),
+                                words.get(3).substring(eq + 1), out);
+                    }
+                    return;
+                default:
+                    out.add("unknown command '" + command + "' — try help");
+            }
+        }
+
+        private void help(final List<String> out) {
+            out.add("open <folder> | close | status | quit | help | history");
+            out.add("classes | schema <Class>                    — off MODEL.yaml, no classpath");
+            out.add("find <Class> <field>=<value>                — the DECLARED index seek (the first index field)");
+            out.add("get <Class> <id> | count <Class> [<f>=<v>] | export <Class>");
+            out.add("verify | backup <folder>                    — in-session operations");
+            out.add("edit <Class> <id> <field>=<value>           — the write path, --write only, the scalar fields");
+            out.add("the entity classes of find/get/count/edit/export must be on the classpath");
+        }
+
+        // ── the session commands ───────────────────────────────────────────────────────────────
+
+        private void open(final String path, final List<String> out) {
+            if (path == null) {
+                out.add("usage: open <folder>");
+                return;
+            }
+            if (!Files.isDirectory(Paths.get(path))) {
+                out.add("error: no such folder: " + path);
+                return;
+            }
+            close();
+            try {
+                storage = XdStorageProvider.newOrGetFileStorage(storageName(path), path,
+                        XdStorageConfig.builder().daemonWorkerThreads(true).build());
+                folder = path;
+                model = XdAgentStore.describe(Paths.get(path));
+                openCounter++;
+                out.add("opened " + path + (model == null
+                        ? " (no MODEL.yaml — read-only introspection only; open it once with the"
+                        + " entity classes on the classpath to gain the model)"
+                        : ""));
+            } catch (final Exception openFailure) {
+                storage = null;
+                folder = null;
+                model = null;
+                out.add("error: the open refused: " + openFailure.getMessage());
+            }
+        }
+
+        private void status(final List<String> out) {
+            if (storage == null) {
+                out.add("no storage open — `open <folder>` first");
+                return;
+            }
+            out.add("folder: " + folder);
+            out.add("version: " + storage.getVersion() + " — write: "
+                    + (writeUnlocked ? "UNLOCKED (--write)" : "read-only (default)"));
+            out.add("sessions opened in this process: " + openCounter);
+        }
+
+        private void classes(final List<String> out) {
+            if (!requireModel(out)) {
+                return;
+            }
+            for (final Map<String, Object> cl : modelClasses()) {
+                out.add(String.valueOf(cl.get("class")));
+            }
+        }
+
+        private void schema(final String name, final List<String> out) {
+            if (!requireModel(out)) {
+                return;
+            }
+            final Map<String, Object> cl = resolveClassEntry(name, out);
+            if (cl == null) {
+                return;
+            }
+            out.add("class: " + cl.get("class"));
+            out.add("policy: " + cl.get("policy") + " — id: " + cl.get("idField"));
+            @SuppressWarnings("unchecked")
+            final List<Map<String, Object>> indexes = (List<Map<String, Object>>) cl.getOrDefault(
+                    "indexes", Collections.emptyList());
+            for (final Map<String, Object> index : indexes) {
+                out.add("  index " + index.get("name") + " (" + index.get("fields") + ")");
+            }
+            @SuppressWarnings("unchecked")
+            final List<Map<String, Object>> fields = (List<Map<String, Object>>) cl.get("fields");
+            for (final Map<String, Object> field : fields) {
+                out.add("  " + field.get("name") + " : " + field.get("type")
+                        + (field.get("role") == null ? "" : " — " + field.get("role")));
+            }
+        }
+
+        private void find(final String className, final String field, final String rawValue,
+                          final List<String> out) throws Exception {
+            if (!requireOpen(out) || !requireModel(out)) {
+                return;
+            }
+            final Class<?> cl = resolveEntityClass(className, out);
+            if (cl == null) {
+                return;
+            }
+            final Map<String, Object> clEntry = resolveClassEntry(className, out);
+            final String[] index = seekIndex(clEntry, field, out);
+            if (index == null) {
+                return;
+            }
+            final Object value = parseValue(cl, field, rawValue, out);
+            if (value == null) {
+                return;
+            }
+            final IXdStorageTransaction tx = storage.beginTransaction();
+            try {
+                final Collection<?> found = storage.load(cl, index[0],
+                        new io.github.xdstorage.search.query.XdStorageSearchQuery(
+                                new io.github.xdstorage.search.query.XdStoragePrimaryCriterion(
+                                        io.github.xdstorage.search.query.IXdStorageCriterionOperator.EQUALS,
+                                        value), null), tx);
+                out.add(found.size() + " record(s) via " + index[0]);
+                for (final Object record : found) {
+                    printRecord(cl, record, out);
+                }
+            } finally {
+                storage.rollbackTransaction(tx);
+            }
+        }
+
+        private void get(final String className, final String rawId, final List<String> out) throws Exception {
+            if (!requireOpen(out)) {
+                return;
+            }
+            final Class<?> cl = resolveEntityClass(className, out);
+            if (cl == null) {
+                return;
+            }
+            final Object id = idValue(cl, rawId, out);
+            if (id == null) {
+                return;
+            }
+            final IXdStorageTransaction tx = storage.beginTransaction();
+            try {
+                final Object record = storage.load(cl, id, tx);
+                if (record == null) {
+                    out.add("no " + cl.getSimpleName() + " with id " + rawId);
+                } else {
+                    printRecord(cl, record, out);
+                }
+            } finally {
+                storage.rollbackTransaction(tx);
+            }
+        }
+
+        private void countAll(final String className, final List<String> out) throws Exception {
+            if (!requireOpen(out)) {
+                return;
+            }
+            final Class<?> cl = resolveEntityClass(className, out);
+            if (cl == null) {
+                return;
+            }
+            final IXdStorageTransaction tx = storage.beginTransaction();
+            try {
+                out.add(String.valueOf(storage.load(cl, tx).size()) + " record(s)");
+            } finally {
+                storage.rollbackTransaction(tx);
+            }
+        }
+
+        private void countWhere(final String className, final String field, final String rawValue,
+                                final List<String> out) throws Exception {
+            if (!requireOpen(out) || !requireModel(out)) {
+                return;
+            }
+            final Class<?> cl = resolveEntityClass(className, out);
+            if (cl == null) {
+                return;
+            }
+            final Map<String, Object> clEntry = resolveClassEntry(className, out);
+            final String[] index = seekIndex(clEntry, field, out);
+            if (index == null) {
+                return;
+            }
+            final Object value = parseValue(cl, field, rawValue, out);
+            if (value == null) {
+                return;
+            }
+            final IXdStorageTransaction tx = storage.beginTransaction();
+            try {
+                out.add(storage.count(cl, index[0],
+                        new io.github.xdstorage.search.query.XdStorageSearchQuery(
+                                new io.github.xdstorage.search.query.XdStoragePrimaryCriterion(
+                                        io.github.xdstorage.search.query.IXdStorageCriterionOperator.EQUALS,
+                                        value), null), tx) + " record(s) via " + index[0]);
+            } finally {
+                storage.rollbackTransaction(tx);
+            }
+        }
+
+        private void export(final String className, final List<String> out) throws Exception {
+            if (!requireOpen(out)) {
+                return;
+            }
+            final Class<?> cl = resolveEntityClass(className, out);
+            if (cl == null) {
+                return;
+            }
+            final IXdStorageTransaction tx = storage.beginTransaction();
+            try {
+                final Collection<?> all = storage.load(cl, tx);
+                out.add(all.size() + " record(s)");
+                for (final Object record : all) {
+                    printRecord(cl, record, out);
+                }
+            } finally {
+                storage.rollbackTransaction(tx);
+            }
+        }
+
+        private void verify(final List<String> out) {
+            if (folder == null) {
+                out.add("no storage open — `open <folder>` first");
+                return;
+            }
+            final XdStorageVerifyReport report = XdStorageProvider.verify(Paths.get(folder));
+            out.add("verdict: " + report.verdict + " (" + report.files.size() + " file(s), "
+                    + report.findings.size() + " finding(s))");
+            for (final String finding : report.findings) {
+                out.add("  - " + finding);
+            }
+        }
+
+        private void backup(final String destination, final List<String> out) throws Exception {
+            if (!requireOpen(out)) {
+                return;
+            }
+            storage.backupTo(Paths.get(destination));
+            out.add("backup written to " + destination);
+        }
+
+        private void edit(final String className, final String rawId, final String field,
+                          final String rawValue, final List<String> out) throws Exception {
+            if (!requireOpen(out)) {
+                return;
+            }
+            final Class<?> cl = resolveEntityClass(className, out);
+            if (cl == null) {
+                return;
+            }
+            final Object id = idValue(cl, rawId, out);
+            if (id == null) {
+                return;
+            }
+            final Field target = scalarField(cl, field, out);
+            if (target == null) {
+                return;
+            }
+            final Object value = typedValue(target.getType(), rawValue, out);
+            if (value == null) {
+                return;
+            }
+            final IXdStorageTransaction tx = storage.beginTransaction();
+            try {
+                final Object record = storage.load(cl, id, tx);
+                if (record == null) {
+                    out.add("no " + cl.getSimpleName() + " with id " + rawId);
+                    storage.rollbackTransaction(tx);
+                    return;
+                }
+                final java.lang.reflect.Method setter = setterOf(record, target);
+                if (setter == null) {
+                    out.add("no setter for '" + field + "' — edit cannot reach this field");
+                    storage.rollbackTransaction(tx);
+                    return;
+                }
+                setter.invoke(record, value);
+                storage.update(record, tx);
+                storage.commitTransaction(tx);
+                out.add("edited " + cl.getSimpleName() + " id " + rawId + ": " + field + " = " + rawValue
+                        + " (the indexes/FK trees/journal maintained by the engine)");
+            } catch (final Exception writeFailure) {
+                storage.rollbackTransaction(tx);
+                throw writeFailure;
+            }
+        }
+
+        // ── the resolution helpers ─────────────────────────────────────────────────────────────
+
+        private boolean requireOpen(final List<String> out) {
+            if (storage == null) {
+                out.add("no storage open — `open <folder>` first");
+                return false;
+            }
+            return true;
+        }
+
+        private boolean requireModel(final List<String> out) {
+            if (model == null) {
+                out.add("no MODEL.yaml in the open folder — the introspection is limited to status/verify/backup;"
+                        + " open the folder once with the entity classes on the classpath to gain the model");
+                return false;
+            }
+            return true;
+        }
+
+        @SuppressWarnings("unchecked")
+        private List<Map<String, Object>> modelClasses() {
+            return (List<Map<String, Object>>) model.get("classes");
+        }
+
+        /** The class entry off the model: the exact FQCN or the unique simple name. */
+        private Map<String, Object> resolveClassEntry(final String name, final List<String> out) {
+            final List<Map<String, Object>> matches = new ArrayList<>();
+            for (final Map<String, Object> cl : modelClasses()) {
+                final String fqcn = String.valueOf(cl.get("class"));
+                if (fqcn.equals(name)) {
+                    return cl;
+                }
+                if (fqcn.substring(fqcn.lastIndexOf('.') + 1).equalsIgnoreCase(name)) {
+                    matches.add(cl);
+                }
+            }
+            if (matches.size() == 1) {
+                return matches.get(0);
+            }
+            if (matches.isEmpty()) {
+                out.add("unknown class '" + name + "' — `classes` lists what the base has");
+            } else {
+                out.add("ambiguous '" + name + "' — say the full name:");
+                for (final Map<String, Object> cl : matches) {
+                    out.add("  " + cl.get("class"));
+                }
+            }
+            return null;
+        }
+
+        /** The entity Class off the classpath — the loud refusal names the contract. */
+        private Class<?> resolveEntityClass(final String className, final List<String> out) {
+            final Map<String, Object> entry = resolveClassEntry(className, out);
+            if (entry == null) {
+                return null;
+            }
+            try {
+                return Class.forName(String.valueOf(entry.get("class")));
+            } catch (final ClassNotFoundException missing) {
+                out.add("the entity class " + entry.get("class") + " is not on the classpath —"
+                        + " start the shell with the application's classes on it"
+                        + " (the same contract as rebuild-index)");
+                return null;
+            }
+        }
+
+        /** The declared index whose FIRST field matches; the loud refusal names the declared ones. */
+        private String[] seekIndex(final Map<String, Object> clEntry, final String field,
+                                   final List<String> out) {
+            @SuppressWarnings("unchecked")
+            final List<Map<String, Object>> indexes = (List<Map<String, Object>>) clEntry.getOrDefault(
+                    "indexes", Collections.emptyList());
+            for (final Map<String, Object> index : indexes) {
+                final String first = String.valueOf(index.get("fields")).split(",")[0].trim();
+                if (first.equalsIgnoreCase(field)) {
+                    return new String[] {String.valueOf(index.get("name")), first};
+                }
+            }
+            out.add("no declared index seeks '" + field + "' — the searches run through the declared"
+                    + " indexes only (the first field = the seek):");
+            for (final Map<String, Object> index : indexes) {
+                out.add("  " + index.get("name") + " (" + index.get("fields") + ")");
+            }
+            return null;
+        }
+
+        /** The id off the model's idField type: Long/Integer/String. */
+        private Object idValue(final Class<?> cl, final String rawId, final List<String> out) {
+            final Field idField = modelIdField(cl);
+            if (idField == null) {
+                return null;
+            }
+            final Object value = typedValue(idField.getType(), rawId, out);
+            if (value == null) {
+                out.add("the id does not parse as " + idField.getType().getSimpleName() + ": " + rawId);
+            }
+            return value;
+        }
+
+        private Field modelIdField(final Class<?> cl) {
+            for (final Field f : cl.getDeclaredFields()) {
+                for (final java.lang.annotation.Annotation a : f.getAnnotations()) {
+                    if (a.annotationType().getSimpleName().equals("XdStorageObjectId")) {
+                        f.setAccessible(true);
+                        return f;
+                    }
+                }
+            }
+            return null;
+        }
+
+        /** The scalar field for edit — the references/collections refuse loudly. */
+        private Field scalarField(final Class<?> cl, final String field, final List<String> out) {
+            for (final Field f : cl.getDeclaredFields()) {
+                if (f.getName().equals(field)) {
+                    final Class<?> t = f.getType();
+                    if (Collection.class.isAssignableFrom(t) || t.isArray()
+                            || !isScalar(t)) {
+                        out.add("edit supports the scalar fields only — '" + field + "' is a "
+                                + t.getSimpleName() + " (the references/collections go through the application)");
+                        return null;
+                    }
+                    f.setAccessible(true);
+                    return f;
+                }
+            }
+            out.add("no field '" + field + "' — `schema " + cl.getSimpleName() + "` lists them");
+            return null;
+        }
+
+        private static boolean isScalar(final Class<?> t) {
+            return t.isPrimitive() || String.class == t || Number.class.isAssignableFrom(t)
+                    || t == Boolean.class || t == LocalDate.class || t == LocalDateTime.class
+                    || t.isEnum();
+        }
+
+        /** The value parsed to the field's type; null = refused (the message is out). */
+        private Object parseValue(final Class<?> cl, final String field, final String rawValue,
+                                  final List<String> out) {
+            Field target = null;
+            for (final Field f : cl.getDeclaredFields()) {
+                if (f.getName().equals(field)) {
+                    target = f;
+                    break;
+                }
+            }
+            if (target == null) {
+                out.add("no field '" + field + "' on " + cl.getSimpleName());
+                return null;
+            }
+            final Object value = typedValue(target.getType(), rawValue, out);
+            if (value == null) {
+                out.add("the value does not parse as " + target.getType().getSimpleName() + ": " + rawValue);
+            }
+            return value;
+        }
+
+        private static Object typedValue(final Class<?> type, final String raw, final List<String> out) {
+            try {
+                if (type == String.class) {
+                    return raw;
+                }
+                if (type == Long.class || type == long.class) {
+                    return Long.parseLong(raw);
+                }
+                if (type == Integer.class || type == int.class) {
+                    return Integer.parseInt(raw);
+                }
+                if (type == Boolean.class || type == boolean.class) {
+                    return Boolean.parseBoolean(raw);
+                }
+                if (type.isEnum()) {
+                    for (final Object constant : type.getEnumConstants()) {
+                        if (String.valueOf(constant).equalsIgnoreCase(raw)) {
+                            return constant;
+                        }
+                    }
+                    return null;
+                }
+                if (type == LocalDate.class) {
+                    return LocalDate.parse(raw);
+                }
+                if (type == LocalDateTime.class) {
+                    return LocalDateTime.parse(raw);
+                }
+                out.add("the type is not a shell-supported scalar: " + type.getName());
+                return null;
+            } catch (final Exception parseFailure) {
+                return null;
+            }
+        }
+
+        /** The readable record: the scalars as-is, the references as Class#id, the collections counted. */
+        private void printRecord(final Class<?> cl, final Object record, final List<String> out) {
+            // the values read through the GETTERS: the runtime wrapper subclasses shadow the
+            // model's fields, so the model Field objects read the never-set parent slots (nulls)
+            final Field idField = modelIdField(cl);
+            out.add(cl.getSimpleName() + " id=" + render(readThrough(record, idField)));
+            for (final Map<String, Object> field : fieldsOf(cl)) {
+                final String name = String.valueOf(field.get("name"));
+                if (idField != null && name.equals(idField.getName())) {
+                    continue;
+                }
+                try {
+                    out.add("  " + name + " = " + render(readThrough(record, fieldOf(cl, name))));
+                } catch (final Exception unreadable) {
+                    // the lazy references fire on the application's terms — a direct read may
+                    // legitimately fail; name the field, keep the record
+                    out.add("  " + name + " = <unreadable: " + unreadable.getMessage() + ">");
+                }
+            }
+        }
+
+        /** The value of a model field through its getter — the wrapper's override wins. */
+        private static Object readThrough(final Object record, final Field f) {
+            if (f == null) {
+                return null;
+            }
+            final String cap = Character.toUpperCase(f.getName().charAt(0)) + f.getName().substring(1);
+            try {
+                return record.getClass().getMethod("get" + cap).invoke(record);
+            } catch (final Exception noGetter) {
+                try {
+                    return record.getClass().getMethod("is" + cap).invoke(record);
+                } catch (final Exception noIs) {
+                    return readField(record, f);
+                }
+            }
+        }
+
+        /** The setter invoke (the wrapper's override wins), or null when there is none. */
+        private static java.lang.reflect.Method setterOf(final Object record, final Field f) {
+            final String cap = Character.toUpperCase(f.getName().charAt(0)) + f.getName().substring(1);
+            try {
+                return record.getClass().getMethod("set" + cap, f.getType());
+            } catch (final Exception noSetter) {
+                return null;
+            }
+        }
+
+        @SuppressWarnings("unchecked")
+        private List<Map<String, Object>> fieldsOf(final Class<?> cl) {
+            final Map<String, Object> entry = resolveClassEntry(cl.getName(), new ArrayList<>());
+            if (entry == null) {
+                return Collections.emptyList();
+            }
+            return (List<Map<String, Object>>) entry.getOrDefault("fields", Collections.emptyList());
+        }
+
+        private static Field fieldOf(final Class<?> cl, final String name) {
+            try {
+                final Field f = cl.getDeclaredField(name);
+                f.setAccessible(true);
+                return f;
+            } catch (final NoSuchFieldException absent) {
+                return null;
+            }
+        }
+
+        private static Object readField(final Object record, final Field f) {
+            if (f == null) {
+                return null;
+            }
+            try {
+                return f.get(record);
+            } catch (final IllegalAccessException inaccessible) {
+                return null;
+            }
+        }
+
+        private static String render(final Object value) {
+            if (value == null) {
+                return "null";
+            }
+            if (value instanceof Collection) {
+                return "<" + ((Collection<?>) value).size() + " item(s)>";
+            }
+            if (value.getClass().isEnum()) {
+                return ((Enum<?>) value).name();
+            }
+            final Object nestedId = nestedId(value);
+            if (nestedId != null) {
+                return value.getClass().getSimpleName() + "#" + nestedId;
+            }
+            final String text = String.valueOf(value);
+            return text.length() > 160 ? text.substring(0, 157) + "…" : text;
+        }
+
+        /** The id of a reference shell (any object carrying an @XdStorageObjectId field), else null. */
+        private static Object nestedId(final Object reference) {
+            for (final Field f : reference.getClass().getDeclaredFields()) {
+                for (final java.lang.annotation.Annotation a : f.getAnnotations()) {
+                    if (a.annotationType().getSimpleName().equals("XdStorageObjectId")) {
+                        f.setAccessible(true);
+                        try {
+                            return f.get(reference);
+                        } catch (final IllegalAccessException inaccessible) {
+                            return null;
+                        }
+                    }
+                }
+            }
+            return null;
+        }
+
+        /** A unique registry name per open: the same folder may be closed and opened again. */
+        private static String storageName(final String path) {
+            try {
+                final byte[] digest = MessageDigest.getInstance("SHA-256")
+                        .digest(path.getBytes(StandardCharsets.UTF_8));
+                final StringBuilder hex = new StringBuilder();
+                for (int i = 0; i < 8; i++) {
+                    hex.append(String.format(Locale.ROOT, "%02x", digest[i]));
+                }
+                return "xdshell-" + hex + "-" + UUID.randomUUID().toString().substring(0, 8);
+            } catch (final Exception digestFailure) {
+                return "xdshell-" + UUID.randomUUID();
+            }
+        }
+
+        /** The whitespace tokenizer: the double quotes group the spaces into one word. */
+        private static List<String> tokenize(final String line) {
+            final List<String> words = new ArrayList<>();
+            final StringBuilder current = new StringBuilder();
+            boolean quoted = false;
+            for (int i = 0; i < line.length(); i++) {
+                final char c = line.charAt(i);
+                if (c == '"') {
+                    quoted = !quoted;
+                } else if (Character.isWhitespace(c) && !quoted) {
+                    if (current.length() > 0) {
+                        words.add(current.toString());
+                        current.setLength(0);
+                    }
+                } else {
+                    current.append(c);
+                }
+            }
+            if (current.length() > 0) {
+                words.add(current.toString());
+            }
+            return words;
+        }
+    }
+
+}
