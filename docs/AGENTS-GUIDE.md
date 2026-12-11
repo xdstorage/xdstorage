@@ -21,7 +21,7 @@ miss (18 assertions across six phases). The same script runs as a CI job
 (`agent-lifecycle`) on every push/PR — the green job is the adoption path's continuous
 proof.
 
-## 2. The tools: one jar, eleven subcommands, one exit contract
+## 2. The tools: one jar, twelve subcommands, one exit contract
 
     java -jar xdstorage-tools-2.2.0.jar <command> [args] [--json]
 
@@ -44,6 +44,7 @@ automates on it: `0` = success/no work · `1` = actionable findings · `2` = usa
 | `schema-diff <a> <b> [--json]` | the two-folder schema comparison | the pre-upgrade check |
 | `compact <folder> [name]` | force-checkpoint every journal | after big batches, before copying |
 | `generate-wrappers [flags]` | the build-time wrapper generation | the build step, not an agent tool |
+| `shell [<folder>] [--write]` | the interactive session over ONE open storage (DBSHELL 14): open/close/status, classes/schema, find/get/count/export through the declared indexes, verify/backup in-session, edit behind `--write` (the scalar fields through the engine) | the fast poke around without the JVM starts; read-only by default — the hands read, the engine writes; the entity classes of find/get/count/edit must be on the classpath (the rebuild-index contract) |
 
 Every command is read-only except `backup`/`compact`/`migrate`/`generate-wrappers` (the
 explicit-write family). The shaded tools jar carries its own SLF4J NOP provider — the

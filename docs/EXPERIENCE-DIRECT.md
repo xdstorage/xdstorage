@@ -96,3 +96,13 @@ engine (the hand edits, the hand deletes) bypasses the indexes, the FK trees
 and the journal. The engine owns every write; the hands own every read. The
 one sanctioned exception: the tree-file removal with the storage closed (the
 rebuild-from-zero path).
+
+## The discipline became a tool (2.3.0/14 DBSHELL)
+
+The grep-driven, read-only-by-discipline work this document describes is now the
+shell's DEFAULT: `xdstorage shell <folder>` opens ONE storage read-only — find/get/
+count through the declared indexes, verify/backup in-session — and the write path
+(`edit`) stays locked behind `--write`, through the engine, so the indexes, the FK
+trees and the journal stay maintained. The raw-folder reading above remains the
+ground truth (MODEL.yaml tells what the data is); the shell just removes the JVM
+starts and the hand-edit temptation.

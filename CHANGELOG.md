@@ -1,5 +1,16 @@
 ## [Unreleased]
 
+### Added
+
+- **The interactive storage shell** (2.3.0/14 DBSHELL): `xdstorage-tools` gains `shell
+  [<folder>] [--write]` — one session over one open storage. The commands: open/close/
+  status, classes/schema (off MODEL.yaml, no classpath), find/get/count/export through the
+  DECLARED indexes (a non-indexed field = a loud refusal naming the declared ones; the
+  entity classes on the classpath = the rebuild-index contract), verify/backup in-session,
+  edit behind `--write` (the scalar fields through the engine — the indexes, the FK trees
+  and the journal stay maintained). Read-only by default. The engine library untouched —
+  the whole surface goes through the public API.
+
 ## [2.2.1] — 2026-12-08
 
 ### Fixed

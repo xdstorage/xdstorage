@@ -28,7 +28,8 @@ import java.util.Map;
 /**
  * TOOLS (docs/tasks/2.2.0/16): the operations CLI — the storage operable from pipelines,
  * agents and shells without writing Java. THE SUBCOMMANDS over the same building blocks
- * the facade composes: verify / inspect / export-json / backup / recipe. THE OUTPUT
+ * the facade composes: verify / inspect / export-json / backup / recipe — plus the
+ * interactive {@link XdShell} (`shell <folder> [--write]`, DBSHELL 14). THE OUTPUT
  * CONTRACT: `--json` = the agent-parseable form; the exit codes 0 = clean, 1 = findings,
  * 2 = usage error.
  *
