@@ -76,6 +76,11 @@ class TasksPanelRefillPinTest {
             public boolean editTask(final taskboard.model.Task task) {
                 return false;
             }
+
+            @Override
+            public void showTask(final taskboard.model.Task task) {
+                // the card is not under test here
+            }
         };
     }
 

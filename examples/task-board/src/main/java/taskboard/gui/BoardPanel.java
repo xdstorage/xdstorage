@@ -124,7 +124,7 @@ final class BoardPanel extends JPanel {
         actions.add(button("Unlink…", this::unlink));
 
         canvas.onSelect(this::showDetail);
-        canvas.onEdit(this::editSelected);
+        canvas.onEdit(this::openSelected);
         canvas.onDrop(drop -> {
             host.guarded("The task could not be moved", () -> manager.updateTask(drop.taskId(),
                     new TaskInput().setPriority(drop.priority())));
@@ -307,6 +307,13 @@ final class BoardPanel extends JPanel {
     private void create() {
         if (host.editTask(null)) {
             host.changed();
+        }
+    }
+
+    void openSelected() {
+        final Task task = selected();
+        if (task != null) {
+            host.showTask(task);
         }
     }
 

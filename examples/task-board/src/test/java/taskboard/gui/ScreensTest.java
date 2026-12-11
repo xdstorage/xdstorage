@@ -231,6 +231,20 @@ class ScreensTest {
         assertEquals(2, host.changes);
     }
 
+    @Test
+    @DisplayName("a double-click on a task opens the card — the read view; the editor stays on Edit")
+    void theDoubleClickOpensTheCardNotTheEditor() {
+        fill();
+        final TasksPanel tasks = screens.tasks();
+        tasks.refresh();
+
+        final RowTable<Task> table = tableOf(tasks);
+        table.setRowSelectionInterval(0, 0);
+        tasks.openSelected();
+        assertEquals(1, host.shown.size(), "the card saw the selected task");
+        assertEquals(table.selected().getId(), host.shown.get(0).getId());
+    }
+
     /** The table inside a screen: the view of its scroll pane. */
     @SuppressWarnings("unchecked")
     private static <T> RowTable<T> tableOf(final java.awt.Container screen) {

@@ -84,7 +84,7 @@ final class TasksPanel extends JPanel {
         this.manager = manager;
         this.host = host;
         table.setSelectionMode(ListSelectionModel.MULTIPLE_INTERVAL_SELECTION);
-        table.onDoubleClick(this::editSelected);
+        table.onDoubleClick(this::openSelected);
 
         // as wide as a name of a reasonable length: a longer one is cut, not the filters beside it
         projects.setPrototypeDisplayValue(new Choice("a rather long project name", null));
@@ -293,6 +293,13 @@ final class TasksPanel extends JPanel {
     private void create() {
         if (host.editTask(null)) {
             host.changed();
+        }
+    }
+
+    void openSelected() {
+        final Task task = table.selected();
+        if (task != null) {
+            host.showTask(task);
         }
     }
 

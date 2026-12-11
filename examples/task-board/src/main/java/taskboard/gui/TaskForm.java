@@ -56,9 +56,9 @@ final class TaskForm extends JPanel {
         }
     }
 
-    private static final Font SECTION = new Font(Font.SANS_SERIF, Font.BOLD, 10);
-    private static final Color SECTION_FG = new Color(0x6B7280);
-    private static final Color TITLE_FG = new Color(0x111827);
+    static final Font SECTION = new Font(Font.SANS_SERIF, Font.BOLD, 10);
+    static final Color SECTION_FG = new Color(0x6B7280);
+    static final Color TITLE_FG = new Color(0x111827);
     private static final Color PROBLEM_FG = new Color(0xB00020);
 
     private final JTextArea title = new JTextArea(2, 40);
@@ -110,7 +110,7 @@ final class TaskForm extends JPanel {
         return tagChecks;
     }
 
-    private static Color parseColor(final String hex, final Color fallback) {
+    static Color parseColor(final String hex, final Color fallback) {
         if (hex == null || !hex.matches("#?[0-9a-fA-F]{6}")) {
             return fallback;
         }
@@ -119,7 +119,7 @@ final class TaskForm extends JPanel {
     }
 
     /** The chip look: the selected = the tag's own color fill with the readable text. */
-    private static void styleChip(final JToggleButton chip, final Color color, final boolean selected) {
+    static void styleChip(final JToggleButton chip, final Color color, final boolean selected) {
         if (selected) {
             chip.setBackground(color);
             chip.setForeground(luminance(color) < 150 ? Color.WHITE : new Color(0x111827));
@@ -134,18 +134,18 @@ final class TaskForm extends JPanel {
         }
     }
 
-    private static double luminance(final Color c) {
+    static double luminance(final Color c) {
         return 0.299 * c.getRed() + 0.587 * c.getGreen() + 0.114 * c.getBlue();
     }
 
-    private static Color blend(final Color c, final Color onto, final float amount) {
+    static Color blend(final Color c, final Color onto, final float amount) {
         final int r = Math.round(c.getRed() * (1 - amount) + onto.getRed() * amount);
         final int g = Math.round(c.getGreen() * (1 - amount) + onto.getGreen() * amount);
         final int b = Math.round(c.getBlue() * (1 - amount) + onto.getBlue() * amount);
         return new Color(r, g, b);
     }
 
-    private static Color statusColor(final TaskStatus status) {
+    static Color statusColor(final TaskStatus status) {
         return switch (status) {
             case OPEN -> new Color(0x1D76DB);
             case WIP -> new Color(0xB7791F);
@@ -154,7 +154,7 @@ final class TaskForm extends JPanel {
         };
     }
 
-    private static Color priorityColor(final int p) {
+    static Color priorityColor(final int p) {
         return switch (p) {
             case 1 -> new Color(0xB60205);
             case 2 -> new Color(0xD93F0B);
@@ -164,7 +164,7 @@ final class TaskForm extends JPanel {
         };
     }
 
-    private static String priorityLabel(final int p) {
+    static String priorityLabel(final int p) {
         return switch (p) {
             case 1 -> "P1 · critical";
             case 2 -> "P2 · high";
@@ -206,7 +206,7 @@ final class TaskForm extends JPanel {
         });
     }
 
-    private static JLabel section(final String text, final String tooltip) {
+    static JLabel section(final String text, final String tooltip) {
         final JLabel l = new JLabel(text);
         l.setFont(SECTION);
         l.setForeground(SECTION_FG);

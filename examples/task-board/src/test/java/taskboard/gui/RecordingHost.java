@@ -63,4 +63,14 @@ final class RecordingHost implements Host {
     public boolean editTask(final Task task) {
         return editResult;
     }
+
+    /** The tasks shown in the card, in order — the pin reads it. */
+    final List<Task> shown = new ArrayList<>();
+
+    @Override
+    public void showTask(final Task task) {
+        if (task != null) {
+            shown.add(task);
+        }
+    }
 }

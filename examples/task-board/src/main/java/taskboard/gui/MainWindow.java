@@ -218,6 +218,18 @@ final class MainWindow extends JFrame implements Host {
         return TaskDialog.show(this, manager, task);
     }
 
+    @Override
+    public void showTask(final Task task) {
+        if (task == null) {
+            return;
+        }
+        TaskCard.show(this, task, () -> {
+            if (editTask(task)) {
+                changed();
+            }
+        });
+    }
+
     /** The database menu: switching to another folder without leaving the application. */
     private javax.swing.JMenuBar menu() {
         final javax.swing.JMenuBar bar = new javax.swing.JMenuBar();

@@ -48,4 +48,12 @@ interface Host {
      * @return whether something was saved
      */
     boolean editTask(Task task);
+
+    /**
+     * Opens the task card — the read view (the markdown-shaped one). The edit stays one button
+     * inside the card.
+     *
+     * @param task the task to show
+     */
+    void showTask(Task task);
 }
