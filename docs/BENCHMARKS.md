@@ -9,6 +9,10 @@ deltas, the round A/B pairs, the bench220 driver walls) lives on
 [BENCHMARKS-HISTORY.md](BENCHMARKS-HISTORY.md) as ИСТОРИЧЕСКИЕ ДАННЫЕ / historical
 data — the honest BEFORE side of the claims.
 
+**From a number to a decision:** these figures reshaped as the adoption filter —
+the per-scale decision table and the boundaries — live in
+[DECISION-GUIDE § The sweet spot](DECISION-GUIDE.md#the-sweet-spot-honestniche-23017).
+
 ## The machine
 
 | Component | The spec |

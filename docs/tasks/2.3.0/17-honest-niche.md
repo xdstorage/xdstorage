@@ -1,10 +1,20 @@
 ---
 title: "[2.3.0][HONESTNICHE] The sweet-spot positioning — where XdStorage wins, stated and served: the human-scale datasets, the DECISION-GUIDE measured boundaries, the defaults audited to the sweet-spot profile"
 labels: [2.3.0-train, docs, performance, positioning]
-status: open (filed 2026-12-09 from the owner's usefulness review — the honest benchmarks extended into the positioning)
+status: done (2026-12-11, main): the DECISION-GUIDE sweet-spot section LANDED —
+the decision table (14 measured / 6 unmeasured cells, every cell citing its
+BENCHMARKS source), the anti-features «What it is NOT for» LANDED, the defaults
+audit: fragment size 128: KEPT — the read cells sit inside the sweep's ±10%
+plateau at the sweet-spot N while the smaller files are the reviewability
+feature; journalWrites=true: KEPT — the measured-faster arm (10,039 vs 3,271
+tx/s fresh) and the crash-semantics feature at once; id-index Hash t=500: KEPT —
+the point-lookup profile defines the window, the t-sweep deltas are sub-noise
+(42 vs 60 µs/op coldFind), the knobs stay opt-in — the README honest blurb +
+the BENCHMARKS<->DECISION-GUIDE<->MODEL-GUIDE cross-links. No code changed.
+Gates: mvn -q clean package green (docs-only); the link sweep across the five
+changed documents (every file + section anchor resolves); git diff --stat =
+the five documents only.
 ---
-
-posture extended into the positioning)
 
 ## Summary
 

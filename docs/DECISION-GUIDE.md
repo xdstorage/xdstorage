@@ -17,6 +17,101 @@ Compiled from the outside-architect evaluation ([ARCHITECT-EVALUATION.md](ARCHIT
 > with indexed reads from thousands to hundreds of thousands of ops/s depending on
 > cache residency; beyond that, choose RocksDB/MapDB and build the object layer yourself.
 
+## The sweet spot (HONESTNICHE, 2.3.0/17)
+
+Human-scale datasets (1..10⁵ records per class), human-speed access (a CLI, a GUI,
+an agent reading files), and the reviewability/repairability of a folder you can
+`cat` — these are features, not accidents. This section states the window with the
+numbers; every cell cites its source in [BENCHMARKS.md](BENCHMARKS.md) (§ section
+name, the version/estate) or marks itself unmeasured. Two instrument estates appear
+below and are never mixed inside a cell: the canonical JMH (the primary, full
+facade cycles, dataset N≈400 — the entities preloaded by the benchmark) and the
+bench220 driver walls (the secondary, N=5k and N=50k, single-scenario JVMs,
+disclosed as not cross-comparable to JMH).
+
+| N records per class | Cold open (first use of the folder) | Point read by id | Secondary search (indexed) | FK cascade write (1:N) | Bulk write (journaled) |
+|---|---|---|---|---|---|
+| ~4·10² (the JMH dataset) | fresh folder, first commit **176 ms**, with runtime codegen **491 ms** process wall (N-independent; BENCHMARKS-HISTORY § Cold start, 2026-11-27) | **203.7k ops/s** ≈ 5 µs/op (BENCHMARKS § the canonical JMH CORE, 2.2.0 column, 2026-12-06) | EQUALS **229.7k ops/s** ≈ a plain id load; selective range **69.3k**; scan **1.3k** (same section) | **328.5 ops/s** at 1k relations (BENCHMARKS § the FK-cost fresh pair, fk ON, 2026-12-06) | **10.0k tx/s** (writeDataHeavy journal on); durable tier **59 tx/s** (same section) |
+| 5·10³ | same N-independent cost as above; the folder-size term of reopen unmeasured | **3.42M ops/s** cache-resident (BENCHMARKS § the bench220 driver walls @5k, 2.2.0-RC, 2026-12-06) | equals **531k ops/s**; a cold full scan **115 ms** (8.7 rounds/s) (same section) | **263.1 ops/s** at 10k relations — flat in the tree size (BENCHMARKS § the FK-cost fresh pair) | **11.7k ops/s** (write_heavy @5k, same section) |
+| 5·10⁴ | same note as above | **2.75M ops/s** (the driver walls @50k, same section) | equals **185.5k ops/s**; a cold full scan **1.33 s** (0.75 rounds/s) (same section) | **235.8 ops/s** at 100k relations (BENCHMARKS-HISTORY § the FK A/B, the 2.2.0-fresh column) | **10.25k ops/s** (@50k); the small-write cost **flat 0.13 ms/tx** from 10³ to 5·10⁴ (BENCHMARKS-HISTORY § the write frontier, docs/perf/w4a-write-scaling.md) |
+| ~10⁵ | unmeasured (the fresh-folder term above is N-independent; the reopen-vs-size term is the gap) | unmeasured past 5·10⁴ — the band is expected to hold by the [design-point trend](BENCHMARKS-HISTORY.md#design-point--the-n50k-boundary-measurement-n50k-docstasks21020) (point read 67.8k ops/s @50k, probe mode, 2026-10-23) | unmeasured past 5·10⁴ (the design point measured selective range 110 ops/s @50k probe — pre-FP-1a; no current number) | measured at the 10⁵-relation scale: **235.8 ops/s** (the row above) — the flat-constant statement covers it | unmeasured past 5·10⁴ (the 0.13 ms/tx line is measured to 5·10⁴); heap ≈ working set is the honest 10⁵ boundary (~1.4–2.0 KB/object → 140–200 MB per 10⁵) |
+
+**The one-line reading: your N per class and your read pattern give the expected
+costs —** point reads and indexed EQUALS stay microsecond-fast to 5·10⁴ (millions
+of ops/s cache-resident, hundreds of thousands through the full facade cycle);
+a full scan is the O(N) path (115 ms → 1.33 s from 5k → 50k — index your queries);
+journaled writes hold ~10k tx/s across the window; FK cascade writes pay a flat
+~×10–30 constant vs FK-off (the read walk is free — fkLookup 0.82–1.00×,
+BENCHMARKS-HISTORY § the FK A/B); the durable fsync tier costs ~×170 (10,094 vs
+59.12 ops/s, the fresh pair).
+
+**The boundaries — where the behavior changes:**
+
+- **The scan wall.** Everything without a selective primary criterion is O(dataset):
+  1.3k ops/s at N≈400 (JMH), 115 ms and 1.33 s per cold full scan at 5k and 50k
+  (the driver). Past ~10⁵ per class this dominates every non-indexed query.
+- **The fragment spread.** 128 records per file (the shipped default) ≈ 780 files
+  per class at 10⁵ — more files to open on a cold scan; the sweep grid shows the
+  cold-scan plateau within ±10% from 128 to 2048 (BENCHMARKS § the frag-grid,
+  2.2.0 column).
+- **The FK constant.** The cascade-write cost is flat ~×10–30 vs FK-off at every
+  measured relation count (1k..100k) — the linear O(relations) term is fixed
+  (the keyed descent); parent updates sit inside the ≤×1.5 band. FK for
+  integrity-critical graphs, not hot write loops.
+- **The id-index choice** (MODEL-GUIDE § the annotation table,
+  [PERFORMANCE-RECOMMENDATIONS.md](PERFORMANCE-RECOMMENDATIONS.md) § 7): the
+  `Hash` default serves point lookups — the sweet spot's dominant access;
+  `BTree` buys ordered ids and ~2× bulk inserts, and its absence degrades range
+  queries to `SCAN` (the explain fallback, § Query plans below).
+- **Heap ≈ working set.** ~1.4–2.0 KB of heap per object, no eviction
+  (§ Where XdStorage loses today, item 3): 10⁵ objects ≈ 140–200 MB — inside the
+  window; the boundary of it.
+
+**The defaults, checked against the sweet spot** (the audit; the shipped values,
+their source in the code):
+
+- **`fragmentSize = 128`** (`XdStorageProvider.DEFAULT_FRAGMENT_SIZE`) — KEPT. The
+  sweep reads 512–2048 as the insert plateau and the shipped default already
+  discloses staying at 128 (BENCHMARKS § the tuning guidance). At the sweet-spot
+  N the measured read differences between 128 and the plateau are inside ±10%
+  (the cold-scan cells above), while smaller files are the reviewability feature:
+  a diff, a `grep`, a manual repair touch 128-record units, not 2k-record ones.
+  The insert-heavy domain keeps its documented opt-in (raise it), not a default
+  shift.
+- **`journalWrites = true`** (`XdStorageConfig.Builder`, the W-3 default) — KEPT.
+  The journal is both the faster measured arm on the canonical shape (10,039 vs
+  3,271 tx/s, the fresh pair — ×1.24 over the 2.1.5 arm) and the crash-semantics
+  feature (per-append atomicity + the EOF sentinel; TXJOURNAL 2.3.0/19 extends
+  this to the transactional journal). The sweet spot's interactive writes want
+  exactly this default.
+- **The id-index default `Hash`, t = 500** (`XdStorageClassMetadataRegistry.setIndexInformation`)
+  — KEPT. `Hash` serves the point-lookup profile that defines the window (the
+  `BTree` opt-in is the documented matrix choice for ordered ids/bulk loads);
+  the fill-factor sweep at the sweet-spot scale reads sub-noise (t=128 vs t=500
+  coldFind 42 vs 60 µs/op — BENCHMARKS § the t-grid), below anything a human
+  or an agent notices. Changing a default here would trade the measured-plateau
+  for a shift the numbers do not demand — the tuning knobs stay opt-in.
+
+## What it is NOT for (the anti-features, stated equally loudly)
+
+These are deliberate non-goals of the engine — where choosing XdStorage anyway
+means fighting the design, not tuning it:
+
+- **Million-record hot writes.** The write path is measured flat to 5·10⁴
+  (0.13 ms/tx) and unmeasured beyond; the scan wall (1.33 s per cold scan at
+  5·10⁴) and heap ≈ working set (~1.4 KB/object) make 10⁶-record-per-class
+  datasets a RocksDB/MapDB shape, not this one (the numbers: § the table above).
+- **Binary interop.** The formats are YAML/XML text by design — the reviewability
+  is the feature being bought; the serialization price is disclosed, not hidden
+  (the canonical-form cold-load cost −11.7%, paid and won back —
+  BENCHMARKS-HISTORY § the CANYAML row; the naive-codec write floor 3.0–3.68×,
+  the FP-9 baseline). Nobody should pick XdStorage expecting compact page files.
+- **Network access / multi-process sharing.** One process holds the folder
+  exclusively ([EMBEDDING.md](EMBEDDING.md) § Lifecycle); there is no wire
+  protocol and none is planned in the engine — remote/agent access is the
+  sidecar's job (task 2.3.0/13 AGENTSIDECAR). For shared memory or a server,
+  choose Chronicle Map or a database — § Do not choose XdStorage when, below.
+
 ## How it compares (order-of-magnitude, the honest framing)
 
 Ballpark numbers for the alternatives come from public materials and are workload-dependent;

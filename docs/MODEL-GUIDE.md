@@ -369,7 +369,8 @@ flow). The examples' WARN-level config is the template.
   the solar example uses 200). One record = one YAML mapping inside the fragment's
   `objects:` list — **not** one file per record. Read fragments with a structure-only YAML
   reader; the typed reader instantiates the classes the files name (the trust boundary is
-  load-bearing — DATACLI, task 83).
+  load-bearing — DATACLI, task 83). Why 128 stays the default at the sweet-spot scale:
+  [DECISION-GUIDE § The sweet spot, the defaults audit](DECISION-GUIDE.md#the-sweet-spot-honestniche-23017).
 - The writes land in the **canonical form**: 2-space indent, LF, keys in the engine's
   stable order (CANYAML, task 53) — `python-yaml`/`yq` read every 2.2.0+ folder directly.
   Tab-indented legacy files are read tolerantly and re-canonicalized on the first rewrite.

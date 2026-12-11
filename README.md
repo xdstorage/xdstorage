@@ -9,6 +9,13 @@ format is readable, the database is **directly machine-readable too** — grep i
 code review, commit it as a test fixture, or point an AI agent at it with no transformation layer in
 between.
 
+**What it is not for, equally plainly:** it is not a hot-write KV store — the measured window is
+10⁴–10⁵ records per class with ~10k journaled write-tx/s and microsecond indexed reads
+(0.13 ms/tx flat to 5·10⁴ objects; a cold full scan of 50k records takes 1.33 s; heap ≈ working set);
+the on-disk format is reviewable text, not compact binary; one process owns the folder — no network
+protocol, no shared-memory mode. The measured decision table:
+[DECISION-GUIDE § The sweet spot](docs/DECISION-GUIDE.md#the-sweet-spot-honestniche-23017).
+
 ## Quick start
 
 ```java
