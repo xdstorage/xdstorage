@@ -100,6 +100,54 @@ first; the rejection rolls back and throws before anything persists.
 - The suite green on the real engine (not the mocks) — the engine's search
   and FK machinery is where the real bugs lived (TME9, E1).
 
+## The GUI patterns (the search bar, the read card, the desktop discipline)
+
+Landed 2026-12/11 in both example apps (QUERYLANG/TASKCARD, suite 238+267):
+
+- **The query grammar, ONE parser — two consumers**: a `TaskQuery`-style class
+  (`is:open|done`, `status:NAME`, `label:NAME`, `project:NAME`, `priority:N`,
+  the bare words = the every-word text search, `-` excludes, the quoted values,
+  the empty = match-all) serves `list --query` AND the GUI search bar. The
+  trick that keeps both honest: **the parsed query OWNS the words** — the
+  storage filter runs WITHOUT the text, the grammar narrows the sorted answer
+  after; otherwise the raw `is:open label:x` string pollutes the text search.
+- **The quiet fallback**: a text the grammar cannot parse = the plain text
+  search of old — never an error dialog in the middle of typing. The CLI is
+  the opposite: the unknown key = a LOUD usage error naming the valid keys.
+- **The totals speak the query**: a page/envelope counts what the QUERY left,
+  not what the storage returned.
+- **The read card**: opening a record shows the markdown-shaped READ view
+  (the code badge, the colored chips, the Summary and the Acceptance split
+  out of the description, the provenance footer); Edit stays one button
+  inside. The sections hide when absent. The styling helpers widen to the
+  package — zero copy-paste between the card and the form.
+- **GUI-first**: the owner-facing features land in the WINDOW, not CLI-only;
+  demo the GUI to the owner.
+
+### Driving and rendering the GUI (the live traps, 2026-12/11)
+
+- Never Robot-type or click into a VISIBLE window while the owner is at the
+  machine — the focus race is lost to the human, and the keystrokes land in
+  THEIR windows. Drive the real panels headlessly through the package-private
+  hooks (`search(...)`, `openSelected()`) in the pins; render offscreen for
+  the visual proof.
+- The offscreen Swing render: put the component in a `JWindow`,
+  `pack()`, `setLocation(-4000,-4000)`, `printAll` into a BufferedImage.
+  `printAll` on a PARENTLESS component does NOT lay out nested containers —
+  the FlowLayout children stay 0×0; `doLayout()` lays out only the DIRECT
+  children — call `validate()` for the recursion.
+- A wrapping `JTextArea`'s preferred size OSCILLATES after the first layout
+  (258→604 observed) — wrap it in a `JScrollPane` (the TaskForm pattern) and
+  size the buffer from the PRE-layout preference.
+- `pkill -f` / a grep pattern matches YOUR OWN shell's cmdline (bitten twice:
+  the pattern text itself sits in `bash -c …`); use a `[.]` character class
+  (`task-board[.]jar`) or the `/proc/*/cmdline` sweep with a `case` glob.
+- `nohup … &` launch: the follow-up statements must chain with `;` — an
+  `&&` chain after `&` dies with the harness process group and kills the
+  freshly launched child.
+- One writer: the GUI holds the exclusive lock; the write window = kill the
+  holder BY PID (read `/proc/PID/cmdline` first) → the CLI writes → relaunch.
+
 ## The known engine gaps (filed, the workarounds above)
 
 The tx-free lazy NPE (Q9), the undeclared-index silent empty (F-B), the
