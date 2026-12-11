@@ -91,6 +91,11 @@ public final class XdToolsCli {
                     // the native exit contract (0 no differences / 1 differences /
                     // 2 usage / 3 failure); --json handled inside
                     return XdStorageSchemaDiff.run(positional.toArray(new String[0]), System.out, System.err);
+                case "sidecar":
+                    // AGENTSIDECAR (docs/tasks/2.3.0/13): the read-only HTTP surface over
+                    // one open storage — the base without Java at the caller's side. The
+                    // server blocks this process for its lifetime (the seat holder).
+                    return XdSidecar.run(positional.toArray(new String[0]));
                 case "shell":
                     // DBSHELL (docs/tasks/2.3.0/14): the interactive shell over ONE open
                     // storage — the read-only default, --write unlocks edit; the native

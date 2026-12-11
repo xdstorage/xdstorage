@@ -1,0 +1,419 @@
+package io.github.xdstorage.tools;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpServer;
+import io.github.xdstorage.IXdFileStorage;
+import io.github.xdstorage.XdStorageConfig;
+import io.github.xdstorage.XdStorageProvider;
+import io.github.xdstorage.agent.XdAgentStore;
+import io.github.xdstorage.search.query.IXdStorageCriterionOperator;
+import io.github.xdstorage.search.query.XdStoragePrimaryCriterion;
+import io.github.xdstorage.transaction.IXdStorageTransaction;
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.lang.reflect.Field;
+import java.util.Map;
+
+/**
+ * AGENTSIDECAR (docs/tasks/2.3.0/13): the READ-ONLY HTTP sidecar over one open storage —
+ * the polyglot and agent access to a base without Java at all. A NEW VERB of the existing
+ * tools jar (zero new artifacts), a thin HTTP wrapper over XdAgentStore's statics and the
+ * indexed load: /health, /model, /inspect, /export, /query. The write endpoints are
+ * deliberately out of scope — the read-only memory surface is the product (the write-side
+ * decision is the separate task 27).
+ *
+ * <p>The engine's exclusive lock is held by THIS process for its lifetime: the sidecar is
+ * the base's one seat (the one-writer contract — it only reads, but the seat is the
+ * seat). The shutdown = the process kill or the folder lock release at the exit.</p>
+ *
+ * <p>The trust boundary inherited: a class parameter resolves ONLY against the declared
+ * classes of the opened folder; anything else answers the JSON error naming the declared
+ * set. The exit contract: 0 = the server ran and stopped, 2 = the usage error, 1 = the
+ * failure (the open refused, the port taken).</p>
+ */
+public final class XdSidecar {
+
+    private XdSidecar() {
+    }
+
+    /** The process entry: {@code xdstorage sidecar <folder> [--port N]}. */
+    public static int run(final String[] args) {
+        String folder = null;
+        int port = 8080;
+        for (int i = 0; i < args.length; i++) {
+            final String arg = args[i];
+            if (arg.startsWith("--port=")) {
+                try {
+                    port = Integer.parseInt(arg.substring("--port=".length()));
+                } catch (final NumberFormatException badPort) {
+                    System.err.println("usage: xdstorage sidecar <folder> [--port N]");
+                    return 2;
+                }
+            } else if ("--port".equals(arg)) {
+                if (i + 1 >= args.length) {
+                    System.err.println("usage: xdstorage sidecar <folder> [--port N]");
+                    return 2;
+                }
+                i++;
+                try {
+                    port = Integer.parseInt(args[i]);
+                } catch (final NumberFormatException badPort) {
+                    System.err.println("usage: xdstorage sidecar <folder> [--port N]");
+                    return 2;
+                }
+            } else if (arg.startsWith("--")) {
+                System.err.println("unknown option: " + arg);
+                return 2;
+            } else if (folder == null) {
+                folder = arg;
+            } else {
+                System.err.println("usage: xdstorage sidecar <folder> [--port N]");
+                return 2;
+            }
+        }
+        if (folder == null) {
+            System.err.println("usage: xdstorage sidecar <folder> [--port N]");
+            return 2;
+        }
+        final Serving serving = start(folder, port);
+        if (serving == null) {
+            return 1;
+        }
+        System.out.println("xdstorage sidecar serving " + folder + " on port "
+                + serving.server.getAddress().getPort() + " (read-only; the lock held by this process)");
+        final Object forever = new Object();
+        try {
+            synchronized (forever) {
+                forever.wait();
+            }
+        } catch (final InterruptedException stopped) {
+            Thread.currentThread().interrupt();
+        }
+        serving.server.stop(0);
+        serving.storage.shutdown();
+        return 0;
+    }
+
+    /** The opened storage + the started server — the holder lets the pins stop both. */
+    static final class Serving {
+        final HttpServer server;
+        final IXdFileStorage storage;
+
+        Serving(final HttpServer server, final IXdFileStorage storage) {
+            this.server = server;
+            this.storage = storage;
+        }
+    }
+
+    /** Opens the folder and starts the read-only server on the port; null = refused (the reason printed). */
+    static Serving start(final String folder, final int port) {
+        IXdFileStorage opened = null;
+        try {
+            opened = XdStorageProvider.newOrGetFileStorage("xdsidecar-" + Integer.toHexString(folder.hashCode()),
+                    folder, XdStorageConfig.builder().daemonWorkerThreads(true).build());
+        } catch (final Exception openFailure) {
+            System.err.println("the open refused: " + openFailure.getMessage());
+        }
+        if (opened == null) {
+            return null;
+        }
+        final IXdFileStorage storage = opened;
+        HttpServer created = null;
+        try {
+            created = HttpServer.create(new InetSocketAddress(port), 0);
+        } catch (final IOException portFailure) {
+            storage.shutdown();
+            System.err.println("cannot bind the port " + port + ": " + portFailure.getMessage());
+        }
+        if (created == null) {
+            return null;
+        }
+        final HttpServer server = created;
+        final String baseFolder = folder;
+        server.createContext("/", exchange -> handle(exchange, storage, baseFolder));
+        // the requests stay serialized: one storage, one thread — the engine binds the
+        // transaction to the calling thread, the parallel queries would each need their own
+        server.setExecutor(runnable -> runnable.run());
+        server.start();
+        return new Serving(server, storage);
+    }
+
+    /** One HTTP exchange: the route, the JSON answer, the status codes. */
+    private static void handle(final HttpExchange exchange, final IXdFileStorage storage,
+                               final String folder) throws IOException {
+        final String path = exchange.getRequestURI().getPath();
+        final Map<String, String> params = queryParams(exchange.getRequestURI().getQuery());
+        String reply;
+        int status = 200;
+        try {
+            if ("/health".equals(path)) {
+                reply = health(storage, folder);
+            } else if ("/model".equals(path)) {
+                reply = model(folder);
+            } else if ("/inspect".equals(path)) {
+                reply = XdAgentStore.toJson(XdAgentStore.inspect(java.nio.file.Paths.get(folder)));
+            } else if ("/export".equals(path)) {
+                final String className = params.get("class");
+                if (className == null) {
+                    status = 400;
+                    reply = error("the 'class' parameter is required for /export");
+                } else {
+                    reply = exportClass(storage, folder, className);
+                }
+            } else if ("/query".equals(path)) {
+                final String className = params.get("class");
+                final String indexName = params.get("index");
+                final String value = params.get("value");
+                if (className == null || indexName == null || value == null) {
+                    status = 400;
+                    reply = error("/query needs class, index, value (op = EQUALS or IN via value1,value2)");
+                } else {
+                    reply = query(storage, folder, className, indexName, params.getOrDefault("op", "EQUALS"), value);
+                }
+            } else {
+                status = 404;
+                reply = error("no such endpoint: " + path + " — /health /model /inspect /export /query");
+            }
+        } catch (final Exception failure) {
+            status = 400;
+            reply = error(failure.getMessage() == null ? String.valueOf(failure) : failure.getMessage());
+        }
+        final byte[] body = reply.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
+        exchange.sendResponseHeaders(status, body.length);
+        try (final OutputStream out = exchange.getResponseBody()) {
+            out.write(body);
+        }
+    }
+
+    private static String health(final IXdFileStorage storage, final String folder) {
+        final Map<String, Object> map = new HashMap<>();
+        map.put("ok", Boolean.TRUE);
+        map.put("folder", folder);
+        map.put("version", storage.getVersion());
+        map.put("write", "read-only");
+        final Map<String, Object> model = XdAgentStore.describe(java.nio.file.Paths.get(folder));
+        map.put("classes", model == null ? Integer.valueOf(0) : Integer.valueOf(
+                model.get("classes") instanceof List ? ((List<?>) model.get("classes")).size() : 0));
+        return XdAgentStore.toJson(map);
+    }
+
+    private static String model(final String folder) {
+        final Map<String, Object> model = XdAgentStore.describe(java.nio.file.Paths.get(folder));
+        if (model == null) {
+            return error("no MODEL.yaml in " + folder + " — the model appears after the first"
+                    + " open with the entity classes on the classpath");
+        }
+        return XdAgentStore.toJson(model);
+    }
+
+    private static String exportClass(final IXdFileStorage storage, final String folder,
+                                      final String className) throws Exception {
+        final Class<?> cl = trustedClass(folder, className);
+        final IXdStorageTransaction tx = storage.beginTransaction();
+        try {
+            final Collection<?> records = storage.load(cl, tx);
+            final List<Map<String, Object>> out = new ArrayList<>();
+            for (final Object record : records) {
+                out.add(recordMap(cl, record));
+            }
+            final Map<String, Object> answer = new HashMap<>();
+            answer.put("class", className);
+            answer.put("count", Long.valueOf(out.size()));
+            answer.put("records", out);
+            return XdAgentStore.toJson(answer);
+        } finally {
+            storage.rollbackTransaction(tx);
+        }
+    }
+
+    private static String query(final IXdFileStorage storage, final String folder,
+                                final String className, final String indexName,
+                                final String op, final String rawValue) throws Exception {
+        final Class<?> cl = trustedClass(folder, className);
+        final Object value = coerceIdLike(rawValue, op);
+        final IXdStorageTransaction tx = storage.beginTransaction();
+        try {
+            final io.github.xdstorage.search.query.XdStorageSearchQuery query;
+            if ("IN".equalsIgnoreCase(op) && rawValue.contains(",")) {
+                final List<Object> values = new ArrayList<>();
+                for (final String part : rawValue.split(",")) {
+                    values.add(coerceIdLike(part.trim(), "EQUALS"));
+                }
+                query = new io.github.xdstorage.search.query.XdStorageSearchQuery(
+                        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.IN, values), null);
+            } else if ("EQUALS".equalsIgnoreCase(op)) {
+                query = new io.github.xdstorage.search.query.XdStorageSearchQuery(
+                        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, value), null);
+            } else {
+                throw new IllegalArgumentException("the op must be EQUALS or IN (the engine's indexed set)"
+                        + ", got: " + op);
+            }
+            final Collection<?> found = storage.load(cl, indexName, query, tx);
+            final List<Map<String, Object>> out = new ArrayList<>();
+            for (final Object record : found) {
+                out.add(recordMap(cl, record));
+            }
+            final Map<String, Object> answer = new HashMap<>();
+            answer.put("class", className);
+            answer.put("index", indexName);
+            answer.put("op", op.toUpperCase(java.util.Locale.ROOT));
+            answer.put("value", rawValue);
+            answer.put("count", Long.valueOf(out.size()));
+            answer.put("records", out);
+            return XdAgentStore.toJson(answer);
+        } finally {
+            storage.rollbackTransaction(tx);
+        }
+    }
+
+    /** The TRUST GATE: the class must be declared in the folder's MODEL.yaml. */
+    private static Class<?> trustedClass(final String folder, final String className)
+            throws ClassNotFoundException {
+        final Map<String, Object> model = XdAgentStore.describe(java.nio.file.Paths.get(folder));
+        final Object classes = model == null ? null : model.get("classes");
+        if (classes instanceof List) {
+            for (final Object entry : (List<?>) classes) {
+                if (entry instanceof Map) {
+                    final Map<?, ?> declared = (Map<?, ?>) entry;
+                    final Object fqcn = declared.get("class");
+                    if (className.equals(fqcn)
+                            || fqcn != null && (fqcn.toString().equals(className)
+                            || fqcn.toString().endsWith("." + className))) {
+                        if (declared.get("note") != null) {
+                            throw new IllegalArgumentException("the class '" + fqcn + "' is declared in"
+                                    + " this base but is NOT on the sidecar's classpath — restart the"
+                                    + " sidecar with the application's entity classes on it");
+                        }
+                        return Class.forName(fqcn.toString());
+                    }
+                }
+            }
+        }
+        throw new IllegalArgumentException("the class '" + className + "' is not declared in this"
+                + " base's model — the trust gate opens the declared classes only"
+                + (classes instanceof List ? " (declared: " + declaredNames((List<?>) classes) + ")" : ""));
+    }
+
+    private static String declaredNames(final List<?> classes) {
+        final StringBuilder names = new StringBuilder();
+        for (final Object entry : classes) {
+            if (entry instanceof Map) {
+                if (names.length() > 0) {
+                    names.append(", ");
+                }
+                names.append(((Map<?, ?>) entry).get("class"));
+            }
+        }
+        return names.toString();
+    }
+
+    /** The id-shaped value: a Long when it parses, else the raw string (the String ids stay). */
+    private static Object coerceIdLike(final String raw, final String op) {
+        try {
+            return Long.valueOf(raw);
+        } catch (final NumberFormatException notANumber) {
+            return raw;
+        }
+    }
+
+    /** The record's fields as a map. THE FIELD NAMES come from the MODEL class — the loaded
+     *  record's own class is the engine's RUNTIME WRAPPER whose declared fields are its
+     *  internals (reference__/storage/lock__), not the model's; the VALUES read through the
+     *  getters (the wrapper's delegating overrides). The references render shallow as
+     *  Class#id — the records stay token-cheap. */
+    private static Map<String, Object> recordMap(final Class<?> modelClass, final Object record) {
+        final Map<String, Object> map = new HashMap<>();
+        for (final Field f : modelClass.getDeclaredFields()) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                continue;
+            }
+            final String cap = Character.toUpperCase(f.getName().charAt(0)) + f.getName().substring(1);
+            Object value;
+            try {
+                value = record.getClass().getMethod("get" + cap).invoke(record);
+            } catch (final Exception noGetter) {
+                try {
+                    value = record.getClass().getMethod("is" + cap).invoke(record);
+                } catch (final Exception noIs) {
+                    value = null;
+                }
+            }
+            map.put(f.getName(), renderShallow(value));
+        }
+        return map;
+    }
+
+    /** The JSON-safe shallow value: the scalars as-is, the collections as the counts, the references as Class#id. */
+    private static Object renderShallow(final Object value) {
+        if (value == null || value instanceof String || value instanceof Number
+                || value instanceof Boolean) {
+            return value;
+        }
+        if (value.getClass().isEnum()) {
+            return ((Enum<?>) value).name();
+        }
+        if (value instanceof java.time.temporal.Temporal) {
+            return String.valueOf(value);
+        }
+        if (value instanceof Collection) {
+            final List<Object> items = new ArrayList<>();
+            for (final Object item : (Collection<?>) value) {
+                items.add(renderShallow(item));
+            }
+            return items;
+        }
+        final Object id = nestedId(value);
+        if (id != null) {
+            return value.getClass().getSimpleName() + "#" + id;
+        }
+        return String.valueOf(value);
+    }
+
+    /** The id of a reference shell (any object carrying an @XdStorageObjectId field), else null. */
+    private static Object nestedId(final Object reference) {
+        for (final Field f : reference.getClass().getDeclaredFields()) {
+            for (final java.lang.annotation.Annotation a : f.getAnnotations()) {
+                if (a.annotationType().getSimpleName().equals("XdStorageObjectId")) {
+                    f.setAccessible(true);
+                    try {
+                        return f.get(reference);
+                    } catch (final IllegalAccessException inaccessible) {
+                        return null;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String error(final String message) {
+        final Map<String, Object> map = new HashMap<>();
+        map.put("error", message);
+        return XdAgentStore.toJson(map);
+    }
+
+    private static Map<String, String> queryParams(final String query) {
+        final Map<String, String> params = new HashMap<>();
+        if (query == null) {
+            return params;
+        }
+        for (final String pair : query.split("&")) {
+            final int eq = pair.indexOf('=');
+            if (eq > 0) {
+                params.put(URLDecoder.decode(pair.substring(0, eq), StandardCharsets.UTF_8),
+                        URLDecoder.decode(pair.substring(eq + 1), StandardCharsets.UTF_8));
+            }
+        }
+        return params;
+    }
+
+}

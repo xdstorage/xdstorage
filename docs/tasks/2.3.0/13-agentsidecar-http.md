@@ -1,7 +1,21 @@
 ---
 title: "[2.3.0][AGENTSIDECAR] The read-only HTTP sidecar over the tools — the model/inspect/export/query/health as the REST, the polyglot and agent access to a storage without Java at all"
 labels: [2.3.0-train, tools, agents, feature]
-status: open (filed 2026-12-09 from the owner's usefulness review — the agent-memory niche is polyglot while the only entrance today is the Java facade)
+status: done (2026-12-11, main): XdSidecar LANDED as `xdstorage sidecar <folder> [--port N]`
+in tools/xdstorage-tools (zero new artifacts; the JDK built-in httpserver, the serialized
+request executor — the engine binds the tx to the calling thread). The endpoints: /health
+(the folder, the version, the write mode), /model (MODEL.yaml), /inspect, /export?class=,
+/query?class=&index=&op=&value= (EQUALS/IN — the engine's indexed set; the records render
+SHALLOW: the scalars, the enum names, the collections as the lists, the references as
+Class#id — token-cheap by design). THE TRUST GATE inherited and sharpened: a class
+resolves only against the declared set; a declared-but-not-on-classpath class = the
+honest refusal naming the restart recipe. The wrapper-shadowing lesson held: the record
+field NAMES come from the MODEL class, the values through the wrapper's getters. The
+write endpoints deliberately out of scope (27 AGENTWRITE = the decision task). The
+publication of the how-to stays the owner's call. Pins: XdSidecarTest ×4 (the real HTTP:
+health/404, the model, the query + the trust gate, the export + the 400 guidance). Gates:
+the tools suite 41/0f/0e; the live curl session on the task-manager demo base (EQUALS=3,
+IN=9, the trust refusal, 404).
 ---
 
 the foundation; the owner's usefulness directive, 2026-12-09)
