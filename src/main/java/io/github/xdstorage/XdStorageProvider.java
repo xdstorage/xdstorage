@@ -319,7 +319,7 @@ public class XdStorageProvider {
                         // creation — the registry holds the proxy, every return hands out the
                         // same contract-enforcing view (the identity stays stable for the life
                         // of the storage)
-                        storage = io.github.xdstorage.exceptions.XdStorageExceptionSurface.wrap(raw);
+                        storage = io.github.xdstorage.exceptions.XdStorageExceptionSurface.wrap(raw, readOnlyMount);
                         created = true;
                     } finally {
                         if (!created && folderLock != null)

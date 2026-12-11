@@ -2,6 +2,24 @@
 
 ### Added
 
+- **The agent access complex** (2.3.0/13 AGENTSIDECAR + 26 MCPGATE + 27 AGENTWRITE +
+  28 MULTIREAD): the base becomes a TOOL for the agent ecosystems without Java at the
+  caller's side. `xdstorage sidecar <folder> [--port N] [--bind ADDR] [--write]` — the
+  read-only HTTP (health/model/inspect/query/export; the records render shallow and
+  token-cheap) with the gated `POST /write` behind `--write`; `xdstorage mcp <folder>
+  [--write]` — the Model Context Protocol server over stdio (initialize/tools-list/
+  tools-call; `storage_write` present only behind `--write`). The writes = the GATED
+  CRUD on the declared classes (save/update/delete, one transaction per operation, the
+  scalar fields through the engine — the indexes, the FK trees and the journal stay
+  maintained; the audit line to stderr). The sidecar binds the LOOPBACK by default
+  (`--bind` names the address). MULTIREAD: the sidecar/the MCP default to the READ-ONLY
+  MOUNT — no writer seat: the owner's application keeps working beside the agents; the
+  mutations refuse; the mount serves the committed snapshot as of the open. The full
+  guide: [docs/AGENT-ACCESS-GUIDE.md](docs/AGENT-ACCESS-GUIDE.md) (the setup, the
+  endpoints, the tools, the seat/mount semantics, the boundaries: the indexed queries
+  beside a live writer stay the open cross-process round). The engine gains ONE flag:
+  `XdStorageConfig.readOnlyMount(true)` (the no-seat mount; the mutations refuse) —
+  the single-writer contract stands.
 - **The interactive storage shell** (2.3.0/14 DBSHELL + 2.3.0/25 SHELLQL): `xdstorage-tools`
   gains `shell [<folder>] [--write]` — one session over one open storage. The commands:
   open/close/status, classes/schema (off MODEL.yaml, no classpath), find/get/count/export,

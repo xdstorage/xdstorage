@@ -1,0 +1,211 @@
+# The Agent Access Guide — the sidecar, the MCP server and the gated writes
+
+Three doors into ONE storage, for the callers that do not write Java:
+
+| door | who uses it | what it gives |
+|---|---|---|
+| `xdstorage sidecar` | the scripts, the dashboards, any language | the read-only HTTP (health/model/inspect/query/export) + the gated `POST /write` behind `--write` |
+| `xdstorage mcp` | the agent runtimes (Claude, Cursor, the IDE agents) | the Model Context Protocol over stdio: the storage_* tools the agent mounts by config |
+| `xdstorage shell` | the human at a terminal | the interactive session — see [SHELL-GUIDE](SHELL-GUIDE.md) |
+
+All three are verbs of the ONE `xdstorage-tools` jar, serve the engine's public API
+only, and inherit the same rules: **the trust gate** (only the classes declared in the
+base's MODEL.yaml resolve), **the read-only default** (the writes unlock behind
+`--write`, and even then the engine stays the only writer — the indexes, the FK trees
+and the journal stay maintained), and **the single-writer seat** (see § The seat and
+the mount).
+
+---
+
+## Getting started — raise and configure everything
+
+### 0. The prerequisites
+
+- JDK 17+ and Maven 3.6.3+ (the library bytecode stays `release=8`; the tools and the
+  examples run on 17/21);
+- a built application whose entity classes you want to serve — e.g.
+  [examples/task-manager](../examples/task-manager/README.md) or
+  [examples/task-board](../examples/task-board/README.md);
+- the convenience launchers: [scripts/xdshell.sh](../scripts/xdshell.sh),
+  [scripts/xdsidecar.sh](../scripts/xdsidecar.sh),
+  [scripts/xdmcp.sh](../scripts/xdmcp.sh) (they assemble the classpath from an
+  application folder — see § 2).
+
+### 1. Build everything (once)
+
+```bash
+# at the repository root: the engine into the local repository (the tools build against it)
+mvn install -DskipTests
+
+# the tools jar (the shaded, self-contained EXCEPT the application's entity classes)
+mvn -f tools/xdstorage-tools package
+
+# the application whose base you will serve
+mvn -f examples/task-manager package
+```
+
+### 2. Pick the access style
+
+**The launchers (the recommended)** — pass the APPLICATION FOLDER; the classpath
+(the shaded tools jar + the app's classes + the app's dependencies) assembles itself:
+
+```bash
+./scripts/xdshell.sh   examples/task-manager <folder> [args…]    # the interactive session
+./scripts/xdsidecar.sh examples/task-manager <folder> --port 8080 # the HTTP surface
+./scripts/xdmcp.sh     examples/task-manager <folder>            # the MCP over stdio
+```
+
+**The manual form** (the same thing explicitly — what the launchers expand to):
+
+```bash
+java -cp tools/xdstorage-tools/target/xdstorage-tools-2.3.0.jar:\
+examples/task-manager/target/classes:$(cat examples/task-manager/target/cp.txt) \
+    io.github.xdstorage.tools.XdToolsCli shell|sidecar|mcp <folder> [args…]
+```
+
+**Why the application classes**: the tools resolve the base's classes through them
+(the same contract as `rebuild-index`). Without them the server starts, but the
+class-level answers refuse loudly, naming the contract. Without a MODEL.yaml (a fresh
+folder) only the folder-level commands answer — the model appears after the first open
+made with the entity classes on the classpath.
+
+### 3. Health-check the complex
+
+```bash
+curl localhost:8080/health
+# {"folder":"…","classes":3,"ok":true,"version":"2.3.0","write":"read-only"}
+```
+
+`write: read-only` = the writes are locked (the default). `write: UNLOCKED (--write)`
+= the write surface is on.
+
+## The seat and the mount (who can open what, when)
+
+The engine's contract: ONE process holds the **writer seat** (the exclusive folder
+lock) and owns the writes. The surfaces sit on the seat differently:
+
+| spawn | the seat | what it means |
+|---|---|---|
+| `sidecar <folder>` (the default), `mcp <folder>` (the default), `shell <folder>` | **the read-only MOUNT** — no seat taken | opens beside the writer: your GUI/application keeps working; the queries serve the committed state **as of the mount** (the snapshot semantics — the fresh data = remount); every mutation refuses |
+| `sidecar <folder> --write`, `mcp <folder> --write` | **the seat holder** | the writes flow through this process; the owner's GUI/CLI wait until it exits (the lock refusal names the holder) |
+
+The honest boundary (found live, kept documented): the mount's **indexed queries**
+(`storage_query`, the shell's `f`) over a base with a LIVE writer are not safe — the
+writer mutates the index B-trees under the reader, and the query errors honestly with
+the write-refusal. The mount-safe reads = `health` / `model` / `inspect` / `export`
+(and the shell's `count <Class>` without the predicates). The indexed queries = for
+the SETTLED bases (no live writer). The deep fix (the concurrent indexed reads) = the
+cross-process coordination round, open.
+
+## The sidecar reference
+
+| endpoint | params | answer |
+|---|---|---|
+| `GET /health` | — | the folder, the version, the write mode, the class count |
+| `GET /model` | — | the MODEL.yaml inventory (the classes, the fields, the indexes) |
+| `GET /inspect` | — | the per-class counts and the index entries |
+| `GET /export?class=C` | `class` (the declared name or the unique simple name) | `{class, count, records:[…the shallow records…]}` |
+| `GET /query?class=C&index=I&op=O&value=V` | `op` = `EQUALS` or `IN` (`value=a,b`) | `{class, index, op, value, count, records}` |
+| `POST /write` | the JSON body — see § The gated writes | `{ok, op, class, id}` |
+| anything else | | `404` + the endpoint catalog |
+
+The records print **shallow**: the scalars, the enum names, the collections as the
+lists, the references as `Class#id` — token-cheap by design. An unknown class = the
+JSON error naming the declared set (the trust gate). A missing parameter = `400` with
+the guidance.
+
+```bash
+curl localhost:8080/query?class=Task&index=by_status&op=EQUALS&value=DONE
+curl localhost:8080/export?class=Task
+```
+
+## The gated writes
+
+Behind `--write` (both the sidecar and the MCP) exactly one write surface exists:
+
+```json
+{"op": "save" | "update" | "delete", "class": "Task",
+ "id": 1,                      // update/delete only
+ "fields": {"title": "…", "priority": 2, "status": "DONE"}}
+```
+
+- `save` — the engine generates the id; the answer carries it;
+- `update` — the fields merge into the loaded record;
+- `delete` — the record goes away;
+- one transaction per operation; **the engine maintains the indexes, the FK trees and
+  the journal** — never a hand-edit of the fragments;
+- **the scalar fields only** (the strings, the numbers, the booleans, the enum names,
+  the ISO dates). The references and the collections refuse loudly: their maintenance
+  is the application's write sequences;
+- every write prints the audit line `[agent-write] …` to stderr (the stdout stays the
+  pure protocol);
+- the reversibility recommendation: `backup` before an agent session with the writes.
+
+**The schema seed**: a fresh base knows only the classes its application has used.
+Before the agents can write, the OWNER creates the structure once through the
+application (e.g. `task-manager add "seed" -p … -s done`) — the MODEL gains the class,
+and the agents' writes pass the trust gate. This is deliberate: the tools never invent
+a schema; the schema is the owner's declaration.
+
+## The MCP reference
+
+The agent runtimes mount the server by config (the shape every MCP client accepts;
+the transport = stdio, the server = our jar + the application's classes):
+
+```json
+{"mcpServers": {"xdstorage": {
+    "command": "java",
+    "args": ["-cp", "xdstorage-tools-2.3.0.jar:examples/task-manager/target/classes:deps",
+             "io.github.xdstorage.tools.XdToolsCli", "mcp", "/path/to/the/base"]
+}}}
+```
+
+The session by hand (every line = one JSON-RPC message; the human can type them):
+
+```
+→ {"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}
+← {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05",…,"serverInfo":{…}}}
+→ {"jsonrpc":"2.0","id":2,"method":"tools/list"}
+← …the storage_* catalog; storage_write present only for the --write spawns…
+→ {"jsonrpc":"2.0","id":3,"method":"tools/call",
+   "params":{"name":"storage_query","arguments":{"class":"Task","index":"by_status",
+                                                 "op":"EQUALS","value":"DONE"}}}
+← …{"content":[{"type":"text","text":"{ …the JSON answer… }"}]}…
+```
+
+The protocol edges (pinned): a notification (no id) answers nothing; a garbage line =
+the `-32700` parse error; an unknown tool/method = `-32601`; a tool refusal (the trust
+gate, the missing argument) = the tool-level `isError:true` with the message in the
+content — the protocol stays clean. The stdout carries ONLY the protocol; the audit
+lines go to stderr (if you see the SLF4J provider warnings on stdout with a mixed
+application classpath, filter the JSON lines — the agents' recipes do `grep '^{')`.
+
+## The boundaries (deliberate)
+
+- No JOIN, no aggregation, no ORDER BY beyond the index's own order — the inspection
+  tool, not the analytics; `export`/`export-data` is the door out.
+- The writes = the scalar fields of the declared classes, one operation per
+  transaction. The relations and the schema changes go through the applications.
+- The indexed reads beside a live writer = not safe yet (§ The seat and the mount).
+- The REPL history/completion (the shell) = the documented follow-up.
+
+## The troubleshooting
+
+| symptom | the meaning and the way out |
+|---|---|
+| `the data folder is open in another process — one writer at a time` | a seat holder lives (the GUI, a `--write` sidecar). The read-only surfaces still mount: just spawn without `--write`. The error names the holder pid |
+| `the class 'X' is not declared in this base's model` | the trust gate: X is not in the MODEL.yaml of THIS base — `classes`/`/model` lists the declared set |
+| `the class 'X' is declared … but is NOT on the sidecar's classpath` | restart with the application's entity classes on the classpath (§ Getting started, 2) |
+| `no scalar field 'X' … the references/collections go through the application's write sequences` | the write surface's boundary — the relations are the application's job |
+| `plan: FULL SCAN …` (the shell) | no predicate sits on a declared index's first field — the whole class was read and filtered; fine at the human scale, a cost signal at the growth |
+| the SLF4J provider warnings inside the MCP stream | the mixed application classpath carries a logback — filter the JSON lines (`grep '^{')`) |
+
+## The references
+
+- [SHELL-GUIDE](SHELL-GUIDE.md) — the interactive session (the same base, the same rules);
+- [AGENTS-GUIDE](AGENTS-GUIDE.md) — the one-shot commands, the exit contract, the trust model;
+- [EXPERIENCE-TOOLS](EXPERIENCE-TOOLS.md) · [EXPERIENCE-DIRECT](EXPERIENCE-DIRECT.md) —
+  the practitioner accounts behind the surfaces;
+- [DECISION-GUIDE](DECISION-GUIDE.md) — is it fast enough FOR ME;
+- the filings: docs/tasks/2.3.0/13 (the sidecar), 25 (the shell ergonomics), 26 (the
+  MCP), 27 (the gated writes), 28 (the read-only mount).

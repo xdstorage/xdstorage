@@ -68,16 +68,6 @@ class XdStorage implements IXdFileStorage {
     /** S-4: после shutdown() любой публичный вызов падает громко, а не с RejectedExecutionException где-то в недрах. */
     private volatile boolean closed = false;
 
-    /** MULTIREAD (docs/tasks/2.3.0/28): the mounted instance refuses every mutation — the
-     *  writes belong to the writer process holding the exclusive seat. */
-    private void refuseWriteOnReadOnlyMount() throws XdStorageException {
-        if (config != null && config.isReadOnlyMount()) {
-            throw new XdStorageException("the storage is mounted read-only (MULTIREAD) — the"
-                    + " writes belong to the writer process holding the exclusive seat;"
-                    + " reopen as the seat holder to write");
-        }
-    }
-
     private final Object shutdownLock = new Object();
 
     /** The on-disk folder — used by FP-5 backupTo(). */
@@ -322,7 +312,6 @@ class XdStorage implements IXdFileStorage {
     @SuppressWarnings("unchecked")
     public void save(final Object object) throws XdStorageException {
         ensureOpen();
-        refuseWriteOnReadOnlyMount();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
 
@@ -333,7 +322,6 @@ class XdStorage implements IXdFileStorage {
 
     @Override
     public void save(final Object object, final IXdStorageTransaction transaction) throws XdStorageException {
-        refuseWriteOnReadOnlyMount();
         if (object == null)
             throw new XdStorageException("object cannot be null");
         if (transaction == null)
@@ -1207,7 +1195,6 @@ class XdStorage implements IXdFileStorage {
     @Override
     public void update(final Object object) throws XdStorageException {
         ensureOpen();
-        refuseWriteOnReadOnlyMount();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
 
@@ -1218,7 +1205,6 @@ class XdStorage implements IXdFileStorage {
 
     @Override
     public void update(final Object object, final IXdStorageTransaction transaction) throws XdStorageException {
-        refuseWriteOnReadOnlyMount();
         if (object == null)
             throw new XdStorageException("object cannot be null");
         if (transaction == null)
@@ -1392,7 +1378,6 @@ class XdStorage implements IXdFileStorage {
     @Override
     public void delete(final Object reference) throws XdStorageException {
         ensureOpen();
-        refuseWriteOnReadOnlyMount();
         if (!checkIsInTransaction())
             throw new XdStorageException("method must be executed in transaction");
 
@@ -1403,7 +1388,6 @@ class XdStorage implements IXdFileStorage {
 
     @Override
     public void delete(final Object reference, final IXdStorageTransaction transaction) throws XdStorageException {
-        refuseWriteOnReadOnlyMount();
         if (reference == null)
             throw new XdStorageException("reference cannot be null");
         log.debug("delete {} requested by tx {}", reference.getClass().getSimpleName(), transaction.getTransactionId());

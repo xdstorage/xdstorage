@@ -95,7 +95,8 @@ public final class XdMcp {
                     ? XdStorageConfig.builder().daemonWorkerThreads(true).build()
                     : XdStorageConfig.builder().daemonWorkerThreads(true).readOnlyMount(true).build();
             this.storage = XdStorageProvider.newOrGetFileStorage(
-                    "xdmcp-" + Integer.toHexString(folder.hashCode()), folder, config);
+                    "xdmcp-" + (write ? "rw-" : "ro-") + Integer.toHexString(folder.hashCode()),
+                    folder, config);
         }
 
         void close() {

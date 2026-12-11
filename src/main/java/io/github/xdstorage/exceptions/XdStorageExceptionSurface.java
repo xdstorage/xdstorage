@@ -63,8 +63,17 @@ public final class XdStorageExceptionSurface implements InvocationHandler {
         return message != null ? message : target.getClass().getSimpleName();
     }
 
-    private XdStorageExceptionSurface(final IXdFileStorage delegate) {
+    private final boolean readOnlyMount;
+
+    /** The MULTIREAD mutations: refuse on the mounted instance at the PUBLIC boundary —
+     *  the engine's own maintenance writes (the index heals, the rebuilds) go through
+     *  the raw instance and stay alive; the callers outside the engine refuse. */
+    private static final java.util.Set<String> MUTATIONS = java.util.Collections.unmodifiableSet(
+            new java.util.HashSet<>(java.util.Arrays.asList("save", "update", "delete", "checkpoint")));
+
+    private XdStorageExceptionSurface(final IXdFileStorage delegate, final boolean readOnlyMount) {
         this.delegate = delegate;
+        this.readOnlyMount = readOnlyMount;
     }
 
     /**
@@ -74,10 +83,15 @@ public final class XdStorageExceptionSurface implements InvocationHandler {
      * @return the contract-enforcing view of the same storage
      */
     public static IXdFileStorage wrap(final IXdFileStorage delegate) {
+        return wrap(delegate, false);
+    }
+
+    /** The same with the MULTIREAD flag: the mounted view refuses the public mutations. */
+    public static IXdFileStorage wrap(final IXdFileStorage delegate, final boolean readOnlyMount) {
         return (IXdFileStorage) Proxy.newProxyInstance(
                 IXdFileStorage.class.getClassLoader(),
                 new Class<?>[]{IXdFileStorage.class},
-                new XdStorageExceptionSurface(delegate));
+                new XdStorageExceptionSurface(delegate, readOnlyMount));
     }
 
     @Override
@@ -86,6 +100,11 @@ public final class XdStorageExceptionSurface implements InvocationHandler {
             return method.invoke(delegate, args);
         }
         final String name = method.getName();
+        if (readOnlyMount && MUTATIONS.contains(name)) {
+            throw new io.github.xdstorage.exceptions.XdStorageException("the storage is mounted"
+                    + " read-only (MULTIREAD) — the writes belong to the writer process holding"
+                    + " the exclusive seat; reopen as the seat holder to write");
+        }
         try {
             return method.invoke(delegate, args);
         } catch (final InvocationTargetException failure) {

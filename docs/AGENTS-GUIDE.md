@@ -21,7 +21,7 @@ miss (18 assertions across six phases). The same script runs as a CI job
 (`agent-lifecycle`) on every push/PR — the green job is the adoption path's continuous
 proof.
 
-## 2. The tools: one jar, twelve subcommands, one exit contract
+## 2. The tools: one jar, the subcommand family, one exit contract
 
     java -jar xdstorage-tools-2.2.0.jar <command> [args] [--json]
 
@@ -44,6 +44,8 @@ automates on it: `0` = success/no work · `1` = actionable findings · `2` = usa
 | `schema-diff <a> <b> [--json]` | the two-folder schema comparison | the pre-upgrade check |
 | `compact <folder> [name]` | force-checkpoint every journal | after big batches, before copying |
 | `generate-wrappers [flags]` | the build-time wrapper generation | the build step, not an agent tool |
+| `sidecar <folder> [--port N] [--bind ADDR] [--write]` | the read-only HTTP over ONE open storage (AGENTSIDECAR 13): /health /model /inspect /export /query + the gated `POST /write` behind `--write`; the bind = the LOOPBACK by default | `curl` is the whole client — any language, no Java at the caller; the full contract: [AGENT-ACCESS-GUIDE](AGENT-ACCESS-GUIDE.md) |
+| `mcp <folder> [--write]` | the Model Context Protocol server over stdio (MCPGATE 26): the storage_* tools an agent runtime mounts by config | the same trust gate; `storage_write` present only behind `--write`; the guide above |
 | `shell [<folder>] [--write]` | the interactive session over ONE open storage (DBSHELL 14 + SHELLQL 25): open/close/status, classes/schema, the use-context with the bare f/g/c, the where-language (= != < > <= >= ~, the AND, the honest seek/full-scan plan), verify/backup in-session, edit behind `--write` | the fast poke around without the JVM starts; read-only by default — the hands read, the engine writes; **the full contract: [SHELL-GUIDE](SHELL-GUIDE.md)**; the entity classes of f/g/c/edit must be on the classpath (the rebuild-index contract) |
 
 Every command is read-only except `backup`/`compact`/`migrate`/`generate-wrappers` (the

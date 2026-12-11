@@ -193,6 +193,7 @@ protocol.)
 
 ## The references
 
+- [AGENT-ACCESS-GUIDE](AGENT-ACCESS-GUIDE.md) — the sidecar and the MCP surfaces (the same rules, the machine callers);
 - [EXPERIENCE-TOOLS](EXPERIENCE-TOOLS.md) — the one-shot commands and the exit contract;
 - [AGENTS-GUIDE](AGENTS-GUIDE.md) — the agent tooling catalog (§2) and the trust model;
 - [EXPERIENCE-DIRECT](EXPERIENCE-DIRECT.md) — what the raw folder gives and refuses;

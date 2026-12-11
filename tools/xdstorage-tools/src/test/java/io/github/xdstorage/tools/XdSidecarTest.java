@@ -196,7 +196,7 @@ public class XdSidecarTest {
         assertTrue(locked.contains("--write"), locked);
 
         // the write-mode server: update lands, the follow-up GET proves it
-        final XdSidecar.Serving writable = XdSidecar.start(db.toString(), 0, true);
+        final XdSidecar.Serving writable = XdSidecar.start(db.toString(), 0, true, "127.0.0.1");
         org.junit.jupiter.api.Assertions.assertNotNull(writable);
         final int writePort = writable.server.getAddress().getPort();
         try {

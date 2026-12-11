@@ -101,7 +101,7 @@ public final class XdSidecar {
             System.err.println("usage: xdstorage sidecar <folder> [--port N]");
             return 2;
         }
-        final Serving serving = start(folder, port, write);
+        final Serving serving = start(folder, port, write, bindAddress);
         if (serving == null) {
             return 1;
         }
@@ -149,14 +149,15 @@ public final class XdSidecar {
     /** The write-mode entry: the same server, the write surface unlocked. MULTIREAD: the
      *  DEFAULT = the read-only mount (no seat — the owner's GUI keeps working beside it);
      *  --write = the seat-holder mode (the writes need the exclusive seat). */
-    static Serving start(final String folder, final int port, final boolean writeUnlocked) {
+    static Serving start(final String folder, final int port, final boolean writeUnlocked,
+                         final String bindAddress) {
         final IXdFileStorage opened;
         try {
             final XdStorageConfig config = writeUnlocked
                     ? XdStorageConfig.builder().daemonWorkerThreads(true).build()
                     : XdStorageConfig.builder().daemonWorkerThreads(true).readOnlyMount(true).build();
-            opened = XdStorageProvider.newOrGetFileStorage("xdsidecar-" + Integer.toHexString(folder.hashCode()),
-                    folder, config);
+            opened = XdStorageProvider.newOrGetFileStorage("xdsidecar-" + (writeUnlocked ? "rw-" : "ro-")
+                    + Integer.toHexString(folder.hashCode()), folder, config);
         } catch (final Exception openFailure) {
             System.err.println("the open refused: " + openFailure.getMessage());
             return null;
@@ -182,9 +183,9 @@ public final class XdSidecar {
         return new Serving(server, storage, writeUnlocked);
     }
 
-    /** The read-only default: the write surface locked. */
+    /** The read-only default: the write surface locked, the loopback bind. */
     static Serving start(final String folder, final int port) {
-        return start(folder, port, false);
+        return start(folder, port, false, "127.0.0.1");
     }
 
     /** One HTTP exchange: the route, the JSON answer, the status codes. */
