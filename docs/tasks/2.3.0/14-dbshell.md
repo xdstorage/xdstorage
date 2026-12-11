@@ -28,6 +28,21 @@ The read commands in a read-only mode by default (`--write` unlocks `edit`) —
 the direct-experience boundary honesty (the hands read, the engine writes)
 encoded into the tool itself.
 
+## Placement (the owner's word, 2026-12-11): a tools command, the engine untouched
+
+`shell` = a NEW VERB in the EXISTING `tools/xdstorage-tools` module — wired into
+`XdToolsCli` beside `inspect`/`describe`/`export-data`/`migrate`/`compact`/
+`index-ops`. ZERO new artifacts: no new module, no new jar, no pom. The engine
+(library) stays untouched — the today's direct-driver probe proved the whole
+command set is reachable through the PUBLIC API (the open, the indexed count/
+search, the explain, the lazy walk, the write+commit); if an implementation
+discovers an API hole (e.g. the reference-hydration convenience), each engine
+change is argued SEPARATELY in this task, never "along the way". The sqlite3
+analogy holds for the packaging too: the sqlite3 client is NOT inside libsqlite —
+the REPL belongs to the ops jar, not to the library every consumer depends on.
+The sibling commands become in-session verbs for free (verify/backup/compact
+inside the one open session — no new JVM starts).
+
 ## Why
 
 The direct experience (EXPERIENCE-DIRECT) showed the raw folder work is
