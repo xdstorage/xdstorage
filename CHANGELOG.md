@@ -2,14 +2,18 @@
 
 ### Added
 
-- **The interactive storage shell** (2.3.0/14 DBSHELL): `xdstorage-tools` gains `shell
-  [<folder>] [--write]` — one session over one open storage. The commands: open/close/
-  status, classes/schema (off MODEL.yaml, no classpath), find/get/count/export through the
-  DECLARED indexes (a non-indexed field = a loud refusal naming the declared ones; the
-  entity classes on the classpath = the rebuild-index contract), verify/backup in-session,
-  edit behind `--write` (the scalar fields through the engine — the indexes, the FK trees
-  and the journal stay maintained). Read-only by default. The engine library untouched —
-  the whole surface goes through the public API.
+- **The interactive storage shell** (2.3.0/14 DBSHELL + 2.3.0/25 SHELLQL): `xdstorage-tools`
+  gains `shell [<folder>] [--write]` — one session over one open storage. The commands:
+  open/close/status, classes/schema (off MODEL.yaml, no classpath), find/get/count/export,
+  verify/backup in-session, edit behind `--write` (the scalar fields through the engine —
+  the indexes, the FK trees and the journal stay maintained). Read-only by default.
+  The ergonomics round (25): the `use <Class>` session context (the bare `f`/`g`/`c`),
+  the command short forms, and the where-language — `field=value`, `!=`, `<`, `>`, `<=`,
+  `>=`, `~` (the case-insensitive contains), joined by AND; the first indexed `=` seeks
+  through the declared index's B-tree, the rest filters client-side, and every query
+  prints its honest plan (`plan: seek … + N filter(s)` / `plan: FULL SCAN …`). The full
+  guide: [docs/SHELL-GUIDE.md](docs/SHELL-GUIDE.md). The engine library untouched — the
+  whole surface goes through the public API.
 
 ## [2.2.1] — 2026-12-08
 

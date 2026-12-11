@@ -100,6 +100,8 @@ public final class XdShell {
         private IXdFileStorage storage;
         private String folder;
         private Map<String, Object> model;
+        private Class<?> useContext;
+        private Map<String, Object> useEntry;
         private int openCounter;
         private final List<String> history = new ArrayList<>();
 
@@ -179,31 +181,34 @@ public final class XdShell {
                         schema(words.get(1), out);
                     }
                     return;
-                case "find":
-                    if (words.size() != 3 || !words.get(2).contains("=")) {
-                        out.add("usage: find <Class> <field>=<value>   (the field = the FIRST field"
-                                + " of a declared index)");
+                case "use":
+                    if (words.size() == 1) {
+                        printUse(out);
+                    } else if ("off".equalsIgnoreCase(words.get(1))) {
+                        useContext = null;
+                        useEntry = null;
+                        out.add("the context cleared");
                     } else {
-                        final int eq = words.get(2).indexOf('=');
-                        find(words.get(1), words.get(2).substring(0, eq), words.get(2).substring(eq + 1), out);
+                        use(words.get(1), out);
                     }
                     return;
-                case "get":
-                    if (words.size() != 3) {
-                        out.add("usage: get <Class> <id>");
-                    } else {
-                        get(words.get(1), words.get(2), out);
-                    }
+                case "find":
+                case "f":
+                    whereCommand(words.subList(1, words.size()), false, out);
                     return;
                 case "count":
-                    if (words.size() == 2) {
-                        countAll(words.get(1), out);
-                    } else if (words.size() == 3 && words.get(2).contains("=")) {
-                        final int eq = words.get(2).indexOf('=');
-                        countWhere(words.get(1), words.get(2).substring(0, eq),
-                                words.get(2).substring(eq + 1), out);
+                case "c":
+                    whereCommand(words.subList(1, words.size()), true, out);
+                    return;
+                case "get":
+                case "g":
+                    if (words.size() == 3) {
+                        get(words.get(1), words.get(2), out);
+                    } else if (words.size() == 2 && useContext != null) {
+                        get(useContext.getName(), words.get(1), out);
                     } else {
-                        out.add("usage: count <Class> [<field>=<value>]");
+                        out.add("usage: g[et] [<Class>] <id>" + (useContext == null
+                                ? "" : "   (the context: " + useContext.getSimpleName() + ")"));
                     }
                     return;
                 case "verify":
@@ -228,12 +233,16 @@ public final class XdShell {
                         out.add("edit is locked — the shell is read-only by default; restart with --write");
                         return;
                     }
-                    if (words.size() != 4 || !words.get(3).contains("=")) {
-                        out.add("usage: edit <Class> <id> <field>=<value>   (the scalar fields only)");
-                    } else {
+                    if (words.size() == 4 && words.get(3).contains("=")) {
                         final int eq = words.get(3).indexOf('=');
                         edit(words.get(1), words.get(2), words.get(3).substring(0, eq),
                                 words.get(3).substring(eq + 1), out);
+                    } else if (words.size() == 3 && words.get(2).contains("=") && useContext != null) {
+                        final int eq = words.get(2).indexOf('=');
+                        edit(useContext.getName(), words.get(1), words.get(2).substring(0, eq),
+                                words.get(2).substring(eq + 1), out);
+                    } else {
+                        out.add("usage: edit [<Class>] <id> <field>=<value>   (the scalar fields only)");
                     }
                     return;
                 default:
@@ -244,11 +253,14 @@ public final class XdShell {
         private void help(final List<String> out) {
             out.add("open <folder> | close | status | quit | help | history");
             out.add("classes | schema <Class>                    — off MODEL.yaml, no classpath");
-            out.add("find <Class> <field>=<value>                — the DECLARED index seek (the first index field)");
-            out.add("get <Class> <id> | count <Class> [<f>=<v>] | export <Class>");
+            out.add("use <Class> | use | use off                 — the session context for the bare f/g/c");
+            out.add("f[ind] [<Class>] <predicates>               — the where-language: field=value, !=, <, >,");
+            out.add("c[ount] [<Class>] [<predicates>]            —   <=, >=, ~ (contains); the AND of all;");
+            out.add("g[et] [<Class>] <id> | export <Class>       —   the first indexed '=' = the seek, the rest");
+            out.add("                                              = the client-side filter (the plan is printed)");
             out.add("verify | backup <folder>                    — in-session operations");
-            out.add("edit <Class> <id> <field>=<value>           — the write path, --write only, the scalar fields");
-            out.add("the entity classes of find/get/count/edit/export must be on the classpath");
+            out.add("edit [<Class>] <id> <field>=<value>         — the write path, --write only, the scalar fields");
+            out.add("the entity classes of f/g/c/edit/export must be on the classpath; see docs/SHELL-GUIDE.md");
         }
 
         // ── the session commands ───────────────────────────────────────────────────────────────
@@ -325,38 +337,249 @@ public final class XdShell {
             }
         }
 
-        private void find(final String className, final String field, final String rawValue,
-                          final List<String> out) throws Exception {
+        // ── the where-language (SHELLQL) ───────────────────────────────────────────────────────
+
+        /** `use <Class>` — the session context; `use` prints it; `use off` clears it. */
+        private void use(final String name, final List<String> out) {
             if (!requireOpen(out) || !requireModel(out)) {
                 return;
             }
-            final Class<?> cl = resolveEntityClass(className, out);
+            final Map<String, Object> entry = resolveClassEntry(name, out);
+            if (entry == null) {
+                return;
+            }
+            final Class<?> cl = resolveEntityClass(name, out);
             if (cl == null) {
                 return;
             }
-            final Map<String, Object> clEntry = resolveClassEntry(className, out);
-            final String[] index = seekIndex(clEntry, field, out);
-            if (index == null) {
+            useContext = cl;
+            useEntry = entry;
+            out.add("context: " + cl.getName() + " — f/c/g now work bare");
+        }
+
+        private void printUse(final List<String> out) {
+            if (useContext == null) {
+                out.add("no context — `use <Class>` sets one (the bare f/c/g need it)");
+            } else {
+                out.add("context: " + useContext.getName());
+            }
+        }
+
+        /** One where-predicate: the field, the operator, the raw value. */
+        private static final class Predicate {
+            final String field;
+            final String op;
+            final String rawValue;
+            Predicate(final String field, final String op, final String rawValue) {
+                this.field = field;
+                this.op = op;
+                this.rawValue = rawValue;
+            }
+        }
+
+        /** Splits each token at its first operator occurrence (the longest ops first). */
+        private static List<Predicate> parseWhere(final List<String> tokens) {
+            final List<Predicate> predicates = new ArrayList<>();
+            final String[] ops = {"<=", ">=", "!=", "=", "<", ">", "~"};
+            for (final String token : tokens) {
+                for (final String op : ops) {
+                    final int at = token.indexOf(op);
+                    if (at > 0) {
+                        predicates.add(new Predicate(token.substring(0, at), op, token.substring(at + op.length())));
+                        break;
+                    }
+                }
+            }
+            return predicates;
+        }
+
+        /** The target class: the explicit name on the command, else the use-context. */
+        private Class<?> targetClass(final String className, final List<String> out) {
+            if (className != null) {
+                return resolveEntityClass(className, out);
+            }
+            if (useContext == null) {
+                out.add("no class given and no context — `use <Class>` or name the class");
+                return null;
+            }
+            return useContext;
+        }
+
+        /**
+         * f[ind]/c[ount]: [Class] predicates… — the AND of the predicates. The first `=`
+         * predicate whose field is the FIRST field of a declared index = the B-tree seek;
+         * every other predicate = the client-side filter; no seekable predicate = the full
+         * scan, said out loud.
+         */
+        private void whereCommand(final List<String> tokens, final boolean countOnly,
+                                  final List<String> out) throws Exception {
+            if (!requireOpen(out) || !requireModel(out)) {
                 return;
             }
-            final Object value = parseValue(cl, field, rawValue, out);
-            if (value == null) {
+            String className = null;
+            List<String> predicateTokens = tokens;
+            if (!tokens.isEmpty() && !hasOperator(tokens.get(0))) {
+                className = tokens.get(0);
+                predicateTokens = tokens.subList(1, tokens.size());
+            }
+            if (predicateTokens.isEmpty() && !countOnly) {
+                out.add("usage: f[ind] [<Class>] <predicates>   (the ops: = != < > <= >= ~; the AND of all)");
                 return;
+            }
+            if (!tokens.isEmpty() && className == null) {
+                // the first token had no operator and no context can take it — it IS the class
+            }
+            final Class<?> cl = targetClass(className, out);
+            if (cl == null) {
+                return;
+            }
+            if (predicateTokens.isEmpty()) {
+                // `count <Class>` — the load-all count (the match-all)
+                final IXdStorageTransaction txAll = storage.beginTransaction();
+                try {
+                    out.add(storage.load(cl, txAll).size() + " record(s) (match-all)");
+                } finally {
+                    storage.rollbackTransaction(txAll);
+                }
+                return;
+            }
+            final Map<String, Object> clEntry = resolveClassEntry(cl.getName(), new ArrayList<>());
+            final List<Predicate> predicates = parseWhere(predicateTokens);
+            if (predicates.size() != predicateTokens.size()) {
+                out.add("a predicate without a known operator — the ops: = != < > <= >= ~");
+                return;
+            }
+            // the typed values once
+            final List<Object> values = new ArrayList<>();
+            for (final Predicate predicate : predicates) {
+                final Object value = parseValue(cl, predicate.field, predicate.rawValue, out);
+                if (value == null) {
+                    return;
+                }
+                values.add(value);
+            }
+            // the seek: the first '=' predicate on a declared index's first field
+            String seekIndexName = null;
+            Predicate seekPredicate = null;
+            for (int i = 0; i < predicates.size(); i++) {
+                if ("=".equals(predicates.get(i).op)) {
+                    final String[] index = seekIndexQuiet(clEntry, predicates.get(i).field);
+                    if (index != null) {
+                        seekIndexName = index[0];
+                        seekPredicate = predicates.get(i);
+                        break;
+                    }
+                }
             }
             final IXdStorageTransaction tx = storage.beginTransaction();
             try {
-                final Collection<?> found = storage.load(cl, index[0],
-                        new io.github.xdstorage.search.query.XdStorageSearchQuery(
-                                new io.github.xdstorage.search.query.XdStoragePrimaryCriterion(
-                                        io.github.xdstorage.search.query.IXdStorageCriterionOperator.EQUALS,
-                                        value), null), tx);
-                out.add(found.size() + " record(s) via " + index[0]);
-                for (final Object record : found) {
+                Collection<?> records;
+                if (seekIndexName != null) {
+                    final Object seekValue = values.get(predicates.indexOf(seekPredicate));
+                    records = storage.load(cl, seekIndexName,
+                            new io.github.xdstorage.search.query.XdStorageSearchQuery(
+                                    new io.github.xdstorage.search.query.XdStoragePrimaryCriterion(
+                                            io.github.xdstorage.search.query.IXdStorageCriterionOperator.EQUALS,
+                                            seekValue), null), tx);
+                    out.add("plan: seek " + seekIndexName + " (" + seekPredicate.field + "="
+                            + seekPredicate.rawValue + ") + " + (predicates.size() - 1) + " client-side filter(s)");
+                } else {
+                    records = storage.load(cl, tx);
+                    out.add("plan: FULL SCAN of the class — no predicate sits on a declared index's first field"
+                            + " (" + predicates.size() + " client-side filter(s))");
+                }
+                final List<Object> kept = new ArrayList<>();
+                for (final Object record : records) {
+                    if (passesAll(cl, record, predicates, values)) {
+                        kept.add(record);
+                    }
+                }
+                if (countOnly) {
+                    out.add(kept.size() + " record(s)");
+                    return;
+                }
+                out.add(kept.size() + " record(s)");
+                for (final Object record : kept) {
                     printRecord(cl, record, out);
                 }
             } finally {
                 storage.rollbackTransaction(tx);
             }
+        }
+
+        private static boolean hasOperator(final String token) {
+            return token.contains("=") || token.contains("<") || token.contains(">")
+                    || token.contains("~");
+        }
+
+        /** The declared index whose first field = the field, without the refusal text. */
+        private String[] seekIndexQuiet(final Map<String, Object> clEntry, final String field) {
+            @SuppressWarnings("unchecked")
+            final List<Map<String, Object>> indexes = (List<Map<String, Object>>) clEntry.getOrDefault(
+                    "indexes", Collections.emptyList());
+            for (final Map<String, Object> index : indexes) {
+                final String first = String.valueOf(index.get("fields")).split(",")[0].trim();
+                if (first.equalsIgnoreCase(field)) {
+                    return new String[] {String.valueOf(index.get("name")), first};
+                }
+            }
+            return null;
+        }
+
+        /** The AND of the predicates against one record. */
+        private boolean passesAll(final Class<?> cl, final Object record,
+                                  final List<Predicate> predicates, final List<Object> values) {
+            for (int i = 0; i < predicates.size(); i++) {
+                final Predicate predicate = predicates.get(i);
+                final Field f = fieldOf(cl, predicate.field);
+                if (f == null) {
+                    return false;
+                }
+                final Object actual = readThrough(record, f);
+                final Object expected = values.get(i);
+                if (!compare(actual, predicate.op, expected, f.getType())) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /** One comparison; the non-comparable ordering refuses (false) on a non-scalar. */
+        private static boolean compare(final Object actual, final String op,
+                                       final Object expected, final Class<?> type) {
+            if ("~".equals(op)) {
+                return actual != null && String.valueOf(actual).toLowerCase(Locale.ROOT)
+                        .contains(String.valueOf(expected).toLowerCase(Locale.ROOT));
+            }
+            if ("=".equals(op)) {
+                return actual == null ? expected == null : actual.equals(expected);
+            }
+            if ("!=".equals(op)) {
+                return actual == null ? expected != null : !actual.equals(expected);
+            }
+            if (actual == null) {
+                return false;
+            }
+            Integer order = null;
+            if (actual instanceof Comparable && actual.getClass() == type
+                    && expected instanceof Comparable) {
+                @SuppressWarnings({"unchecked", "rawtypes"})
+                final int result = ((Comparable) actual).compareTo(expected);
+                order = Integer.valueOf(result);
+            }
+            if (order == null) {
+                return false;
+            }
+            if ("<".equals(op)) {
+                return order.intValue() < 0;
+            }
+            if (">".equals(op)) {
+                return order.intValue() > 0;
+            }
+            if ("<=".equals(op)) {
+                return order.intValue() <= 0;
+            }
+            return order.intValue() >= 0; // ">="
         }
 
         private void get(final String className, final String rawId, final List<String> out) throws Exception {
@@ -379,52 +602,6 @@ public final class XdShell {
                 } else {
                     printRecord(cl, record, out);
                 }
-            } finally {
-                storage.rollbackTransaction(tx);
-            }
-        }
-
-        private void countAll(final String className, final List<String> out) throws Exception {
-            if (!requireOpen(out)) {
-                return;
-            }
-            final Class<?> cl = resolveEntityClass(className, out);
-            if (cl == null) {
-                return;
-            }
-            final IXdStorageTransaction tx = storage.beginTransaction();
-            try {
-                out.add(String.valueOf(storage.load(cl, tx).size()) + " record(s)");
-            } finally {
-                storage.rollbackTransaction(tx);
-            }
-        }
-
-        private void countWhere(final String className, final String field, final String rawValue,
-                                final List<String> out) throws Exception {
-            if (!requireOpen(out) || !requireModel(out)) {
-                return;
-            }
-            final Class<?> cl = resolveEntityClass(className, out);
-            if (cl == null) {
-                return;
-            }
-            final Map<String, Object> clEntry = resolveClassEntry(className, out);
-            final String[] index = seekIndex(clEntry, field, out);
-            if (index == null) {
-                return;
-            }
-            final Object value = parseValue(cl, field, rawValue, out);
-            if (value == null) {
-                return;
-            }
-            final IXdStorageTransaction tx = storage.beginTransaction();
-            try {
-                out.add(storage.count(cl, index[0],
-                        new io.github.xdstorage.search.query.XdStorageSearchQuery(
-                                new io.github.xdstorage.search.query.XdStoragePrimaryCriterion(
-                                        io.github.xdstorage.search.query.IXdStorageCriterionOperator.EQUALS,
-                                        value), null), tx) + " record(s) via " + index[0]);
             } finally {
                 storage.rollbackTransaction(tx);
             }

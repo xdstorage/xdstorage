@@ -45,11 +45,12 @@ JSON parsed by python dozens of times). The companion:
   class's data directory gone → OK with the records 0 and the indexEntries N;
   the lock-free inspection of a live folder can miss the in-flight state.
 
-**The interactive session landed** (2.3.0/14 DBSHELL): `xdstorage shell [<folder>] [--write]`
-— one open storage, one session: open/close/status, classes/schema off MODEL.yaml,
-find/get/count/export through the declared indexes, verify/backup in-session, edit behind
-`--write`. The «scriptable but not interactive» gap is closed; the one-shot commands stay
-for the pipelines.
+**The interactive session landed** (2.3.0/14 DBSHELL + 2.3.0/25 SHELLQL): `xdstorage shell
+[<folder>] [--write]` — one open storage, one session: open/close/status, classes/schema
+off MODEL.yaml, the `use <Class>` context with the bare `f`/`g`/`c`, the where-language
+(`= != < > <= >= ~`, the AND, the honest seek/full-scan plan), verify/backup in-session,
+edit behind `--write`. The «scriptable but not interactive» gap is closed; the one-shot
+commands stay for the pipelines. **The full guide: [SHELL-GUIDE](SHELL-GUIDE.md).**
 
 ## What is missing — THE TASKS (filed: tasks/2.3.0/11)
 

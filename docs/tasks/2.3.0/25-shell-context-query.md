@@ -1,7 +1,20 @@
 ---
 title: "[2.3.0][SHELLQL] The shell ergonomics round — the `use <Class>` session context, the command short forms (f/g/c), the generic where-language (= != < > <= >= ~ AND) with the honest seek/filter plan, and the full SHELL-GUIDE"
 labels: [2.3.0-train, tools, feature, docs]
-status: open (filed 2026-12-11 from the owner's shell session — «нам нужны алиасы и свой язык запросов»;
+status: done (2026-12-11, main): the round LANDED — `use <Class>`/`use`/`use off` (the bare
+f/g/c/edit work against the context; the explicit class overrides without changing it), the
+short forms f/g/c, the where-language: `= != < > <= >= ~` (the case-insensitive contains)
+joined by AND, the first indexed `=` = the B-tree seek, the rest = the client-side filters,
+the no-seekable case = the FULL SCAN said out loud (`plan: seek … + N filter(s)` /
+`plan: FULL SCAN …` — the honesty contract). `count <Class>` bare = the match-all count.
+docs/SHELL-GUIDE.md written (the owner + the agent audiences: the commands, the operators,
+the plan honesty, the edit gate, the classpath contract, the pipe-scripting recipes, the
+limitations); the docs swept (the README router row, the AGENTS-GUIDE catalog, the
+EXPERIENCE-TOOLS note, the CHANGELOG). The layering held: the where = base-agnostic; the
+is:/label: grammar stays at the application level. Pins: XdShellWhereTest ×4 (the context,
+the AND seek+filter, the operators, the honest scan) + the updated XdShellTest. Gates: the
+tools suite 37/0f/0e; the live session on the task-manager demo base (the seek+filter, the
+full scan, the ~, the honest refusals). — «нам нужны алиасы и свой язык запросов»;
 the simple-name class aliases already existed, the round adds the context, the composition and the doc)
 
 ## Summary

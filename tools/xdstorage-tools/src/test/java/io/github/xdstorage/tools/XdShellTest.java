@@ -63,7 +63,7 @@ public class XdShellTest {
 
         assertTrue(say(session, "count ShellRecord").get(0).startsWith("2"));
         final List<String> found = say(session, "find ShellRecord label=alpha");
-        assertTrue(found.get(0).startsWith("1 record(s) via by_label"), String.valueOf(found));
+        assertTrue(found.get(0).startsWith("plan: seek by_label"), String.valueOf(found));
         assertTrue(found.stream().anyMatch(l -> l.contains("label = alpha")));
         final List<String> got = say(session, "get ShellRecord 2");
         assertTrue(got.stream().anyMatch(l -> l.contains("label = beta")), String.valueOf(got));
@@ -81,10 +81,12 @@ public class XdShellTest {
         assertTrue(say(locked, "edit ShellRecord 1 amount=99").get(0).contains("locked")
                 && say(locked, "edit ShellRecord 1 amount=99").get(0).contains("--write"));
 
-        final List<String> refused = say(locked, "find ShellRecord amount=10");
-        assertTrue(refused.get(0).contains("no declared index seeks 'amount'"), String.valueOf(refused));
-        assertTrue(refused.stream().anyMatch(l -> l.contains("by_label (label)")),
-                "the refusal names the declared indexes");
+        // the non-indexed field = the honest FULL SCAN (the design change in SHELLQL 25),
+        // and the seekIndex refusal remains reachable through the old style is gone — the
+        // plan names itself instead
+        final List<String> scanned = say(locked, "find ShellRecord amount=10");
+        assertTrue(scanned.get(0).startsWith("plan: FULL SCAN"), String.valueOf(scanned));
+        assertTrue(scanned.stream().anyMatch(l -> l.contains("label = alpha")));
 
         // the unparseable id and the unknown class speak, not crash
         assertTrue(say(locked, "get ShellRecord not-a-number").stream().anyMatch(l -> l.contains("does not parse")));

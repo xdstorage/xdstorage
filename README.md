@@ -338,7 +338,7 @@ with a FROZEN banner naming where its results live — they are not maintained.
 | write an application on it, fast | [EXPERIENCE-APPS](docs/EXPERIENCE-APPS.md) · the [app-developer skill](.agents/skills/xdstorage-app-developer/SKILL.md) |
 | embed it: the lifecycle, the threads, the durability, the JRE | [EMBEDDING](docs/EMBEDDING.md) |
 | know whether it is fast enough FOR ME | [DECISION-GUIDE](docs/DECISION-GUIDE.md) → the numbers in [BENCHMARKS](docs/BENCHMARKS.md) |
-| operate a folder: inspect, back up, recover | [EXPERIENCE-TOOLS](docs/EXPERIENCE-TOOLS.md) · [AGENTS-GUIDE §2](docs/AGENTS-GUIDE.md#2-the-tools-one-jar-twelve-subcommands-one-exit-contract) · the interactive [`shell`](tools/xdstorage-tools/src/main/java/io/github/xdstorage/tools/XdShell.java) |
+| operate a folder: inspect, back up, recover, poke around | [SHELL-GUIDE](docs/SHELL-GUIDE.md) — the interactive shell · [EXPERIENCE-TOOLS](docs/EXPERIENCE-TOOLS.md) · [AGENTS-GUIDE §2](docs/AGENTS-GUIDE.md#2-the-tools-one-jar-twelve-subcommands-one-exit-contract) |
 | read the raw folder, repair with the hands | [EXPERIENCE-DIRECT](docs/EXPERIENCE-DIRECT.md) |
 | drive it as an AI agent | [AGENTS-GUIDE](docs/AGENTS-GUIDE.md) |
 | know what changed and what broke | [CHANGELOG](CHANGELOG.md) |
