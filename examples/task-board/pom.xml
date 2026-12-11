@@ -29,7 +29,7 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <maven.compiler.release>17</maven.compiler.release>
         <!-- one place to bump when a new XdStorage release lands (the engine AND its codegen plugin) -->
-        <xdstorage.version>2.2.0</xdstorage.version>
+        <xdstorage.version>2.3.0</xdstorage.version>
         <junit.version>5.11.4</junit.version>
         <logback.version>1.5.8</logback.version>
     </properties>

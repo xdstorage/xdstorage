@@ -89,13 +89,12 @@ lock) and owns the writes. The surfaces sit on the seat differently:
 | `sidecar <folder>` (the default), `mcp <folder>` (the default), `shell <folder>` | **the read-only MOUNT** — no seat taken | opens beside the writer: your GUI/application keeps working; the queries serve the committed state **as of the mount** (the snapshot semantics — the fresh data = remount); every mutation refuses |
 | `sidecar <folder> --write`, `mcp <folder> --write` | **the seat holder** | the writes flow through this process; the owner's GUI/CLI wait until it exits (the lock refusal names the holder) |
 
-The honest boundary (found live, kept documented): the mount's **indexed queries**
-(`storage_query`, the shell's `f`) over a base with a LIVE writer are not safe — the
-writer mutates the index B-trees under the reader, and the query errors honestly with
-the write-refusal. The mount-safe reads = `health` / `model` / `inspect` / `export`
-(and the shell's `count <Class>` without the predicates). The indexed queries = for
-the SETTLED bases (no live writer). The deep fix (the concurrent indexed reads) = the
-cross-process coordination round, open.
+**The version note:** the mount and the writer should run the SAME engine version
+(the examples pin it in their poms). A mixed-version mount (the 2.2.0-written base
+read by the 2.3.0 mount) triggers the index-maintenance write at the first search —
+and the mount refuses it by design; the writer's first search heals the layout, then
+the mount works. The snapshot caveat stays: the writer's later commits become visible
+at the next mount.
 
 ## The sidecar reference
 
