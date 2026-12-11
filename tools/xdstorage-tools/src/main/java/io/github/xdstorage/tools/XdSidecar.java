@@ -89,6 +89,13 @@ public final class XdSidecar {
         }
         System.out.println("xdstorage sidecar serving " + folder + " on port "
                 + serving.server.getAddress().getPort() + " (read-only; the lock held by this process)");
+        // the graceful death: SIGTERM/exit closes the server and releases the seat cleanly
+        final Thread cleanup = new Thread(() -> {
+            serving.server.stop(0);
+            serving.storage.shutdown();
+            System.out.println("xdstorage sidecar stopped");
+        });
+        Runtime.getRuntime().addShutdownHook(cleanup);
         final Object forever = new Object();
         try {
             synchronized (forever) {
@@ -99,6 +106,7 @@ public final class XdSidecar {
         }
         serving.server.stop(0);
         serving.storage.shutdown();
+        Runtime.getRuntime().removeShutdownHook(cleanup);
         return 0;
     }
 
@@ -293,7 +301,14 @@ public final class XdSidecar {
                                     + " this base but is NOT on the sidecar's classpath — restart the"
                                     + " sidecar with the application's entity classes on it");
                         }
-                        return Class.forName(fqcn.toString());
+                        try {
+                            return Class.forName(fqcn.toString());
+                        } catch (final ClassNotFoundException absent) {
+                            // the declared-but-not-on-classpath case: the honest recipe, not a bare FQCN
+                            throw new IllegalArgumentException("the class '" + fqcn + "' is declared in"
+                                    + " this base but is NOT on the sidecar's classpath — restart the"
+                                    + " sidecar with the application's entity classes on it");
+                        }
                     }
                 }
             }

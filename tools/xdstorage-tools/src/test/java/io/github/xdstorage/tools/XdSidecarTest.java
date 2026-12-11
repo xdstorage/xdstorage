@@ -16,6 +16,7 @@ import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.UUID;
 
@@ -117,6 +118,61 @@ public class XdSidecarTest {
         final String foreign = get("/query?class=java.lang.String&index=none&op=EQUALS&value=x");
         assertTrue(foreign.contains("trust gate"), foreign);
         assertTrue(foreign.contains("io.github.xdstorage.entities.ShellRecord"), foreign);
+    }
+
+    @Test
+    @DisplayName("inspect answers the survey; two concurrent requests both complete (the serialized executor)")
+    public void inspectAndConcurrency() throws Exception {
+        final String survey = get("/inspect");
+        assertTrue(survey.startsWith("200:"), survey);
+        assertTrue(survey.contains("ShellRecord"), survey);
+
+        // two parallel GETs: the serialized executor queues them — both answer, neither hangs
+        final String[] answers = new String[2];
+        final Thread first = new Thread(() -> {
+            try {
+                answers[0] = get("/health");
+            } catch (final Exception failure) {
+                answers[0] = "failed: " + failure;
+            }
+        });
+        final Thread second = new Thread(() -> {
+            try {
+                answers[1] = get("/model");
+            } catch (final Exception failure) {
+                answers[1] = "failed: " + failure;
+            }
+        });
+        first.start();
+        second.start();
+        first.join(10_000);
+        second.join(10_000);
+        assertTrue(answers[0].startsWith("200:"), answers[0]);
+        assertTrue(answers[1].startsWith("200:"), answers[1]);
+    }
+
+    @Test
+    @DisplayName("a declared-but-not-on-classpath class = the honest refusal naming the restart recipe; the port conflict refuses the second start")
+    public void theClasspathAndPortRefusals() throws Exception {
+        // the MODEL declares a class this JVM cannot load: the trust gate = the honest
+        // recipe (not a bare class name)
+        final Path model = db.resolve("MODEL.yaml");
+        final String original = new String(Files.readAllBytes(model), StandardCharsets.UTF_8);
+        Files.write(model, original.replace("io.github.xdstorage.entities.ShellRecord",
+                "no.such.app.GhostRecord").getBytes(StandardCharsets.UTF_8));
+        try {
+            final String ghost = get("/query?class=GhostRecord&index=by_label&op=EQUALS&value=x");
+            assertTrue(ghost.contains("NOT on the sidecar's classpath"), ghost);
+            assertTrue(ghost.contains("the application's entity classes"), ghost);
+        } finally {
+            Files.write(model, original.getBytes(StandardCharsets.UTF_8));
+        }
+
+        // the port already taken: the second start = null, the first serving keeps working
+        final int taken = serving.server.getAddress().getPort();
+        final XdSidecar.Serving second = XdSidecar.start(db.toString(), taken);
+        org.junit.jupiter.api.Assertions.assertNull(second, "the second start on the taken port refuses");
+        assertTrue(get("/health").startsWith("200:"), "the first serving survives the conflict");
     }
 
     @Test

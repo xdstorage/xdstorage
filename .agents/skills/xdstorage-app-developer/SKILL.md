@@ -100,6 +100,14 @@ first; the rejection rolls back and throws before anything persists.
 - The suite green on the real engine (not the mocks) — the engine's search
   and FK machinery is where the real bugs lived (TME9, E1).
 
+## The artifact rule (the closed set)
+
+The project publishes EXACTLY THREE artifacts: the engine (`xdstorage`), the tools CLI
+(`xdstorage-tools`), the codegen plugin (`xdstorage-codegen-maven-plugin`). Every new
+capability = a new VERB/COMMAND/ENTRY inside one of them (`shell`, `sidecar`, `mcp` —
+all landed as the tools verbs). A new maven module/jar = the owner's explicit
+architectural decision, never a developer's convenience.
+
 ## The GUI patterns (the search bar, the read card, the desktop discipline)
 
 Landed 2026-12/11 in both example apps (QUERYLANG/TASKCARD, suite 238+267):

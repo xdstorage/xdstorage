@@ -2,7 +2,15 @@
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
 
-    <modelVersion>4.0.0</modelVersion>
+    <!-- THE ARTIFACT REGISTRY (the owner's rule, 2026-12-11): this project publishes EXACTLY
+     THREE artifacts and no fourth may appear — every new capability lands as a new
+     VERB/COMMAND/ENTRY inside an existing one:
+       1. io.github.xdstorage:xdstorage                    — the engine (this pom, the library)
+       2. io.github.xdstorage:xdstorage-tools              — the operations CLI + the shell + the sidecar (tools/xdstorage-tools)
+       3. io.github.xdstorage:xdstorage-codegen-maven-plugin — the build-time wrapper codegen (tools/xdstorage-codegen-maven-plugin)
+     The examples build their own jars but are not published. A new maven module = the
+     owner's explicit architectural decision, never a developer's convenience. -->
+<modelVersion>4.0.0</modelVersion>
 
     <groupId>io.github.xdstorage</groupId>
     <artifactId>xdstorage</artifactId>
