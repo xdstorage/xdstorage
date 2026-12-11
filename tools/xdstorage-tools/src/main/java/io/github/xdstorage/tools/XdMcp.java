@@ -90,9 +90,12 @@ public final class XdMcp {
         Session(final String folder, final boolean write) {
             this.folder = folder;
             this.writeUnlocked = write;
+            // MULTIREAD: the default = the read-only mount (no seat); --write = the seat holder
+            final XdStorageConfig config = write
+                    ? XdStorageConfig.builder().daemonWorkerThreads(true).build()
+                    : XdStorageConfig.builder().daemonWorkerThreads(true).readOnlyMount(true).build();
             this.storage = XdStorageProvider.newOrGetFileStorage(
-                    "xdmcp-" + Integer.toHexString(folder.hashCode()), folder,
-                    XdStorageConfig.builder().daemonWorkerThreads(true).build());
+                    "xdmcp-" + Integer.toHexString(folder.hashCode()), folder, config);
         }
 
         void close() {

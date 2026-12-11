@@ -134,12 +134,17 @@ public final class XdSidecar {
         }
     }
 
-    /** The write-mode entry: the same server, the write surface unlocked. */
+    /** The write-mode entry: the same server, the write surface unlocked. MULTIREAD: the
+     *  DEFAULT = the read-only mount (no seat — the owner's GUI keeps working beside it);
+     *  --write = the seat-holder mode (the writes need the exclusive seat). */
     static Serving start(final String folder, final int port, final boolean writeUnlocked) {
         final IXdFileStorage opened;
         try {
+            final XdStorageConfig config = writeUnlocked
+                    ? XdStorageConfig.builder().daemonWorkerThreads(true).build()
+                    : XdStorageConfig.builder().daemonWorkerThreads(true).readOnlyMount(true).build();
             opened = XdStorageProvider.newOrGetFileStorage("xdsidecar-" + Integer.toHexString(folder.hashCode()),
-                    folder, XdStorageConfig.builder().daemonWorkerThreads(true).build());
+                    folder, config);
         } catch (final Exception openFailure) {
             System.err.println("the open refused: " + openFailure.getMessage());
             return null;

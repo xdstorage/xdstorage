@@ -272,31 +272,49 @@ public class XdStorageProvider {
                 storage = storages.get(name);
                 if (storage == null) {
                     ensureWrapperSupply();
-                    // S-3: эксклюзивная блокировка каталога (между процессами и инстансами JVM).
-                    // Checked-исключение в сигнатуру добавить нельзя (ломает API): занятый каталог
-                    // = unchecked XdStorageFolderLock.XdStorageInUseException, IOError = unchecked обертка
+                    // MULTIREAD (docs/tasks/2.3.0/28): the read-only MOUNT takes NO seat —
+                    // it skips the exclusive lock, the format-marker write, the MODEL.yaml
+                    // refresh and the stale-.tmp sweep, and serves the committed state as
+                    // of the mount. The single-writer contract stands: the writer's seat is
+                    // untouched, the mutations on the mounted instance refuse in XdStorage.
+                    final boolean readOnlyMount = cfg.isReadOnlyMount();
                     final XdStorageFolderLock folderLock;
-                    try {
-                        folderLock = XdStorageFolderLock.acquire(new File(folder));
-                    } catch (final java.io.IOException e) {
-                        throw new io.github.xdstorage.exceptions.XdStorageRuntimeException(
-                                "storage folder " + folder + " cannot be locked for exclusive use", e);
+                    if (readOnlyMount) {
+                        folderLock = null;
+                        log.info("storage '{}' mounted READ-ONLY (no writer seat, the snapshot"
+                                + " as of the mount): {}", name, folder);
+                    } else {
+                        // S-3: эксклюзивная блокировка каталога (между процессами и инстансами JVM).
+                        // Checked-исключение в сигнатуру добавить нельзя (ломает API): занятый каталог
+                        // = unchecked XdStorageFolderLock.XdStorageInUseException, IOError = unchecked обертка
+                        try {
+                            folderLock = XdStorageFolderLock.acquire(new File(folder));
+                        } catch (final java.io.IOException e) {
+                            throw new io.github.xdstorage.exceptions.XdStorageRuntimeException(
+                                    "storage folder " + folder + " cannot be locked for exclusive use", e);
+                        }
                     }
                     boolean created = false;
                     try {
-                        // A2: format marker under the exclusive folder lock, before any engine state
-                        // is built — announces "opened storage X, format vN", initializes the marker
-                        // on a fresh folder, flags a legacy 1.x folder, rejects a newer-format folder.
-                        XdStorageFormatMeta.onOpen(new File(folder), name, format.name());
+                        if (!readOnlyMount) {
+                            // A2: format marker under the exclusive folder lock, before any engine state
+                            // is built — announces "opened storage X, format vN", initializes the marker
+                            // on a fresh folder, flags a legacy 1.x folder, rejects a newer-format folder.
+                            XdStorageFormatMeta.onOpen(new File(folder), name, format.name());
+                        }
                         final XdStorage raw = new XdStorage(name, folder, fragmentSize, format, cfg);
-                        raw.attachFolderLock(folderLock);
-                        // DATACLI 83 (docs/tasks/2.2.0/83): MODEL.yaml lives in the folder —
-                        // written inside the exclusive folder lock; a fresh folder gains the
-                        // skeleton, an old folder gains its model lazily at the first open made
-                        // with the entity classes on the classpath. The read-only mounts skip
-                        // (the descriptor logs and returns).
-                        io.github.xdstorage.model.XdStorageModelDescriptor.refreshOnOpen(
-                                new File(folder).toPath(), fragmentSize);
+                        if (folderLock != null) {
+                            raw.attachFolderLock(folderLock);
+                        }
+                        if (!readOnlyMount) {
+                            // DATACLI 83 (docs/tasks/2.2.0/83): MODEL.yaml lives in the folder —
+                            // written inside the exclusive folder lock; a fresh folder gains the
+                            // skeleton, an old folder gains its model lazily at the first open made
+                            // with the entity classes on the classpath. The read-only mounts skip
+                            // (the descriptor logs and returns).
+                            io.github.xdstorage.model.XdStorageModelDescriptor.refreshOnOpen(
+                                    new File(folder).toPath(), fragmentSize);
+                        }
                         // EXSURF 78: the exception-surface boundary wraps the instance ONCE at
                         // creation — the registry holds the proxy, every return hands out the
                         // same contract-enforcing view (the identity stays stable for the life
@@ -304,15 +322,16 @@ public class XdStorageProvider {
                         storage = io.github.xdstorage.exceptions.XdStorageExceptionSurface.wrap(raw);
                         created = true;
                     } finally {
-                        if (!created)
+                        if (!created && folderLock != null)
                             folderLock.close();
                     }
                     storages.put(name, storage);
 
                     // S-5: зачистка .tmp-мусора прошлого сбоя + сводка открытия (объектные
-                    // счетчики неизвестны до ленивой prepare — считаем файлы)
+                    // счетчики неизвестны до ленивой prepare — считаем файлы); the read-only
+                    // mount skips the sweep (a delete = a write)
                     final File root = new File(folder);
-                    final int swept = XdStorageAtomicFile.sweepStaleTempFiles(root);
+                    final int swept = readOnlyMount ? 0 : XdStorageAtomicFile.sweepStaleTempFiles(root);
                     log.info("storage '{}' ready: {} structure file(s), {} data file(s), {} stale .tmp swept; config " +
                             "{}",
                             name, countFiles(new File(root, "structure"), false),

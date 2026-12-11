@@ -48,6 +48,9 @@ public final class XdStorageConfig {
 
     private final boolean durableWrites;
     private final boolean acceptMissingEofSentinel;
+
+    /** MULTIREAD: the no-seat, no-write mount (docs/tasks/2.3.0/28). */
+    private final boolean readOnlyMount;
     private final boolean daemonWorkerThreads;
 
     private final boolean allowForeignClasses;
@@ -79,6 +82,7 @@ public final class XdStorageConfig {
     private XdStorageConfig(final Builder builder) {
         this.durableWrites = builder.durableWrites;
         this.acceptMissingEofSentinel = builder.acceptMissingEofSentinel;
+        this.readOnlyMount = builder.readOnlyMount;
         this.daemonWorkerThreads = builder.daemonWorkerThreads;
         this.allowForeignClasses = builder.allowForeignClasses;
         this.registerShutdownHook = builder.registerShutdownHook;
@@ -126,6 +130,11 @@ public final class XdStorageConfig {
       * false} */
     public boolean isAcceptMissingEofSentinel() {
         return acceptMissingEofSentinel;
+    }
+
+    /** MULTIREAD: {@code true} when this instance mounted the folder read-only (no seat, no writes). */
+    public boolean isReadOnlyMount() {
+        return readOnlyMount;
     }
 
     /** Answers whether workers are daemon threads.
@@ -322,8 +331,24 @@ public final class XdStorageConfig {
          * @param value {@code true} to enable
          * @return this builder, for call chaining
          */
+        private boolean readOnlyMount;
+
         public Builder acceptMissingEofSentinel(final boolean value) {
             this.acceptMissingEofSentinel = value;
+            // (the readOnlyMount builder field sits beside the config fields below)
+            return this;
+        }
+
+        /** MULTIREAD (docs/tasks/2.3.0/28): opens the folder WITHOUT acquiring the writer
+         *  seat and without any open-time writes — the second process reads the committed
+         *  state beside the writer; every mutation refuses. The single-writer contract
+         *  stands: the writer's exclusive lock is untouched.
+         *
+         * @param value {@code true} to mount read-only
+         * @return this builder, for call chaining
+         */
+        public Builder readOnlyMount(final boolean value) {
+            this.readOnlyMount = value;
             return this;
         }
 
