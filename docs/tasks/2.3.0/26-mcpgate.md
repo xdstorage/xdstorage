@@ -1,7 +1,19 @@
 ---
 title: "[2.3.0][MCPGATE] The MCP server over the storage — the stdio JSON-RPC entry in the existing tools jar exposing describe/inspect/query/export/health as the model-context-protocol tools, the trust gate and the read-only surface inherited"
 labels: [2.3.0-train, tools, agents, feature]
-status: open (filed 2026-12-11 from the agent-access wave: the REST sidecar serves the curl
+status: done (2026-12-11, main): XdMcp LANDED as `xdstorage mcp <folder> [--write]` in
+tools/xdstorage-tools (zero new artifacts, zero dependencies — the JSON-RPC 2.0 envelope
+hand-rolled over XdAgentJson.parse/toJson). The session: initialize (the protocol version
++ the server info) → tools/list (the five read tools; storage_write ONLY behind --write)
+→ tools/call (the content[0].text = the JSON answer). The trust gate = XdAgentAccess
+(the declared classes; the declared-but-unloadable = the tool-level isError with the
+restart recipe). The protocol edges pinned: the notifications silent, the garbage line =
+-32700, the unknown tool = -32601, the tool refusals = the tool-level isError (the
+protocol -32602 stays for the envelope). The agent-write shares XdAgentAccess.write
+(the gated CRUD, 27). The audit line = STDERR (the stdout = the pure protocol — the
+demo caught the corruption before the pins did). Pins: XdMcpTest ×5 (the handshake, the
+catalog gate, the query + the trust isError, the gated write + the proof, the protocol
+edges). Gates: the tools suite 49/0f/0e; the live pipe session with the gated write.: the REST sidecar serves the curl
 scripts, the agent RUNTIMES (Claude, Cursor, the IDE agents) speak the Model Context
 Protocol — the standard channel that makes a storage a TOOL an agent mounts by config)
 

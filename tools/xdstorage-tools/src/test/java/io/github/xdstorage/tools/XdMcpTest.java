@@ -1,0 +1,169 @@
+package io.github.xdstorage.tools;
+
+import io.github.xdstorage.IXdFileStorage;
+import io.github.xdstorage.XdStorageProvider;
+import io.github.xdstorage.entities.ShellRecord;
+import io.github.xdstorage.serialization.FilesFormat;
+import io.github.xdstorage.transaction.IXdStorageTransaction;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * MCPGATE (docs/tasks/2.3.0/26): the MCP-over-stdio pins. THE CONTRACT: one JSON-RPC 2.0
+ * message per line; initialize answers the protocol version and the server info;
+ * tools/list catalogs the storage_* tools (storage_write listed ONLY when the server was
+ * spawned with --write); tools/call runs the tool and answers content[0].text = the JSON
+ * answer; the trust gate failures = the tool-level isError results; a notification (no
+ * id) answers nothing; a garbage line = the -32700 parse error.
+ */
+@DisplayName("MCPGATE: JSON-RPC over stdio, the storage_* tools, the gated write")
+public class XdMcpTest {
+
+    @TempDir
+    Path folder;
+
+    private Path db;
+
+    @BeforeEach
+    public void fill() throws Exception {
+        db = folder.resolve("db");
+        final IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("mcp-" + UUID.randomUUID(),
+                db.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            storage.save(new ShellRecord(1L, "alpha", 10L), tx);
+            storage.save(new ShellRecord(2L, "beta", 20L), tx);
+            storage.commitTransaction(tx);
+        } finally {
+            storage.shutdown();
+        }
+    }
+
+    @Test
+    @DisplayName("initialize answers the protocol version and the server info")
+    public void initializeHandshake() {
+        final XdMcp.Session s = new XdMcp.Session(db.toString(), false);
+        final Map<String, Object> reply = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{}}"));
+        assertEquals("2.0", reply.get("jsonrpc"));
+        assertEquals(1L, ((Number) reply.get("id")).longValue());
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> result = (Map<String, Object>) reply.get("result");
+        assertNotNull(result);
+        assertTrue(String.valueOf(result.get("protocolVersion")).length() >= 10,
+                "the protocol version named");
+        assertNotNull(result.get("serverInfo"), "the server info present");
+    }
+
+    @Test
+    @DisplayName("tools/list catalogs the read tools; storage_write listed only behind --write")
+    public void toolsListRespectsTheWriteGate() {
+        final XdMcp.Session locked = new XdMcp.Session(db.toString(), false);
+        final Map<String, Object> lockedReply = XdMcpTest.parse(locked.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}"));
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> lockedResult = (Map<String, Object>) lockedReply.get("result");
+        final String lockedCatalog = String.valueOf(lockedResult.get("tools"));
+        assertTrue(lockedCatalog.contains("storage_query"), lockedCatalog);
+        assertFalse(lockedCatalog.contains("storage_write"), "the locked server hides the write tool");
+
+        final XdMcp.Session unlocked = new XdMcp.Session(db.toString(), true);
+        final Map<String, Object> unlockedReply = XdMcpTest.parse(unlocked.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/list\"}"));
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> unlockedResult = (Map<String, Object>) unlockedReply.get("result");
+        assertTrue(String.valueOf(unlockedResult.get("tools")).contains("storage_write"),
+                "--write lists storage_write");
+    }
+
+    @Test
+    @DisplayName("tools/call storage_query answers the JSON answer in content[0].text; the trust gate = isError")
+    public void queryAndTrustGate() {
+        final XdMcp.Session s = new XdMcp.Session(db.toString(), false);
+        final Map<String, Object> reply = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"storage_query\","
+                        + "\"arguments\":{\"class\":\"ShellRecord\",\"index\":\"by_label\",\"op\":\"EQUALS\",\"value\":\"alpha\"}}}"));
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> result = (Map<String, Object>) reply.get("result");
+        assertNotNull(result);
+        @SuppressWarnings("unchecked")
+        final List<Map<String, Object>> content = (List<Map<String, Object>>) result.get("content");
+        assertTrue(String.valueOf(content.get(0).get("text")).contains("\"count\":1"),
+                String.valueOf(content));
+
+        final Map<String, Object> foreign = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"tools/call\",\"params\":{\"name\":\"storage_query\","
+                        + "\"arguments\":{\"class\":\"java.lang.String\",\"index\":\"x\",\"op\":\"EQUALS\",\"value\":\"1\"}}}"));
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> foreignResult = (Map<String, Object>) foreign.get("result");
+        assertEquals(Boolean.TRUE, foreignResult.get("isError"), "the trust refusal = the tool-level error");
+        assertTrue(String.valueOf(foreignResult.get("content")).contains("trust gate"),
+                "the refusal names the gate");
+    }
+
+    @Test
+    @DisplayName("storage_write behind --write: update lands (the follow-up query proves); locked = the tool-level refusal")
+    public void theGatedWrite() {
+        final XdMcp.Session s = new XdMcp.Session(db.toString(), true);
+        final Map<String, Object> write = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"tools/call\",\"params\":{\"name\":\"storage_write\","
+                        + "\"arguments\":{\"op\":\"update\",\"class\":\"ShellRecord\",\"id\":1,"
+                        + "\"fields\":{\"amount\":99}}}}"));
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> writeResult = (Map<String, Object>) write.get("result");
+        assertFalse(Boolean.TRUE.equals(writeResult.get("isError")), String.valueOf(write));
+
+        final Map<String, Object> prove = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"tools/call\",\"params\":{\"name\":\"storage_query\","
+                        + "\"arguments\":{\"class\":\"ShellRecord\",\"index\":\"by_label\",\"op\":\"EQUALS\",\"value\":\"alpha\"}}}"));
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> proveResult = (Map<String, Object>) prove.get("result");
+        assertTrue(String.valueOf(proveResult.get("content")).contains("99"),
+                "the write is visible to the next query");
+
+        final XdMcp.Session locked = new XdMcp.Session(db.toString(), false);
+        final Map<String, Object> refused = XdMcpTest.parse(locked.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":8,\"method\":\"tools/call\",\"params\":{\"name\":\"storage_write\","
+                        + "\"arguments\":{}}}"));
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> refusedResult = (Map<String, Object>) refused.get("result");
+        assertEquals(Boolean.TRUE, refusedResult.get("isError"), "the locked write = the tool-level error");
+    }
+
+    @Test
+    @DisplayName("a notification (no id) answers nothing; a garbage line = the -32700 parse error; an unknown tool = -32601")
+    public void theProtocolEdges() {
+        final XdMcp.Session s = new XdMcp.Session(db.toString(), false);
+        assertNull(s.process("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}"),
+                "the notifications are silent");
+        final Map<String, Object> parseError = XdMcpTest.parse(s.process("this is not json"));
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> error = (Map<String, Object>) parseError.get("error");
+        assertEquals(-32700L, ((Number) error.get("code")).longValue());
+        final Map<String, Object> unknown = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/call\",\"params\":{\"name\":\"no_such_tool\",\"arguments\":{}}}"));
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> unknownError = (Map<String, Object>) unknown.get("error");
+        assertEquals(-32601L, ((Number) unknownError.get("code")).longValue());
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> parse(final String line) {
+        assertNotNull(line, "the reply line must exist");
+        return (Map<String, Object>) io.github.xdstorage.agent.XdAgentJson.parse(line);
+    }
+}

@@ -1,7 +1,18 @@
 ---
 title: "[2.3.0][AGENTWRITE] The agent memory WRITER — the design round for a gated write surface an agent can use between sessions, without opening the write path to anything else"
 labels: [2.3.0-train, agents, design, feature]
-status: in progress (2026-12-11): THE POSTURE PICKED — (2) the gated CRUD on the declared
+status: done (2026-12-11, main): the gated-CRUD posture LANDED as XdAgentAccess.write —
+the shared write engine behind the sidecar's POST /write (403 on the read-only server,
+--write unlocks) and the MCP's storage_write tool (listed only behind --write). The
+operations: save (the engine generates the id), update, delete — one transaction per
+operation, the trust gate on the class, the SCALAR fields only through the engine's
+setters (the indexes/the FK trees/the journal stay maintained; the references/collections
+refuse loudly naming the application's write sequences), the audit line per write to
+STDERR (the stdout = the pure protocol for both surfaces). The reversibility =
+backupTo-before recommended in the guide-grade docs later (the publication = the
+owner's call). Pins: XdSidecarTest theGatedHttpPost (the 403, the update, the disk/export
+proof, the delete) + XdMcpTest theGatedWrite (the update + the follow-up query proof +
+the locked refusal). — (2) the gated CRUD on the declared
 classes. Why not (1): the reserved MemoryNote class must be declared by the BASE's own
 model (the tools never invent a schema — the invariant below), so the posture is unusable
 for every existing base without a schema change per base. Why not (3): the app-owned

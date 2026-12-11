@@ -1,0 +1,417 @@
+package io.github.xdstorage.tools;
+
+import io.github.xdstorage.IXdFileStorage;
+import io.github.xdstorage.agent.XdAgentStore;
+import io.github.xdstorage.search.query.IXdStorageCriterionOperator;
+import io.github.xdstorage.search.query.XdStoragePrimaryCriterion;
+import io.github.xdstorage.search.query.XdStorageSearchQuery;
+import io.github.xdstorage.transaction.IXdStorageTransaction;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * AGENTSIDECAR/MCPGATE/AGENTWRITE: the SHARED agent-access core — one implementation of
+ * the trust gate, the queries, the exports, the health and the GATED WRITES that the
+ * HTTP sidecar and the MCP server both serve. Read-only until a caller passes
+ * writeUnlocked=true; the write path (AGENTWRITE, the gated-CRUD posture) holds the
+ * invariants: the declared classes only, one transaction per operation, the audit line
+ * per write, the scalar fields through the engine's setters (the indexes/the FK trees/
+ * the journal stay maintained).
+ */
+public final class XdAgentAccess {
+
+    private XdAgentAccess() {
+    }
+
+    // ── the trust gate ────────────────────────────────────────────────────────────────────
+
+    /** The TRUST GATE: the class must be declared in the folder's model; a declared-but-
+     *  unloadable class = the honest restart recipe, not a bare class name. */
+    public static Class<?> trustedClass(final String folder, final String className)
+            throws ClassNotFoundException {
+        final Map<String, Object> model = XdAgentStore.describe(Paths.get(folder));
+        final Object classes = model == null ? null : model.get("classes");
+        if (classes instanceof List) {
+            for (final Object entry : (List<?>) classes) {
+                if (entry instanceof Map) {
+                    final Map<?, ?> declared = (Map<?, ?>) entry;
+                    final Object fqcn = declared.get("class");
+                    if (className.equals(fqcn)
+                            || fqcn != null && fqcn.toString().endsWith("." + className)) {
+                        if (declared.get("note") != null) {
+                            throw new IllegalArgumentException("the class '" + fqcn + "' is declared in"
+                                    + " this base but is NOT on the sidecar's classpath — restart the"
+                                    + " sidecar with the application's entity classes on it");
+                        }
+                        try {
+                            return Class.forName(fqcn.toString());
+                        } catch (final ClassNotFoundException absent) {
+                            throw new IllegalArgumentException("the class '" + fqcn + "' is declared in"
+                                    + " this base but is NOT on the sidecar's classpath — restart with"
+                                    + " the application's entity classes on it");
+                        }
+                    }
+                }
+            }
+        }
+        throw new IllegalArgumentException("the class '" + className + "' is not declared in this"
+                + " base's model — the trust gate opens the declared classes only"
+                + (classes instanceof List ? " (declared: " + declaredNames((List<?>) classes) + ")" : ""));
+    }
+
+    private static String declaredNames(final List<?> classes) {
+        final StringBuilder names = new StringBuilder();
+        for (final Object entry : classes) {
+            if (entry instanceof Map) {
+                if (names.length() > 0) {
+                    names.append(", ");
+                }
+                names.append(((Map<?, ?>) entry).get("class"));
+            }
+        }
+        return names.toString();
+    }
+
+    // ── the reads ─────────────────────────────────────────────────────────────────────────
+
+    /** The indexed search: EQUALS or IN (the comma-separated values). */
+    public static Map<String, Object> query(final IXdFileStorage storage, final String folder,
+                                            final String className, final String indexName,
+                                            final String op, final String rawValue) {
+        try {
+            return queryChecked(storage, folder, className, indexName, op, rawValue);
+        } catch (final Exception failure) {
+            throw asRuntime(failure);
+        }
+    }
+
+    private static Map<String, Object> queryChecked(final IXdFileStorage storage, final String folder,
+                                                    final String className, final String indexName,
+                                                    final String op, final String rawValue) throws Exception {
+        final Class<?> cl = trustedClass(folder, className);
+        final IXdStorageTransaction tx = storage.beginTransaction();
+        try {
+            final XdStorageSearchQuery query;
+            if ("IN".equalsIgnoreCase(op) && rawValue.contains(",")) {
+                final List<Object> values = new ArrayList<>();
+                for (final String part : rawValue.split(",")) {
+                    values.add(coerceIdLike(part.trim()));
+                }
+                query = new XdStorageSearchQuery(
+                        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.IN, values), null);
+            } else if ("EQUALS".equalsIgnoreCase(op)) {
+                query = new XdStorageSearchQuery(
+                        new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS,
+                                coerceIdLike(rawValue)), null);
+            } else {
+                throw new IllegalArgumentException("the op must be EQUALS or IN (the engine's indexed set)"
+                        + ", got: " + op);
+            }
+            final Collection<?> found = storage.load(cl, indexName, query, tx);
+            final List<Map<String, Object>> out = new ArrayList<>();
+            for (final Object record : found) {
+                out.add(recordMap(cl, record));
+            }
+            final Map<String, Object> answer = new HashMap<>();
+            answer.put("class", className);
+            answer.put("index", indexName);
+            answer.put("op", op.toUpperCase(Locale.ROOT));
+            answer.put("value", rawValue);
+            answer.put("count", Long.valueOf(out.size()));
+            answer.put("records", out);
+            return answer;
+        } finally {
+            storage.rollbackTransaction(tx);
+        }
+    }
+
+    /** Every record of the class, shallow. */
+    public static Map<String, Object> exportClass(final IXdFileStorage storage, final String folder,
+                                                  final String className) {
+        try {
+            return exportClassChecked(storage, folder, className);
+        } catch (final Exception failure) {
+            throw asRuntime(failure);
+        }
+    }
+
+    private static Map<String, Object> exportClassChecked(final IXdFileStorage storage, final String folder,
+                                                          final String className) throws Exception {
+        final Class<?> cl = trustedClass(folder, className);
+        final IXdStorageTransaction tx = storage.beginTransaction();
+        try {
+            final Collection<?> records = storage.load(cl, tx);
+            final List<Map<String, Object>> out = new ArrayList<>();
+            for (final Object record : records) {
+                out.add(recordMap(cl, record));
+            }
+            final Map<String, Object> answer = new HashMap<>();
+            answer.put("class", className);
+            answer.put("count", Long.valueOf(out.size()));
+            answer.put("records", out);
+            return answer;
+        } finally {
+            storage.rollbackTransaction(tx);
+        }
+    }
+
+    // ── the gated writes (AGENTWRITE, the gated-CRUD posture) ─────────────────────────────
+
+    /**
+     * One gated write: save (id ignored — the engine generates), update, delete. The
+     * scalars only (the references/collections go through the application's write
+     * sequences); one transaction per operation; the audit line to stdout.
+     *
+     * @param fields the field-name → value map (the update/save); ignored by delete
+     * @return the result map (the ok, the op, the class, the id)
+     */
+    public static Map<String, Object> write(final IXdFileStorage storage, final String folder,
+                                            final String op, final String className, final Object id,
+                                            final Map<String, Object> fields) {
+        try {
+            return writeChecked(storage, folder, op, className, id, fields);
+        } catch (final Exception failure) {
+            throw asRuntime(failure);
+        }
+    }
+
+    private static Map<String, Object> writeChecked(final IXdFileStorage storage, final String folder,
+                                                    final String op, final String className, final Object id,
+                                                    final Map<String, Object> fields) throws Exception {
+        final Class<?> cl = trustedClass(folder, className);
+        final String normalized = op.toLowerCase(Locale.ROOT);
+        final Map<String, Object> answer = new HashMap<>();
+        final IXdStorageTransaction tx = storage.beginTransaction();
+        try {
+            if ("save".equals(normalized) || "create".equals(normalized)) {
+                final Object record = cl.getDeclaredConstructor().newInstance();
+                applyFields(cl, record, fields);
+                storage.save(record, tx);
+                storage.commitTransaction(tx);
+                final Object newId = readId(cl, record);
+                audit(normalized, className, newId, fields.size());
+                answer.put("ok", Boolean.TRUE);
+                answer.put("op", normalized);
+                answer.put("class", className);
+                answer.put("id", newId);
+                return answer;
+            }
+            final Field idField = modelIdField(cl);
+            final Object key = coerceTo(idField.getType(), String.valueOf(id));
+            final Object record = storage.load(cl, key, tx);
+            if (record == null) {
+                storage.rollbackTransaction(tx);
+                throw new IllegalArgumentException("no " + cl.getSimpleName() + " with id " + id);
+            }
+            if ("update".equals(normalized)) {
+                applyFields(cl, record, fields);
+                storage.update(record, tx);
+                storage.commitTransaction(tx);
+                audit(normalized, className, key, fields.size());
+            } else if ("delete".equals(normalized)) {
+                storage.delete(record, tx);
+                storage.commitTransaction(tx);
+                audit("delete", className, key, 0);
+            } else {
+                storage.rollbackTransaction(tx);
+                throw new IllegalArgumentException("the op must be save, update or delete, got: " + op);
+            }
+            answer.put("ok", Boolean.TRUE);
+            answer.put("op", normalized);
+            answer.put("class", className);
+            answer.put("id", key);
+            return answer;
+        } catch (final Exception writeFailure) {
+            try {
+                storage.rollbackTransaction(tx);
+            } catch (final RuntimeException alreadyRolledBack) {
+                // the commit path already closed it
+            }
+            throw writeFailure;
+        }
+    }
+
+    private static void applyFields(final Class<?> cl, final Object record,
+                                    final Map<String, Object> fields) throws Exception {
+        for (final Map.Entry<String, Object> entry : fields.entrySet()) {
+            final Field f = scalarField(cl, entry.getKey());
+            if (f == null) {
+                throw new IllegalArgumentException("no scalar field '" + entry.getKey() + "' on "
+                        + cl.getSimpleName() + " — the references/collections go through the"
+                        + " application's write sequences");
+            }
+            final Object value = coerceTo(f.getType(), String.valueOf(entry.getValue()));
+            final String cap = Character.toUpperCase(f.getName().charAt(0)) + f.getName().substring(1);
+            final Method setter = record.getClass().getMethod("set" + cap, f.getType());
+            setter.invoke(record, value);
+        }
+    }
+
+    private static Field scalarField(final Class<?> cl, final String name) {
+        for (final Field f : cl.getDeclaredFields()) {
+            if (!f.getName().equals(name)) {
+                continue;
+            }
+            final Class<?> t = f.getType();
+            final boolean scalar = t.isPrimitive() || String.class == t || Number.class.isAssignableFrom(t)
+                    || t == Boolean.class || t.isEnum()
+                    || t == java.time.LocalDate.class || t == java.time.LocalDateTime.class;
+            if (!scalar) {
+                return null;
+            }
+            f.setAccessible(true);
+            return f;
+        }
+        return null;
+    }
+
+    /** The JSON-supplied string coerced to the field's declared type. */
+    private static Object coerceTo(final Class<?> type, final String raw) {
+        if (type == String.class) {
+            return raw;
+        }
+        if (type == Long.class || type == long.class) {
+            return Long.valueOf(raw);
+        }
+        if (type == Integer.class || type == int.class) {
+            return Integer.valueOf(raw);
+        }
+        if (type == Boolean.class || type == boolean.class) {
+            return Boolean.valueOf(raw);
+        }
+        if (type.isEnum()) {
+            for (final Object constant : type.getEnumConstants()) {
+                if (String.valueOf(constant).equalsIgnoreCase(raw)) {
+                    return constant;
+                }
+            }
+            throw new IllegalArgumentException("no such " + type.getSimpleName() + " value: " + raw);
+        }
+        if (type == java.time.LocalDate.class) {
+            return java.time.LocalDate.parse(raw);
+        }
+        if (type == java.time.LocalDateTime.class) {
+            return java.time.LocalDateTime.parse(raw);
+        }
+        return raw;
+    }
+
+    private static Field modelIdField(final Class<?> cl) {
+        for (final Field f : cl.getDeclaredFields()) {
+            for (final java.lang.annotation.Annotation a : f.getAnnotations()) {
+                if (a.annotationType().getSimpleName().equals("XdStorageObjectId")) {
+                    f.setAccessible(true);
+                    return f;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static Object readId(final Class<?> cl, final Object record) {
+        final Field f = modelIdField(cl);
+        try {
+            return f == null ? null : f.get(record);
+        } catch (final IllegalAccessException inaccessible) {
+            return null;
+        }
+    }
+
+    private static RuntimeException asRuntime(final Exception failure) {
+        if (failure instanceof RuntimeException) {
+            return (RuntimeException) failure;
+        }
+        return new IllegalStateException(failure.getMessage(), failure);
+    }
+
+    private static void audit(final String op, final String className, final Object id, final int fieldCount) {
+        System.err.println("[agent-write] " + op + " " + className + " id=" + id
+                + (fieldCount > 0 ? " (" + fieldCount + " field(s))" : ""));
+    }
+
+    // ── the shared record rendering ───────────────────────────────────────────────────────
+
+    /** The record's fields as a map. THE FIELD NAMES come from the MODEL class — the loaded
+     *  record's own class is the engine's RUNTIME WRAPPER whose declared fields are its
+     *  internals; the VALUES read through the getters (the wrapper's delegating overrides).
+     *  The references render shallow as Class#id — the records stay token-cheap. */
+    public static Map<String, Object> recordMap(final Class<?> modelClass, final Object record) {
+        final Map<String, Object> map = new HashMap<>();
+        for (final Field f : modelClass.getDeclaredFields()) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                continue;
+            }
+            final String cap = Character.toUpperCase(f.getName().charAt(0)) + f.getName().substring(1);
+            Object value;
+            try {
+                value = record.getClass().getMethod("get" + cap).invoke(record);
+            } catch (final Exception noGetter) {
+                try {
+                    value = record.getClass().getMethod("is" + cap).invoke(record);
+                } catch (final Exception noIs) {
+                    value = null;
+                }
+            }
+            map.put(f.getName(), renderShallow(value));
+        }
+        return map;
+    }
+
+    private static Object renderShallow(final Object value) {
+        if (value == null || value instanceof String || value instanceof Number
+                || value instanceof Boolean) {
+            return value;
+        }
+        if (value.getClass().isEnum()) {
+            return ((Enum<?>) value).name();
+        }
+        if (value instanceof java.time.temporal.Temporal) {
+            return String.valueOf(value);
+        }
+        if (value instanceof Collection) {
+            final List<Object> items = new ArrayList<>();
+            for (final Object item : (Collection<?>) value) {
+                items.add(renderShallow(item));
+            }
+            return items;
+        }
+        final Object id = nestedId(value);
+        if (id != null) {
+            return value.getClass().getSimpleName() + "#" + id;
+        }
+        return String.valueOf(value);
+    }
+
+    private static Object nestedId(final Object reference) {
+        for (final Field f : reference.getClass().getDeclaredFields()) {
+            for (final java.lang.annotation.Annotation a : f.getAnnotations()) {
+                if (a.annotationType().getSimpleName().equals("XdStorageObjectId")) {
+                    f.setAccessible(true);
+                    try {
+                        return f.get(reference);
+                    } catch (final IllegalAccessException inaccessible) {
+                        return null;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    /** The id-shaped value: a Long when it parses, else the raw string. */
+    private static Object coerceIdLike(final String raw) {
+        try {
+            return Long.valueOf(raw);
+        } catch (final NumberFormatException notANumber) {
+            return raw;
+        }
+    }
+}

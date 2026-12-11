@@ -5,6 +5,7 @@ import com.sun.net.httpserver.HttpServer;
 import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.XdStorageConfig;
 import io.github.xdstorage.XdStorageProvider;
+import io.github.xdstorage.agent.XdAgentJson;
 import io.github.xdstorage.agent.XdAgentStore;
 import io.github.xdstorage.search.query.IXdStorageCriterionOperator;
 import io.github.xdstorage.search.query.XdStoragePrimaryCriterion;
@@ -13,6 +14,8 @@ import io.github.xdstorage.transaction.IXdStorageTransaction;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -44,13 +47,16 @@ public final class XdSidecar {
     private XdSidecar() {
     }
 
-    /** The process entry: {@code xdstorage sidecar <folder> [--port N]}. */
+    /** The process entry: {@code xdstorage sidecar <folder> [--port N] [--write]}. */
     public static int run(final String[] args) {
         String folder = null;
         int port = 8080;
+        boolean write = false;
         for (int i = 0; i < args.length; i++) {
             final String arg = args[i];
-            if (arg.startsWith("--port=")) {
+            if ("--write".equals(arg)) {
+                write = true;
+            } else if (arg.startsWith("--port=")) {
                 try {
                     port = Integer.parseInt(arg.substring("--port=".length()));
                 } catch (final NumberFormatException badPort) {
@@ -83,12 +89,13 @@ public final class XdSidecar {
             System.err.println("usage: xdstorage sidecar <folder> [--port N]");
             return 2;
         }
-        final Serving serving = start(folder, port);
+        final Serving serving = start(folder, port, write);
         if (serving == null) {
             return 1;
         }
         System.out.println("xdstorage sidecar serving " + folder + " on port "
-                + serving.server.getAddress().getPort() + " (read-only; the lock held by this process)");
+                + serving.server.getAddress().getPort() + " ("
+                + (write ? "WRITE UNLOCKED" : "read-only") + "; the lock held by this process)");
         // the graceful death: SIGTERM/exit closes the server and releases the seat cleanly
         final Thread cleanup = new Thread(() -> {
             serving.server.stop(0);
@@ -114,23 +121,27 @@ public final class XdSidecar {
     static final class Serving {
         final HttpServer server;
         final IXdFileStorage storage;
+        final boolean writeUnlocked;
 
         Serving(final HttpServer server, final IXdFileStorage storage) {
+            this(server, storage, false);
+        }
+
+        Serving(final HttpServer server, final IXdFileStorage storage, final boolean writeUnlocked) {
             this.server = server;
             this.storage = storage;
+            this.writeUnlocked = writeUnlocked;
         }
     }
 
-    /** Opens the folder and starts the read-only server on the port; null = refused (the reason printed). */
-    static Serving start(final String folder, final int port) {
-        IXdFileStorage opened = null;
+    /** The write-mode entry: the same server, the write surface unlocked. */
+    static Serving start(final String folder, final int port, final boolean writeUnlocked) {
+        final IXdFileStorage opened;
         try {
             opened = XdStorageProvider.newOrGetFileStorage("xdsidecar-" + Integer.toHexString(folder.hashCode()),
                     folder, XdStorageConfig.builder().daemonWorkerThreads(true).build());
         } catch (final Exception openFailure) {
             System.err.println("the open refused: " + openFailure.getMessage());
-        }
-        if (opened == null) {
             return null;
         }
         final IXdFileStorage storage = opened;
@@ -146,23 +157,52 @@ public final class XdSidecar {
         }
         final HttpServer server = created;
         final String baseFolder = folder;
-        server.createContext("/", exchange -> handle(exchange, storage, baseFolder));
+        server.createContext("/", exchange -> handle(exchange, storage, baseFolder, writeUnlocked));
         // the requests stay serialized: one storage, one thread — the engine binds the
         // transaction to the calling thread, the parallel queries would each need their own
         server.setExecutor(runnable -> runnable.run());
         server.start();
-        return new Serving(server, storage);
+        return new Serving(server, storage, writeUnlocked);
+    }
+
+    /** The read-only default: the write surface locked. */
+    static Serving start(final String folder, final int port) {
+        return start(folder, port, false);
     }
 
     /** One HTTP exchange: the route, the JSON answer, the status codes. */
     private static void handle(final HttpExchange exchange, final IXdFileStorage storage,
-                               final String folder) throws IOException {
+                               final String folder, final boolean writeUnlocked) throws IOException {
+        final String method = exchange.getRequestMethod();
         final String path = exchange.getRequestURI().getPath();
         final Map<String, String> params = queryParams(exchange.getRequestURI().getQuery());
         String reply;
         int status = 200;
         try {
-            if ("/health".equals(path)) {
+            if ("/write".equals(path)) {
+                if (!writeUnlocked) {
+                    status = 403;
+                    reply = error("the write surface is locked — restart the sidecar with --write");
+                } else if (!"POST".equals(method)) {
+                    status = 405;
+                    reply = error("POST only");
+                } else {
+                    final Map<String, Object> body = readBody(exchange);
+                    final String op = (String) body.get("op");
+                    if (op == null) {
+                        throw new IllegalArgumentException("the write body needs op (save/update/delete)");
+                    }
+                    final String className = (String) body.get("class");
+                    if (className == null) {
+                        throw new IllegalArgumentException("the write body needs class");
+                    }
+                    @SuppressWarnings("unchecked")
+                    final Map<String, Object> fields = body.get("fields") instanceof Map
+                            ? (Map<String, Object>) body.get("fields") : new HashMap<String, Object>();
+                    reply = XdAgentStore.toJson(XdAgentAccess.write(storage, folder, op, className,
+                            body.get("id"), fields));
+                }
+            } else if ("/health".equals(path)) {
                 reply = health(storage, folder);
             } else if ("/model".equals(path)) {
                 reply = model(folder);
@@ -174,7 +214,7 @@ public final class XdSidecar {
                     status = 400;
                     reply = error("the 'class' parameter is required for /export");
                 } else {
-                    reply = exportClass(storage, folder, className);
+                    reply = XdAgentStore.toJson(XdAgentAccess.exportClass(storage, folder, className));
                 }
             } else if ("/query".equals(path)) {
                 final String className = params.get("class");
@@ -184,11 +224,13 @@ public final class XdSidecar {
                     status = 400;
                     reply = error("/query needs class, index, value (op = EQUALS or IN via value1,value2)");
                 } else {
-                    reply = query(storage, folder, className, indexName, params.getOrDefault("op", "EQUALS"), value);
+                    reply = XdAgentStore.toJson(XdAgentAccess.query(storage, folder, className,
+                            indexName, params.getOrDefault("op", "EQUALS"), value));
                 }
             } else {
                 status = 404;
-                reply = error("no such endpoint: " + path + " — /health /model /inspect /export /query");
+                reply = error("no such endpoint: " + path
+                        + " — /health /model /inspect /export /query" + (writeUnlocked ? " /write" : ""));
             }
         } catch (final Exception failure) {
             status = 400;
@@ -414,6 +456,24 @@ public final class XdSidecar {
         final Map<String, Object> map = new HashMap<>();
         map.put("error", message);
         return XdAgentStore.toJson(map);
+    }
+
+    /** The POST body as a map. */
+    private static Map<String, Object> readBody(final HttpExchange exchange) throws IOException {
+        final StringBuilder body = new StringBuilder();
+        try (final BufferedReader reader = new BufferedReader(
+                new InputStreamReader(exchange.getRequestBody(), StandardCharsets.UTF_8))) {
+            for (String line; (line = reader.readLine()) != null; ) {
+                body.append(line);
+            }
+        }
+        final Object parsed = XdAgentJson.parse(body.toString());
+        if (!(parsed instanceof Map)) {
+            throw new IllegalArgumentException("the write body must be a JSON object");
+        }
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> map = (Map<String, Object>) parsed;
+        return map;
     }
 
     private static Map<String, String> queryParams(final String query) {

@@ -176,6 +176,71 @@ public class XdSidecarTest {
     }
 
     @Test
+    @DisplayName("AGENTWRITE: POST /write is LOCKED on the read-only server; --write unlocks update/delete through the engine")
+    public void theGatedHttpPost() throws Exception {
+        final int port = serving.server.getAddress().getPort();
+
+        // the read-only server: POST /write refused with the way out named
+        final String locked = post(port, "{\"op\":\"update\",\"class\":\"ShellRecord\",\"id\":1,"
+                + "\"fields\":{\"amount\":99}}");
+        assertTrue(locked.startsWith("403:"), locked);
+        assertTrue(locked.contains("--write"), locked);
+
+        // the write-mode server: update lands, the follow-up GET proves it
+        final XdSidecar.Serving writable = XdSidecar.start(db.toString(), 0, true);
+        org.junit.jupiter.api.Assertions.assertNotNull(writable);
+        final int writePort = writable.server.getAddress().getPort();
+        try {
+            final String updated = post(writePort, "{\"op\":\"update\",\"class\":\"ShellRecord\",\"id\":1,"
+                    + "\"fields\":{\"amount\":99}}");
+            assertTrue(updated.startsWith("200:"), updated);
+
+            final String prove = getOn(writePort, "/export?class=ShellRecord");
+            assertTrue(prove.contains("99"), prove);
+
+            final String deleted = post(writePort, "{\"op\":\"delete\",\"class\":\"ShellRecord\",\"id\":2}");
+            assertTrue(deleted.startsWith("200:"), deleted);
+            final String after = getOn(writePort, "/export?class=ShellRecord");
+            assertTrue(after.contains("\"count\":2"), after);
+        } finally {
+            writable.server.stop(0);
+            writable.storage.shutdown();
+        }
+    }
+
+    private String getOn(final int port, final String pathAndQuery) throws Exception {
+        final URL url = new URL("http://localhost:" + port + pathAndQuery);
+        final HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        final StringBuilder body = new StringBuilder();
+        try (final BufferedReader reader = new BufferedReader(
+                new InputStreamReader(connection.getInputStream(), StandardCharsets.UTF_8))) {
+            for (String line; (line = reader.readLine()) != null; ) {
+                body.append(line);
+            }
+        }
+        return connection.getResponseCode() + ":" + body;
+    }
+
+    private String post(final int port, final String jsonBody) throws Exception {
+        final URL url = new URL("http://localhost:" + port + "/write");
+        final HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+        connection.setRequestMethod("POST");
+        connection.setDoOutput(true);
+        connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+        connection.getOutputStream().write(jsonBody.getBytes(StandardCharsets.UTF_8));
+        final int code = connection.getResponseCode();
+        final java.io.InputStream stream = code < 400 ? connection.getInputStream() : connection.getErrorStream();
+        final StringBuilder body = new StringBuilder();
+        try (final BufferedReader reader = new BufferedReader(
+                new InputStreamReader(stream, StandardCharsets.UTF_8))) {
+            for (String line; (line = reader.readLine()) != null; ) {
+                body.append(line);
+            }
+        }
+        return code + ":" + body;
+    }
+
+    @Test
     @DisplayName("export dumps the records shallowly; a missing parameter = 400 with the guidance")
     public void exportAndParamErrors() throws Exception {
         final String dump = get("/export?class=ShellRecord");
