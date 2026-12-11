@@ -39,6 +39,29 @@ class CliBoardTest extends CliTestBase {
         return objects(answer.list(null).get(0).get("links"));
     }
 
+    @Test
+    void theQueryFiltersTheBoardAndDropsTheEmptyLines() {
+        createProject("Engine");
+        createTask("Fix the build", "-p", "Engine", "-P", "1", "-d", "2000-01-01", "-t", "bug");
+        createTask("Write notes", "-p", "Engine", "-s", "wip", "-d", "2999-01-05", "-t", "Notes");
+        createTask("Closed", "-s", "done", "-t", "bug");
+        createTask("Loose", "-s", "draft", "-P", "5");
+        createTask("Dated draft", "-s", "draft", "-d", "2999-01-20");
+
+        // is:done leaves one task — only the line that holds it survives
+        final Answer done = json("board", "--query", "is:done");
+        assertEquals(List.of("P3"), keys(done), "the empty lines disappear");
+        assertEquals(List.of(1), counts(done));
+
+        // the label exclusion: five tasks minus the two bug-tagged ones
+        final Answer noBugs = json("board", "--query", "-label:bug");
+        assertEquals(3, counts(noBugs).stream().mapToInt(Integer::intValue).sum());
+
+        // the composition: the open P1 work only
+        final Answer hot = json("board", "--query", "is:open priority:1");
+        assertEquals(1, counts(hot).stream().mapToInt(Integer::intValue).sum());
+    }
+
     private static List<String> keys(final Answer board) {
         final List<String> keys = new ArrayList<>();
         for (final Map<String, Object> line : objects(board.data().get("lines"))) {

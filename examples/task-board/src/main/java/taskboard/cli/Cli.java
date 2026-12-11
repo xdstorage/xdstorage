@@ -2,6 +2,8 @@ package taskboard.cli;
 
 import org.slf4j.LoggerFactory;
 import taskboard.core.AppException;
+import taskboard.core.BoardLine;
+import taskboard.query.TaskQuery;
 import taskboard.core.Board;
 import taskboard.core.BoardGrouping;
 import taskboard.core.Dashboard;
@@ -297,11 +299,37 @@ public final class Cli implements Closeable {
         final int limit = options.value("limit") == null ? Integer.MAX_VALUE : TaskInputs.limit(options.value("limit"));
         final TaskManager manager = manager(globals);
         final Scope scope = scope(options, manager);
-        final List<Task> found = manager.tasks(values.filter(options, scope.project(), scope.tag()), sort,
-                options.isSet("desc"));
-        final List<Task> tasks = found.size() > limit ? List.copyOf(found.subList(0, limit)) : found;
+        // a query that parses owns the words: the storage filter runs without the text,
+        // the grammar narrows the sorted answer (the same language as the GUI search bar)
+        final TaskQuery query = options.value("query") == null ? null : query(options.value("query"));
+        final List<Task> found = manager.tasks(
+                values.filter(options, scope.project(), scope.tag(), query == null ? options.value("query") : null),
+                sort, options.isSet("desc"));
+        final List<Task> filtered = query == null ? found : query.filter(found);
+        final List<Task> tasks = filtered.size() > limit ? List.copyOf(filtered.subList(0, limit)) : filtered;
         emit(Command.LIST, JsonCodec.tasks(tasks), globals, out -> TextOutput.taskList(out, tasks));
         return 0;
+    }
+
+    /** The board of the tasks the query leaves; the lines that empty out disappear. */
+    private static Board filtered(final Board board, final TaskQuery query) {
+        final List<BoardLine> lines = new ArrayList<>();
+        for (final BoardLine line : board.lines()) {
+            final BoardLine kept = new BoardLine(line.key(), line.title(), query.filter(line.tasks()));
+            if (!kept.isEmpty()) {
+                lines.add(kept);
+            }
+        }
+        return new Board(board.by(), lines, board.links(), board.blocked(), board.today());
+    }
+
+    /** The search query for the query options; a token the grammar does not know is a usage error. */
+    private static TaskQuery query(final String text) {
+        try {
+            return TaskQuery.parse(text);
+        } catch (final IllegalArgumentException e) {
+            throw new AppException.Usage("--query: " + e.getMessage());
+        }
     }
 
     private int link(final Options options, final Globals globals) {
@@ -337,7 +365,11 @@ public final class Cli implements Closeable {
                 : TaskInputs.grouping(options.value("by"));
         final TaskManager manager = manager(globals);
         final Scope scope = scope(options, manager);
-        final Board board = manager.board(values.filter(options, scope.project(), scope.tag()), by);
+        final TaskQuery query = options.value("query") == null ? null : query(options.value("query"));
+        final Board raw = manager.board(
+                values.filter(options, scope.project(), scope.tag(), query == null ? options.value("query") : null),
+                by);
+        final Board board = query == null ? raw : filtered(raw, query);
         final String image = options.value("image");
         if (image == null) {
             emit(Command.BOARD, JsonCodec.board(board), globals, out -> TextOutput.board(out, board));

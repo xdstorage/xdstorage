@@ -215,6 +215,11 @@ final class TaskInputs {
 
     /** The filter the options of {@code list} describe. */
     TaskFilter filter(final Options options, final Long project, final Long tag) {
+        return filter(options, project, tag, options.value("query"));
+    }
+
+    /** The same with the search text given explicitly — null when the query grammar owns the words. */
+    TaskFilter filter(final Options options, final Long project, final Long tag, final String query) {
         final Set<TaskStatus> statuses = new LinkedHashSet<>();
         if (options.isSet("open")) {
             statuses.addAll(TaskStatus.active());
@@ -226,6 +231,6 @@ final class TaskInputs {
         }
         final Integer priority = options.value("priority") == null ? null : priority(options.value("priority"));
         final DueWindow due = options.value("due") == null ? DueWindow.ANY : dueWindow(options.value("due"));
-        return new TaskFilter(statuses, project, priority, tag, due, options.value("query"));
+        return new TaskFilter(statuses, project, priority, tag, due, query);
     }
 }
