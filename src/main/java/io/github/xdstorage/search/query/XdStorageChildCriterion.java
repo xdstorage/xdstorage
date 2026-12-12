@@ -71,4 +71,13 @@ public class XdStorageChildCriterion implements IXdStorageCriterion {
     public boolean passed(final XdStorageSearchIndexRecord record) {
         return operator.passed(record, childFieldName, cl, fieldName, value);
     }
+
+    /** {@code "tasks.points BETWEEN [10, 30]"} — the human render for the explain text
+     * (the QPOLISH no-@hash contract; the child operator name resolves through the
+     * operator dictionary). */
+    @Override
+    public String toString() {
+        return childFieldName + "." + fieldName + " " + IXdStorageChildCriterionOperator.humanName(operator)
+                + " " + value;
+    }
 }

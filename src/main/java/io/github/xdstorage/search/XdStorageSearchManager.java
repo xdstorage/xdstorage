@@ -1368,7 +1368,15 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                     hasScan = true;
                 }
                 if (pair.b != null) {
-                    postFilters.add("secondary criterion on the fetched record: " + pair.b);
+                    if (pair.b instanceof XdStorageChildCriterion) {
+                        // CHILDRANGE (docs/tasks/2.3.0/02): the child criterion evaluates
+                        // as the per-record filter over the flattened copies — there is
+                        // no child-side tree, so the honest plan label is the scan.
+                        postFilters.add("child filter over the flattened copies — the scan, not a walk: "
+                                + pair.b);
+                    } else {
+                        postFilters.add("secondary criterion on the fetched record: " + pair.b);
+                    }
                     // SECINDEX (docs/tasks/2.3.0/20): the criterion on a field this index
                     // does NOT carry (not declared in indexFieldNames — or silently dropped
                     // by a fossil gate) must name the degradation: the per-record filter
