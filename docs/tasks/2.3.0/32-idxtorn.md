@@ -1,12 +1,19 @@
-title: "[2.3.0][IDXTORN] The index tree files are outside the atomic-write family — a kill during the checkpoint fold leaves a torn tree the recovery does not recognize; plus the misleading «invalid state» read error"
-title: "[2.3.0][IDXTORN] The bulk-tx save with a search index leaves the index tree file TORN — the header truncated mid-field, no EOF sentinel, unreadable at the next open"
+title: "[2.3.0][IDXTORN] The index tree files are outside the atomic-write family — a kill during the checkpoint fold leaves a torn tree the recovery does not recognize; plus the misleading «invalid state» read error (the A-6 deferred-index decision appendix)"
 labels: [2.3.0-train, engine, resilience, reliability]
-status: reframed (2026-12-12): THE FILED PREMISE WAS WRONG — the "torn tree after a clean
-commit+shutdown" was the DIAGNOSTIC PIPELINE's own artifact: the `| head -2` in the
-debug shell killed the import process by SIGPIPE mid-checkpoint (the clean run with no
-pipe = the tree file complete with the EOF sentinel, the indexed query serves — the
-engine is innocent in the "torn write"). THE TWO REAL FINDINGS extracted from the
-investigation, re-scoped below.
+status: done (2026-12-12, feature/appasks-engine): THE RECOVERY LEG pinned —
+the synthetic torn shapes (the header cut mid-field + no EOF sentinel, AND the
+torn node file) route into the rebuild-from-data and serve after the in-place
+heal (XdStorageTornTreeRecoveryTest: the query answers, the 30 records intact,
+the tree file replaced by the fresh rebuild — the routing proof in the pin);
+the filed «invalid state» death does NOT reproduce in-process (the reframe's
+prediction confirmed — the routing + the reader's sentinel family cover the
+shape), the routing now names itself in the log (the WARN). THE A-6 LEG
+measured: the deferred-index ratio = 2.64× (the design round qualifies per the
+mission's ≥2× rule) — the shape + the risks recorded below, the implementation
+= the separate task, NEEDS THE OWNER'S GO. The cross-process kill repro stays
+the unreproduced-by-a-test shape (the reframe stands; the routing pin covers
+the recovery regardless of how the torn file arose).
+
 
 ## Summary
 
@@ -55,6 +62,39 @@ be asynchronous to the commit return).
 - [ ] The suite ×2 green.
 
 Estimate: 1–2 sessions (the engine write path).
+
+## The A-6 appendix (2026-12-12): the deferred-index decision numbers + the shape
+
+The measurement (`XdStorageBulkIndexMeasure` — the probe-mode plain-Java main, the
+design-point protocol: N=500 records in ONE transaction, best of 3 runs after the
+discarded warm run, one box, the same instrument across the arms):
+
+| The arm | The wall |
+|---|---|
+| W_with — the twin WITH the declared index (the per-record index maintenance) | **26.51 ms** |
+| W_without — the index-less twin (the data-side floor) | **8.74 ms** |
+| T_rebuild — `rebuildSearchIndex` (the one-shot tree build over the saved records) | **1.32 ms** |
+| **The deferred estimate** = W_without + T_rebuild | **10.06 ms** |
+| **The ratio** W_with / deferred | **2.64×** (the ≥2× rule met) |
+
+**The deferred-index shape (the design round's input — the implementation is the
+SEPARATE task, needs the owner's go):**
+
+- The API: `save(Collection, tx)` gains the deferred-index mode (the overload or
+  the config flag): the records land DATA-ONLY in the transaction; at the commit,
+  BEFORE the point of no return, the one-shot index build runs through the
+  EXISTING `rebuildIndexFromRecords` machinery (the W-4-adjacent: the per-record
+  key-tree journal entries collapse into the one rebuild's journal writes — the
+  same lever the W-4a id-index journal pulled for the data side).
+- The honest contracts to spell out: (1) the reads INSIDE a deferred transaction
+  do not see the new records through the indexes (the deferred tx = write-only —
+  the application commits before the query); (2) the UNIQUE-index flag (A-4)
+  cannot veto per record in the deferred mode — the duplicate check moves to the
+  one-shot build, a found duplicate vetoes the WHOLE transaction (the per-record
+  granularity lost — disclose in the API javadoc); (3) the in-tx memory: the
+  whole collection stages before the one-shot build.
+- The estimate at the measured numbers: the 500-record catalog seeds ~2.6×
+  faster; the agent-memory bulk import (the 71-record shape) scales the same way.
 
 ## References
 
