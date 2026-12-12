@@ -22,7 +22,7 @@ import io.github.xdstorage.exceptions.XdStorageRuntimeException;
  * the indexed value per its field type (numbers numerically, strings lexicographically,
  * Comparable contract otherwise); a type mismatch fails loudly.
  */
-public final class XdStorageRange {
+public class XdStorageRange {
 
     private final Object from;
 

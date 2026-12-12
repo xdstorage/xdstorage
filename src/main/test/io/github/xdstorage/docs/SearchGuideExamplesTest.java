@@ -25,6 +25,7 @@ import io.github.xdstorage.search.query.IXdStoragePrimaryCriterion;
 import io.github.xdstorage.search.query.IXdStorageChildCriterionOperator;
 import io.github.xdstorage.search.query.XdStorageChildCriterion;
 import io.github.xdstorage.search.query.XdStorageComplexCriterion;
+import io.github.xdstorage.search.query.XdStorageEnumRange;
 import io.github.xdstorage.search.query.XdStorageCriterion;
 import io.github.xdstorage.search.query.XdStoragePrimaryCriterion;
 import io.github.xdstorage.search.query.XdStorageRange;
@@ -419,10 +420,11 @@ public class SearchGuideExamplesTest {
             // RANGE bounds refuse LOUDLY on an enum index in BOTH forms (ENUMBOUNDS 73):
             // the tree orders the enum keys by NAME alphabetically while the enum's
             // natural compareTo orders by declaration ordinal — a range answer depends
-            // on which order the caller expects, so the engine refuses instead of
-            // guessing. Filter enums by EQUALS / IN (both forms serve); the explicit
-            // order-contract range API = the 2.3.0 design (tasks/2.3.0/01).
-            // EXSURF 78: the range refusal = an OPERATION failure — the checked bucket
+            // on which order the caller expects, so the UNNAMED-ORDER bounds refuse
+            // instead of guessing (ENUMRANGE 01 named the order in the API: byName /
+            // byOrdinal — see the enum-range blocks below). The one-sided range bounds
+            // keep refusing — no order form exists for them. EQUALS / IN serve both
+            // forms. EXSURF 78: the range refusal = an OPERATION failure — the checked bucket
             org.junit.jupiter.api.Assertions.assertThrows(
                     io.github.xdstorage.exceptions.XdStorageException.class,
                     () -> count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
@@ -434,6 +436,40 @@ public class SearchGuideExamplesTest {
                             IXdStorageCriterionOperator.GT, "DONE")),
                     "the string range bound refuses loudly — the same refusal in both forms");
             // [guide: enum-range-trap]
+        } finally {
+            storage.shutdown();
+        }
+    }
+
+    @Test
+    @DisplayName("the enum range names its order in the API: byName = the walk, byOrdinal = the filter (ENUMRANGE 01)")
+    public void enumRangeExplicitOrdersServe() throws Exception {
+        final IXdFileStorage storage = seededTasks("enum-range-api");
+        try {
+            // [guide: enum-range-byname]
+            // byName = the NAME-alphabetical bounded walk (the tree's own order):
+            // DONE < IN_PROGRESS < TODO — the inclusive [DONE..TODO] covers all three names
+            assertEquals(4, count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
+                            IXdStorageCriterionOperator.BETWEEN,
+                            XdStorageEnumRange.byName(TaskStatus.DONE, TaskStatus.TODO))),
+                    "byName = the name-alphabetical walk — the tree's own order");
+            // [guide: enum-range-byname]
+            // [guide: enum-range-byordinal]
+            // byOrdinal = the DECLARATION-ordinal fetch-filter over the walk (the
+            // scan-shaped plan in explain()): TODO(0)..IN_PROGRESS(1) = 3 records
+            assertEquals(3, count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
+                            IXdStorageCriterionOperator.BETWEEN,
+                            XdStorageEnumRange.byOrdinal(TaskStatus.TODO, TaskStatus.IN_PROGRESS))),
+                    "byOrdinal = the declaration-ordinal filter — TODO and IN_PROGRESS");
+            // [guide: enum-range-byordinal]
+            // [guide: enum-range-refuse]
+            // the ambiguous plain-form bounds refuse loudly — the message names the forms
+            org.junit.jupiter.api.Assertions.assertThrows(
+                    io.github.xdstorage.exceptions.XdStorageException.class,
+                    () -> count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
+                            IXdStorageCriterionOperator.BETWEEN, new XdStorageRange("DONE", "TODO"))),
+                    "the unnamed-order range refuses naming byName/byOrdinal");
+            // [guide: enum-range-refuse]
         } finally {
             storage.shutdown();
         }
