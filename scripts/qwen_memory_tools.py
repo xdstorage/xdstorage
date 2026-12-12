@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """
 THE TOOL-LOOP HARNESS v3 (feature/memory-tags): a llama.cpp-served QWEN navigating
-the memory by TAGS — the model sees the facet map first (memory_tags), narrows by
-the tags + the text (memory_search), dives into a note (memory_read), writes its own
-(memory_write). The context carries only what the model asked for.
+the agent MEMORY (the MemoryEntry schema: slug/description/type/body/links/tags/
+author/status) by TAGS — the model sees the facet map first (memory_tags), narrows
+by the tags + the text (memory_search), dives into a note (memory_read), writes its
+own (memory_write). The context carries only what the model asked for. The wall
+time + the tokens print per question (the «насколько ускорился» measurement).
 
 The setup:
   1. the sidecar with --write on the memory base:
@@ -24,6 +26,7 @@ MAX_ROUNDS (default 6).
 import json
 import os
 import sys
+import time
 import urllib.request
 
 QWEN_URL = os.environ.get("QWEN_URL", "http://127.0.0.1:8080/v1/chat/completions")
@@ -31,52 +34,57 @@ QWEN_MODEL = os.environ.get("QWEN_MODEL", "qwen")
 SIDECAR = os.environ.get("SIDECAR", "http://127.0.0.1:18096")
 MAX_ROUNDS = int(os.environ.get("MAX_ROUNDS", "6"))
 
+READ_LIMIT = 8000  # the BODY_LIMIT lesson: 700 cut the corrections at the tails
+
 SYSTEM = (
     "You are the assistant for the XdStorage project (an embedded Java object storage"
     " with the human-readable YAML files). You have the MEMORY TOOLS over the project's"
-    " knowledge base. The workflow: call memory_tags FIRST to see the territory, then"
-    " memory_search with the tags and/or the text to narrow, then memory_read for the"
-    " full note. Cite the note slugs in the answers. When the user says something worth"
-    " remembering between the sessions — use memory_write. Answer in the same language"
-    " as the question."
+    " knowledge base of engineering notes. Each note has a slug (its unique handle), a"
+    " description, a type, a markdown body, links and tags. The workflow: call"
+    " memory_tags FIRST to see the territory, then memory_search with the tags and/or"
+    " the text to narrow, then memory_read for the full note. Cite the note slugs in"
+    " the answers. When the user says something worth remembering between the sessions"
+    " — use memory_write. Answer in the same language as the question."
 )
 
 TOOLS = [
     {"type": "function", "function": {
         "name": "memory_tags",
-        "description": "THE ORIENTATION MAP: every tag in the memory with its count. Call"
-                       " this FIRST to see the territory before digging.",
+        "description": "THE ORIENTATION MAP: every tag in the memory with its count."
+                       " Call this FIRST to see the territory before digging.",
         "parameters": {"type": "object", "properties": {}, "required": []}}},
     {"type": "function", "function": {
         "name": "memory_search",
         "description": "Finds the memory notes by the tags and/or the text (the case-"
-                       "insensitive contains over the title). Returns the matching notes"
-                       " with their ids.",
+                       "insensitive contains over the slug, the description and the"
+                       " body). Returns the matching notes with their ids.",
         "parameters": {"type": "object",
                        "properties": {"tags": {"type": "string", "description": "the comma-"
-                                           "separated tags — EVERY requested tag must be on"
-                                           " the note (the ALL narrowing)"},
+                                           "separated tags — a note matches when it has"
+                                           " ANY of them"},
                                       "text": {"type": "string", "description": "the case-"
-                                           "insensitive contains over the title"}},
+                                           "insensitive contains filter"}},
                        "required": []}}},
     {"type": "function", "function": {
         "name": "memory_read",
-        "description": "Returns ONE memory record by its numeric id (the full record as JSON).",
+        "description": "Returns ONE memory note by its numeric id (the full record:"
+                       " the slug, the description, the body, the tags, the links).",
         "parameters": {"type": "object",
-                       "properties": {"id": {"type": "integer", "description": "the record id"}},
+                       "properties": {"id": {"type": "integer", "description": "the note id"}},
                        "required": ["id"]}}},
     {"type": "function", "function": {
         "name": "memory_write",
-        "description": "Writes a NEW memory record (the knowledge worth keeping between the"
-                       " sessions). The tags = the comma-separated facets (e.g."
-                       " 'engine,trap'). The status = OPEN (the fresh) or DONE.",
+        "description": "Writes a NEW memory note (the knowledge worth keeping between"
+                       " the sessions). The slug = the unique kebab-case handle. The"
+                       " tags = the comma-separated facets (e.g. 'engine,trap').",
         "parameters": {"type": "object",
-                       "properties": {"title": {"type": "string"},
-                                      "tags": {"type": "string"},
-                                      "status": {"type": "string", "description": "OPEN or DONE"},
-                                      "priority": {"type": "integer", "description": "1..5"}},
-                       "required": ["title"]}}},
+                       "properties": {"slug": {"type": "string"},
+                                      "description": {"type": "string"},
+                                      "body": {"type": "string"},
+                                      "tags": {"type": "string"}},
+                       "required": ["slug", "description"]}}},
 ]
+
 
 def http_json(url: str, data=None) -> object:
     payload = json.dumps(data).encode("utf-8") if data is not None else None
@@ -87,36 +95,43 @@ def http_json(url: str, data=None) -> object:
 
 
 def memory_records() -> list:
-    dump = http_json(SIDECAR + "/export?class=Task")
+    dump = http_json(SIDECAR + "/export?class=MemoryEntry")
     return dump.get("records", [])
 
 
 def tool_memory_tags(_: dict) -> str:
-    tags = {}
-    for record in memory_records():
-        for tag in record.get("tags") or []:
-            tags[tag] = tags.get(tag, 0) + 1
-    lines = [f"{tag}: {count}" for tag, count in sorted(tags.items(), key=lambda kv: -kv[1])]
+    tag_map = http_json(SIDECAR + "/tags?class=MemoryEntry").get("tags", {})
+    lines = [f"{tag}: {count}" for tag, count in
+             sorted(tag_map.items(), key=lambda kv: -kv[1])]
     return "the memory tags (the orientation map):\n" + "\n".join(lines) if lines else \
         "the memory is empty"
 
 
 def tool_memory_search(arguments: dict) -> str:
-    records = memory_records()
-    tags_wanted = [t.strip().lower() for t in str(arguments.get("tags", "")).split(",") if t.strip()]
+    tags = str(arguments.get("tags", "")).strip()
     text = str(arguments.get("text", "")).lower()
+    if tags:
+        # the indexed path: the sidecar's tag filter serves the candidates
+        query = SIDECAR + "/query?class=MemoryEntry&tags=" + urllib.request.quote(tags)
+        records = http_json(query).get("records", [])
+    else:
+        # no tags = no seekable criterion — the honest full scan over the export
+        records = memory_records()
     hits = []
     for record in records:
-        title = str(record.get("title", "")).lower()
-        record_tags = [str(t).lower() for t in (record.get("tags") or [])]
-        if tags_wanted and not all(any(w in rt for rt in record_tags) for w in tags_wanted):
-            continue
-        if text and text not in title:
-            continue
-        hits.append(f"id={record.get('id')} [{record.get('status','')}] {record.get('title','')[:90]}")
+        if text:
+            haystack = " ".join([str(record.get("slug", "")),
+                                 str(record.get("description", "")),
+                                 str(record.get("body", ""))]).lower()
+            if text not in haystack:
+                continue
+        hits.append(f"id={record.get('id')} [{record.get('type','')}] "
+                    f"{record.get('slug','')} — {str(record.get('description',''))[:90]}")
     header = f"{len(hits)} note(s)"
-    if tags_wanted:
-        header += f" tagged {','.join(tags_wanted)}"
+    if tags:
+        header += f" tagged '{tags}' (any of)"
+    elif not text:
+        header += " (all — the full scan)"
     if text:
         header += f" containing '{text}'"
     return header + ":\n" + ("\n".join(hits) if hits else "(nothing)")
@@ -126,19 +141,20 @@ def tool_memory_read(arguments: dict) -> str:
     want = int(arguments.get("id", 0))
     for record in memory_records():
         if record.get("id") == want:
-            return json.dumps(record, ensure_ascii=False)[:1500]
-    return f"no record with id {want}"
+            return json.dumps(record, ensure_ascii=False)[:READ_LIMIT]
+    return f"no note with id {want}"
 
 
 def tool_memory_write(arguments: dict) -> str:
-    fields = {"title": arguments.get("title", ""),
-              "status": arguments.get("status", "OPEN")}
+    fields = {"slug": arguments.get("slug", ""),
+              "description": arguments.get("description", ""),
+              "type": "project", "author": "qwen", "status": "active"}
+    if arguments.get("body"):
+        fields["body"] = arguments["body"]
     if arguments.get("tags"):
-        fields["tagNames"] = arguments["tags"]
-    if arguments.get("priority") is not None:
-        fields["priority"] = arguments["priority"]
+        fields["tags"] = arguments["tags"]  # the CSV → the string-list setter
     result = http_json(SIDECAR + "/write",
-                       {"op": "save", "class": "Task", "fields": fields})
+                       {"op": "save", "class": "MemoryEntry", "fields": fields})
     return "written: " + json.dumps(result, ensure_ascii=False)[:200]
 
 
@@ -154,7 +170,7 @@ def execute(name: str, arguments: dict) -> str:
         return f"the tool failed: {toolFailure}"
 
 
-def ask(messages: list) -> dict:
+def ask(messages: list) -> tuple:
     payload = json.dumps({"model": QWEN_MODEL, "messages": [{"role": "system", "content": SYSTEM}]
                           + messages, "tools": TOOLS, "temperature": 0.3}).encode("utf-8")
     request = urllib.request.Request(QWEN_URL, data=payload,
@@ -164,7 +180,7 @@ def ask(messages: list) -> dict:
     message = answer["choices"][0]["message"]
     usage = answer.get("usage", {})
     print(f"   [tokens: prompt={usage.get('prompt_tokens')} completion={usage.get('completion_tokens')}]")
-    return message
+    return message, usage
 
 
 def main() -> None:
@@ -177,8 +193,15 @@ def main() -> None:
         if question in ("quit", "exit"):
             break
         messages.append({"role": "user", "content": question})
+        started = time.time()
+        prompt_total = 0
+        completion_total = 0
+        rounds_used = 0
         for _ in range(MAX_ROUNDS):
-            message = ask(messages)
+            rounds_used += 1
+            message, usage = ask(messages)
+            prompt_total += usage.get("prompt_tokens") or 0
+            completion_total += usage.get("completion_tokens") or 0
             calls = message.get("tool_calls") or []
             if calls:
                 messages.append({"role": "assistant", "content": message.get("content") or "",
@@ -193,10 +216,13 @@ def main() -> None:
                     result = execute(function.get("name", ""), arguments if isinstance(arguments, dict) else {})
                     print(f"   [tool: {function.get('name')}({json.dumps(arguments, ensure_ascii=False)[:100]})]")
                     messages.append({"role": "tool", "tool_call_id": call.get("id"),
-                                     "content": result[:1500]})
+                                     "content": result[:READ_LIMIT]})
                 continue
             print("---")
             print(message.get("content") or "(the empty answer)")
+            print(f"=== QUESTION TOTAL: {time.time() - started:.1f}s wall, "
+                  f"{prompt_total} prompt + {completion_total} completion tokens, "
+                  f"{rounds_used} round(s)")
             print("---")
             break
         messages.clear()  # the stateless between the questions (the memory = the sidecar's)

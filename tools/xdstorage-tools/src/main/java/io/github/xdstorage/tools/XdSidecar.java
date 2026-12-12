@@ -229,7 +229,7 @@ public final class XdSidecar {
                     reply = XdAgentStore.toJson(XdAgentAccess.tagMap(storage, folder, className));
                 }
             } else if ("/health".equals(path)) {
-                reply = health(storage, folder);
+                reply = health(storage, folder, writeUnlocked);
             } else if ("/model".equals(path)) {
                 reply = model(folder);
             } else if ("/inspect".equals(path)) {
@@ -275,12 +275,16 @@ public final class XdSidecar {
         }
     }
 
-    private static String health(final IXdFileStorage storage, final String folder) {
+    private static String health(final IXdFileStorage storage, final String folder,
+                                 final boolean writeUnlocked) {
         final Map<String, Object> map = new HashMap<>();
         map.put("ok", Boolean.TRUE);
         map.put("folder", folder);
         map.put("version", storage.getVersion());
-        map.put("write", "read-only");
+        // THE HONEST MODE LABEL: the --write seat-holder vs the read-only default —
+        // the agents read health to learn the surface, the stale "read-only" label
+        // lied about the unlocked write endpoint
+        map.put("write", writeUnlocked ? "WRITE UNLOCKED" : "read-only");
         final Map<String, Object> model = XdAgentStore.describe(java.nio.file.Paths.get(folder));
         map.put("classes", model == null ? Integer.valueOf(0) : Integer.valueOf(
                 model.get("classes") instanceof List ? ((List<?>) model.get("classes")).size() : 0));

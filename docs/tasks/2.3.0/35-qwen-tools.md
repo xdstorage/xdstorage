@@ -55,6 +55,32 @@ back. The context carries only what the model asked for.
 
 Estimate: ~1 session.
 
+## The tag round (2026-12-12, feature/memory-tags)
+
+The harness v3 rewritten for the MemoryEntry schema (the memory base ≠ the tm base):
+memory_tags → GET /tags (the sidecar's facet map), memory_search → GET /query?tags=
+(the indexed ANY filter) + the client text pass, with the honest «(all — the full
+scan)» label when no tags (the bare /query refuses without a seekable criterion —
+the contract held at the harness level too), memory_read with the 8000-char limit
+(the BODY_LIMIT lesson applied to our own tool), memory_write → the CSV «tags» field
+(the string-list setter path — the field NAME is the schema's, not tagNames).
+
+THE EVAL (3 questions against the enriched base, 79 notes, Qwen3.8-35B-A3B-Distill):
+3/3 cited the right notes (xdstore-multiread-28 / xdstore-search-range-api /
+xdstore-qwen-memory-experiment — the truncation lesson found through the tags = the
+hardest case, the tail correction). The wall 25–46 s per question, the prompt
+9.9–11.6k cumulative per question ≈ 3× under the v1's ~35k dump — and O(relevant)
+not O(base): the dump doubles with the base, the tag retrieval reads only the 1–4
+notes the question needs. The tool choice correct every round (the ANY-of tag
+narrowing like «readerr,multiread,multithreads,mvcc» chosen by the model itself).
+
+The engine-side finds fixed in the same round: the tagsOf/recordMap string-list
+fallback (the flat schema has no getTagNames — the tag routes answered empty over
+79 tagged notes; the resolved-object schema's getTagNames still wins), the health's
+honest write label (WRITE UNLOCKED vs read-only — the stale label lied about the
+unlocked endpoint). The write path proven live: POST /write → the journal fragment
+on disk → the /query read-back → the delete clean. The tools suite 50/0/0.
+
 ## References
 
 - docs/tasks/2.3.0/30-qwen-memory-experiment.md — the v1 dump-and-ask (the baseline);

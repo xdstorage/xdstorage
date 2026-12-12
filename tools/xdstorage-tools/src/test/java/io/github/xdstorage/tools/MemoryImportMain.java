@@ -97,7 +97,7 @@ public final class MemoryImportMain {
         final Matcher front = Pattern.compile("^---\\n(.*?)\\n---\\n?(.*)$", java.util.regex.Pattern.DOTALL)
                 .matcher(text);
         if (!front.matches()) {
-            return entry(slug, "the note without the frontmatter", "project", text, List.of());
+            return entry(file, slug, "the note without the frontmatter", "project", text, List.of());
         }
         final Map<String, String> meta = flatFields(front.group(1));
         final String body = front.group(2).strip();
@@ -110,10 +110,10 @@ public final class MemoryImportMain {
                 links.add(targetSlug);
             }
         }
-        return entry(slug, meta.getOrDefault("description", ""), type, body, links);
+        return entry(file, slug, meta.getOrDefault("description", ""), type, body, links);
     }
 
-    private static MemoryEntry entry(final String slug, final String description,
+    private static MemoryEntry entry(final Path file, final String slug, final String description,
                                      final String type, final String body, final List<String> links) {
         final MemoryEntry e = new MemoryEntry();
         e.setSlug(slug);
@@ -121,6 +121,31 @@ public final class MemoryImportMain {
         e.setType(type);
         e.setBody(body);
         e.setLinks(links);
+        // THE TAGS + THE PROVENANCE (AGENT-MEMORY v2): the type + the meaningful slug
+        // segments as the facets ("memory" marks the note's origin), the author = the
+        // assistant's own memory, the stamps = the note file's modification time
+        final List<String> tags = new ArrayList<>();
+        tags.add(type);
+        tags.add("memory");
+        for (final String segment : slug.split("-")) {
+            // the noise filter: the common prefix (xdstore), the train/task numbers
+            if (segment.length() >= 4 && !segment.matches("\\d+")
+                    && !segment.equalsIgnoreCase("xdstore")
+                    && !segment.equalsIgnoreCase("xdstorage")
+                    && !tags.contains(segment.toLowerCase(java.util.Locale.ROOT))) {
+                tags.add(segment.toLowerCase(java.util.Locale.ROOT));
+            }
+        }
+        e.setTags(tags);
+        try {
+            final java.nio.file.attribute.FileTime mtime = Files.getLastModifiedTime(file);
+            e.setCreated(java.time.LocalDateTime.ofInstant(mtime.toInstant(),
+                    java.time.ZoneId.systemDefault()));
+            e.setUpdated(e.getCreated());
+        } catch (final Exception stampFailure) {
+            // the stamps are best-effort
+        }
+        e.setAuthor("zcode-main");
         return e;
     }
 

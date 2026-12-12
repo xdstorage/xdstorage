@@ -442,13 +442,33 @@ public final class XdAgentAccess {
 
     /** The record's tags: the RESOLVED Tag objects if hydrated, else the STORED NAMES —
      *  the direct session lesson: the search-loaded records carry the unresolved
-     *  shells, the tagNames are always present. */
+     *  shells, the tagNames are always present. TWO SCHEMAS: the resolved-object
+     *  schema keeps the names behind getTagNames(); the flat string-list schema
+     *  (MemoryEntry v2) stores the names directly in tags (getTags() → List&lt;String&gt;) —
+     *  the fallback reads them only when every element is a String (the resolved
+     *  Tag shells are useless as names). */
     private static List<String> tagsOf(final Object record) {
         try {
             final Method names = record.getClass().getMethod("getTagNames");
             final Object value = names.invoke(record);
             return value instanceof List ? (List<String>) value : java.util.Collections.emptyList();
         } catch (final Exception noNames) {
+            try {
+                final Method tags = record.getClass().getMethod("getTags");
+                final Object value = tags.invoke(record);
+                if (value instanceof List) {
+                    final List<String> names = new ArrayList<>();
+                    for (final Object item : (List<?>) value) {
+                        if (!(item instanceof String)) {
+                            return java.util.Collections.emptyList();
+                        }
+                        names.add((String) item);
+                    }
+                    return names;
+                }
+            } catch (final Exception noTags) {
+                // neither schema — no tags
+            }
             return java.util.Collections.emptyList();
         }
     }
@@ -462,13 +482,10 @@ public final class XdAgentAccess {
             final String cap = Character.toUpperCase(f.getName().charAt(0)) + f.getName().substring(1);
             Object value;
             // THE TAGS FIELD: the resolved Tag objects render as the empty shells on the
-            // non-hydrated reads — the STORED NAMES (getTagNames) are the truth
+            // non-hydrated reads — the STORED NAMES are the truth (getTagNames for the
+            // resolved-object schema, the string-list tags for MemoryEntry v2)
             if (f.getName().equals("tags")) {
-                try {
-                    value = record.getClass().getMethod("getTagNames").invoke(record);
-                } catch (final Exception noNames) {
-                    value = null;
-                }
+                value = tagsOf(record);
             } else {
                 try {
                     value = record.getClass().getMethod("get" + cap).invoke(record);
