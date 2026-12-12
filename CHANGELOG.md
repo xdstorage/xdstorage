@@ -91,6 +91,18 @@
   (`SearchGuideExamplesTest.nullCriterionScanAndWalkServe`); the guide: SEARCH-GUIDE
   §4's null row.
 
+- **The deferred-index batch save** (2.3.0/12 A-6; the design = the IDXTORN 32
+  appendix, the owner's go): `save(Collection, tx, deferIndexes=true)` — the
+  records land data-only (the id index, the journal, the FK and the AutoSave
+  cascade maintain as usual), the unique pre-checks run BEFORE the build (the
+  in-batch duplicates and the committed holders veto the WHOLE batch — the
+  recorded deferred-mode granularity), then the one-shot build lands with the
+  per-index resource lock hoisted out of the loop; the indexes serve in the
+  caller's transaction as soon as the call returns. LANDED measured: 1.13× on
+  the 500-record/tx bulk (the honest attribution: the ≥2× ceiling needs the
+  in-tx rebuild variant — the deep leg recorded in 32's appendix). Pinned by
+  `XdStorageDeferredSaveTest` ×3 (red-before).
+
 ## [2.2.1] — 2026-12-08
 
 ### Fixed
