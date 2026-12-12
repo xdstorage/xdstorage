@@ -297,8 +297,29 @@ The matrix (every ✓ cell = the pinned parity with the brute-force filter;
 | **Numeric** (`Long`/`Integer`/`int`) | numeric match ✓ | numeric ✓ | **numeric** bounds; the inclusive/exclusive per-operator contract (§3.2) ✓ |
 | **String field, numeric-looking values** | the string form ✓; a numeric-typed bound **coerces** (the ladder's numeric pair) ✓ | the values' own form ✓ | the tree order is **still lexicographic** — the same-type rule outranks the look |
 | **enum** | ✓ both forms (the constant and its name) | ✓ both forms (ENUMBOUNDS [73](tasks/2.2.0/73-search-enum-bounds.md): the elements compare through the same ladder — the constants and the name strings serve alike) | the **plain forms refuse loudly** (the order unnamed — the message names the API forms); the explicit-order API serves (ENUMRANGE [2.3.0/01](tasks/2.3.0/01-enum-range-api.md)): `XdStorageEnumRange.byName(from, to)` = the name-alphabetical bounded walk, `.byOrdinal(from, to)` = the declaration-ordinal fetch-filter (the scan-shaped plan) — §6 |
-| **null-valued records** | not in the index (the write side skips them); the full `load` serves the record | — | — |
+| **null-valued records** | the primary-field null keys sit IN the tree — the `EQUALS(null)` seek answers them (the found contract); the SECONDARY nulls are not carried (§7) | — | the explicit form = `XdStorageNullCriterion` (APPASKS A-5, [2.3.0/12](tasks/2.3.0/12-app-developer-asks.md)): **IS NULL = the honest `NULL_SCAN`** (the class scan — the index cannot see the null-keyed records), **IS NOT NULL over a declared field = the full index walk** — the `explain()` labels the plan; the child join: the absent copies ARE the null (§5) |
 | **through a child** (`XdStorageChildCriterion`) | `EQUALS` (the deprecated `CONTAINS` alias) — the ladder compare, the SAME normalization as the primary path (§4): the enum ✓ both forms, the numeric ✓, the numeric-typed value coerces | ✓ (CHILDRANGE [2.3.0/02](tasks/2.3.0/02-child-range-in.md)): the ladder membership over the copies | ✓ (the same round): `GT`/`GTE`/`LT`/`LTE`/`BETWEEN` — the per-record filters over the flattened copies (§5: no child-side tree — the scan-shaped semantics; the null copies never pass; both BETWEEN ends inclusive; an enum pair orders by name) |
+
+The null criterion in code (the runner blocks verbatim):
+
+```java
+            // [guide: null-criterion]
+            // IS NULL = the honest scan: the records the index cannot see answer
+            assertEquals(1, count(storage, Doc.class, "code_idx",
+                    new io.github.xdstorage.search.query.XdStorageNullCriterion("code", false)),
+                    "IS NULL reaches the null-valued records (the scan)");
+            // IS NOT NULL = the full index walk over the declared field
+            assertEquals(1, count(storage, Doc.class, "code_idx",
+                    new io.github.xdstorage.search.query.XdStorageNullCriterion("code", true)),
+                    "IS NOT NULL walks the index");
+            // [guide: null-criterion]
+```
+
+(`SearchGuideExamplesTest.nullCriterionScanAndWalkServe`; the exhaustive cells:
+`XdStorageNullCriterionTest` — the scan/walk/undeclared directions, the child
+absence, the unknown-field refusal. The mixed query form (a null criterion beside
+a primary or another criterion type) refuses loudly — the null scan is a dedicated
+plan.)
 
 The child-join row is an operator-family switch, not a field type: the criterion
 reaches through the parent's child field into the child's own index declaration, and

@@ -102,6 +102,16 @@ public class SearchGuideExamplesTest {
 
     /** Every example runs inside a transaction — the count helper of the examples. */
     private long count(final IXdFileStorage storage, final Class<?> cl, final String index,
+                       final io.github.xdstorage.search.query.XdStorageNullCriterion criterion) throws Exception {
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        try {
+            return storage.count(cl, index, new XdStorageSearchQuery(null, criterion), tx);
+        } finally {
+            tx.rollback();
+        }
+    }
+
+    private long count(final IXdFileStorage storage, final Class<?> cl, final String index,
                        final IXdStoragePrimaryCriterion criterion) throws Exception {
         final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
         try {
@@ -470,6 +480,38 @@ public class SearchGuideExamplesTest {
                             IXdStorageCriterionOperator.BETWEEN, new XdStorageRange("DONE", "TODO"))),
                     "the unnamed-order range refuses naming byName/byOrdinal");
             // [guide: enum-range-refuse]
+        } finally {
+            storage.shutdown();
+        }
+    }
+
+    @Test
+    @DisplayName("the null criterion: IS NULL = the honest scan, IS NOT NULL = the walk (APPASKS A-5)")
+    public void nullCriterionScanAndWalkServe() throws Exception {
+        final IXdFileStorage storage = openDocStorage("null-criterion");
+        try {
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            final Doc coded = new Doc();
+            coded.setId(1L);
+            coded.setCode("700");
+            coded.setAmount(1L);
+            storage.save(coded, tx);
+            final Doc uncoded = new Doc();
+            uncoded.setId(2L);
+            uncoded.setCode(null);
+            storage.save(uncoded, tx);
+            storage.commitTransaction(tx);
+
+            // [guide: null-criterion]
+            // IS NULL = the honest scan: the records the index cannot see answer
+            assertEquals(1, count(storage, Doc.class, "code_idx",
+                    new io.github.xdstorage.search.query.XdStorageNullCriterion("code", false)),
+                    "IS NULL reaches the null-valued records (the scan)");
+            // IS NOT NULL = the full index walk over the declared field
+            assertEquals(1, count(storage, Doc.class, "code_idx",
+                    new io.github.xdstorage.search.query.XdStorageNullCriterion("code", true)),
+                    "IS NOT NULL walks the index");
+            // [guide: null-criterion]
         } finally {
             storage.shutdown();
         }

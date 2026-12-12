@@ -74,6 +74,23 @@
   `MODEL.yaml` (the `unique: true` row) — the agent-readable inventory. Pinned by
   `XdStorageUniqueIndexTest` (7 cells, red-before); the guide: SEARCH-GUIDE §2.
 
+- **The null-criterion search** (2.3.0/12 A-5): the standalone
+  `XdStorageNullCriterion(field, inverted)` — **IS NULL** evaluates as the honest
+  class scan (the null keys are not indexed — the index cannot see the rogues/
+  interstellar; the `explain()` labels it `NULL_SCAN`), **IS NOT NULL** over a
+  declared index field evaluates as the full index walk (the explain marks the
+  walk); the undeclared-field directions scan honestly; the child join gains
+  `IS_NULL`/`IS_NOT_NULL` (the absent copies ARE the null — the records without
+  the child answer IS NULL); the unknown field refuses naming the class and the
+  field; the mixed query form refuses loudly (the null scan = a dedicated plan).
+  The honest null: `null` to `null`, never a string form. FOUND DURING THE ROUND:
+  the primary-field null keys sit in the tree — the `EQUALS(null)` seek answered
+  the null records all along (the guide §7's "not in the index" is precise for
+  the secondary fields; the §4 null row now states both halves). Pinned by
+  `XdStorageNullCriterionTest` (6 cells, red-before) and the runner
+  (`SearchGuideExamplesTest.nullCriterionScanAndWalkServe`); the guide: SEARCH-GUIDE
+  §4's null row.
+
 ## [2.2.1] — 2026-12-08
 
 ### Fixed
