@@ -110,7 +110,12 @@ public class XdStorageTornTreeRecoveryTest {
         // file — the header parses, the node read fails.
         final Path nodeDir = db.resolve("indexes").resolve("XdStorageBTreeNode");
         if (Files.isDirectory(nodeDir)) {
-            final File[] nodeFiles = nodeDir.toFile().listFiles((dir, name) -> name.endsWith(".yaml"));
+            // a REAL node file only (the "-<N>.yaml" shape): the directory also holds
+            // references.yaml — the BTREE CLASS's references resource (the data-side
+            // storage); cutting THAT is data destruction, and the walk-first gate
+            // refuses it loudly BY DESIGN (the Windows CI caught the blind pick).
+            final File[] nodeFiles = nodeDir.toFile().listFiles((dir, name) ->
+                    name.matches(".*-\\d+\\.yaml"));
             if (nodeFiles != null && nodeFiles.length > 0) {
                 final File nodeFile = nodeFiles[0];
                 final byte[] nodeOriginal = Files.readAllBytes(nodeFile.toPath());
