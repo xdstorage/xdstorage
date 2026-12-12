@@ -856,6 +856,40 @@ public class SearchGuideExamplesTest {
         }
     }
 
+    @Test
+    @DisplayName("the child join answers IN and the range family over the copies (CHILDRANGE 02)")
+    public void childRangeThroughJoinServes() throws Exception {
+        final Path db = folder.resolve("childjoin-range");
+        final IXdFileStorage storage = seededChildJoin(db);
+        try {
+            // [guide: child-range]
+            // IN over the copies: the ladder membership — any matched child answers
+            assertEquals(1, count(storage, ChildJoinProject.class, "proj_idx",
+                    new XdStorageChildCriterion("tasks", ChildJoinTask.class, "status",
+                            IXdStorageChildCriterionOperator.IN,
+                            Arrays.asList(ChildJoinStatus.OPEN, ChildJoinStatus.CLOSED))),
+                    "the IN membership over the copies");
+            // [guide: child-range]
+            // [guide: child-range]
+            // the range family over the copies: the per-record filter, both ends inclusive
+            assertEquals(1, count(storage, ChildJoinProject.class, "proj_idx",
+                    new XdStorageChildCriterion("tasks", ChildJoinTask.class, "points",
+                            IXdStorageChildCriterionOperator.BETWEEN, new XdStorageRange(15L, 25L))),
+                    "points BETWEEN [15..25] = the alpha-CLOSED child (20)");
+            assertEquals(1, count(storage, ChildJoinProject.class, "proj_idx",
+                    new XdStorageChildCriterion("tasks", ChildJoinTask.class, "points",
+                            IXdStorageChildCriterionOperator.GT, 15L)),
+                    "points > 15 = the 20 and the 30 copies");
+            assertEquals(0, count(storage, ChildJoinProject.class, "proj_idx",
+                    new XdStorageChildCriterion("tasks", ChildJoinTask.class, "points",
+                            IXdStorageChildCriterionOperator.LT, 10L)),
+                    "no copy below 10 — the childless project answers nothing");
+            // [guide: child-range]
+        } finally {
+            storage.shutdown();
+        }
+    }
+
     /** The child criterion against the project's tasks (the examples' shape). */
     private XdStorageChildCriterion childTaskCriterion(final String field, final Object value) {
         return new XdStorageChildCriterion("tasks", ChildJoinTask.class, field,

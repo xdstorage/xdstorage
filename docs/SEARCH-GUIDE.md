@@ -291,7 +291,7 @@ The matrix (every ✓ cell = the pinned parity with the brute-force filter;
 | **String field, numeric-looking values** | the string form ✓; a numeric-typed bound **coerces** (the ladder's numeric pair) ✓ | the values' own form ✓ | the tree order is **still lexicographic** — the same-type rule outranks the look |
 | **enum** | ✓ both forms (the constant and its name) | ✓ both forms (ENUMBOUNDS [73](tasks/2.2.0/73-search-enum-bounds.md): the elements compare through the same ladder — the constants and the name strings serve alike) | the **plain forms refuse loudly** (the order unnamed — the message names the API forms); the explicit-order API serves (ENUMRANGE [2.3.0/01](tasks/2.3.0/01-enum-range-api.md)): `XdStorageEnumRange.byName(from, to)` = the name-alphabetical bounded walk, `.byOrdinal(from, to)` = the declaration-ordinal fetch-filter (the scan-shaped plan) — §6 |
 | **null-valued records** | not in the index (the write side skips them); the full `load` serves the record | — | — |
-| **through a child** (`XdStorageChildCriterion`) | `EQUALS` (the deprecated `CONTAINS` alias) — the ladder compare, the SAME normalization as the primary path (§4): the enum ✓ both forms, the numeric ✓, the numeric-typed value coerces | — (no IN exists on the child path — the 2.3.0 tail) | ✗ no range operators exist on the child path (the 2.3.0 tail) |
+| **through a child** (`XdStorageChildCriterion`) | `EQUALS` (the deprecated `CONTAINS` alias) — the ladder compare, the SAME normalization as the primary path (§4): the enum ✓ both forms, the numeric ✓, the numeric-typed value coerces | ✓ (CHILDRANGE [2.3.0/02](tasks/2.3.0/02-child-range-in.md)): the ladder membership over the copies | ✓ (the same round): `GT`/`GTE`/`LT`/`LTE`/`BETWEEN` — the per-record filters over the flattened copies (§5: no child-side tree — the scan-shaped semantics; the null copies never pass; both BETWEEN ends inclusive; an enum pair orders by name) |
 
 The child-join row is an operator-family switch, not a field type: the criterion
 reaches through the parent's child field into the child's own index declaration, and
@@ -443,6 +443,48 @@ same-type natural compare, then the numeric-coercion pair, then the
 - an unknown `childFieldName`, an undeclared child class or an undeclared child
   criterion field refuses **loudly** at the query entries — the mirror of the
   unknown-index-name refusal (CHILDGAPS 76 closed the silent-empty family).
+
+The operator family expanded beyond EQUALS (CHILDRANGE
+[2.3.0/02](tasks/2.3.0/02-child-range-in.md)): `IN`, `GT`, `GTE`, `LT`, `LTE`,
+`BETWEEN` serve through the join — **the per-record filters over the flattened
+copies**. There is no child-side tree to walk, so the whole family is the
+scan-shaped semantics (labeled honestly by `explain()`: *«child filter over the
+flattened copies — the scan, not a walk»*); the contracts mirror the primary range
+family exactly: a **null copy never passes**, a null bound and a foreign-type pair
+fail **loudly**, both `BETWEEN` ends are **inclusive**, `IN` demands a
+Collection/array and rides the same ladder (an enum child field answers both
+forms; an enum pair orders **by name** — the copies' stored shape; the
+`byOrdinal` explicit-order API is the primary-path feature, §6):
+
+```java
+            // [guide: child-range]
+            // IN over the copies: the ladder membership — any matched child answers
+            assertEquals(1, count(storage, ChildJoinProject.class, "proj_idx",
+                    new XdStorageChildCriterion("tasks", ChildJoinTask.class, "status",
+                            IXdStorageChildCriterionOperator.IN,
+                            Arrays.asList(ChildJoinStatus.OPEN, ChildJoinStatus.CLOSED))),
+                    "the IN membership over the copies");
+            // [guide: child-range]
+            // [guide: child-range]
+            // the range family over the copies: the per-record filter, both ends inclusive
+            assertEquals(1, count(storage, ChildJoinProject.class, "proj_idx",
+                    new XdStorageChildCriterion("tasks", ChildJoinTask.class, "points",
+                            IXdStorageChildCriterionOperator.BETWEEN, new XdStorageRange(15L, 25L))),
+                    "points BETWEEN [15..25] = the alpha-CLOSED child (20)");
+            assertEquals(1, count(storage, ChildJoinProject.class, "proj_idx",
+                    new XdStorageChildCriterion("tasks", ChildJoinTask.class, "points",
+                            IXdStorageChildCriterionOperator.GT, 15L)),
+                    "points > 15 = the 20 and the 30 copies");
+            assertEquals(0, count(storage, ChildJoinProject.class, "proj_idx",
+                    new XdStorageChildCriterion("tasks", ChildJoinTask.class, "points",
+                            IXdStorageChildCriterionOperator.LT, 10L)),
+                    "no copy below 10 — the childless project answers nothing");
+            // [guide: child-range]
+```
+
+(`SearchGuideExamplesTest.childRangeThroughJoinServes`; the exhaustive cells:
+`XdStorageChildRangeTest` — the IN/GT/GTE/LT/LTE/BETWEEN matrix, the null-copy
+cells, the undeclared-field gate riding the new operators.)
 
 ### 5.3 The id dance — a child whose id is not assigned yet
 
