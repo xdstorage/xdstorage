@@ -90,6 +90,22 @@ when the model keeps digging past the budget (the standard harness trick). The l
 demo: the Russian question → 6 tool rounds (id=58 + id=59 — the links-following) →
 the verbatim-cited answer, 45 s, 15.4k prompt + 1.5k completion.
 
+THE SECOND TOOL PAIR + THE SELF-CORRECTION (2026-12-12, the same branch): memory_recent(n)
+(the freshness by the monotone id order — the created stamps stay empty on the HTTP
+writes, the id = the honest proxy) + memory_update (the partial update via op=update;
+THE GUARD = the author check: qwen corrects only the author=qwen notes, the foreign =
+the honest refusal pointing at memory_write — the append-only discipline encoded in
+the harness). THE SELF-CORRECTION EXPERIMENT PROVEN: QWEN read its own qwen-project-
+in-my-words (128), ran 5 text searches, read 9 notes (incl. the SIBLING
+xdstorage-project — the cross-workspace knowledge used live), updated its own note:
+the fact-check table = 3 fixed (the seat with the verbatim quote, the mount
+semantics, the honest Q2 = 0.5/2 first-pass history) + 2 claimed-fixed but SURVIVED
+in the body (the ports 8080/18096 mix; the task-names-as-modules list, now decorated
+with «Maven-реактор»). THE LESSON: the model's report ≠ the diff — verify the
+artifact; the search surfaced the right rule note but the model didn't read it.
+The cross-role correction written beside by zcode (id=132, the append-only flow
+demonstrated). 144 s, 55.6k prompt over 6 rounds.
+
 ## References
 
 - docs/tasks/2.3.0/30-qwen-memory-experiment.md — the v1 dump-and-ask (the baseline);
