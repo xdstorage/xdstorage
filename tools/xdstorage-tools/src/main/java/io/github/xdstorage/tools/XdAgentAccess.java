@@ -242,6 +242,24 @@ public final class XdAgentAccess {
     private static void applyFields(final Class<?> cl, final Object record,
                                     final Map<String, Object> fields) throws Exception {
         for (final Map.Entry<String, Object> entry : fields.entrySet()) {
+            // THE STRING-LIST FIELDS (e.g. the tags) = the documented exception to the
+            // scalars-only contract: the CSV string parses into the list, the setter
+            // is invoked (the wrapper's override wins). The other collections and the
+            // references still refuse — their maintenance = the application's sequences.
+            final Field listField = stringListField(cl, entry.getKey());
+            if (listField != null) {
+                final List<String> values = new ArrayList<>();
+                for (final String part : String.valueOf(entry.getValue()).split(",")) {
+                    if (!part.isBlank()) {
+                        values.add(part.trim());
+                    }
+                }
+                final String cap = Character.toUpperCase(listField.getName().charAt(0))
+                        + listField.getName().substring(1);
+                final Method setter = record.getClass().getMethod("set" + cap, List.class);
+                setter.invoke(record, values);
+                continue;
+            }
             final Field f = scalarField(cl, entry.getKey());
             if (f == null) {
                 throw new IllegalArgumentException("no scalar field '" + entry.getKey() + "' on "
@@ -253,6 +271,17 @@ public final class XdAgentAccess {
             final Method setter = record.getClass().getMethod("set" + cap, f.getType());
             setter.invoke(record, value);
         }
+    }
+
+    /** The public List-of-String field by name (the tags write path), else null. */
+    private static Field stringListField(final Class<?> cl, final String name) {
+        for (final Field f : cl.getDeclaredFields()) {
+            if (f.getName().equals(name) && f.getType() == List.class) {
+                f.setAccessible(true);
+                return f;
+            }
+        }
+        return null;
     }
 
     private static Field scalarField(final Class<?> cl, final String name) {
@@ -343,6 +372,87 @@ public final class XdAgentAccess {
      *  record's own class is the engine's RUNTIME WRAPPER whose declared fields are its
      *  internals; the VALUES read through the getters (the wrapper's delegating overrides).
      *  The references render shallow as Class#id — the records stay token-cheap. */
+    /**
+     * TAGS (AGENT-MEMORY v2): the orientation map — every distinct tag of the class's
+     * records with its count, sorted by the count desc. The model's map of the
+     * territory: ~20 lines instead of the whole memory.
+     */
+    public static Map<String, Object> tagMap(final IXdFileStorage storage, final String folder,
+                                             final String className) throws Exception {
+        final Class<?> cl = trustedClass(folder, className);
+        final IXdStorageTransaction tx = storage.beginTransaction();
+        try {
+            final Map<String, Integer> counts = new java.util.TreeMap<>();
+            for (final Object record : storage.load(cl, tx)) {
+                for (final Object tag : tagsOf(record)) {
+                    counts.merge(String.valueOf(tag), Integer.valueOf(1), Integer::sum);
+                }
+            }
+            final Map<String, Object> answer = new HashMap<>();
+            answer.put("class", className);
+            answer.put("total", Long.valueOf(counts.values().stream().mapToInt(Integer::intValue).sum()));
+            answer.put("tags", counts);
+            return answer;
+        } finally {
+            storage.rollbackTransaction(tx);
+        }
+    }
+
+    /** The TAG-FILTERED read: the records carrying ANY of the requested tags (the ANY
+     *  semantics; the ALL = the client-side narrowing). The scan — the honest plan
+     *  at the memory scale. */
+    public static Map<String, Object> queryByTags(final IXdFileStorage storage, final String folder,
+                                                  final String className, final String tagsCsv) throws Exception {
+        final Class<?> cl = trustedClass(folder, className);
+        final List<String> wanted = new ArrayList<>();
+        for (final String tag : tagsCsv.split(",")) {
+            if (!tag.isBlank()) {
+                wanted.add(tag.trim().toLowerCase(java.util.Locale.ROOT));
+            }
+        }
+        final IXdStorageTransaction tx = storage.beginTransaction();
+        try {
+            final List<Map<String, Object>> out = new ArrayList<>();
+            for (final Object record : storage.load(cl, tx)) {
+                final List<String> recordTags = tagsOf(record);
+                boolean any = false;
+                for (final String wantedTag : wanted) {
+                    for (final String recordTag : recordTags) {
+                        if (recordTag.toLowerCase(java.util.Locale.ROOT).contains(wantedTag.toLowerCase(
+                                java.util.Locale.ROOT))) {
+                            any = true;
+                            break;
+                        }
+                    }
+                }
+                if (any) {
+                    out.add(recordMap(cl, record));
+                }
+            }
+            final Map<String, Object> answer = new HashMap<>();
+            answer.put("class", className);
+            answer.put("tags", wanted);
+            answer.put("count", Long.valueOf(out.size()));
+            answer.put("records", out);
+            return answer;
+        } finally {
+            storage.rollbackTransaction(tx);
+        }
+    }
+
+    /** The record's tags: the RESOLVED Tag objects if hydrated, else the STORED NAMES —
+     *  the direct session lesson: the search-loaded records carry the unresolved
+     *  shells, the tagNames are always present. */
+    private static List<String> tagsOf(final Object record) {
+        try {
+            final Method names = record.getClass().getMethod("getTagNames");
+            final Object value = names.invoke(record);
+            return value instanceof List ? (List<String>) value : java.util.Collections.emptyList();
+        } catch (final Exception noNames) {
+            return java.util.Collections.emptyList();
+        }
+    }
+
     public static Map<String, Object> recordMap(final Class<?> modelClass, final Object record) {
         final Map<String, Object> map = new HashMap<>();
         for (final Field f : modelClass.getDeclaredFields()) {
@@ -351,13 +461,23 @@ public final class XdAgentAccess {
             }
             final String cap = Character.toUpperCase(f.getName().charAt(0)) + f.getName().substring(1);
             Object value;
-            try {
-                value = record.getClass().getMethod("get" + cap).invoke(record);
-            } catch (final Exception noGetter) {
+            // THE TAGS FIELD: the resolved Tag objects render as the empty shells on the
+            // non-hydrated reads — the STORED NAMES (getTagNames) are the truth
+            if (f.getName().equals("tags")) {
                 try {
-                    value = record.getClass().getMethod("is" + cap).invoke(record);
-                } catch (final Exception noIs) {
+                    value = record.getClass().getMethod("getTagNames").invoke(record);
+                } catch (final Exception noNames) {
                     value = null;
+                }
+            } else {
+                try {
+                    value = record.getClass().getMethod("get" + cap).invoke(record);
+                } catch (final Exception noGetter) {
+                    try {
+                        value = record.getClass().getMethod("is" + cap).invoke(record);
+                    } catch (final Exception noIs) {
+                        value = null;
+                    }
                 }
             }
             map.put(f.getName(), renderShallow(value));
