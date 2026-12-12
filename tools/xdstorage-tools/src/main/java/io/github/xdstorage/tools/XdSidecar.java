@@ -220,6 +220,14 @@ public final class XdSidecar {
                     reply = XdAgentStore.toJson(XdAgentAccess.write(storage, folder, op, className,
                             body.get("id"), fields));
                 }
+            } else if ("/tags".equals(path)) {
+                final String className = params.get("class");
+                if (className == null) {
+                    status = 400;
+                    reply = error("the 'class' parameter is required for /tags");
+                } else {
+                    reply = XdAgentStore.toJson(XdAgentAccess.tagMap(storage, folder, className));
+                }
             } else if ("/health".equals(path)) {
                 reply = health(storage, folder);
             } else if ("/model".equals(path)) {
@@ -238,12 +246,17 @@ public final class XdSidecar {
                 final String className = params.get("class");
                 final String indexName = params.get("index");
                 final String value = params.get("value");
-                if (className == null || indexName == null || value == null) {
+                final String tagsCsv = params.get("tags");
+                if (className == null || (indexName == null && tagsCsv == null)
+                        || (indexName != null && value == null)) {
                     status = 400;
-                    reply = error("/query needs class, index, value (op = EQUALS or IN via value1,value2)");
-                } else {
+                    reply = error("/query needs class + index + value (the indexed seek)"
+                            + " or class + tags=a,b (the tag filter)");
+                } else if (indexName != null) {
                     reply = XdAgentStore.toJson(XdAgentAccess.query(storage, folder, className,
                             indexName, params.getOrDefault("op", "EQUALS"), value));
+                } else {
+                    reply = XdAgentStore.toJson(XdAgentAccess.queryByTags(storage, folder, className, tagsCsv));
                 }
             } else {
                 status = 404;
