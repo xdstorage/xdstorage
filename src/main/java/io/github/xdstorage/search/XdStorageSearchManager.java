@@ -518,6 +518,13 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
             if (!isStorageIoTornFamily(torn)) {
                 throw torn;
             }
+            // IDXTORN 32: the torn-family routing is now PINNED (the synthetic torn
+            // header + the torn node file — XdStorageTornTreeRecoveryTest: the query
+            // serves after the in-place heal, the records intact) and named in the log.
+            log.warn("search index '{}' of {}: the tree resource is torn — routing into the rebuild-from-data "
+                            + "(docs/tasks/2.2.0/62 machinery; IDXTORN 32): the walk-first gate verifies the "
+                            + "data side before the reset, the record ids and timestamps are untouched",
+                    indexName, clInfo.getClazz().getName());
             rebuildTornTreePair(clInfo.getClazz(), indexName);
             return storage.load(XdStorageBTree.class, treeId, transaction);
         }
