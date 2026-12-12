@@ -1,9 +1,21 @@
 ---
 title: "[2.3.0][CHILDRANGE] The range/IN operators through the child join — the child criterion today has ONE operator (EQUALS, the deprecated CONTAINS alias); GT/GTE/LT/LTE/BETWEEN/IN reach-throughs are not expressible"
 labels: [2.3.0-train, engine, search, feature]
-status: open — the child-side enum normalization was fixed by CHILDGAPS 76 itself;
-the range/IN through the child join remains the open core. Filed 2026-12-05 by
-CHILDGAPS 76: the fix round landed the EQUALS ladder + the loud validation and scoped the operator EXPANSION out — one variable per round; this task owns the expansion design)
+status: done (2026-12-12, feature/search-range-api ab72c77e): the operator
+expansion LANDED — IN + GT/GTE/LT/LTE/BETWEEN through the child join as the
+per-record filters over the flattened copies (the scan-shaped semantics, labeled
+honestly by explain(): «child filter over the flattened copies — the scan, not a
+walk»); the contracts mirror the primary range family exactly: the null copies
+never pass, a null bound and a foreign-type pair fail loudly, both BETWEEN ends
+inclusive, IN = the ladder membership (the Collection/array demand); the enum
+pair orders BY NAME (the copies' stored shape — the TME9 law; byOrdinal = the
+primary-path feature); the EQUALS ladder untouched; the undeclared-field gate
+(76) serves the new operators unchanged; the child criterion gained the human
+toString (the QPOLISH no-@hash contract). TDD: the compile-red
+(XdStorageChildRangeTest, 7 cells) → the green 7/7; the runner
+childRangeThroughJoinServes + the [guide: child-range] blocks verbatim;
+SEARCH-GUIDE §5.2 + §4's child row synced. Gates: the neighbors 52/0/0, the full
+suite on the branch (the closure run).
 ---
 
 ## Summary

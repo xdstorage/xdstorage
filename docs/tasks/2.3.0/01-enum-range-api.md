@@ -1,11 +1,20 @@
 ---
 title: "[2.3.0][ENUMRANGE] The enum range API — a bounded range over an enum-typed index field, with an EXPLICIT order (the name-alphabetical vs the declaration ordinal), instead of the 2.2.0 loud refusal"
 labels: [2.3.0-train, engine, search, feature]
-status: open — PARTIALLY RESOLVED AROUND (2026-12/10): the enum/List secondary
-fields CAN now carry their own dedicated index (the SECINDEX 20 gate + the IDXREPT
-23 @Repeatable), and the EQUALS/IN normalize the enum constants (the EQIN c43c8f37)
-— the REMAINING core of this task = the RANGE API over the enum-typed index field
-with the explicit order contract. Filed 2026-12-05 by ENUMBOUNDS 73: the 2.2.0 round normalized the IN elements (the ladder) and refused the range family LOUDLY in both forms — the refusal names this task; the order question is the maintainer's design call, not a silent default)
+status: done (2026-12-12, feature/search-range-api 409877f9): the enum range API
+LANDED — the explicit order contract: XdStorageEnumRange.byName(from, to) = the
+NAME-alphabetical bounded walk (the tree's own order; the constants or the name
+strings, one form per range), .byOrdinal(from, to) = the declaration-ordinal
+fetch-filter over the name-ordered walk (the scan-shaped plan, labeled honestly
+by explain()); the mixed/cross-class/numeric bound forms refuse at construction;
+the ambiguous plain-form bounds keep the 2.2.0 loud refusal — the message now
+names the API forms; the one-sided range bounds (GT/GTE/LT/LTE over an enum)
+keep refusing (no order form exists for them); the numeric bounds over an enum
+tree keep refusing (the genuinely foreign types, 73 unchanged). TDD: the
+compile-red (XdStorageEnumRangeTest, 8 cells) → the green 8/8; the runner
+enumRangeExplicitOrdersServe + the [guide: enum-range-*] blocks verbatim;
+SEARCH-GUIDE §4's enum row + §6 synced (the name order corrected: DONE < DRAFT).
+Gates: the neighbors 72/0/0, the full suite on the branch (the closure run).
 ---
 
 ## Summary

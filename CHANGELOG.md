@@ -32,6 +32,36 @@
   prints its honest plan (`plan: seek … + N filter(s)` / `plan: FULL SCAN …`). The full
   guide: [docs/SHELL-GUIDE.md](docs/SHELL-GUIDE.md). The engine library untouched — the
   whole surface goes through the public API.
+- **The enum range API with the explicit order contract** (2.3.0/01 ENUMRANGE, the
+  2.3.0 tail of ENUMBOUNDS 73). A range over an enum-typed index field now serves
+  with the order NAMED IN THE API: `XdStorageEnumRange.byName(from, to)` = the
+  NAME-alphabetical bounded walk (the tree's own order — the fastest form; both
+  bounds as two constants of one enum class or two name strings, one form per
+  range), `.byOrdinal(from, to)` = the declaration-ordinal fetch-filter over the
+  name-ordered walk (the scan-shaped plan, labeled honestly by `explain()`).
+  The mixed bound forms, the cross-class bounds and the numeric bounds refuse at
+  construction; the ambiguous plain-form bounds keep the 2.2.0 loud refusal — the
+  message now names the API forms; the one-sided range bounds
+  (`GT`/`GTE`/`LT`/`LTE` over an enum) keep refusing — no order form exists for
+  them; the numeric bounds over an enum tree keep refusing (the genuinely foreign
+  types). Pinned by `XdStorageEnumRangeTest` (8 cells, red-before) and the runner
+  (`SearchGuideExamplesTest.enumRangeExplicitOrdersServe`); the guide:
+  SEARCH-GUIDE §4's enum row + §6 (the runner blocks verbatim).
+- **The range/IN operators through the child join** (2.3.0/02 CHILDRANGE, the
+  2.3.0 tail of CHILDGAPS 76). The child criterion's operator set expands from
+  {`EQUALS`} to {`EQUALS`, `IN`, `GT`, `GTE`, `LT`, `LTE`, `BETWEEN`} — evaluated
+  as the per-record filters over the flattened copies (there is no child-side
+  tree; `explain()` labels the plan honestly: «child filter over the flattened
+  copies — the scan, not a walk»). The contracts mirror the primary range family
+  exactly: a null copy never passes, a null bound and a foreign-type pair fail
+  loudly, both `BETWEEN` ends inclusive, `IN` = the ladder membership over a
+  Collection/array; an enum pair orders by name (the copies' stored shape — the
+  TME9 law; `byOrdinal` is the primary-path feature). The `EQUALS` ladder and the
+  76 declaration gates are untouched; the child criterion gained a human
+  `toString()` (the no-@hash explain contract). Pinned by `XdStorageChildRangeTest`
+  (7 cells, red-before) and the runner
+  (`SearchGuideExamplesTest.childRangeThroughJoinServes`); the guide:
+  SEARCH-GUIDE §5.2 + §4's child row.
 
 ## [2.2.1] — 2026-12-08
 
