@@ -42,7 +42,9 @@ SYSTEM = (
     " knowledge base of engineering notes. Each note has a slug (its unique handle), a"
     " description, a type, a markdown body, links and tags. The workflow: call"
     " memory_tags FIRST to see the territory, then memory_search with the tags and/or"
-    " the text to narrow, then memory_read for the full note. Cite the note slugs in"
+    " the text to narrow, then memory_read for the full note. memory_recent shows what"
+    " changed lately; memory_update corrects YOUR OWN notes only (the foreign notes"
+    " are untouchable — write beside them). Cite the note slugs in"
     " the answers. When the user says something worth remembering between the sessions"
     " — use memory_write. Answer in the same language as the question."
 )
@@ -71,6 +73,28 @@ TOOLS = [
                        " the slug, the description, the body, the tags, the links).",
         "parameters": {"type": "object",
                        "properties": {"id": {"type": "integer", "description": "the note id"}},
+                       "required": ["id"]}}},
+    {"type": "function", "function": {
+        "name": "memory_recent",
+        "description": "Returns the N most recently WRITTEN memory notes (the newest"
+                       " first — the ids grow monotonically, so the id order = the"
+                       " freshness order). Use it to see what changed since you last"
+                       " looked.",
+        "parameters": {"type": "object",
+                       "properties": {"n": {"type": "integer", "description": "how many"
+                                           " notes (default 5, max 20)"}},
+                       "required": []}}},
+    {"type": "function", "function": {
+        "name": "memory_update",
+        "description": "Corrects ONE memory note by its id — YOUR OWN only (the"
+                       " notes you authored; the foreign notes are untouchable —"
+                       " write your correction as a new note beside them). Pass"
+                       " only the fields to change (the rest stays).",
+        "parameters": {"type": "object",
+                       "properties": {"id": {"type": "integer", "description": "the note id"},
+                                      "description": {"type": "string"},
+                                      "body": {"type": "string"},
+                                      "tags": {"type": "string"}},
                        "required": ["id"]}}},
     {"type": "function", "function": {
         "name": "memory_write",
@@ -145,6 +169,42 @@ def tool_memory_read(arguments: dict) -> str:
     return f"no note with id {want}"
 
 
+def tool_memory_recent(arguments: dict) -> str:
+    try:
+        n = min(max(int(arguments.get("n", 5)), 1), 20)
+    except (TypeError, ValueError):
+        n = 5
+    records = sorted(memory_records(), key=lambda r: int(r.get("id") or 0),
+                     reverse=True)[:n]
+    lines = [f"id={r.get('id')} [{r.get('author','?')}] {r.get('slug','')} — "
+             f"{str(r.get('description',''))[:90]}" for r in records]
+    return (f"the {len(records)} most recent notes (the newest first):\n"
+            + "\n".join(lines))
+
+
+def tool_memory_update(arguments: dict) -> str:
+    want = int(arguments.get("id", 0))
+    record = next((r for r in memory_records() if r.get("id") == want), None)
+    if record is None:
+        return f"no note with id {want}"
+    if record.get("author") != "qwen":
+        # THE APPEND-ONLY DISCIPLINE for the foreign notes: qwen corrects the
+        # record ONLY when it is qwen's own — otherwise a new note beside it
+        return (f"the note id={want} is authored by '{record.get('author')}' — the"
+                f" foreign notes are untouchable; write your correction as a new"
+                f" note (memory_write) and reference the slug")
+    fields = {}
+    for key in ("description", "body", "tags"):
+        if arguments.get(key):
+            fields[key] = arguments[key]
+    if not fields:
+        return "nothing to update — pass description/body/tags"
+    result = http_json(SIDECAR + "/write",
+                       {"op": "update", "class": "MemoryEntry", "id": want,
+                        "fields": fields})
+    return "updated: " + json.dumps(result, ensure_ascii=False)[:200]
+
+
 def tool_memory_write(arguments: dict) -> str:
     fields = {"slug": arguments.get("slug", ""),
               "description": arguments.get("description", ""),
@@ -160,7 +220,8 @@ def tool_memory_write(arguments: dict) -> str:
 
 def execute(name: str, arguments: dict) -> str:
     dispatch = {"memory_tags": tool_memory_tags, "memory_search": tool_memory_search,
-                "memory_read": tool_memory_read, "memory_write": tool_memory_write}
+                "memory_read": tool_memory_read, "memory_write": tool_memory_write,
+                "memory_recent": tool_memory_recent, "memory_update": tool_memory_update}
     tool = dispatch.get(name)
     if tool is None:
         return f"unknown tool: {name}"
