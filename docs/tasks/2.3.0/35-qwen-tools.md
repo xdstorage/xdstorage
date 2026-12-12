@@ -81,6 +81,15 @@ honest write label (WRITE UNLOCKED vs read-only — the stale label lied about t
 unlocked endpoint). The write path proven live: POST /write → the journal fragment
 on disk → the /query read-back → the delete clean. The tools suite 50/0/0.
 
+THE BROWSER BRIDGE (scripts/qwen_memory_webui.py, :18097): llama-server's built-in
+web UI has NO tool executor — the browser QWEN there = the bare base model (the
+control-run behavior: the invented slugs, the hallucinated mechanisms). The webui =
+the same memory-tools loop + a minimal chat page (the tool trace, the tokens and
+the wall per answer, the Russian UI). The 8-round loop + the final no-tools call
+when the model keeps digging past the budget (the standard harness trick). The live
+demo: the Russian question → 6 tool rounds (id=58 + id=59 — the links-following) →
+the verbatim-cited answer, 45 s, 15.4k prompt + 1.5k completion.
+
 ## References
 
 - docs/tasks/2.3.0/30-qwen-memory-experiment.md — the v1 dump-and-ask (the baseline);
