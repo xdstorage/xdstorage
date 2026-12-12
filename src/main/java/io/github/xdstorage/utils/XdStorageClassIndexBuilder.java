@@ -53,6 +53,9 @@ public final class XdStorageClassIndexBuilder {
         for (final XdStorageObjectSearchIndex annotation : cl.getAnnotationsByType(XdStorageObjectSearchIndex.class)) {
             final XdStorageSearchIndex index = new XdStorageSearchIndex(idField, annotation.indexName(), annotation
                     .t());
+            // APPASKS A-4: the unique flag rides the annotation per index (the
+            // repeated instances carry their own flag through the container).
+            index.setUnique(annotation.unique());
             indexes.put(index.getName(), index);
 
             int i = 0;

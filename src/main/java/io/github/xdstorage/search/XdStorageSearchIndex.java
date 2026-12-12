@@ -34,6 +34,10 @@ public class XdStorageSearchIndex {
 
     private int indexFillingValue;
 
+    /** APPASKS A-4 (docs/tasks/2.3.0/12): the unique flag over the FIRST index field
+     *  — the write-side duplicate veto (see the annotation's javadoc). */
+    private boolean unique;
+
     private XdStorageObjectIdField idField;
 
     private XdStorageObjectField primaryField;
@@ -89,6 +93,16 @@ public class XdStorageSearchIndex {
      *
      * @return the fill value
      */
+    /** The unique flag of the index's FIRST field (the write-side veto). */
+    public boolean isUnique() {
+        return unique;
+    }
+
+    /** Sets the unique flag (the builder reads the annotation). */
+    public void setUnique(final boolean unique) {
+        this.unique = unique;
+    }
+
     public int getIndexFillingValue() {
         return indexFillingValue;
     }

@@ -303,6 +303,11 @@ public final class XdStorageModelDescriptor {
         for (final XdStorageObjectSearchIndex index : indexes) {
             lines.add("  - name: '" + index.indexName() + "'");
             lines.add("    fields: '" + String.join(", ", index.indexFieldNames()) + "'");
+            // APPASKS A-4 (docs/tasks/2.3.0/12): the unique flag lands in the model
+            // inventory — the agents and the tools read it without the classpath.
+            if (index.unique()) {
+                lines.add("    unique: true");
+            }
         }
     }
 
