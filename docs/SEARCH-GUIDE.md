@@ -47,6 +47,13 @@ public static class Task {
 - The annotation is **repeatable**: one class may declare several search indexes —
   an independent primary key per query shape (e.g. by `name` and by `tag`); each
   declaration names its own `indexName`, and every index gets its own B+tree pair.
+- `unique = true` (APPASKS A-4) makes the index's **first field** a unique key on
+  the write side: the save of a duplicate refuses with the named exception —
+  «the unique index 'by_name' already holds 'alpha' (record 4)» — the same-record
+  update is exempt (the own id), the delete frees the key, and the `null` keys are
+  not indexed (the multiples allowed). The flag lands in `MODEL.yaml`
+  (`unique: true` in the index's row) — the agents read it without the classpath.
+
 - `t` is the B+tree minimum degree (default 64; the configuration-study optimum —
   [PERFORMANCE-RECOMMENDATIONS.md](history/PERFORMANCE-RECOMMENDATIONS.md)). Leave it alone
   unless you have measured a reason.

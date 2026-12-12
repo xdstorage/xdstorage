@@ -63,6 +63,17 @@
   (`SearchGuideExamplesTest.childRangeThroughJoinServes`); the guide:
   SEARCH-GUIDE §5.2 + §4's child row.
 
+- **The unique-index flag** (2.3.0/12 A-4): `@XdStorageObjectSearchIndex(...,
+  unique = true)` vetoes the duplicate by the index's FIRST field at the write
+  side — the named checked refusal («the unique index 'by_name' already holds
+  'alpha' (record 4)»), the same-record update exempt (the own id), the delete
+  frees the key, the null keys multiply (the SQL-standard semantics — the nulls
+  are not indexed), the same-transaction duplicate refuses through the staged
+  seek, and the index resource's write lock serializes the parallel savers (the
+  post-commit holder is visible to the next save's seek). The flag lands in
+  `MODEL.yaml` (the `unique: true` row) — the agent-readable inventory. Pinned by
+  `XdStorageUniqueIndexTest` (7 cells, red-before); the guide: SEARCH-GUIDE §2.
+
 ## [2.2.1] — 2026-12-08
 
 ### Fixed

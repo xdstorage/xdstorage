@@ -63,4 +63,20 @@ public @interface XdStorageObjectSearchIndex {
 /** Lists the joined child indexes.
      * @return child-class indexes joined into this index's query plan (empty = no joins) */
     XdStorageObjectChildSearchIndex[] childrenIndexes() default {};
+
+/**
+     * APPASKS A-4 (docs/tasks/2.3.0/12): the UNIQUE flag over the index's FIRST field
+     * (the seek key). When {@code true}, the write side vetoes the duplicate: the save
+     * of a record whose key already sits in the index refuses with the named
+     * exception («the unique index &lt;name&gt; already holds &lt;value&gt; (record
+     * &lt;id&gt;)» — the checked CRUD bucket), the same-record update is exempt (the
+     * own id), the delete frees the key. The {@code null} key is not indexed — the
+     * multiple nulls are allowed (the SQL-standard semantics). The staged seek inside
+     * the same transaction makes the same-tx duplicate refuse too (the
+     * read-your-own-writes seek); the index resource's write lock serializes the
+     * parallel savers, so the post-commit holder is visible to the next save's seek.
+     *
+     * @return {@code true} when the index's primary key must stay unique
+     */
+    boolean unique() default false;
 }

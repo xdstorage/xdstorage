@@ -778,6 +778,10 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         // а последующий update падал на отсутствующем key-дереве. Идемпотентность повторных
         // save() обеспечивает SearchIndexResource.insert (проверка обратной записи).
         final Map<String, XdStorageSearchIndex> indexes = clInfo.getIndexes();
+        // APPASKS A-4 (docs/tasks/2.3.0/12): the unique-index veto BEFORE the index
+        // maintenance lands — the staged seek sees both the committed and the
+        // same-transaction holders (the read-your-own-writes seek).
+        vetoUniqueConflicts(clInfo, object, transaction, false);
         insert(cl, indexes, object, transaction);
     }
 
@@ -824,8 +828,70 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
 
         final Class<?> cl = object.getClass();
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
+        // APPASKS A-4: the unique-index veto — the own-id update is exempt (the found
+        // record's id equals the updated object's id), the foreign holder vetoes.
+        vetoUniqueConflicts(clInfo, object, transaction, true);
         updateOwnIndexes(clInfo, object, transaction);
         updateParentJoinRecords(clInfo, object, transaction);
+    }
+
+    /**
+     * APPASKS A-4 (docs/tasks/2.3.0/12): the UNIQUE-INDEX VETO. For every declared
+     * {@code unique = true} index, the FIRST field's value (the seek key) is sought in
+     * the index tree; a holder with a foreign id refuses with the named checked
+     * exception (the CRUD contract). The update exempts its own record (the found
+     * id equals the updated object's id — the same-record rebuild is legal). The
+     * null key is not indexed, so it never conflicts (the multiples allowed). The
+     * seek runs in the CALLER's transaction: the committed holders and the staged
+     * same-tx saves are both visible (the read-your-own-writes seek), and the index
+     * resource's write lock serializes the parallel savers — the post-commit holder
+     * is visible to the next save's seek.
+     *
+     * @param clInfo   the entity's class metadata
+     * @param object   the entity being saved/updated
+     * @param transaction the caller's transaction
+     * @param isUpdate {@code true} for the update path (the own-id exemption)
+     * @throws XdStorageException naming the unique index, the value and the holder id
+     */
+    private void vetoUniqueConflicts(final XdStorageClassInfo clInfo, final Object object,
+                                     final XdStorageTransaction transaction, final boolean isUpdate)
+            throws XdStorageException {
+        final Map<String, XdStorageSearchIndex> indexes = clInfo.getIndexes();
+        if (indexes.isEmpty()) {
+            return;
+        }
+        final IXdStorage storage = services.getStorage();
+        for (final XdStorageSearchIndex index : indexes.values()) {
+            if (!index.isUnique() || index.getPrimaryField() == null) {
+                continue;
+            }
+            final Object value = index.getPrimaryField().get(object);
+            if (value == null) {
+                continue; // the null key is not indexed — the multiples are allowed
+            }
+            final XdStorageBTreeId treeId = new XdStorageBTreeId(clInfo.getClazz(), index.getName());
+            final XdStorageBTree tree = loadTreeServingRebuild(treeId, clInfo, index.getName(), storage,
+                    transaction);
+            if (tree == null) {
+                continue; // no tree = no indexed records = nothing to conflict with
+            }
+            restoreSearchKeyTypesIfNeeded(tree, clInfo, index, storage, transaction);
+            final XdStorageSearchIndexKey key = new XdStorageSearchIndexKey(value, null,
+                    XdStorageSearchIndexOperationType.Search);
+            final List<Object> records = tree.find(key, storage, transaction);
+            final Object ownId = clInfo.getIdField() == null ? null : clInfo.getIdField().get(object);
+            for (final Object rec : records) {
+                final XdStorageSearchIndexRecord record = (XdStorageSearchIndexRecord) rec;
+                final boolean ownRecord = isUpdate && ownId != null
+                        && String.valueOf(ownId).equals(String.valueOf(record.getId()));
+                if (!ownRecord) {
+                    throw new XdStorageException("the unique index '" + index.getName() + "' of "
+                            + clInfo.getClazz().getName() + " already holds '" + value + "' (record "
+                            + record.getId() + ") — the unique=true veto refuses the duplicate write"
+                            + (isUpdate ? " (the own-id update is exempt)" : ""));
+                }
+            }
+        }
     }
 
     /**
