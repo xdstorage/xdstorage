@@ -46,6 +46,7 @@ import io.github.xdstorage.search.query.IXdStorageCriterion;
 import io.github.xdstorage.search.query.IXdStorageCriterionOperator;
 import io.github.xdstorage.search.query.IXdStoragePrimaryCriterion;
 import io.github.xdstorage.search.query.XdStorageChildCriterion;
+import io.github.xdstorage.search.query.XdStorageEnumRange;
 import io.github.xdstorage.search.query.XdStorageRange;
 import io.github.xdstorage.search.query.XdStorageSearchQuery;
 import io.github.xdstorage.services.XdStorageServicesLocator;
@@ -1231,6 +1232,18 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         }
     }
 
+    /**
+     * ENUMRANGE (docs/tasks/2.3.0/01): the bound-shape line of a named-order enum
+     * range — the interval plus the order marker (byName/byOrdinal).
+     */
+    private static String describeEnumRangeShape(final IXdStoragePrimaryCriterion primary) {
+        final io.github.xdstorage.search.query.XdStorageEnumRange range =
+                (io.github.xdstorage.search.query.XdStorageEnumRange) primary.getValue();
+        return "primary BETWEEN " + range.getFrom() + ".." + range.getTo() + " "
+                + (range.getOrder() == io.github.xdstorage.search.query.XdStorageEnumRange.Order.BY_NAME
+                        ? "byName" : "byOrdinal");
+    }
+
     private static Object boundOf(final Object rangeValue, final boolean from) {
         if (rangeValue instanceof io.github.xdstorage.search.query.XdStorageRange) {
             final io.github.xdstorage.search.query.XdStorageRange range =
@@ -1323,12 +1336,33 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                     steps.add(describeStep(pair.a));
                     hasSeek = true;
                 } else if (isRangeOperator(pair.a.getOperator())) {
-                    final String shape = describeBoundShape(pair.a);
-                    steps.add("INDEX_RANGE_WALK: " + shape);
-                    if (boundShape == null) {
-                        boundShape = shape;
+                    final Object rangeValue = pair.a.getValue();
+                    if (rangeValue instanceof io.github.xdstorage.search.query.XdStorageEnumRange) {
+                        // ENUMRANGE (docs/tasks/2.3.0/01): the order is named in the API —
+                        // byName plans as the pure bounded walk, byOrdinal labels the
+                        // fetch-filter honestly (the scan-shaped plan).
+                        final io.github.xdstorage.search.query.XdStorageEnumRange enumRange =
+                                (io.github.xdstorage.search.query.XdStorageEnumRange) rangeValue;
+                        final String shape = describeEnumRangeShape(pair.a);
+                        if (enumRange.getOrder()
+                                == io.github.xdstorage.search.query.XdStorageEnumRange.Order.BY_NAME) {
+                            steps.add("INDEX_RANGE_WALK: " + shape + " — the name-ordered bounded walk");
+                        } else {
+                            steps.add("SCAN-SHAPED WALK: " + shape
+                                    + " — ordinal filter over the name-ordered walk — the scan-shaped plan");
+                        }
+                        if (boundShape == null) {
+                            boundShape = shape;
+                        }
+                        hasWalk = true;
+                    } else {
+                        final String shape = describeBoundShape(pair.a);
+                        steps.add("INDEX_RANGE_WALK: " + shape);
+                        if (boundShape == null) {
+                            boundShape = shape;
+                        }
+                        hasWalk = true;
                     }
-                    hasWalk = true;
                 } else {
                     steps.add(describeStep(pair.a));
                     hasScan = true;
@@ -1612,15 +1646,28 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
             toKey = searchBoundKey(value, operator);
             toInclusive = true;
         } else if (operator == IXdStorageCriterionOperator.BETWEEN) {
-            if (!(value instanceof XdStorageRange)) {
-                throw new XdStorageRuntimeException("BETWEEN requires an " + XdStorageRange.class.getSimpleName()
-                        + " criterion value, got " + (value == null ? "null" : value.getClass().getName()));
+            if (value instanceof XdStorageEnumRange) {
+                // ENUMRANGE (docs/tasks/2.3.0/01): byName = the normalized name keys —
+                // the pure bounded walk in the tree's own order; byOrdinal = the FULL
+                // walk, the per-record ordinal filter decides (the bounds prune nothing).
+                final XdStorageEnumRange enumRange = (XdStorageEnumRange) value;
+                if (enumRange.getOrder() == XdStorageEnumRange.Order.BY_NAME) {
+                    fromKey = searchBoundKey(enumRange.getNameFrom(), operator);
+                    fromInclusive = true;
+                    toKey = searchBoundKey(enumRange.getNameTo(), operator);
+                    toInclusive = true;
+                }
+            } else {
+                if (!(value instanceof XdStorageRange)) {
+                    throw new XdStorageRuntimeException("BETWEEN requires an " + XdStorageRange.class.getSimpleName()
+                            + " criterion value, got " + (value == null ? "null" : value.getClass().getName()));
+                }
+                final XdStorageRange range = (XdStorageRange) value;
+                fromKey = searchBoundKey(range.getFrom(), operator);
+                fromInclusive = true;
+                toKey = searchBoundKey(range.getTo(), operator);
+                toInclusive = true;
             }
-            final XdStorageRange range = (XdStorageRange) value;
-            fromKey = searchBoundKey(range.getFrom(), operator);
-            fromInclusive = true;
-            toKey = searchBoundKey(range.getTo(), operator);
-            toInclusive = true;
         } else if (operator == IXdStorageCriterionOperator.IN) {
             // unbounded single walk; membership is decided per record by the operator
         } else {
@@ -1632,7 +1679,9 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         // typed range query validates the ORDER bounds against the declared primary field
         // type BEFORE the walk — a foreign-typed bound fails loudly, never silently-empty;
         // IN stays equals-membership (no order comparison, no validation).
-        if (operator == IXdStorageCriterionOperator.BETWEEN) {
+        if (value instanceof XdStorageEnumRange) {
+            validateEnumRange((XdStorageEnumRange) value, operator, primaryFieldType, clInfo);
+        } else if (operator == IXdStorageCriterionOperator.BETWEEN) {
             final XdStorageRange range = (XdStorageRange) value;
             validateOrderBound(range.getFrom(), operator, primaryFieldType, clInfo);
             validateOrderBound(range.getTo(), operator, primaryFieldType, clInfo);
@@ -1647,7 +1696,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                 public void look(final Comparable key, final Object rec) throws XdStorageException {
 
                     final XdStorageSearchIndexRecord record = (XdStorageSearchIndexRecord) rec;
-                    if (!primaryCriterion.passed(record)) {
+                    if (!recordPassesPrimary(primaryCriterion, record)) {
                         return;
                     }
                     if (criterion == null || criterion.passed(record)) {
@@ -1774,15 +1823,27 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
             toKey = searchBoundKey(value, operator);
             toInclusive = true;
         } else if (operator == IXdStorageCriterionOperator.BETWEEN) {
-            if (!(value instanceof XdStorageRange)) {
-                throw new XdStorageRuntimeException("BETWEEN requires an " + XdStorageRange.class.getSimpleName()
-                        + " criterion value, got " + (value == null ? "null" : value.getClass().getName()));
+            if (value instanceof XdStorageEnumRange) {
+                // ENUMRANGE: the same split as walkRangeCriterion — byName walks the
+                // name range, byOrdinal walks everything and lets the filter decide.
+                final XdStorageEnumRange enumRange = (XdStorageEnumRange) value;
+                if (enumRange.getOrder() == XdStorageEnumRange.Order.BY_NAME) {
+                    fromKey = searchBoundKey(enumRange.getNameFrom(), operator);
+                    fromInclusive = true;
+                    toKey = searchBoundKey(enumRange.getNameTo(), operator);
+                    toInclusive = true;
+                }
+            } else {
+                if (!(value instanceof XdStorageRange)) {
+                    throw new XdStorageRuntimeException("BETWEEN requires an " + XdStorageRange.class.getSimpleName()
+                            + " criterion value, got " + (value == null ? "null" : value.getClass().getName()));
+                }
+                final XdStorageRange range = (XdStorageRange) value;
+                fromKey = searchBoundKey(range.getFrom(), operator);
+                fromInclusive = true;
+                toKey = searchBoundKey(range.getTo(), operator);
+                toInclusive = true;
             }
-            final XdStorageRange range = (XdStorageRange) value;
-            fromKey = searchBoundKey(range.getFrom(), operator);
-            fromInclusive = true;
-            toKey = searchBoundKey(range.getTo(), operator);
-            toInclusive = true;
         } else if (operator == IXdStorageCriterionOperator.IN) {
             // unbounded single walk; membership is decided per record by the operator
         } else {
@@ -1791,7 +1852,9 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
 
         // A2.3 companion: the pre-flight type check (see walkRangeCriterion) — the load-flow
         // executor validates the same way so both range paths fail loudly on foreign bounds.
-        if (operator == IXdStorageCriterionOperator.BETWEEN) {
+        if (value instanceof XdStorageEnumRange) {
+            validateEnumRange((XdStorageEnumRange) value, operator, primaryFieldType, clInfo);
+        } else if (operator == IXdStorageCriterionOperator.BETWEEN) {
             final XdStorageRange range = (XdStorageRange) value;
             validateOrderBound(range.getFrom(), operator, primaryFieldType, clInfo);
             validateOrderBound(range.getTo(), operator, primaryFieldType, clInfo);
@@ -1806,7 +1869,7 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                 public void look(final Comparable key, final Object rec) throws XdStorageException {
 
                     final XdStorageSearchIndexRecord record = (XdStorageSearchIndexRecord) rec;
-                    if (!primaryCriterion.passed(record)) {
+                    if (!recordPassesPrimary(primaryCriterion, record)) {
                         return;
                     }
                     if (criterion == null || criterion.passed(record)) {
@@ -1825,6 +1888,48 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
     }
 
     /** A2.3: the ORDER-bound type pre-flight — see handleRangePrimaryCriterion. */
+    /**
+     * ENUMRANGE (docs/tasks/2.3.0/01): the per-record primary test, enum-range aware —
+     * an {@link XdStorageEnumRange} value replaces the criterion's own passed() with the
+     * named-order interval test (the record value arrives as the constant or its name
+     * string; the range resolves both). Every other criterion keeps its own semantics.
+     */
+    private static boolean recordPassesPrimary(final IXdStoragePrimaryCriterion primaryCriterion,
+                                               final XdStorageSearchIndexRecord record) {
+        final Object value = primaryCriterion.getValue();
+        if (value instanceof XdStorageEnumRange
+                && primaryCriterion.getOperator() == IXdStorageCriterionOperator.BETWEEN) {
+            return ((XdStorageEnumRange) value).recordPasses(record.getPrimaryIndexValue());
+        }
+        return primaryCriterion.passed(record);
+    }
+
+    /**
+     * ENUMRANGE: the query-time gate for the named-order enum range — the indexed field
+     * must be the enum type the range speaks about (a foreign enum class would make the
+     * answer guess a cross-class mapping; a non-enum field has no order contract here).
+     */
+    private void validateEnumRange(final XdStorageEnumRange range, final IXdStorageCriterionOperator operator,
+                                   final Class<?> primaryFieldType, final XdStorageClassInfo clInfo) {
+        if (primaryFieldType == null) {
+            return; // Object-typed fields are not pre-validatable (the walk/filter decide)
+        }
+        final Class<?> declared = boxedType(primaryFieldType);
+        if (!declared.isEnum()) {
+            throw new XdStorageRuntimeException("range operator " + operator + ": the enum range "
+                    + "(XdStorageEnumRange.byName/byOrdinal) requires an enum-typed indexed field; the primary "
+                    + "indexed field of " + clInfo.getClazz().getName() + " is " + declared.getName());
+        }
+        final Object from = range.getFrom();
+        if (from instanceof Enum && !declared.isInstance(from)) {
+            throw new XdStorageRuntimeException("range operator " + operator + ": the enum range bounds ("
+                    + ((Enum<?>) from).getDeclaringClass().getName()
+                    + ") are not the constants of the indexed field's enum type (" + declared.getName()
+                    + ") — the answer would guess a cross-class mapping; declare the range in the "
+                    + "indexed field's own enum");
+        }
+    }
+
     private void validateOrderBound(final Object bound, final IXdStorageCriterionOperator operator,
                                     final Class<?> primaryFieldType, final XdStorageClassInfo clInfo) {
         if (bound == null || primaryFieldType == null) {
@@ -1841,12 +1946,18 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         // explicit order-contract range API = the 2.3.0 design
         // (docs/tasks/2.3.0/01-enum-range-api.md).
         if (declared.isEnum()) {
+            // ENUMBOUNDS 73 + ENUMRANGE (docs/tasks/2.3.0/01): the ambiguous plain-form
+            // bounds keep refusing LOUDLY — the tree's NAME-alphabetical key order and
+            // the enum's declaration-ordinal compareTo disagree, a range answer would
+            // guess an order. The order is now NAMED IN THE API (the 2.3.0 range
+            // contract); the refusal names the forms.
             throw new XdStorageRuntimeException("range operator " + operator
                     + " over the enum-typed indexed field of " + clInfo.getClazz().getName()
-                    + " is not served in 2.2.0: the tree's NAME-alphabetical key order and the enum's "
-                    + "declaration-ordinal compareTo disagree, so a range answer would guess an order. "
-                    + "Filter enums by EQUALS / IN (both bound forms serve); the explicit-order range API "
-                    + "is planned for 2.3.0 (docs/tasks/2.3.0/01-enum-range-api.md)");
+                    + ": the tree's NAME-alphabetical key order and the enum's declaration-ordinal "
+                    + "compareTo disagree, so an unnamed-order range would guess an order. Name the "
+                    + "order in the API: XdStorageEnumRange.byName(from, to) (the name-alphabetical "
+                    + "bounded walk) or XdStorageEnumRange.byOrdinal(from, to) (the declaration-ordinal "
+                    + "fetch-filter); EQUALS / IN serve both bound forms");
         }
         if (!declared.isInstance(bound)) {
             throw new XdStorageRuntimeException("range operator " + operator + ": criterion bound of type "

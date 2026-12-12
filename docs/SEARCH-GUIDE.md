@@ -289,7 +289,7 @@ The matrix (every ✓ cell = the pinned parity with the brute-force filter;
 | **String** (any content) | exact, case-sensitive ✓ | the union of the per-value answers ✓ | the **lexicographic** walk — the content's string order, always |
 | **Numeric** (`Long`/`Integer`/`int`) | numeric match ✓ | numeric ✓ | **numeric** bounds; the inclusive/exclusive per-operator contract (§3.2) ✓ |
 | **String field, numeric-looking values** | the string form ✓; a numeric-typed bound **coerces** (the ladder's numeric pair) ✓ | the values' own form ✓ | the tree order is **still lexicographic** — the same-type rule outranks the look |
-| **enum** | ✓ both forms (the constant and its name) | ✓ both forms (ENUMBOUNDS [73](tasks/2.2.0/73-search-enum-bounds.md): the elements compare through the same ladder — the constants and the name strings serve alike) | ✗ **refused loudly in BOTH forms** (73: the tree's name-alphabetical key order and the enum's declaration-ordinal compareTo disagree — the explicit-order range API = the 2.3.0 design, [2.3.0/01](tasks/2.3.0/01-enum-range-api.md)) |
+| **enum** | ✓ both forms (the constant and its name) | ✓ both forms (ENUMBOUNDS [73](tasks/2.2.0/73-search-enum-bounds.md): the elements compare through the same ladder — the constants and the name strings serve alike) | the **plain forms refuse loudly** (the order unnamed — the message names the API forms); the explicit-order API serves (ENUMRANGE [2.3.0/01](tasks/2.3.0/01-enum-range-api.md)): `XdStorageEnumRange.byName(from, to)` = the name-alphabetical bounded walk, `.byOrdinal(from, to)` = the declaration-ordinal fetch-filter (the scan-shaped plan) — §6 |
 | **null-valued records** | not in the index (the write side skips them); the full `load` serves the record | — | — |
 | **through a child** (`XdStorageChildCriterion`) | `EQUALS` (the deprecated `CONTAINS` alias) — the ladder compare, the SAME normalization as the primary path (§4): the enum ✓ both forms, the numeric ✓, the numeric-typed value coerces | — (no IN exists on the child path — the 2.3.0 tail) | ✗ no range operators exist on the child path (the 2.3.0 tail) |
 
@@ -563,10 +563,11 @@ assertEquals(2, find(storage, Task.class, "by_status",
             // RANGE bounds refuse LOUDLY on an enum index in BOTH forms (ENUMBOUNDS 73):
             // the tree orders the enum keys by NAME alphabetically while the enum's
             // natural compareTo orders by declaration ordinal — a range answer depends
-            // on which order the caller expects, so the engine refuses instead of
-            // guessing. Filter enums by EQUALS / IN (both forms serve); the explicit
-            // order-contract range API = the 2.3.0 design (tasks/2.3.0/01).
-            // EXSURF 78: the range refusal = an OPERATION failure — the checked bucket
+            // on which order the caller expects, so the UNNAMED-ORDER bounds refuse
+            // instead of guessing (ENUMRANGE 01 named the order in the API: byName /
+            // byOrdinal — see the enum-range blocks below). The one-sided range bounds
+            // keep refusing — no order form exists for them. EQUALS / IN serve both
+            // forms. EXSURF 78: the range refusal = an OPERATION failure — the checked bucket
             org.junit.jupiter.api.Assertions.assertThrows(
                     io.github.xdstorage.exceptions.XdStorageException.class,
                     () -> count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
@@ -580,12 +581,56 @@ assertEquals(2, find(storage, Task.class, "by_status",
             
 ```
 
+**RANGE with the order NAMED IN THE API serves** (ENUMRANGE
+[2.3.0/01](tasks/2.3.0/01-enum-range-api.md)). Two orders — the caller picks one,
+the engine never guesses:
+
+- `XdStorageEnumRange.byName(from, to)` — the **NAME-alphabetical order**, the
+  tree's own order: the pure bounded walk (the fastest form; both bounds = two
+  constants of one enum class or two name strings, ONE form per range);
+- `XdStorageEnumRange.byOrdinal(from, to)` — the **declaration-ordinal order**
+  (the enum's natural `compareTo`): a per-record fetch-filter over the
+  name-ordered walk — the scan-shaped plan, labeled honestly by `explain()`;
+  both bounds = two constants of ONE class.
+
+```java
+            // [guide: enum-range-byname]
+            // byName = the NAME-alphabetical bounded walk (the tree's own order):
+            // DONE < IN_PROGRESS < TODO — the inclusive [DONE..TODO] covers all three names
+            assertEquals(4, count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
+                            IXdStorageCriterionOperator.BETWEEN,
+                            XdStorageEnumRange.byName(TaskStatus.DONE, TaskStatus.TODO))),
+                    "byName = the name-alphabetical walk — the tree's own order");
+            // [guide: enum-range-byname]
+            // [guide: enum-range-byordinal]
+            // byOrdinal = the DECLARATION-ordinal fetch-filter over the walk (the
+            // scan-shaped plan in explain()): TODO(0)..IN_PROGRESS(1) = 3 records
+            assertEquals(3, count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
+                            IXdStorageCriterionOperator.BETWEEN,
+                            XdStorageEnumRange.byOrdinal(TaskStatus.TODO, TaskStatus.IN_PROGRESS))),
+                    "byOrdinal = the declaration-ordinal filter — TODO and IN_PROGRESS");
+            // [guide: enum-range-byordinal]
+            // [guide: enum-range-refuse]
+            // the ambiguous plain-form bounds refuse loudly — the message names the forms
+            org.junit.jupiter.api.Assertions.assertThrows(
+                    io.github.xdstorage.exceptions.XdStorageException.class,
+                    () -> count(storage, Task.class, "by_status", new XdStoragePrimaryCriterion(
+                            IXdStorageCriterionOperator.BETWEEN, new XdStorageRange("DONE", "TODO"))),
+                    "the unnamed-order range refuses naming byName/byOrdinal");
+            // [guide: enum-range-refuse]
+```
+
+The mixed bound forms (a constant on one end, a string on the other), the
+cross-class bounds and the numeric bounds refuse at construction; the numeric
+bounds over an enum tree keep the 2.2.0 loud refusal (the genuinely foreign
+types). The one-sided range bounds (`GT`/`GTE`/`LT`/`LTE` over an enum) keep
+refusing — no order form exists for them.
+
 The practical recipe: **filter enums by EQUALS and IN** (both bound forms serve);
-ORDER BY over a single-value answer orders the ties by id. An explicit order
-contract for the enum ranges (the name-alphabetical vs the declaration ordinal) is
-the 2.3.0 design work — [2.3.0/01-enum-range-api.md](tasks/2.3.0/01-enum-range-api.md);
-the runner pins the landed behavior
-(`SearchGuideExamplesTest.enumEqualsAnswersBothForms`, `.enumRangeBoundsAreNotServed`).
+range answers name the order in the API (`byName`/`byOrdinal`); ORDER BY over a
+single-value answer orders the ties by id. The runner pins the landed behavior
+(`SearchGuideExamplesTest.enumEqualsAnswersBothForms`, `.enumRangeBoundsAreNotServed`,
+`.enumRangeExplicitOrdersServe`).
 
 ## 7. Null values
 
