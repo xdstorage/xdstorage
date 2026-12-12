@@ -56,6 +56,8 @@ public interface IXdStorageChildCriterionOperator {
         if (operator == LT) return "LT";
         if (operator == LTE) return "LTE";
         if (operator == BETWEEN) return "BETWEEN";
+        if (operator == IS_NULL) return "IS_NULL";
+        if (operator == IS_NOT_NULL) return "IS_NOT_NULL";
         if (operator == CONTAINS) return "CONTAINS";
         return String.valueOf(operator);
     }
@@ -170,6 +172,46 @@ public interface IXdStorageChildCriterionOperator {
                 }
                 if (compareForRange(objectValue, range.getFrom(), "BETWEEN lower") >= 0
                         && compareForRange(objectValue, range.getTo(), "BETWEEN upper") <= 0) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    };
+
+    /** APPASKS A-5: passes when the child field is ABSENT for this record — no copies
+     * at all (the records without this child = the back-reference null) or every copy
+     * carries a null value. The honest null: {@code null} to {@code null}, never a
+     * string form. */
+    IXdStorageChildCriterionOperator IS_NULL = new IXdStorageChildCriterionOperator() {
+        @Override
+        public boolean passed(final XdStorageSearchIndexRecord record, final String childFieldName, final Class<?> cl,
+                final String fieldName, final Object value) {
+            final Collection<Object> indexValue = record.getChildFieldValue(childFieldName, cl, fieldName);
+            if (indexValue == null || indexValue.isEmpty()) {
+                return true; // the absence of the copies IS the null
+            }
+            for (final Object objectValue : indexValue) {
+                if (objectValue != null) {
+                    return false;
+                }
+            }
+            return true;
+        }
+    };
+
+    /** APPASKS A-5: passes when at least one child copy carries a non-null value for
+     * the field (the copies exist AND the field is present in at least one of them). */
+    IXdStorageChildCriterionOperator IS_NOT_NULL = new IXdStorageChildCriterionOperator() {
+        @Override
+        public boolean passed(final XdStorageSearchIndexRecord record, final String childFieldName, final Class<?> cl,
+                final String fieldName, final Object value) {
+            final Collection<Object> indexValue = record.getChildFieldValue(childFieldName, cl, fieldName);
+            if (indexValue == null) {
+                return false;
+            }
+            for (final Object objectValue : indexValue) {
+                if (objectValue != null) {
                     return true;
                 }
             }

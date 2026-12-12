@@ -47,6 +47,7 @@ import io.github.xdstorage.search.query.IXdStorageCriterionOperator;
 import io.github.xdstorage.search.query.IXdStoragePrimaryCriterion;
 import io.github.xdstorage.search.query.XdStorageChildCriterion;
 import io.github.xdstorage.search.query.XdStorageEnumRange;
+import io.github.xdstorage.search.query.XdStorageNullCriterion;
 import io.github.xdstorage.search.query.XdStorageRange;
 import io.github.xdstorage.search.query.XdStorageSearchQuery;
 import io.github.xdstorage.services.XdStorageServicesLocator;
@@ -1044,6 +1045,16 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
 
         final IXdStorage storage = services.getStorage();
 
+        // APPASKS A-5 (docs/tasks/2.3.0/12): the null criteria drive the dedicated
+        // routing — the index cannot see the null-keyed records (the write side skips
+        // them), so IS NULL scans the class data honestly and IS NOT NULL over a
+        // declared field walks the index.
+        final List<XdStorageNullCriterion> nullCriteria = extractNullCriteria(query);
+        if (!nullCriteria.isEmpty()) {
+            validateNullCriteria(nullCriteria, clInfo);
+            return searchByNullCriteria(cl, nullCriteria, clInfo, index, indexName, policy, storage, transaction);
+        }
+
         final XdStorageBTreeId searchBTreeId = new XdStorageBTreeId(clInfo.getClazz(), indexName);
 
         final XdStorageBTree tree = loadTreeServingRebuild(searchBTreeId, clInfo, indexName, storage, transaction);
@@ -1067,6 +1078,138 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         final List<T> result = new ArrayList<>(selection.size());
         result.addAll(selection.values());
         return result;
+    }
+
+    // =========================================================================
+    // APPASKS A-5 (docs/tasks/2.3.0/12): the null-criterion routing. IS NULL = the
+    // honest class scan (the null keys are not indexed — the index cannot see them);
+    // IS NOT NULL over a DECLARED index field = the full index walk (every indexed
+    // record carries a value); the undeclared-field directions = the honest scan.
+    // =========================================================================
+
+    /** Extracts the standalone null criteria; a mixed query (a null criterion beside
+     * a primary or another criterion type) refuses loudly — the null scan is a
+     * dedicated plan, not a filter stage. */
+    private List<XdStorageNullCriterion> extractNullCriteria(final XdStorageSearchQuery query) {
+        final List<XdStorageNullCriterion> nulls = new ArrayList<>();
+        for (final XdStoragePair<IXdStoragePrimaryCriterion, IXdStorageCriterion> pair : query.getCriterions()) {
+            if (pair.b instanceof XdStorageNullCriterion) {
+                if (pair.a != null) {
+                    throw new XdStorageRuntimeException("the null criterion drives the class scan — it cannot "
+                            + "be combined with a primary index criterion in one query");
+                }
+                nulls.add((XdStorageNullCriterion) pair.b);
+            } else if (!nulls.isEmpty() && pair.b != null) {
+                throw new XdStorageRuntimeException("the null criterion drives the class scan — it cannot be "
+                        + "combined with the other criteria in one query");
+            }
+        }
+        return nulls;
+    }
+
+    /** The null-criterion field must exist in the model — the unknown name refuses
+     * naming the class and the field (the mirror of the unknown-indexName refusal). */
+    private void validateNullCriteria(final List<XdStorageNullCriterion> nullCriteria,
+                                      final XdStorageClassInfo clInfo) throws XdStorageException {
+        for (final XdStorageNullCriterion criterion : nullCriteria) {
+            if (!clInfo.getFields().containsKey(criterion.getFieldName())) {
+                throw new XdStorageException("the null criterion names an unknown field '"
+                        + criterion.getFieldName() + "' of class " + clInfo.getClazz().getName()
+                        + " — declare the field in the model or fix the name");
+            }
+        }
+    }
+
+    /** Whether the field answers from the index record (the primary key or a declared
+     * secondary) — the IS NOT NULL walk serves exactly these. */
+    private boolean isDeclaredIndexField(final XdStorageSearchIndex index, final String fieldName) {
+        if (index.getPrimaryField() != null && fieldName.equals(index.getPrimaryField().getName())) {
+            return true;
+        }
+        return index.getFieldAccesors().containsKey(fieldName);
+    }
+
+    /** The per-record null-criteria test over an index record (the walk branch). */
+    private boolean nullCriteriaPassRecord(final List<XdStorageNullCriterion> nullCriteria,
+                                           final XdStorageSearchIndex index,
+                                           final XdStorageSearchIndexRecord record) {
+        for (final XdStorageNullCriterion criterion : nullCriteria) {
+            final Object value;
+            if (index.getPrimaryField() != null
+                    && index.getPrimaryField().getName().equals(criterion.getFieldName())) {
+                value = record.getPrimaryIndexValue();
+            } else {
+                value = record.getFieldValue(criterion.getFieldName());
+            }
+            if (!criterion.passedValue(value)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** A-5: the null-criteria search — the walk branch (every criterion inverted over
+     * a declared field) or the honest class-data scan. The scan reads the class
+     * fragments in the caller's transaction (the StoreAsClassObjects layout; the other
+     * layouts refuse loudly — the fragment walk does not serve them). */
+    @SuppressWarnings("unchecked")
+    private <T> Collection<T> searchByNullCriteria(final Class<T> cl, final List<XdStorageNullCriterion> nullCriteria,
+                                                   final XdStorageClassInfo clInfo, final XdStorageSearchIndex index,
+                                                   final String indexName, final XdStoragePolicy policy,
+                                                   final IXdStorage storage, final XdStorageTransaction transaction)
+            throws XdStorageException {
+        final Map<Object, T> selection = new HashMap<>();
+        boolean walkServed = true;
+        for (final XdStorageNullCriterion criterion : nullCriteria) {
+            if (!criterion.isInverted() || !isDeclaredIndexField(index, criterion.getFieldName())) {
+                walkServed = false;
+            }
+        }
+        if (walkServed) {
+            final XdStorageBTree tree = loadTreeServingRebuild(new XdStorageBTreeId(clInfo.getClazz(), indexName),
+                    clInfo, indexName, storage, transaction);
+            if (tree != null) {
+                restoreSearchKeyTypesIfNeeded(tree, clInfo, index, storage, transaction);
+                tree.readRange(null, true, null, true, storage, transaction,
+                        new IXdStorageBTreeViewer() {
+                    @Override
+                    public void look(final Comparable key, final Object rec) throws XdStorageException {
+                        final XdStorageSearchIndexRecord record = (XdStorageSearchIndexRecord) rec;
+                        if (nullCriteriaPassRecord(nullCriteria, index, record)) {
+                            fetchIntoResult(policy, clInfo, selection, record, transaction);
+                        }
+                    }
+                });
+            }
+            return new ArrayList<>(selection.values());
+        }
+        // the honest class scan — the CLASS-level index resource (the same read the
+        // facade's full load serves: the fragments + the journal replay = the live
+        // transaction state; a direct fragment-file walk would miss the un-checkpointed
+        // deltas). The other storage layouts refuse loudly.
+        if (clInfo.getPolicy() != XdStoragePolicy.StoreAsClassObjects) {
+            throw new XdStorageException("the null scan serves the " + XdStoragePolicy.StoreAsClassObjects
+                    + " layout; the class " + clInfo.getClazz().getName() + " uses " + clInfo.getPolicy()
+                    + " — filter the nulls in the application");
+        }
+        final IXdStorageIndexDaoResource classIndex = services.getResourcesManager()
+                .lockIndexResource(clInfo, transaction);
+        for (final Object recordObject : classIndex.read(transaction)) {
+            boolean passes = true;
+            for (final XdStorageNullCriterion criterion : nullCriteria) {
+                final XdStorageObjectField field = clInfo.getFields().get(criterion.getFieldName());
+                final Object value = field == null ? null : field.get(recordObject);
+                if (!criterion.passedValue(value)) {
+                    passes = false;
+                    break;
+                }
+            }
+            if (passes) {
+                final Object id = clInfo.getIdField() == null ? null : clInfo.getIdField().get(recordObject);
+                selection.put(id == null ? recordObject : id, (T) recordObject);
+            }
+        }
+        return new ArrayList<>(selection.values());
     }
 
     /**
@@ -1139,6 +1282,15 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
 
         final XdStoragePolicy policy = clInfo.getPolicy();
         final IXdStorage storage = services.getStorage();
+        // APPASKS A-5: the null criteria route before the tree work (the count shares
+        // the scan/walk semantics of the load path — the honest class scan or the
+        // full index walk).
+        final List<XdStorageNullCriterion> nullCriteriaCount = extractNullCriteria(query);
+        if (!nullCriteriaCount.isEmpty()) {
+            validateNullCriteria(nullCriteriaCount, clInfo);
+            return searchByNullCriteria(cl, nullCriteriaCount, clInfo, index, indexName, policy, storage,
+                    transaction).size();
+        }
         final XdStorageBTree tree = loadTreeServingRebuild(new XdStorageBTreeId(clInfo.getClazz(), indexName),
                 clInfo, indexName, storage, transaction);
         if (tree == null) {
@@ -1385,7 +1537,30 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         boolean hasScan = false;
 
         String structuralReason = null;
-        if (!treeAvailable) {
+        // APPASKS A-5: the null criteria classify before everything — the walk branch
+        // (the inverted criteria over the declared fields) or the honest NULL_SCAN.
+        final List<XdStorageNullCriterion> nullCriteria = extractNullCriteria(query);
+        if (!nullCriteria.isEmpty()) {
+            boolean walkServed = true;
+            String shape = null;
+            for (final XdStorageNullCriterion criterion : nullCriteria) {
+                shape = (shape == null ? "" : shape + "; ")
+                        + criterion.getFieldName() + (criterion.isInverted() ? " IS NOT NULL" : " IS NULL");
+                if (!criterion.isInverted() || !isDeclaredIndexField(index, criterion.getFieldName())) {
+                    walkServed = false;
+                }
+            }
+            if (walkServed) {
+                steps.add("INDEX_RANGE_WALK: " + shape
+                        + " — every indexed record carries a non-null value — the full index walk");
+                boundShape = shape;
+                hasWalk = true;
+            } else {
+                steps.add("NULL_SCAN: " + shape + " — the null values are not indexed — the honest class scan");
+                hasScan = true;
+                structuralReason = shape + " — the null scan";
+            }
+        } else if (!treeAvailable) {
             steps.add("SCAN: the search index tree is not built yet (no indexed records)");
             structuralReason = "the search index tree is not built yet (no indexed records) — scan";
             hasScan = true;
