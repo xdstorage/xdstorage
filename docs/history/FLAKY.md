@@ -434,6 +434,7 @@ the box with a second Maven build — and 10/10 isolated on `main`.
   red, the cloner leg red) → GREEN. The storm hammer pre-fix 1/12 → post-fix 0/12.
 
 | `XdStorageW1JournalTest.testTornTailDiscarded` | the while-open copy (the crash proxy) catches the ID-INDEX base file mid-write → the torn `indexes/<Class>/index.yaml` → the loud S-1 refusal at the reopen | **CLOSED 2026-12-04 (IDXREC 55, the rebuild-from-data landed)**: the row was the FINDING, not the flake — the torn index base now RECOVERS (the journal replay, then the rebuild from the data fragments; the pins in `XdStorageIndexRecoveryGapPinTest`), so the W1 premise (the copy replays clean) holds for the INDEX path too | R-1, R-50 | The recovery matrix: the intact journal replays; the emptied journal + the torn base rebuilds from the data; the data destroyed = the loud refusal (nothing recoverable). |
+| `XdStorageForeignKeyChurnStressTest.parentDeleteRacesChildAttach` | the Windows CI runner: the racers' engine-write retries under the delete/attach race exceeded the 120s `future.get` budget; `shutdownNow` interrupt does not stop the engine-op retry loops → «load workers did not stop» (the suite 2219/1f on 2026-12-12; the Linux green the same day) | ~1 isolated Windows run (fixed) | R-59 (the racer budget 120 → 240, the Windows-CI headroom aligned with the method-level @Timeout(240)) | **FIXED** (the local green 2.2s) |
 
 ## The RC annotations
 

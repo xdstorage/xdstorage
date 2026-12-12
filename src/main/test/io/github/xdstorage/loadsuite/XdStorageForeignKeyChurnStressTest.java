@@ -769,7 +769,9 @@ public class XdStorageForeignKeyChurnStressTest {
                     attached.add(rig.write((s, tx) -> attach(s, tx, parentId), MAX_ATTEMPTS));
                     return null;
                 });
-                runConcurrently(racers, 120);
+                // 240 = the Windows-CI headroom (the runner is slower than the dev box;
+                // R-57: the racers' write retries exceeded the 120s budget there)
+                runConcurrently(racers, 240);
 
                 // The legal outcomes: B committed first (A's retried delete then removes three
                 // children), or A committed first (B is refused, re-reads, finds the parent
