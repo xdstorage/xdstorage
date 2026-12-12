@@ -84,6 +84,19 @@ public interface IXdStorageSearchManager {
     void insert(Collection<?> objects, XdStorageTransaction transaction) throws XdStorageException;
 
     /**
+     * APPASKS A-6: the one-shot index build for a DEFERRED batch — the records are
+     * already data-persisted in the caller's transaction (the ids assigned); the
+     * unique pre-checks run first (the in-batch duplicates + the committed holders
+     * veto the whole batch), then the per-index resource locks hoist out of the
+     * loop and the batch's index records land in one pass.
+     *
+     * @param objects     the batch (the same class as the declared indexes)
+     * @param transaction the caller's transaction
+     * @throws XdStorageException naming the unique index and the holder on a conflict
+     */
+    void insertDeferredBatch(Collection<?> objects, XdStorageTransaction transaction) throws XdStorageException;
+
+    /**
      * Re-indexes one object after a change, inside the caller's transaction. The object
      * must already be indexed.
      *

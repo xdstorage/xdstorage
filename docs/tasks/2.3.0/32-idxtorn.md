@@ -8,9 +8,11 @@ the tree file replaced by the fresh rebuild — the routing proof in the pin);
 the filed «invalid state» death does NOT reproduce in-process (the reframe's
 prediction confirmed — the routing + the reader's sentinel family cover the
 shape), the routing now names itself in the log (the WARN). THE A-6 LEG
-measured: the deferred-index ratio = 2.64× (the design round qualifies per the
-mission's ≥2× rule) — the shape + the risks recorded below, the implementation
-= the separate task, NEEDS THE OWNER'S GO. The cross-process kill repro stays
+measured: the deferred-index ratio = 2.64× (the design round qualified) — and
+LANDED on the owner's go (2026-12-12): save(Collection, tx, deferIndexes) +
+insertDeferredBatch, the batch-level unique veto, pinned ×3; THE LANDED measured
+gain = 1.13× (the hoisted-lock shape) — the ≥2× stays with the in-tx rebuild
+variant (the deep leg, recorded below) The cross-process kill repro stays
 the unreproduced-by-a-test shape (the reframe stands; the routing pin covers
 the recovery regardless of how the torn file arose).
 
@@ -95,6 +97,30 @@ SEPARATE task, needs the owner's go):**
   whole collection stages before the one-shot build.
 - The estimate at the measured numbers: the 500-record catalog seeds ~2.6×
   faster; the agent-memory bulk import (the 71-record shape) scales the same way.
+
+## The A-6 LANDED implementation (2026-12-12, the owner's go executed)
+
+`save(Collection, tx, deferIndexes=true)` LANDED (the facade + the engine
+`insertDeferredBatch`): the data-only batch save (the id index, the journal, the
+FK and the AutoSave cascade maintain as usual), the UNIQUE pre-checks BEFORE the
+build (the in-batch duplicates + the committed holders veto the WHOLE batch —
+the recorded granularity loss), the per-index resource lock HOISTED out of the
+loop, the indexes serve in the caller's tx as soon as the call returns. Pinned
+by `XdStorageDeferredSaveTest` ×3 (the serve-in-tx + the reopen, the batch-level
+unique veto ×2, the speed cell), red-before (the compile-red on the missing
+overload).
+
+**The LANDED measured numbers** (the same instrument, N=500/tx, best of 3):
+W_with 25.78 ms; the deferred **22.76 ms** = **1.13×** — the ≥2× NOT met by the
+hoisted-lock shape. The honest attribution: the rebuild's 1.32 ms comes from the
+FRESH trees built under its OWN internal transaction — the staged-overlay growth
+of the caller's-transaction inserts dominates the batch build, and the raw
+fragment walk misses the un-checkpointed batch (the A-5 lesson), so the full
+one-shot needs the in-tx rebuild variant (the deep leg: the overlay-aware fresh
+trees under the caller's tx). THE REMAINING LEG = the follow-up design/impl task;
+the landed API is real and safe (the batch veto + the hoisted locks + the 13%
+measured gain + the honest contracts), the deferred-index ceiling stays at
+W_without + T_rebuild ≈ 2.4×.
 
 ## References
 

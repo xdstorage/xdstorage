@@ -195,6 +195,34 @@ public interface IXdStorage {
     void save(Collection<?> objects, IXdStorageTransaction transaction) throws XdStorageException;
 
     /**
+     * APPASKS A-6 (docs/tasks/2.3.0/12; the design = 32's appendix): the
+     * DEFERRED-INDEX batch save. The records land data-only (the id index, the
+     * journal and the FK trees maintain as usual), then the search indexes build
+     * ONCE for the whole batch — the per-index resource lock hoisted out of the
+     * loop (the measured 13× gap to the per-record maintenance). The unique
+     * pre-checks run BEFORE the build — the in-batch duplicates and the committed
+     * holders veto the WHOLE batch (the per-record granularity is the recorded
+     * price of the deferred mode); the reads inside the transaction answer through
+     * the indexes as soon as this method returns.
+     *
+     * @param objects      the records to persist (one entity class per call)
+     * @param transaction  the caller's transaction
+     * @param deferIndexes {@code true} = the one-shot index build after the batch;
+     *                     {@code false} = the exact per-record behavior of
+     *                     {@link #save(Collection, IXdStorageTransaction)}
+     * @throws XdStorageException on any record failure (the whole batch refuses)
+     */
+    default void save(Collection<?> objects, IXdStorageTransaction transaction, boolean deferIndexes)
+            throws XdStorageException {
+        if (!deferIndexes) {
+            save(objects, transaction);
+            return;
+        }
+        throw new XdStorageException("the deferred-index batch save is not supported by this storage "
+                + "implementation — the real engine serves it (APPASKS A-6)");
+    }
+
+    /**
      * Answers whether an object with the given id exists. Requires an open transaction —
      * see {@link #save(Object)}.
      *

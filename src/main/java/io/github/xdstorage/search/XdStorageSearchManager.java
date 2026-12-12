@@ -831,6 +831,65 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         }
     }
 
+    /**
+     * APPASKS A-6 (docs/tasks/2.3.0/12; the design = 32's appendix): the one-shot
+     * index build for a DEFERRED batch. The records are already data-persisted in
+     * the caller's transaction (the ids assigned by the facade's insert). Two
+     * phases: (1) the UNIQUE pre-checks — the seek veto per record against the
+     * tree (the committed + the staged holders) AND the in-batch value dedup (the
+     * batch's earlier records are not indexed yet — the in-memory set catches the
+     * intra-batch duplicates); a conflict refuses the WHOLE batch (the recorded
+     * granularity loss of the deferred mode). (2) the batch inserts with the
+     * per-index resource lock HOISTED out of the loop — the measured 13× gap to
+     * the per-record maintenance (the rebuild's bulk-insert shape).
+     */
+    @Override
+    public void insertDeferredBatch(final Collection<?> objects, final XdStorageTransaction transaction)
+            throws XdStorageException {
+        if (objects == null || objects.isEmpty()) {
+            return;
+        }
+        final Class<?> cl = objects.iterator().next().getClass();
+        final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
+        final Map<String, XdStorageSearchIndex> indexes = clInfo.getIndexes();
+
+        // ── 1. the unique pre-checks (the whole-batch veto contract)
+        for (final XdStorageSearchIndex index : indexes.values()) {
+            if (!index.isUnique() || index.getPrimaryField() == null) {
+                continue;
+            }
+            final java.util.Set<String> seen = new java.util.HashSet<>();
+            for (final Object object : objects) {
+                if (object == null) {
+                    continue;
+                }
+                final Object value = index.getPrimaryField().get(object);
+                if (value == null) {
+                    continue; // the null keys are not indexed — the multiples allowed
+                }
+                if (!seen.add(String.valueOf(value))) {
+                    throw new XdStorageException("the unique index '" + index.getName() + "' of "
+                            + clInfo.getClazz().getName() + " already holds '" + value
+                            + "' within the deferred batch — the whole batch vetoes (the deferred "
+                            + "mode checks uniqueness per batch, not per record)");
+                }
+                vetoUniqueConflicts(clInfo, object, transaction, false);
+            }
+        }
+
+        // ── 2. the hoisted-lock batch inserts (the rebuild's bulk shape)
+        for (final XdStorageSearchIndex index : indexes.values()) {
+            final IXdStorageSearchIndexDaoResource searchIndexResource = services.getResourcesManager()
+                    .lockSearchIndexResource(clInfo, index.getName(), transaction);
+            for (final Object object : objects) {
+                if (object == null) {
+                    continue;
+                }
+                searchIndexResource.insert(buildIndexRecord(index, object, transaction), transaction);
+            }
+        }
+    }
+
     @Override
     public void update(final Object object, final XdStorageTransaction transaction) throws XdStorageException {
 

@@ -89,6 +89,7 @@ public class XdStorageBulkIndexMeasure {
         long withBest = Long.MAX_VALUE;
         long withoutBest = Long.MAX_VALUE;
         long rebuildBest = Long.MAX_VALUE;
+        long deferredBest = Long.MAX_VALUE;
         for (int run = 0; run <= runs; ++run) {
             // W_with
             final IXdFileStorage withStorage = XdStorageProvider.newOrGetFileStorage("bulk-with-" + run,
@@ -116,14 +117,25 @@ public class XdStorageBulkIndexMeasure {
             final long tRebuild = System.nanoTime() - w3;
             rebuildStorage.shutdown();
 
+            // W_deferred (the LANDED deferred-index mode: the data-only saves + the
+            // one-shot batch build inside the same transaction)
+            final IXdFileStorage deferredStorage = XdStorageProvider.newOrGetFileStorage("bulk-def-" + run,
+                    work.resolve("def-" + run).toString(), XdStorageConfig.builder().build());
+            final long w4 = System.nanoTime();
+            bulkSaveDeferred(deferredStorage, BulkIdxDoc.class);
+            final long wDeferred = System.nanoTime() - w4;
+            deferredStorage.shutdown();
+
             if (run == 0) {
                 System.out.println("warm run discarded: with=" + wWith / 1_000_000 + " ms, without="
-                        + wWithout / 1_000_000 + " ms, rebuild=" + tRebuild / 1_000_000 + " ms");
+                        + wWithout / 1_000_000 + " ms, rebuild=" + tRebuild / 1_000_000 + " ms, deferred="
+                        + wDeferred / 1_000_000 + " ms");
                 continue;
             }
             withBest = Math.min(withBest, wWith);
             withoutBest = Math.min(withoutBest, wWithout);
             rebuildBest = Math.min(rebuildBest, tRebuild);
+            deferredBest = Math.min(deferredBest, wDeferred);
         }
 
         final double withMs = withBest / 1_000_000.0;
@@ -135,8 +147,32 @@ public class XdStorageBulkIndexMeasure {
         System.out.println("W_without (the data-side floor)              = " + withoutMs + " ms");
         System.out.println("T_rebuild (the one-shot tree build)          = " + rebuildMs + " ms");
         System.out.println("The deferred estimate = W_without + T_rebuild = " + deferredEstimate + " ms");
-        System.out.println("The ratio W_with / deferred = "
-                + String.format("%.2f", withMs / deferredEstimate) + "x (the design round needs >= 2.00x)");
+        final double deferredMs = deferredBest / 1_000_000.0;
+        System.out.println("W_deferred (the LANDED deferred mode)         = " + deferredMs + " ms");
+        System.out.println("The LANDED ratio W_with / W_deferred = "
+                + String.format("%.2f", withMs / deferredMs) + "x");
+    }
+
+    private static void bulkSaveDeferred(final IXdFileStorage storage, final Class<?> cl) throws Exception {
+        final IXdStorageTransaction tx = storage.beginTransaction(600_000L);
+        try {
+            final List<Object> records = new ArrayList<>();
+            for (int n = 0; n < N; ++n) {
+                final Object doc = cl.getDeclaredConstructor().newInstance();
+                final java.lang.reflect.Field idField = findField(cl, "id");
+                idField.setAccessible(true);
+                idField.set(doc, (long) n);
+                final java.lang.reflect.Field codeField = findField(cl, "code");
+                codeField.setAccessible(true);
+                codeField.set(doc, "c-" + n);
+                records.add(doc);
+            }
+            storage.save(records, tx, true);
+            tx.commit();
+        } catch (final Exception failure) {
+            tx.rollback();
+            throw failure;
+        }
     }
 
     private static void bulkSave(final IXdFileStorage storage, final Class<?> cl, final String indexName)

@@ -405,6 +405,21 @@ class XdStorage implements IXdFileStorage {
 
     @Override
     public void save(final Collection<?> objects, final IXdStorageTransaction transaction) throws XdStorageException {
+        saveCollection(objects, transaction, false);
+    }
+
+
+    @Override
+    public void save(final Collection<?> objects, final IXdStorageTransaction transaction,
+            final boolean deferIndexes) throws XdStorageException {
+        // the data-side path is IDENTICAL (the id index, the journal, the FK, the
+        // cascade); the deferred mode skips the per-record search-index insert and
+        // runs the one-shot batch build after the loop (the ids assigned by then).
+        saveCollection(objects, transaction, deferIndexes);
+    }
+
+    private void saveCollection(final Collection<?> objects, final IXdStorageTransaction transaction,
+            final boolean deferIndexes) throws XdStorageException {
         if (objects == null)
             throw new XdStorageException("objects collection cannot be null");
         if (transaction == null)
@@ -450,7 +465,7 @@ class XdStorage implements IXdFileStorage {
                         final IXdStorageIndexDaoResource resource = resourcesManager.lockIndexResource(clInfo, tx);
                         resource.insert(object, tx);
 
-                        if (searchManager.hasIndex(object)) {
+                        if (!deferIndexes && searchManager.hasIndex(object)) {
                             searchManager.insert(object, tx);
                         }
                     } else if (policy == XdStoragePolicy.StoreAsSingleObject) {
@@ -461,7 +476,7 @@ class XdStorage implements IXdFileStorage {
                         final IXdStorageDaoResource resource = resourcesManager.lockObjectResource(object, tx);
                         resource.insert(object, tx);
 
-                        if (searchManager.hasIndex(object)) {
+                        if (!deferIndexes && searchManager.hasIndex(object)) {
                             searchManager.insert(object, tx);
                         }
                     } else {
@@ -488,8 +503,15 @@ class XdStorage implements IXdFileStorage {
             if (exceptions[0] != null)
                 throw exceptions[0];
 
-            log.debug("saved collection of {} ({} objects) by tx {}", objects.iterator().hasNext() ? objects.iterator()
-                    .next().getClass().getSimpleName() : "?", objects.size(), transaction.getTransactionId());
+            // APPASKS A-6: the one-shot index build AFTER the data landed (the ids
+            // assigned, the fragments staged) — the whole batch, the caller's tx.
+            if (deferIndexes) {
+                searchManager.insertDeferredBatch(objects, tx);
+            }
+
+            log.debug("saved collection of {} ({} objects, deferredIndexes={}) by tx {}",
+                    objects.iterator().hasNext() ? objects.iterator().next().getClass().getSimpleName() : "?",
+                    objects.size(), deferIndexes, transaction.getTransactionId());
         } finally {
             txManager.decrementActiveThreads(transaction.getTransactionId());
             txManager.leaveStagedWrite();
