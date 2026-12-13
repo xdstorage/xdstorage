@@ -106,6 +106,22 @@ artifact; the search surfaced the right rule note but the model didn't read it.
 The cross-role correction written beside by zcode (id=132, the append-only flow
 demonstrated). 144 s, 55.6k prompt over 6 rounds.
 
+THE TASK GRAPH (2026-12-13, the owner's «references — возможностями нашего
+хранилища»): the docs/tasks estate IN the shared base — TaskEntry (the nodes:
+the slug with the name part — the 2.1.0 double-34; the typed TaskStatus + the
+statusNote provenance apart; by_slug/by_train/by_status) + TaskLink (the edges:
+the slug references, the ONE direction stored — the backlink = the by_to SEEK;
+NOT an FK cascade — the edge = one small save; by_from/by_to = MULTIIDX 34 live).
+TDD red→green: XdTaskGraphTest 3/3 (the node seeks, the edge both directions +
+the enum round-trip, the supersedes payload). The importer (scripts/
+tasks_import.py, the projection purity — the stale-delta deletion on the re-run):
+174 nodes + 122 edges, 0 failures, 9 OPEN (the 2.3.0 open set exact) / 165 DONE.
+The harness = EIGHT tools (+memory_tasks, +memory_links dir=to = the backlinks).
+The traps filed in the round memory: the task frontmatter has NO closing fence
+(the blank line ends it — the first import mis-parsed every status to the OPEN
+default, the verify cell caught it); the declare-on-first-save schema seed =
+one direct-open between the sidecar generations.
+
 ## References
 
 - docs/tasks/2.3.0/30-qwen-memory-experiment.md — the v1 dump-and-ask (the baseline);
