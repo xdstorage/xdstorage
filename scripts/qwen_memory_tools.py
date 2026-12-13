@@ -44,7 +44,10 @@ SYSTEM = (
     " memory_tags FIRST to see the territory, then memory_search with the tags and/or"
     " the text to narrow, then memory_read for the full note. The base also holds the"
     " TASK GRAPH: memory_tasks lists the release-train tasks (the status/the train),"
-    " memory_links follows the references between them (dir=to = the backlinks)."
+    " memory_links follows the references between them (dir=to = the backlinks). The"
+    " DOCS live here BY SECTIONS: doc-<name> = the document header (its TOC ="
+    " memory_links dir=from), doc-<name>-<section> = the content blocks — read a"
+    " block directly by its slug (memory_read slug=...); the skills = skill-<name>."
     " memory_recent shows what changed lately; memory_update corrects YOUR OWN notes"
     " only (the foreign notes are untouchable — write beside them). Cite the note"
     " slugs in the answers. When the user says something worth remembering between"
@@ -71,11 +74,13 @@ TOOLS = [
                        "required": []}}},
     {"type": "function", "function": {
         "name": "memory_read",
-        "description": "Returns ONE memory note by its numeric id (the full record:"
-                       " the slug, the description, the body, the tags, the links).",
+        "description": "Returns ONE memory record by its numeric id OR by its slug"
+                       " (the docs sections, the tasks, the notes — the full record).",
         "parameters": {"type": "object",
-                       "properties": {"id": {"type": "integer", "description": "the note id"}},
-                       "required": ["id"]}}},
+                       "properties": {"id": {"type": "integer", "description": "the record id"},
+                                      "slug": {"type": "string", "description": "the record slug"
+                                           " (e.g. a doc section slug from memory_links)"}},
+                       "required": []}}},
     {"type": "function", "function": {
         "name": "memory_recent",
         "description": "Returns the N most recently WRITTEN memory notes (the newest"
@@ -185,6 +190,13 @@ def tool_memory_search(arguments: dict) -> str:
 
 
 def tool_memory_read(arguments: dict) -> str:
+    slug = str(arguments.get("slug", "")).strip()
+    if slug:
+        found = http_json(SIDECAR + "/query?class=MemoryEntry&index=by_slug&value="
+                          + urllib.request.quote(slug)).get("records", [])
+        if not found:
+            return f"no record with slug '{slug}'"
+        return json.dumps(found[0], ensure_ascii=False)[:READ_LIMIT]
     want = int(arguments.get("id", 0))
     for record in memory_records():
         if record.get("id") == want:
