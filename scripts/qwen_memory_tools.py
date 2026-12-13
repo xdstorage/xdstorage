@@ -42,11 +42,13 @@ SYSTEM = (
     " knowledge base of engineering notes. Each note has a slug (its unique handle), a"
     " description, a type, a markdown body, links and tags. The workflow: call"
     " memory_tags FIRST to see the territory, then memory_search with the tags and/or"
-    " the text to narrow, then memory_read for the full note. memory_recent shows what"
-    " changed lately; memory_update corrects YOUR OWN notes only (the foreign notes"
-    " are untouchable — write beside them). Cite the note slugs in"
-    " the answers. When the user says something worth remembering between the sessions"
-    " — use memory_write. Answer in the same language as the question."
+    " the text to narrow, then memory_read for the full note. The base also holds the"
+    " TASK GRAPH: memory_tasks lists the release-train tasks (the status/the train),"
+    " memory_links follows the references between them (dir=to = the backlinks)."
+    " memory_recent shows what changed lately; memory_update corrects YOUR OWN notes"
+    " only (the foreign notes are untouchable — write beside them). Cite the note"
+    " slugs in the answers. When the user says something worth remembering between"
+    " the sessions — use memory_write. Answer in the same language as the question."
 )
 
 TOOLS = [
@@ -96,6 +98,27 @@ TOOLS = [
                                       "body": {"type": "string"},
                                       "tags": {"type": "string"}},
                        "required": ["id"]}}},
+    {"type": "function", "function": {
+        "name": "memory_tasks",
+        "description": "The TASK GRAPH nodes: the release-train tasks of the project."
+                       " Lists by the status (OPEN/DONE/ARCHIVED) and/or the train"
+                       " ('2.3.0'). The answers carry the slugs to feed memory_links."
+                       " With no arguments = the OPEN tasks (the working set).",
+        "parameters": {"type": "object",
+                       "properties": {"status": {"type": "string", "description": "OPEN | DONE | ARCHIVED"},
+                                      "train": {"type": "string", "description": "e.g. 2.3.0"}},
+                       "required": []}}},
+    {"type": "function", "function": {
+        "name": "memory_links",
+        "description": "The TASK GRAPH edges: what references what. dir=from → the"
+                       " edges OUT of the slug (what it references); dir=to → the"
+                       " edges INTO the slug (THE BACKLINKS — who waits on it).",
+        "parameters": {"type": "object",
+                       "properties": {"slug": {"type": "string", "description": "the task"
+                                           " slug, e.g. task-2.3.0-31-idxconc"},
+                                      "dir": {"type": "string", "description": "from | to"
+                                           " (the default from)"}},
+                       "required": ["slug"]}}},
     {"type": "function", "function": {
         "name": "memory_write",
         "description": "Writes a NEW memory note (the knowledge worth keeping between"
@@ -205,6 +228,37 @@ def tool_memory_update(arguments: dict) -> str:
     return "updated: " + json.dumps(result, ensure_ascii=False)[:200]
 
 
+def tool_memory_tasks(arguments: dict) -> str:
+    status = str(arguments.get("status", "")).strip().upper()
+    train = str(arguments.get("train", "")).strip()
+    if status:
+        records = http_json(SIDECAR + "/query?class=TaskEntry&index=by_status&value="
+                            + urllib.request.quote(status)).get("records", [])
+        if train:
+            records = [r for r in records if r.get("train") == train]
+    elif train:
+        records = http_json(SIDECAR + "/query?class=TaskEntry&index=by_train&value="
+                            + urllib.request.quote(train)).get("records", [])
+    else:
+        records = http_json(SIDECAR + "/query?class=TaskEntry&index=by_status&value=OPEN").get("records", [])
+    lines = [f"{r.get('slug')} [{r.get('status')}] {str(r.get('title', ''))[:70]}"
+             for r in records]
+    return f"{len(records)} task(s):\n" + ("\n".join(lines) if lines else "(none)")
+
+
+def tool_memory_links(arguments: dict) -> str:
+    slug = str(arguments.get("slug", "")).strip()
+    direction = str(arguments.get("dir", "from")).strip().lower()
+    index = "by_to" if direction == "to" else "by_from"
+    other = "fromSlug" if direction == "to" else "toSlug"
+    records = http_json(SIDECAR + "/query?class=TaskLink&index=" + index + "&value="
+                        + urllib.request.quote(slug)).get("records", [])
+    lines = [f"{r.get('kind')} → {r.get(other)}" + (f" — {r.get('note')}" if r.get("note") else "")
+             for r in records]
+    return (f"{len(records)} link(s) {direction} '{slug}':\n"
+            + ("\n".join(lines) if lines else "(none)"))
+
+
 def tool_memory_write(arguments: dict) -> str:
     fields = {"slug": arguments.get("slug", ""),
               "description": arguments.get("description", ""),
@@ -221,7 +275,8 @@ def tool_memory_write(arguments: dict) -> str:
 def execute(name: str, arguments: dict) -> str:
     dispatch = {"memory_tags": tool_memory_tags, "memory_search": tool_memory_search,
                 "memory_read": tool_memory_read, "memory_write": tool_memory_write,
-                "memory_recent": tool_memory_recent, "memory_update": tool_memory_update}
+                "memory_recent": tool_memory_recent, "memory_update": tool_memory_update,
+                "memory_tasks": tool_memory_tasks, "memory_links": tool_memory_links}
     tool = dispatch.get(name)
     if tool is None:
         return f"unknown tool: {name}"
