@@ -1,5 +1,6 @@
 package taskboard.gui;
 
+import taskboard.gui.TaskSections;
 import taskboard.model.Tag;
 import taskboard.model.Task;
 import taskboard.model.TaskStatus;
@@ -60,6 +61,7 @@ final class TaskCard extends JPanel {
     private final JLabel summarySection = TaskForm.section("SUMMARY", null);
     private final JLabel acceptanceSection = new JLabel();
     private final JPanel criteria = new JPanel(new GridLayout(0, 1));
+    private final JPanel sectionsPanel = new JPanel(new java.awt.BorderLayout());
     private final JLabel provenance = new JLabel();
 
     private final long number;
@@ -149,6 +151,31 @@ final class TaskCard extends JPanel {
         acceptanceSection.setVisible(total > 0);
         criteria.setVisible(total > 0);
 
+        // Sections: ## headings → header + body blocks
+        sectionsPanel.removeAll();
+        sectionsPanel.setLayout(new java.awt.GridLayout(0, 1));
+        final List<TaskSections.Section> parsed = TaskSections.parse(description);
+        for (final TaskSections.Section sec : parsed) {
+            final JLabel secHeader = new JLabel(sec.title());
+            secHeader.setFont(TaskForm.SECTION);
+            secHeader.setForeground(TaskForm.SECTION_FG);
+            secHeader.setBorder(BorderFactory.createEmptyBorder(10, 3, 3, 3));
+            sectionsPanel.add(secHeader);
+            final JTextArea secBody = new JTextArea(sec.content());
+            secBody.setEditable(false);
+            secBody.setFocusable(false);
+            secBody.setLineWrap(true);
+            secBody.setWrapStyleWord(true);
+            secBody.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+            secBody.setBackground(null);
+            secBody.setBorder(null);
+            final javax.swing.JScrollPane secScroll = new javax.swing.JScrollPane(secBody);
+            secScroll.setVerticalScrollBarPolicy(javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+            secScroll.setHorizontalScrollBarPolicy(javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+            secScroll.setBorder(BorderFactory.createEmptyBorder(0, 3, 3, 3));
+            sectionsPanel.add(secScroll);
+        }
+
         final List<String> stamps = new ArrayList<>();
         if (task.getCreatedAt() != null) {
             stamps.add("created " + STAMP.format(task.getCreatedAt()));
@@ -210,6 +237,11 @@ final class TaskCard extends JPanel {
         add(criteria, at);
 
         at.gridy = 7;
+        at.insets = new Insets(10, 3, 3, 3);
+        sectionsPanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 0));
+        add(sectionsPanel, at);
+
+        at.gridy = 8;
         at.insets = new Insets(10, 3, 3, 3);
         add(provenance, at);
     }
