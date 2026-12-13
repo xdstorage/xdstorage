@@ -17,7 +17,7 @@ UPSTREAM = "http://127.0.0.1:9900"
 CORS = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, Authorization, Mcp-Session-Id, Last-Event-ID, X-Requested-With",
+    "Access-Control-Allow-Headers": "*",
     "Access-Control-Expose-Headers": "Mcp-Session-Id, Content-Type",
 }
 HOP = {"host", "connection", "content-length", "transfer-encoding",
