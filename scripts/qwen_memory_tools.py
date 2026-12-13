@@ -54,7 +54,9 @@ SYSTEM = (
     " block directly by its slug (memory_read slug=...); the skills = doc-skill-<name>."
     " The PROJECT ITSELF is open to you: project_read reads the repo files,"
     " project_grep searches the sources, project_test runs one test class,"
-    " project_write writes a repo file, project_run runs one shell command in the"
+    " project_edit makes ONE exact-fragment edit (PREFER it — the small edits"
+    " generate fast; the whole-file rewrites stall), project_write writes a repo file,"
+    " project_run runs one shell command in the"
     " repo root. THE DISCIPLINE: read before write, run the tests after the edits,"
     " never force-push, the destructive commands = your responsibility."
     " memory_recent shows what changed lately; memory_update corrects YOUR OWN notes"
@@ -182,6 +184,19 @@ TOOLS = [
         "parameters": {"type": "object",
                        "properties": {"command": {"type": "string"}},
                        "required": ["command"]}}},
+    {"type": "function", "function": {
+        "name": "project_edit",
+        "description": "THE ATOMIC EDIT: replaces ONE exact fragment in a project"
+                       " file (find → replace). The fragment must match EXACTLY once"
+                       " (the whitespace counts) — the ambiguity refuses. Prefer this"
+                       " over rewriting the whole file: the small edits generate fast.",
+        "parameters": {"type": "object",
+                       "properties": {"path": {"type": "string"},
+                                      "find": {"type": "string", "description": "the exact"
+                                           " fragment to replace, unique in the file"},
+                                      "replace": {"type": "string", "description": "the new"
+                                           " fragment"}},
+                       "required": ["path", "find", "replace"]}}},
     {"type": "function", "function": {
         "name": "memory_write",
         "description": "Writes a NEW memory note (the knowledge worth keeping between"
@@ -419,6 +434,28 @@ def tool_project_run(arguments: dict) -> str:
             + chr(10) + shown[:3600])
 
 
+def tool_project_edit(arguments: dict) -> str:
+    rel = str(arguments.get("path", "")).strip()
+    full = _safe_path(rel)
+    if full is None:
+        return f"the path escapes the project sandbox: {rel}"
+    find = str(arguments.get("find", ""))
+    replace = str(arguments.get("replace", ""))
+    if not find:
+        return "no find — pass the exact fragment to replace"
+    text = open(full, encoding="utf-8", errors="replace").read()
+    count = text.count(find)
+    if count == 0:
+        return ("the fragment not found in " + rel + " — project_read the file again"
+                " and copy the fragment EXACTLY (the whitespace counts)")
+    if count > 1:
+        return (f"the fragment matches {count} places in {rel} — pass a LONGER,"
+                f" unique fragment; the ambiguous edit refuses")
+    with open(full, "w", encoding="utf-8") as handle:
+        handle.write(text.replace(find, replace, 1))
+    return f"edited: {rel} — 1 replacement ({len(find)} → {len(replace)} chars)"
+
+
 def tool_memory_write(arguments: dict) -> str:
     fields = {"slug": arguments.get("slug", ""),
               "description": arguments.get("description", ""),
@@ -436,7 +473,7 @@ def execute(name: str, arguments: dict) -> str:
     dispatch = {"memory_tags": tool_memory_tags, "memory_search": tool_memory_search,
                 "memory_read": tool_memory_read, "memory_write": tool_memory_write,
                 "memory_recent": tool_memory_recent, "memory_update": tool_memory_update,
-                "memory_tasks": tool_memory_tasks, "memory_links": tool_memory_links,"project_read": tool_project_read, "project_grep": tool_project_grep,"project_test": tool_project_test,"project_write": tool_project_write,"project_run": tool_project_run}
+                "memory_tasks": tool_memory_tasks, "memory_links": tool_memory_links,"project_read": tool_project_read, "project_grep": tool_project_grep,"project_test": tool_project_test,"project_write": tool_project_write, "project_edit": tool_project_edit,"project_run": tool_project_run}
     tool = dispatch.get(name)
     if tool is None:
         return f"unknown tool: {name}"
