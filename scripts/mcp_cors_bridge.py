@@ -77,8 +77,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.send_header(key, value)
         self.end_headers()
         try:
+            # read(1), NOT read(n): the buffered reader BLOCKS until the full n —
+            # the SSE events are tiny and the first byte would sit in the buffer
+            # forever (the initialize-timeout bug, caught by the live handshake)
             while True:
-                chunk = upstream.read(512)
+                chunk = upstream.read(1)
                 if not chunk:
                     break
                 self.wfile.write(chunk)
