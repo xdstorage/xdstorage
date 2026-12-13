@@ -52,9 +52,11 @@ SYSTEM = (
     " DOCS live here BY SECTIONS: doc-<name> = the document header (its TOC ="
     " memory_links dir=from), doc-<name>-<section> = the content blocks — read a"
     " block directly by its slug (memory_read slug=...); the skills = doc-skill-<name>."
-    " The PROJECT ITSELF is readable (READ-ONLY): project_read reads the repo files,"
-    " project_grep searches the sources, project_test runs one test class — the writes"
-    " to the repo are NOT available (the edits belong to the agent sessions)."
+    " The PROJECT ITSELF is open to you: project_read reads the repo files,"
+    " project_grep searches the sources, project_test runs one test class,"
+    " project_write writes a repo file, project_run runs one shell command in the"
+    " repo root. THE DISCIPLINE: read before write, run the tests after the edits,"
+    " never force-push, the destructive commands = your responsibility."
     " memory_recent shows what changed lately; memory_update corrects YOUR OWN notes"
     " only (the foreign notes are untouchable — write beside them). Cite the note"
     " slugs in the answers. When the user says something worth remembering between"
@@ -161,6 +163,25 @@ TOOLS = [
                                       "module": {"type": "string", "description": "engine |"
                                            " tools"}},
                        "required": ["class"]}}},
+    {"type": "function", "function": {
+        "name": "project_write",
+        "description": "Writes a PROJECT FILE (the full content; the create included,"
+                       " the parents auto-made). The sandbox = the repo only. USE WITH"
+                       " CARE: the real repo, the real files.",
+        "parameters": {"type": "object",
+                       "properties": {"path": {"type": "string", "description": "relative to"
+                                           " the repo root"},
+                                      "content": {"type": "string", "description": "the full"
+                                           " file content"}},
+                       "required": ["path", "content"]}}},
+    {"type": "function", "function": {
+        "name": "project_run",
+        "description": "Runs ONE shell command in the repo root (e.g. mvn test, git"
+                       " diff, ls). SLOW ops up to 10 minutes. The destructive commands"
+                       " (rm -rf, force push) = your responsibility — the owner watches.",
+        "parameters": {"type": "object",
+                       "properties": {"command": {"type": "string"}},
+                       "required": ["command"]}}},
     {"type": "function", "function": {
         "name": "memory_write",
         "description": "Writes a NEW memory note (the knowledge worth keeping between"
@@ -370,6 +391,34 @@ def tool_project_test(arguments: dict) -> str:
             + chr(10) + chr(10).join(interesting[:20])[:2500])
 
 
+def tool_project_write(arguments: dict) -> str:
+    rel = str(arguments.get("path", "")).strip()
+    full = _safe_path(rel)
+    if full is None:
+        return f"the path escapes the project sandbox: {rel}"
+    content = str(arguments.get("content", ""))
+    os.makedirs(os.path.dirname(full), exist_ok=True)
+    with open(full, "w", encoding="utf-8") as handle:
+        handle.write(content)
+    return f"written: {rel} ({len(content)} chars)"
+
+
+def tool_project_run(arguments: dict) -> str:
+    command = str(arguments.get("command", "")).strip()
+    if not command:
+        return "no command"
+    try:
+        result = subprocess.run(command, shell=True, cwd=PROJECT_ROOT,
+                                capture_output=True, text=True, timeout=600)
+    except subprocess.TimeoutExpired:
+        return f"the command exceeded 600s — aborted: {command[:100]}"
+    out = (result.stdout or "") + (result.stderr or "")
+    shown = out[:2000] + (chr(10) + "...[elided]..." + chr(10) + out[-1500:]
+                          if len(out) > 3500 else out[len(out[:2000]):])
+    return (f"rc={result.returncode}, {len(out)} chars of output:"
+            + chr(10) + shown[:3600])
+
+
 def tool_memory_write(arguments: dict) -> str:
     fields = {"slug": arguments.get("slug", ""),
               "description": arguments.get("description", ""),
@@ -387,7 +436,7 @@ def execute(name: str, arguments: dict) -> str:
     dispatch = {"memory_tags": tool_memory_tags, "memory_search": tool_memory_search,
                 "memory_read": tool_memory_read, "memory_write": tool_memory_write,
                 "memory_recent": tool_memory_recent, "memory_update": tool_memory_update,
-                "memory_tasks": tool_memory_tasks, "memory_links": tool_memory_links,"project_read": tool_project_read, "project_grep": tool_project_grep,"project_test": tool_project_test}
+                "memory_tasks": tool_memory_tasks, "memory_links": tool_memory_links,"project_read": tool_project_read, "project_grep": tool_project_grep,"project_test": tool_project_test,"project_write": tool_project_write,"project_run": tool_project_run}
     tool = dispatch.get(name)
     if tool is None:
         return f"unknown tool: {name}"
