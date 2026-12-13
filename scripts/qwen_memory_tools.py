@@ -51,7 +51,7 @@ SYSTEM = (
     " memory_links follows the references between them (dir=to = the backlinks). The"
     " DOCS live here BY SECTIONS: doc-<name> = the document header (its TOC ="
     " memory_links dir=from), doc-<name>-<section> = the content blocks — read a"
-    " block directly by its slug (memory_read slug=...); the skills = skill-<name>."
+    " block directly by its slug (memory_read slug=...); the skills = doc-skill-<name>."
     " The PROJECT ITSELF is readable (READ-ONLY): project_read reads the repo files,"
     " project_grep searches the sources, project_test runs one test class — the writes"
     " to the repo are NOT available (the edits belong to the agent sessions)."
