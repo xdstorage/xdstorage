@@ -25,6 +25,7 @@ MAX_ROUNDS (default 6).
 
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.request
@@ -34,6 +35,7 @@ QWEN_MODEL = os.environ.get("QWEN_MODEL", "qwen")
 SIDECAR = os.environ.get("SIDECAR", "http://127.0.0.1:18096")
 MAX_ROUNDS = int(os.environ.get("MAX_ROUNDS", "6"))
 
+PROJECT_ROOT = os.environ.get("PROJECT_ROOT", "/home/evgeny/Java/projects/xdstore")
 READ_LIMIT = 25000  # the BODY_LIMIT lesson twice: 700 cut the corrections,
 # 8000 broke the JSON of a 10KB docs section mid-string — the cap must cover
 # the docs blocks (the importer caps the bodies at 20000)
@@ -50,6 +52,9 @@ SYSTEM = (
     " DOCS live here BY SECTIONS: doc-<name> = the document header (its TOC ="
     " memory_links dir=from), doc-<name>-<section> = the content blocks — read a"
     " block directly by its slug (memory_read slug=...); the skills = skill-<name>."
+    " The PROJECT ITSELF is readable (READ-ONLY): project_read reads the repo files,"
+    " project_grep searches the sources, project_test runs one test class — the writes"
+    " to the repo are NOT available (the edits belong to the agent sessions)."
     " memory_recent shows what changed lately; memory_update corrects YOUR OWN notes"
     " only (the foreign notes are untouchable — write beside them). Cite the note"
     " slugs in the answers. When the user says something worth remembering between"
@@ -126,6 +131,36 @@ TOOLS = [
                                       "dir": {"type": "string", "description": "from | to"
                                            " (the default from)"}},
                        "required": ["slug"]}}},
+    {"type": "function", "function": {
+        "name": "project_read",
+        "description": "Reads a PROJECT FILE of the XdStorage repo (the sources, the"
+                       " tests, the docs). READ-ONLY, the sandbox = the repo only."
+                       " The line window: offset (from 1) + limit (max 800).",
+        "parameters": {"type": "object",
+                       "properties": {"path": {"type": "string", "description": "relative to"
+                                           " the repo root"},
+                                      "offset": {"type": "integer"},
+                                      "limit": {"type": "integer"}},
+                       "required": ["path"]}}},
+    {"type": "function", "function": {
+        "name": "project_grep",
+        "description": "Searches the PROJECT SOURCES by the pattern (the grep -rn over"
+                       " the repo; target/.git excluded).",
+        "parameters": {"type": "object",
+                       "properties": {"pattern": {"type": "string"},
+                                      "glob": {"type": "string", "description": "*.java (the"
+                                           " default) | *.md | ..."}},
+                       "required": ["pattern"]}}},
+    {"type": "function", "function": {
+        "name": "project_test",
+        "description": "Runs ONE test class (mvn test -Dtest=...). module: engine (the"
+                       " default) | tools. SLOW: up to 5 minutes.",
+        "parameters": {"type": "object",
+                       "properties": {"class": {"type": "string", "description": "e.g."
+                                           " XdTaskGraphTest"},
+                                      "module": {"type": "string", "description": "engine |"
+                                           " tools"}},
+                       "required": ["class"]}}},
     {"type": "function", "function": {
         "name": "memory_write",
         "description": "Writes a NEW memory note (the knowledge worth keeping between"
@@ -273,6 +308,68 @@ def tool_memory_links(arguments: dict) -> str:
             + ("\n".join(lines) if lines else "(none)"))
 
 
+def _safe_path(rel: str):
+    """THE SANDBOX: the realpath must stay inside the project root."""
+    full = os.path.realpath(os.path.join(PROJECT_ROOT, str(rel).lstrip("/")))
+    if full == PROJECT_ROOT or full.startswith(PROJECT_ROOT + os.sep):
+        return full
+    return None
+
+
+def tool_project_read(arguments: dict) -> str:
+    rel = str(arguments.get("path", "")).strip()
+    full = _safe_path(rel)
+    if full is None:
+        return f"the path escapes the project sandbox: {rel}"
+    if not os.path.isfile(full):
+        return f"no file: {rel}"
+    lines = open(full, encoding="utf-8", errors="replace").read().splitlines()
+    offset = max(int(arguments.get("offset", 1) or 1), 1)
+    limit = min(max(int(arguments.get("limit", 400) or 400), 1), 800)
+    window = lines[offset - 1: offset - 1 + limit]
+    body = chr(10).join(f"{offset + i}: {line}" for i, line in enumerate(window))
+    return (f"{rel} (the lines {offset}..{offset - 1 + len(window)} of {len(lines)}):"
+            + chr(10) + body[:READ_LIMIT])
+
+
+def tool_project_grep(arguments: dict) -> str:
+    pattern = str(arguments.get("pattern", "")).strip()
+    if not pattern:
+        return "no pattern"
+    glob = str(arguments.get("glob", "*.java")).strip() or "*.java"
+    try:
+        result = subprocess.run(
+            ["grep", "-rn", "--include", glob, "--exclude-dir=target",
+             "--exclude-dir=.git", "-e", pattern, "."],
+            cwd=PROJECT_ROOT, capture_output=True, text=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        return "grep timed out (60s)"
+    matches = result.stdout.splitlines()
+    shown = matches[:60]
+    return (f"{len(matches)} match(es) for '{pattern}'"
+            + (f" (the first {len(shown)}):" if len(matches) > len(shown) else ":")
+            + chr(10) + chr(10).join(shown)[:READ_LIMIT])
+
+
+def tool_project_test(arguments: dict) -> str:
+    test_class = str(arguments.get("class", "")).strip()
+    module = str(arguments.get("module", "engine")).strip().lower()
+    if not test_class:
+        return "pass the test class, e.g. XdTaskGraphTest"
+    pom = ["-f", "tools/xdstorage-tools/pom.xml"] if module == "tools" else ["-f", "pom.xml"]
+    try:
+        result = subprocess.run(
+            ["mvn"] + pom + ["test", "-Dtest=" + test_class],
+            cwd=PROJECT_ROOT, capture_output=True, text=True, timeout=300)
+    except subprocess.TimeoutExpired:
+        return f"the test run exceeded 300s — aborted"
+    interesting = [line for line in (result.stdout + result.stderr).splitlines()
+                   if ("Tests run" in line or "BUILD" in line or "ERROR" in line
+                       or "FAIL" in line)]
+    return (f"mvn test -Dtest={test_class} ({module}): rc={result.returncode}"
+            + chr(10) + chr(10).join(interesting[:20])[:2500])
+
+
 def tool_memory_write(arguments: dict) -> str:
     fields = {"slug": arguments.get("slug", ""),
               "description": arguments.get("description", ""),
@@ -290,7 +387,7 @@ def execute(name: str, arguments: dict) -> str:
     dispatch = {"memory_tags": tool_memory_tags, "memory_search": tool_memory_search,
                 "memory_read": tool_memory_read, "memory_write": tool_memory_write,
                 "memory_recent": tool_memory_recent, "memory_update": tool_memory_update,
-                "memory_tasks": tool_memory_tasks, "memory_links": tool_memory_links}
+                "memory_tasks": tool_memory_tasks, "memory_links": tool_memory_links,"project_read": tool_project_read, "project_grep": tool_project_grep,"project_test": tool_project_test}
     tool = dispatch.get(name)
     if tool is None:
         return f"unknown tool: {name}"
