@@ -29,6 +29,7 @@ import qwen_memory_tools as h  # the SYSTEM, the TOOLS, the execute, the ask
 
 WEBUI_PORT = int(os.environ.get("WEBUI_PORT", "18097"))
 MAX_ROUNDS = int(os.environ.get("MAX_ROUNDS", "8"))
+ACTIVITY = []  # the live tool-call feed the page polls while the answer cooks
 
 PAGE = """<!doctype html>
 <html lang="ru">
@@ -44,6 +45,7 @@ PAGE = """<!doctype html>
  .a { background: #1a1a1a; border-left: 3px solid #4a7; padding: 10px 12px; white-space: pre-wrap; }
  .trace { color: #7aa; font-size: 12px; margin: 6px 0 0 12px; white-space: pre-wrap; }
  .meta { color: #888; font-size: 12px; margin: 4px 0 0 12px; }
+ .live { color: #9ab; font-size: 12px; margin: 4px 0 0 12px; white-space: pre-wrap; font-family: monospace; }
  .err { color: #f66; white-space: pre-wrap; margin: 6px 0 0 12px; }
  #bar { display: flex; gap: 8px; margin-top: 16px; }
  textarea { flex: 1; background: #1a1a1a; color: #ddd; border: 1px solid #444; border-radius: 6px; padding: 8px; min-height: 64px; font-family: inherit; }
@@ -74,17 +76,37 @@ function add(cls, text) {
   log.appendChild(d);
   return d;
 }
+let pollTimer = null, since = -1;
+function startPoll() {
+  since = -1;
+  const live = add('live', '');
+  pollTimer = setInterval(async () => {
+    try {
+      const r = await fetch('/activity?since=' + since);
+      const d = await r.json();
+      since = d.next;
+      for (const e of d.events) {
+        const line = document.createElement('div');
+        line.textContent = e;
+        live.appendChild(line);
+      }
+    } catch (e) {}
+  }, 1500);
+}
+function stopPoll() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
 btn.onclick = async () => {
   const question = qbox.value.trim();
   if (!question) return;
   add('q', question);
   qbox.value = '';
   btn.disabled = true;
+  startPoll();
   const wait = add('meta', 'QWEN копается в памяти…');
   try {
     const r = await fetch('/ask', {method: 'POST', headers: {'Content-Type': 'application/json'},
                                    body: JSON.stringify({question})});
     const data = await r.json();
+    stopPoll();
     wait.remove();
     if (data.error) { add('err', 'Ошибка: ' + data.error); }
     else {
@@ -94,7 +116,7 @@ btn.onclick = async () => {
       add('a', data.answer);
       add('meta', data.wall + ' с · ' + data.tokens.prompt + ' prompt + ' + data.tokens.completion + ' completion токенов');
     }
-  } catch (e) { wait.remove(); add('err', 'Ошибка: ' + e); }
+  } catch (e) { stopPoll(); wait.remove(); add('err', 'Ошибка: ' + e); }
   btn.disabled = false;
 };
 </script>
@@ -112,7 +134,7 @@ def final_ask(messages: list) -> dict:
                           " read. Cite the note slugs."}], "temperature": 0.3}).encode("utf-8")
     request = urllib.request.Request(h.QWEN_URL, data=payload,
                                      headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=600) as response:
+    with urllib.request.urlopen(request, timeout=1800) as response:
         answer = json.loads(response.read().decode("utf-8"))
     message = answer["choices"][0]["message"]
     usage = answer.get("usage", {})
@@ -129,6 +151,7 @@ def run_question(question: str) -> dict:
     started = time.time()
     answer = ""
     for _ in range(MAX_ROUNDS):
+        ACTIVITY.append(time.strftime("%H:%M:%S") + " · the model is thinking…")
         message, usage = h.ask(messages)
         prompt_total += usage.get("prompt_tokens") or 0
         completion_total += usage.get("completion_tokens") or 0
@@ -143,8 +166,13 @@ def run_question(question: str) -> dict:
                     arguments = json.loads(arguments) if isinstance(arguments, str) else arguments
                 except json.JSONDecodeError:
                     arguments = {}
+                tool_started = time.time()
+                ACTIVITY.append("→ " + function.get("name", "?") + " "
+                                + json.dumps(arguments, ensure_ascii=False)[:90])
                 result = h.execute(function.get("name", ""),
                                    arguments if isinstance(arguments, dict) else {})
+                ACTIVITY.append("  ← done in %.1fs, %d chars"
+                                % (time.time() - tool_started, len(result)))
                 trace.append({"tool": function.get("name", "?"), "args": arguments,
                               "preview": result[:140]})
                 messages.append({"role": "tool", "tool_call_id": call.get("id"),
@@ -182,6 +210,18 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if self.path == "/":
             self._send(200, PAGE, "text/html; charset=utf-8")
+        elif self.path.startswith("/activity"):
+            since = -1
+            if "since=" in self.path:
+                try:
+                    since = int(self.path.split("since=")[1])
+                except ValueError:
+                    since = -1
+            if since < 0:
+                self._send(200, json.dumps({"next": len(ACTIVITY), "events": []}))
+            else:
+                self._send(200, json.dumps({"next": len(ACTIVITY),
+                                            "events": ACTIVITY[since:]}))
         elif self.path == "/health":
             self._send(200, json.dumps({"ok": True, "model": h.QWEN_MODEL,
                                         "sidecar": h.SIDECAR, "notes": notes_count()}))
