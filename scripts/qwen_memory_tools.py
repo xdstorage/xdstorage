@@ -381,9 +381,9 @@ def tool_project_test(arguments: dict) -> str:
     try:
         result = subprocess.run(
             ["mvn"] + pom + ["test", "-Dtest=" + test_class],
-            cwd=PROJECT_ROOT, capture_output=True, text=True, timeout=300)
+            cwd=PROJECT_ROOT, capture_output=True, text=True, timeout=1800)
     except subprocess.TimeoutExpired:
-        return f"the test run exceeded 300s — aborted"
+        return f"the test run exceeded 1800s — aborted"
     interesting = [line for line in (result.stdout + result.stderr).splitlines()
                    if ("Tests run" in line or "BUILD" in line or "ERROR" in line
                        or "FAIL" in line)]
@@ -409,9 +409,9 @@ def tool_project_run(arguments: dict) -> str:
         return "no command"
     try:
         result = subprocess.run(command, shell=True, cwd=PROJECT_ROOT,
-                                capture_output=True, text=True, timeout=600)
+                                capture_output=True, text=True, timeout=3600)
     except subprocess.TimeoutExpired:
-        return f"the command exceeded 600s — aborted: {command[:100]}"
+        return f"the command exceeded 3600s (1 hour) — aborted: {command[:100]}"
     out = (result.stdout or "") + (result.stderr or "")
     shown = out[:2000] + (chr(10) + "...[elided]..." + chr(10) + out[-1500:]
                           if len(out) > 3500 else out[len(out[:2000]):])
@@ -451,7 +451,7 @@ def ask(messages: list) -> tuple:
                           + messages, "tools": TOOLS, "temperature": 0.3}).encode("utf-8")
     request = urllib.request.Request(QWEN_URL, data=payload,
                                      headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=600) as response:
+    with urllib.request.urlopen(request, timeout=3600) as response:
         answer = json.loads(response.read().decode("utf-8"))
     message = answer["choices"][0]["message"]
     usage = answer.get("usage", {})
