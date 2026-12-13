@@ -12,7 +12,7 @@ The setup:
         java -cp "tools/xdstorage-tools/target/xdstorage-tools-2.3.0.jar:\
 tools/xdstorage-tools/target/test-classes:examples/task-manager/target/classes:\
 $(cat examples/task-manager/target/cp.txt)" \
-             io.github.xdstorage.tools.XdToolsCli sidecar /tmp/agent-memory --port 18096 --write
+             io.github.xdstorage.tools.XdToolsCli sidecar /home/evgeny/xdstore-memory --port 18096 --write
   2. the llama.cpp server WITH THE TOOL CALLS: llama-server … --jinja
   3. this script:
         QWEN_MODEL=<model> python3 scripts/qwen_memory_tools.py
