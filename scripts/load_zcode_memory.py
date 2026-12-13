@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """APPASKS-memory: load THIS session's (zcode-eng) memory notes into the shared
-agent-memory base (/tmp/agent-memory) through the gated sidecar write.
+agent-memory base (/home/evgeny/xdstore-memory) through the gated sidecar write.
 
 The source = the zcode session memory directory (the markdown + the folded
 frontmatter name/description/metadata.type + the [[links]] in the text).
