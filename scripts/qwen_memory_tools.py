@@ -34,7 +34,9 @@ QWEN_MODEL = os.environ.get("QWEN_MODEL", "qwen")
 SIDECAR = os.environ.get("SIDECAR", "http://127.0.0.1:18096")
 MAX_ROUNDS = int(os.environ.get("MAX_ROUNDS", "6"))
 
-READ_LIMIT = 8000  # the BODY_LIMIT lesson: 700 cut the corrections at the tails
+READ_LIMIT = 25000  # the BODY_LIMIT lesson twice: 700 cut the corrections,
+# 8000 broke the JSON of a 10KB docs section mid-string — the cap must cover
+# the docs blocks (the importer caps the bodies at 20000)
 
 SYSTEM = (
     "You are the assistant for the XdStorage project (an embedded Java object storage"
