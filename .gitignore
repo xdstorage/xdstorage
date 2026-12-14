@@ -25,3 +25,4 @@ dependency-reduced-pom.xml
 
 # the local data of the task-manager example (its CLI stores in ~/.task-manager/storage by default)
 /examples/task-manager/data/
+run_mcp_shared_memory.sh
