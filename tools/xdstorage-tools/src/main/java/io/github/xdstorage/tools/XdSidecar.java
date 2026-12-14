@@ -226,7 +226,91 @@ public final class XdSidecar {
                     status = 400;
                     reply = error("the 'class' parameter is required for /tags");
                 } else {
-                    reply = XdAgentStore.toJson(XdAgentAccess.tagMap(storage, folder, className));
+                    // MEMORY-MCP: min_count filters the singleton noise — the
+                    // orientation map answers with the counts and the filter applied.
+                    int minCount = 1;
+                    try {
+                        minCount = Integer.parseInt(params.getOrDefault("min_count", "1").trim());
+                    } catch (final NumberFormatException ignored) {
+                        // the default stands
+                    }
+                    reply = XdAgentStore.toJson(XdMemoryOps.tagCounts(storage, folder, className,
+                            Math.max(minCount, 1)));
+                }
+            } else if ("/search".equals(path)) {
+                // MEMORY-MCP: the text/tag search — the server-side scan, the small
+                // answer (the caller never pulls the full export to grep it).
+                final String className = params.get("class");
+                if (className == null) {
+                    status = 400;
+                    reply = error("/search needs class + (tags=a,b | text=... [fields=slug,description,body]"
+                            + " [limit=N]) — the tags path is the indexed one");
+                } else {
+                    int limit = 30;
+                    try {
+                        limit = Integer.parseInt(params.getOrDefault("limit", "30").trim());
+                    } catch (final NumberFormatException ignored) {
+                        // the default stands
+                    }
+                    reply = XdAgentStore.toJson(XdMemoryOps.search(storage, folder, className,
+                            params.get("tags"), params.get("text"), params.get("fields"),
+                            Math.min(Math.max(limit, 1), 200)));
+                }
+            } else if ("/read".equals(path)) {
+                // MEMORY-MCP: the direct id read — no slug lookup, no export scan.
+                final String className = params.get("class");
+                final String id = params.get("id");
+                if (className == null || id == null) {
+                    status = 400;
+                    reply = error("/read needs class + id (the slug form = /query?class=…&index=by_slug&value=…)");
+                } else {
+                    try {
+                        reply = XdAgentStore.toJson(XdMemoryOps.readById(storage, folder, className,
+                                Long.parseLong(id.trim())));
+                    } catch (final NumberFormatException badId) {
+                        status = 400;
+                        reply = error("the 'id' must be a number, got: " + id);
+                    }
+                }
+            } else if ("/range".equals(path)) {
+                // MEMORY-MCP: the id window — the overview slice without the full export.
+                final String className = params.get("class");
+                final String fromId = params.get("from_id");
+                final String toId = params.get("to_id");
+                if (className == null || fromId == null || toId == null) {
+                    status = 400;
+                    reply = error("/range needs class + from_id + to_id ([limit=N], the cap 200)");
+                } else {
+                    try {
+                        int limit = 50;
+                        try {
+                            limit = Integer.parseInt(params.getOrDefault("limit", "50").trim());
+                        } catch (final NumberFormatException ignored) {
+                            // the default stands
+                        }
+                        reply = XdAgentStore.toJson(XdMemoryOps.readRange(storage, folder, className,
+                                Long.parseLong(fromId.trim()), Long.parseLong(toId.trim()),
+                                Math.min(Math.max(limit, 1), 200)));
+                    } catch (final NumberFormatException badId) {
+                        status = 400;
+                        reply = error("from_id/to_id must be numbers");
+                    }
+                }
+            } else if ("/recent".equals(path)) {
+                // MEMORY-MCP: the newest records first (the id order).
+                final String className = params.get("class");
+                if (className == null) {
+                    status = 400;
+                    reply = error("/recent needs class ([n=N], 1..100, the default 10)");
+                } else {
+                    int n = 10;
+                    try {
+                        n = Integer.parseInt(params.getOrDefault("n", "10").trim());
+                    } catch (final NumberFormatException ignored) {
+                        // the default stands
+                    }
+                    reply = XdAgentStore.toJson(XdMemoryOps.recent(storage, folder, className,
+                            Math.min(Math.max(n, 1), 100)));
                 }
             } else if ("/health".equals(path)) {
                 reply = health(storage, folder, writeUnlocked);

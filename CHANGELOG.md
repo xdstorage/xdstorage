@@ -20,6 +20,22 @@
   beside a live writer stay the open cross-process round). The engine gains ONE flag:
   `XdStorageConfig.readOnlyMount(true)` (the no-seat mount; the mutations refuse) —
   the single-writer contract stands.
+- **The knowledge-read family for the agents (MEMORY-MCP)**: the MCP server gains the
+  SEVEN read-only `memory_*` tools — `memory_tags` (the orientation map: the tags with
+  the record counts, `min_count` filters the noise), `memory_search` (by the ANY-of
+  tags and/or the free text over the chosen `fields`, with the `limit` — the scan runs
+  server-side, the answer is small), `memory_read` (the whole note by slug or by id —
+  no slug lookup, no export scan), `memory_recent`, `memory_tasks` (the indexed
+  status/train seeks; no arguments = the OPEN working set), `memory_links` (the
+  forward links and THE BACKLINKS via `dir=to`), `memory_by_id_range` (the id window —
+  the overview slice). The same ops serve the sidecar's HTTP (`/search`, `/read?id`,
+  `/range`, `/recent`, `min_count` on `/tags`) — one ops engine, two surfaces. The
+  answers carry the recommendation hints (a zero-hit search points at `memory_tags`,
+  a read miss points at `memory_search`), and the tool descriptions carry the routing
+  guidance — the agent never needs to grep the data YAML files or to pull the
+  full-class export for a single-record question. The tools are present WITHOUT
+  `--write` (the reads serve over the read-only mount; the writes stay only behind the
+  gated `POST /write`).
 - **The mount's deferred scan** (2.3.0/31 IDXCONC, the policy leg): when a search on
   the read-only mount hits an index tree that needs maintenance (a torn tree, an enum
   tree laid out by an older engine), the mount no longer performs the in-place heal —

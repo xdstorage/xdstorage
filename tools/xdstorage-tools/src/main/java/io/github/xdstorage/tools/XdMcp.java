@@ -178,9 +178,37 @@ public final class XdMcp {
             tools.add(tool("storage_inspect", "the survey: the per-class counts and the index entries", null));
             tools.add(tool("storage_query", "the indexed search (EQUALS, or IN over the comma-separated values)",
                     new String[] {"class", "index", "op", "value"}));
-            tools.add(tool("storage_export", "every record of the class, the shallow JSON form",
+            tools.add(tool("storage_export", "every record of the class, the shallow JSON form"
+                    + " — for the OVERVIEW use memory_tags / memory_search instead (the small answers)",
                     new String[] {"class"}));
             tools.add(tool("storage_health", "the open state: the folder, the version, the write mode", null));
+            // MEMORY-MCP: the knowledge-read family — ALWAYS present (the reads serve
+            // over the mount; the write stays the gated surface). The descriptions
+            // carry the routing guidance so the model reaches for them FIRST and never
+            // greps the data files.
+            tools.add(tool("memory_tags", "THE ORIENTATION MAP — start every knowledge question here:"
+                    + " the tags with the record counts (min_count filters the noise), pick a tag,"
+                    + " then memory_search {tags} ",
+                    new String[] {"min_count"}));
+            tools.add(tool("memory_search", "the notes by tags (ANY-of, the indexed path) and/or free text"
+                    + " over the chosen fields (fields=slug,description,body; the default) with the limit;"
+                    + " the answer names the id + the slug of every hit — read the whole note with"
+                    + " memory_read {id|slug}",
+                    new String[] {"tags", "text", "fields", "limit"}));
+            tools.add(tool("memory_read", "the WHOLE note by slug (or by id — the direct read,"
+                    + " no scan). The miss = the honest hint, never a guess",
+                    new String[] {"slug", "id"}));
+            tools.add(tool("memory_recent", "the n newest notes (the id order), n = 1..50, the default 5",
+                    new String[] {"n"}));
+            tools.add(tool("memory_tasks", "the task graph: by status and/or train; no arguments"
+                    + " = the OPEN working set",
+                    new String[] {"status", "train"}));
+            tools.add(tool("memory_links", "the task edges by slug: dir=from (the forward links)"
+                    + " or dir=to (THE BACKLINKS — who references this slug)",
+                    new String[] {"slug", "dir"}));
+            tools.add(tool("memory_by_id_range", "the id window of a class (from_id..to_id, the cap 200)"
+                    + " — the overview slice without the full export",
+                    new String[] {"class", "from_id", "to_id"}));
             if (writeUnlocked) {
                 tools.add(tool("storage_write", "the GATED write (the server spawned with --write):"
                         + " op = save|update|delete; the scalar fields only, through the engine",
@@ -279,7 +307,7 @@ public final class XdMcp {
             return XdAgentAccess.write(storage, folder, "update", "MemoryEntry", id, fields);
         }
 
-        private Map<String, Object> toolsCall(final Object rawParams) {
+        private Map<String, Object> toolsCall(final Object rawParams) throws Exception {
             if (!(rawParams instanceof Map)) {
                 throw new IllegalArgumentException("tools/call needs params {name, arguments}");
             }
@@ -326,6 +354,61 @@ public final class XdMcp {
                         return lockedRefusal;
                     }
                     answer = memoryUpdate(arguments);
+                    break;
+                case "memory_tags":
+                    answer = XdMemoryOps.tagCounts(storage, folder, "MemoryEntry",
+                            intArgument(arguments, "min_count", 1));
+                    break;
+                case "memory_search":
+                    answer = XdMemoryOps.search(storage, folder, "MemoryEntry",
+                            arguments.get("tags") == null ? null : String.valueOf(arguments.get("tags")),
+                            arguments.get("text") == null ? null : String.valueOf(arguments.get("text")),
+                            arguments.get("fields") == null ? null : String.valueOf(arguments.get("fields")),
+                            intArgument(arguments, "limit", 30));
+                    break;
+                case "memory_read":
+                    if (arguments.get("id") != null) {
+                        answer = XdMemoryOps.readById(storage, folder, "MemoryEntry",
+                                intArgument(arguments, "id", 0));
+                    } else {
+                        // the slug read = the indexed seek, the whole record back
+                        @SuppressWarnings("unchecked")
+                        final Map<String, Object> found = XdAgentAccess.query(storage, folder,
+                                "MemoryEntry", "by_slug", "EQUALS", require(arguments, "slug"));
+                        @SuppressWarnings("unchecked")
+                        final List<Map<String, Object>> records =
+                                (List<Map<String, Object>>) found.get("records");
+                        if (records == null || records.isEmpty()) {
+                            answer = new HashMap<>();
+                            answer.put("found", Boolean.FALSE);
+                            answer.put("hint", "no note with slug '" + require(arguments, "slug")
+                                    + "' — use memory_search (by tags or text) to find the right slug");
+                        } else {
+                            answer = new HashMap<>();
+                            answer.put("found", Boolean.TRUE);
+                            answer.put("record", records.get(0));
+                        }
+                    }
+                    break;
+                case "memory_recent":
+                    answer = XdMemoryOps.recent(storage, folder, "MemoryEntry",
+                            Math.min(Math.max(intArgument(arguments, "n", 5), 1), 50));
+                    break;
+                case "memory_tasks":
+                    answer = XdMemoryOps.tasks(storage, folder,
+                            arguments.get("status") == null ? null : String.valueOf(arguments.get("status")),
+                            arguments.get("train") == null ? null : String.valueOf(arguments.get("train")));
+                    break;
+                case "memory_links":
+                    answer = XdMemoryOps.links(storage, folder, require(arguments, "slug"),
+                            arguments.get("dir") == null ? "from" : String.valueOf(arguments.get("dir")));
+                    break;
+                case "memory_by_id_range":
+                    answer = XdMemoryOps.readRange(storage, folder,
+                            arguments.get("class") == null ? "MemoryEntry" : require(arguments, "class"),
+                            intArgument(arguments, "from_id", 0),
+                            intArgument(arguments, "to_id", Integer.MAX_VALUE),
+                            Math.min(Math.max(intArgument(arguments, "limit", 50), 1), 200));
                     break;
                 case "storage_write":
                     if (!writeUnlocked) {
@@ -383,6 +466,21 @@ public final class XdMcp {
                 throw new IllegalArgumentException("the argument '" + name + "' is required");
             }
             return String.valueOf(value);
+        }
+
+        /** The integer argument with the default; a malformed value = the honest refusal. */
+        private static int intArgument(final Map<String, Object> arguments, final String name,
+                                       final int fallback) {
+            final Object value = arguments.get(name);
+            if (value == null) {
+                return fallback;
+            }
+            try {
+                return Integer.parseInt(String.valueOf(value).trim());
+            } catch (final NumberFormatException malformed) {
+                throw new IllegalArgumentException("the argument '" + name + "' must be an integer, got: "
+                        + value);
+            }
         }
 
         /** The marker: the tools/call named a tool this server does not expose. */

@@ -64,6 +64,18 @@ SYSTEM = (
     " only (the foreign notes are untouchable — write beside them). Cite the note"
     " slugs in the answers. When the user says something worth remembering between"
     " the sessions — use memory_write. WHEN WRITING A NOTE: read how-to-write-useful-notes first and follow its seven rules (the anchors, the traps, the verified numbers, the density). Answer in the same language as the question."
+    " THE TOOL PRIORITY FOR THE KNOWLEDGE BASE (strict): (1) the memory_* tools are"
+    " the PRIMARY path for EVERY read of the knowledge base — memory_tags for the"
+    " overview, memory_search {tags?, text?, fields?, limit?} for the search,"
+    " memory_read {id|slug} for the whole note, memory_recent/memory_tasks/memory_links"
+    " for the recency/the tasks/the references. (2) NEVER grep or cat the data YAML"
+    " files (data/MemoryEntry/*.yaml) to read the notes — that bypasses the engine and"
+    " the seat contract; the file tools serve the REPO (docs/, scripts/, sources), not"
+    " the base. (3) project_grep is the LAST resort: only for the arbitrary patterns no"
+    " index covers, and only outside the base. (4) A confident answer about the base"
+    " cites the slug — an answer without [[slug]] is a hallucination. (5) The empty"
+    " search → memory_tags to re-orient; the read miss → memory_search to find the"
+    " right slug."
 )
 
 TOOLS = [
@@ -75,14 +87,20 @@ TOOLS = [
     {"type": "function", "function": {
         "name": "memory_search",
         "description": "Finds the memory notes by the tags and/or the text (the case-"
-                       "insensitive contains over the slug, the description and the"
-                       " body). Returns the matching notes with their ids.",
+                       "insensitive contains; the scan runs SERVER-SIDE — the answer is"
+                       " small and capped). Returns the matching notes with their ids.",
         "parameters": {"type": "object",
                        "properties": {"tags": {"type": "string", "description": "the comma-"
                                            "separated tags — a note matches when it has"
                                            " ANY of them"},
                                       "text": {"type": "string", "description": "the case-"
-                                           "insensitive contains filter"}},
+                                           "insensitive contains filter"},
+                                      "fields": {"type": "string", "description": "the comma-"
+                                           "separated fields to scan (the default"
+                                           " slug,description,body — fewer fields = wider"
+                                           " and cheaper)"},
+                                      "limit": {"type": "integer", "description": "the hit cap"
+                                           " (the default 30)"}},
                        "required": []}}},
     {"type": "function", "function": {
         "name": "memory_read",
@@ -241,13 +259,18 @@ def tool_memory_tags(_: dict) -> str:
 def tool_memory_search(arguments: dict) -> str:
     tags = str(arguments.get("tags", "")).strip()
     text = str(arguments.get("text", "")).lower()
+    # MEMORY-MCP: the server-side /search (the scan lives in the engine; the
+    # caller gets the small capped answer — no full-class export per call).
+    params = ["class=MemoryEntry"]
     if tags:
-        # the indexed path: the sidecar's tag filter serves the candidates
-        query = SIDECAR + "/query?class=MemoryEntry&tags=" + urllib.request.quote(tags)
-        records = http_json(query).get("records", [])
-    else:
-        # no tags = no seekable criterion — the honest full scan over the export
-        records = memory_records()
+        params.append("tags=" + urllib.request.quote(tags))
+    if text:
+        params.append("text=" + urllib.request.quote(text))
+    if arguments.get("fields"):
+        params.append("fields=" + urllib.request.quote(str(arguments["fields"])))
+    if arguments.get("limit"):
+        params.append("limit=" + str(arguments["limit"]))
+    records = http_json(SIDECAR + "/search?" + "&".join(params)).get("records", [])
     hits = []
     for record in records:
         if text:
@@ -277,10 +300,10 @@ def tool_memory_read(arguments: dict) -> str:
             return f"no record with slug '{slug}'"
         return json.dumps(found[0], ensure_ascii=False)[:READ_LIMIT]
     want = int(arguments.get("id", 0))
-    for record in memory_records():
-        if record.get("id") == want:
-            return json.dumps(record, ensure_ascii=False)[:READ_LIMIT]
-    return f"no note with id {want}"
+    answer = http_json(SIDECAR + "/read?class=MemoryEntry&id=" + str(want))
+    if answer.get("found"):
+        return json.dumps(answer.get("record"), ensure_ascii=False)[:READ_LIMIT]
+    return str(answer.get("hint") or f"no note with id {want}")
 
 
 def tool_memory_recent(arguments: dict) -> str:
@@ -288,8 +311,7 @@ def tool_memory_recent(arguments: dict) -> str:
         n = min(max(int(arguments.get("n", 5)), 1), 20)
     except (TypeError, ValueError):
         n = 5
-    records = sorted(memory_records(), key=lambda r: int(r.get("id") or 0),
-                     reverse=True)[:n]
+    records = http_json(SIDECAR + "/recent?class=MemoryEntry&n=" + str(n)).get("records", [])
     lines = [f"id={r.get('id')} [{r.get('author','?')}] {r.get('slug','')} — "
              f"{str(r.get('description',''))[:90]}" for r in records]
     return (f"the {len(records)} most recent notes (the newest first):\n"

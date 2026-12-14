@@ -1,0 +1,243 @@
+package io.github.xdstorage.tools;
+
+import io.github.xdstorage.IXdFileStorage;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.TreeMap;
+
+/**
+ * MEMORY-MCP: the knowledge-read ops over ONE open storage — the shared engine for
+ * the agent surfaces (the MCP {@code memory_*} tools in {@link XdMcp}, the sidecar's
+ * HTTP endpoints in {@link XdSidecar}). READ-ONLY by construction: every op reads
+ * through the given storage — a read-only mount serves it exactly like the
+ * seat-holder (MULTIREAD), and the trust gate is inherited from
+ * {@link XdAgentAccess#trustedClass}.
+ *
+ * <p>The reason this class exists: the agent harnesses used to answer every memory
+ * question with a FULL-CLASS export pulled over HTTP (the per-call scan on the
+ * caller's side) — or worse, the agents grepped the data YAML files directly,
+ * bypassing the engine. These ops move the scan INTO the engine process, keep the
+ * answers small (the shallow records, the limits), and embed the recommendation
+ * hints: a zero-hit search points at {@code memory_tags}, a read miss points at
+ * {@code memory_search} — the agent gets the next step inside the answer it already
+ * has, and never needs the raw files.</p>
+ */
+public final class XdMemoryOps {
+
+    private XdMemoryOps() {
+    }
+
+    /** The orientation map: the tags with the record counts, the biggest first,
+     *  optionally filtered by the minimum count. */
+    public static Map<String, Object> tagCounts(final IXdFileStorage storage, final String folder,
+                                                final String className, final int minCount) throws Exception {
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> raw = XdAgentAccess.tagMap(storage, folder, className);
+        @SuppressWarnings("unchecked")
+        final Map<String, Number> tags = (Map<String, Number>) raw.get("tags");
+        final Map<String, Number> filtered = new TreeMap<>();
+        if (tags != null) {
+            for (final Map.Entry<String, Number> entry : tags.entrySet()) {
+                if (entry.getValue() == null || entry.getValue().longValue() >= minCount) {
+                    filtered.put(entry.getKey(), entry.getValue());
+                }
+            }
+        }
+        final Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("class", className);
+        answer.put("min_count", minCount);
+        answer.put("distinct_tags", filtered.size());
+        answer.put("tags", filtered);
+        return answer;
+    }
+
+    /** The search: by tags (the ANY-of indexed path — {@link XdAgentAccess#queryByTags}),
+     *  by free text over the chosen fields (the honest server-side scan), or both.
+     *  The fields whitelist names the record map keys (slug/description/body/type/author/…;
+     *  the default = slug, description, body). The limit caps the answer. */
+    public static Map<String, Object> search(final IXdFileStorage storage, final String folder,
+                                             final String className, final String tagsCsv,
+                                             final String text, final String fieldsCsv,
+                                             final int limit) throws Exception {
+        final List<String> fields = new ArrayList<>();
+        if (fieldsCsv != null && !fieldsCsv.isBlank()) {
+            for (final String field : fieldsCsv.split(",")) {
+                if (!field.isBlank()) {
+                    fields.add(field.trim().toLowerCase(Locale.ROOT));
+                }
+            }
+        }
+        if (fields.isEmpty()) {
+            fields.add("slug");
+            fields.add("description");
+            fields.add("body");
+        }
+        final List<Map<String, Object>> candidates;
+        if (tagsCsv != null && !tagsCsv.isBlank()) {
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> tagged = XdAgentAccess.queryByTags(storage, folder, className, tagsCsv);
+            @SuppressWarnings("unchecked")
+            final List<Map<String, Object>> records = (List<Map<String, Object>>) tagged.get("records");
+            candidates = records == null ? new ArrayList<>() : records;
+        } else {
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> dump = XdAgentAccess.exportClass(storage, folder, className);
+            @SuppressWarnings("unchecked")
+            final List<Map<String, Object>> records = (List<Map<String, Object>>) dump.get("records");
+            candidates = records == null ? new ArrayList<>() : records;
+        }
+        final String needle = text == null ? "" : text.toLowerCase(Locale.ROOT);
+        final List<Map<String, Object>> hits = new ArrayList<>();
+        for (final Map<String, Object> record : candidates) {
+            if (!needle.isEmpty()) {
+                final StringBuilder haystack = new StringBuilder();
+                for (final String field : fields) {
+                    haystack.append(' ').append(record.get(field));
+                }
+                if (!haystack.toString().toLowerCase(Locale.ROOT).contains(needle)) {
+                    continue;
+                }
+            }
+            if (hits.size() < limit) {
+                hits.add(record);
+            }
+        }
+        final Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("class", className);
+        answer.put("count", hits.size());
+        answer.put("records", hits);
+        if (hits.isEmpty()) {
+            answer.put("hint", "0 hits — start the overview with memory_tags (the tag counts map),"
+                    + " then re-search by one of the tags; a text search over fewer fields"
+                    + " (fields=slug,description) is cheaper and wider");
+        }
+        return answer;
+    }
+
+    /** The direct read by id — no slug lookup, no caller-side export scan.
+     *  The miss carries the {@code memory_search} recommendation. */
+    public static Map<String, Object> readById(final IXdFileStorage storage, final String folder,
+                                               final String className, final long id) throws Exception {
+        for (final Map<String, Object> record : exportRecords(storage, folder, className)) {
+            final Object recordId = record.get("id");
+            if (recordId instanceof Number && ((Number) recordId).longValue() == id) {
+                final Map<String, Object> answer = new LinkedHashMap<>();
+                answer.put("found", Boolean.TRUE);
+                answer.put("record", record);
+                return answer;
+            }
+        }
+        final Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("found", Boolean.FALSE);
+        answer.put("hint", "no " + className + " with id " + id
+                + " — use memory_search (by tags or text) to locate the slug first");
+        return answer;
+    }
+
+    /** The id window — the overview slice without the full export. */
+    public static Map<String, Object> readRange(final IXdFileStorage storage, final String folder,
+                                                final String className, final long fromId,
+                                                final long toId, final int limit) throws Exception {
+        final List<Map<String, Object>> window = new ArrayList<>();
+        for (final Map<String, Object> record : exportRecords(storage, folder, className)) {
+            final Object recordId = record.get("id");
+            if (recordId instanceof Number) {
+                final long value = ((Number) recordId).longValue();
+                if (value >= fromId && value <= toId && window.size() < limit) {
+                    window.add(record);
+                }
+            }
+        }
+        final Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("class", className);
+        answer.put("from_id", fromId);
+        answer.put("to_id", toId);
+        answer.put("count", window.size());
+        answer.put("records", window);
+        return answer;
+    }
+
+    /** The newest records first (the id order as the recency proxy — the engine ids
+     *  grow monotonically per the Hi-Lo allocation). */
+    public static Map<String, Object> recent(final IXdFileStorage storage, final String folder,
+                                             final String className, final int n) throws Exception {
+        final List<Map<String, Object>> sorted = new ArrayList<>(exportRecords(storage, folder, className));
+        sorted.sort(Comparator.comparingLong((Map<String, Object> record) -> {
+            final Object id = record.get("id");
+            return id instanceof Number ? ((Number) id).longValue() : Long.MIN_VALUE;
+        }).reversed());
+        final List<Map<String, Object>> head = sorted.size() > n ? sorted.subList(0, n) : sorted;
+        final Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("class", className);
+        answer.put("count", head.size());
+        answer.put("records", head);
+        return answer;
+    }
+
+    /** The task graph: the tasks by status/train (the indexed seeks — the no-args
+     *  default = the OPEN working set). */
+    public static Map<String, Object> tasks(final IXdFileStorage storage, final String folder,
+                                            final String status, final String train) throws Exception {
+        final String wantedStatus = status == null || status.isBlank() ? "OPEN" : status.trim();
+        List<Map<String, Object>> records = queryRecords(storage, folder, "TaskEntry",
+                "by_status", wantedStatus.toUpperCase(Locale.ROOT));
+        if (train != null && !train.isBlank()) {
+            final List<Map<String, Object>> filtered = new ArrayList<>();
+            for (final Map<String, Object> record : records) {
+                if (train.equals(String.valueOf(record.get("train")))) {
+                    filtered.add(record);
+                }
+            }
+            records = filtered;
+        }
+        final Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("count", records.size());
+        answer.put("records", records);
+        return answer;
+    }
+
+    /** The links: the edges by slug in one direction (dir=from = the forward links,
+     *  dir=to = THE BACKLINKS — the by_to seek). */
+    public static Map<String, Object> links(final IXdFileStorage storage, final String folder,
+                                            final String slug, final String dir) throws Exception {
+        final String direction = dir == null || dir.isBlank() ? "from" : dir.trim().toLowerCase(Locale.ROOT);
+        if (!"from".equals(direction) && !"to".equals(direction)) {
+            throw new IllegalArgumentException("dir must be 'from' or 'to', got: " + dir);
+        }
+        final String index = "to".equals(direction) ? "by_to" : "by_from";
+        final List<Map<String, Object>> records = queryRecords(storage, folder, "TaskLink",
+                index, slug);
+        final Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("slug", slug);
+        answer.put("dir", direction);
+        answer.put("count", records.size());
+        answer.put("records", records);
+        return answer;
+    }
+
+    private static List<Map<String, Object>> exportRecords(final IXdFileStorage storage,
+                                                           final String folder,
+                                                           final String className) throws Exception {
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> dump = XdAgentAccess.exportClass(storage, folder, className);
+        @SuppressWarnings("unchecked")
+        final List<Map<String, Object>> records = (List<Map<String, Object>>) dump.get("records");
+        return records == null ? new ArrayList<>() : records;
+    }
+
+    private static List<Map<String, Object>> queryRecords(final IXdFileStorage storage,
+                                                          final String folder, final String className,
+                                                          final String index, final String value) throws Exception {
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> found = XdAgentAccess.query(storage, folder, className,
+                index, "EQUALS", value);
+        @SuppressWarnings("unchecked")
+        final List<Map<String, Object>> records = (List<Map<String, Object>>) found.get("records");
+        return records == null ? new ArrayList<>() : records;
+    }
+}

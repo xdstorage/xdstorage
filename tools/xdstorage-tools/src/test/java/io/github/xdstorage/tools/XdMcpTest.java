@@ -38,6 +38,9 @@ public class XdMcpTest {
 
     private Path db;
 
+    /** The id the schema seed took — the id-based memory tests read through it. */
+    static long seedNoteId;
+
     @BeforeEach
     public void fill() throws Exception {
         db = folder.resolve("db");
@@ -55,8 +58,10 @@ public class XdMcpTest {
             probe.setDescription("declares MemoryEntry for the tests");
             probe.setBody("the schema seed probe");
             probe.setAuthor("test");
+            probe.setTags(java.util.Arrays.asList("seed-tag"));
             storage.save(probe, tx);
             storage.commitTransaction(tx);
+            seedNoteId = probe.getId();
         } finally {
             storage.shutdown();
         }
@@ -272,6 +277,132 @@ public class XdMcpTest {
         final Map<String, Object> sluglessResult = (Map<String, Object>) slugless.get("result");
         assertTrue(Boolean.TRUE.equals(sluglessResult.get("isError")),
                 "the slug-less MemoryEntry save refuses (the shipped guard)");
+    }
+
+    @Test
+    @DisplayName("the memory_* read family: the tools always present, the search/read/recent/tasks/links serve over the mount")
+    public void memoryReadFamilyServesOverTheMount() throws Exception {
+        final XdMcp.Session s = new XdMcp.Session(db.toString(), false);
+
+        // (1) THE FAMILY IS LISTED — the read tools exist WITHOUT --write (the reads
+        // are the mount's job; the write stays the gated surface).
+        final Map<String, Object> list = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":30,\"method\":\"tools/list\"}"));
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> listResult = (Map<String, Object>) list.get("result");
+        final List<?> names = new java.util.ArrayList<String>() {{
+            for (final Object t : (List<?>) listResult.get("tools")) {
+                add(String.valueOf(((Map<?, ?>) t).get("name")));
+            }
+        }};
+        for (final String expected : new String[] {"memory_tags", "memory_search", "memory_read",
+                "memory_recent", "memory_tasks", "memory_links", "memory_by_id_range"}) {
+            assertTrue(names.contains(expected), "the tool listed: " + expected + " in " + names);
+        }
+
+        // (2) memory_tags = the counts map (the orientation view).
+        final Map<String, Object> tags = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":31,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_tags\","
+                        + "\"arguments\":{}}}"));
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> tagsResult = (Map<String, Object>) tags.get("result");
+        final String tagsText = String.valueOf(((List<?>) tagsResult.get("content")).get(0));
+        assertTrue(tagsText.contains("seed-tag"), "the seeded tag appears with its count: " + tagsText);
+
+        // (3) memory_search by tags → the seeded note found (the shallow form, no body).
+        final Map<String, Object> search = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":32,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_search\","
+                        + "\"arguments\":{\"tags\":\"seed-tag\"}}}"));
+        final String searchText = XdMcpTest.contentText(search);
+        assertTrue(searchText.contains("seed-probe"), "the tag search finds the note: " + searchText);
+
+        // (4) memory_search by TEXT over the scoped fields → the hit; and the ZERO-hit
+        // answer carries the memory_tags hint (Part 3's recommendation rules).
+        final Map<String, Object> textSearch = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":33,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_search\","
+                        + "\"arguments\":{\"text\":\"schema seed\",\"fields\":\"body\",\"limit\":\"10\"}}}"));
+        assertTrue(XdMcpTest.contentText(textSearch).contains("seed-probe"),
+                "the scoped text search finds the note");
+        final Map<String, Object> emptySearch = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":34,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_search\","
+                        + "\"arguments\":{\"text\":\"no-such-token-xyz\"}}}"));
+        assertTrue(XdMcpTest.contentText(emptySearch).contains("memory_tags"),
+                "the zero-hit answer recommends memory_tags: " + XdMcpTest.contentText(emptySearch));
+
+        // (5) memory_read by SLUG and by ID (the direct read — no full export scan).
+        final Map<String, Object> bySlug = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":35,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_read\","
+                        + "\"arguments\":{\"slug\":\"seed-probe\"}}}"));
+        assertTrue(XdMcpTest.contentText(bySlug).contains("the schema seed probe"),
+                "the slug read returns the whole record");
+        final Map<String, Object> byId = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":36,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_read\","
+                        + "\"arguments\":{\"id\":\"" + XdMcpTest.seedNoteId + "\"}}}"));
+        assertTrue(XdMcpTest.contentText(byId).contains("seed-probe"),
+                "the id read returns the record: " + XdMcpTest.contentText(byId));
+        final Map<String, Object> readMiss = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":37,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_read\","
+                        + "\"arguments\":{\"slug\":\"no-such-slug\"}}}"));
+        assertTrue(XdMcpTest.contentText(readMiss).contains("memory_search"),
+                "the read miss recommends memory_search");
+
+        // (6) memory_by_id_range → the id window (the overview without storage_export).
+        final Map<String, Object> range = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":38,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_by_id_range\","
+                        + "\"arguments\":{\"from_id\":\"1\",\"to_id\":\"" + XdMcpTest.seedNoteId + "\"}}}"));
+        assertTrue(XdMcpTest.contentText(range).contains("seed-probe"),
+                "the range read covers the seeded note");
+
+        // (7) memory_recent → the newest first.
+        final Map<String, Object> recent = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":39,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_recent\","
+                        + "\"arguments\":{\"n\":\"3\"}}}"));
+        assertTrue(XdMcpTest.contentText(recent).contains("seed-probe"), "the recent view lists the note");
+    }
+
+    @Test
+    @DisplayName("memory_tasks and memory_links serve the task graph over the mount")
+    public void memoryTasksAndLinksServeOverTheMount() throws Exception {
+        // THE SEED: the task-graph classes declared via the direct open.
+        final IXdFileStorage seedStorage = XdStorageProvider.newOrGetFileStorage("task-seed-"
+                + UUID.randomUUID(), db.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction tx = seedStorage.beginTransaction(60_000L);
+            final io.github.xdstorage.entities.TaskEntry task = new io.github.xdstorage.entities.TaskEntry();
+            task.setSlug("task-2.3.0-99-memory-mcp");
+            task.setTrain("2.3.0");
+            task.setStatus(io.github.xdstorage.entities.TaskStatus.OPEN);
+            task.setTitle("the memory mcp pin task");
+            task.setBody("the pin body");
+            seedStorage.save(task, tx);
+            final io.github.xdstorage.entities.TaskLink link = new io.github.xdstorage.entities.TaskLink();
+            link.setFromSlug("task-2.3.0-99-memory-mcp");
+            link.setToSlug("task-2.3.0-26-mcpgate");
+            link.setKind(io.github.xdstorage.entities.LinkKind.RELATES_TO);
+            link.setToKind(io.github.xdstorage.entities.TargetKind.TASK);
+            seedStorage.save(link, tx);
+            seedStorage.commitTransaction(tx);
+        } finally {
+            seedStorage.shutdown();
+        }
+
+        final XdMcp.Session s = new XdMcp.Session(db.toString(), false);
+        final Map<String, Object> tasks = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":40,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_tasks\","
+                        + "\"arguments\":{\"train\":\"2.3.0\"}}}"));
+        assertTrue(XdMcpTest.contentText(tasks).contains("task-2.3.0-99-memory-mcp"),
+                "the tasks view lists the seeded task: " + XdMcpTest.contentText(tasks));
+        final Map<String, Object> links = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":41,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_links\","
+                        + "\"arguments\":{\"slug\":\"task-2.3.0-99-memory-mcp\",\"dir\":\"from\"}}}"));
+        assertTrue(XdMcpTest.contentText(links).contains("task-2.3.0-26-mcpgate"),
+                "the links view lists the seeded edge: " + XdMcpTest.contentText(links));
+    }
+
+    private static String contentText(final Map<String, Object> reply) {
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> result = (Map<String, Object>) reply.get("result");
+        return String.valueOf(((List<?>) result.get("content")).get(0));
     }
 
     @SuppressWarnings("unchecked")

@@ -106,8 +106,13 @@ later commits become visible at the next mount.
 | `GET /health` | — | the folder, the version, the write mode, the class count |
 | `GET /model` | — | the MODEL.yaml inventory (the classes, the fields, the indexes) |
 | `GET /inspect` | — | the per-class counts and the index entries |
-| `GET /export?class=C` | `class` (the declared name or the unique simple name) | `{class, count, records:[…the shallow records…]}` |
+| `GET /export?class=C` | `class` (the declared name or the unique simple name) | `{class, count, records:[…the shallow records…]}` — **the full-class dump; for the questions use `/search` and the family below** |
 | `GET /query?class=C&index=I&op=O&value=V` | `op` = `EQUALS` or `IN` (`value=a,b`) | `{class, index, op, value, count, records}` — `I` = any index DECLARED for the class; a class may declare SEVERAL (the repeatable annotation — e.g. one by `status`, another by `label`); each = an independent primary lookup |
+| `GET /search?class=C&tags=a,b` / `&text=…&fields=slug,description,body&limit=N` | `tags` (the ANY-of path) or `text` (the case-insensitive contains over `fields`, the default slug+description+body); `limit` caps the answer | `{class, count, records, hint?}` — the scan runs SERVER-SIDE; a zero-hit answer carries the `memory_tags` hint |
+| `GET /read?class=C&id=N` | | `{found, record}` or `{found:false, hint}` — the direct id read, no slug lookup, no export scan |
+| `GET /range?class=C&from_id=A&to_id=B&limit=N` | | `{class, from_id, to_id, count, records}` — the id window, the overview slice |
+| `GET /recent?class=C&n=N` | | `{class, count, records}` — the newest first (the id order) |
+| `GET /tags?class=C&min_count=N` | `min_count` filters the singleton noise | `{class, distinct_tags, tags:{tag:count}}` — THE ORIENTATION MAP: start every knowledge question here |
 | `POST /write` | the JSON body — see § The gated writes | `{ok, op, class, id}` |
 | anything else | | `404` + the endpoint catalog |
 
@@ -116,9 +121,20 @@ lists, the references as `Class#id` — token-cheap by design. An unknown class 
 JSON error naming the declared set (the trust gate). A missing parameter = `400` with
 the guidance.
 
+**The tool priority for the agents (MEMORY-MCP):** every knowledge-base read goes
+through this surface (the MCP `memory_*` tools, or these HTTP endpoints) — never the
+grep over `data/<Class>/*.yaml` (it bypasses the engine and the seat contract) and
+never the full `/export` for a single-record question (use `/read`/`/query`). The
+workflow: `/tags` → `/search` → `/read`. The MCP server exposes the same family as the
+`memory_*` tools (memory_tags / memory_search / memory_read / memory_recent /
+memory_tasks / memory_links / memory_by_id_range) — read-only, present without
+`--write`; the writes stay only behind the gated `POST /write`.
+
 ```bash
 curl localhost:8080/query?class=Task&index=by_status&op=EQUALS&value=DONE
-curl localhost:8080/export?class=Task
+curl localhost:8080/search?class=MemoryEntry&tags=how-to
+curl localhost:8080/read?class=MemoryEntry&id=421
+curl localhost:8080/recent?class=MemoryEntry&n=5
 ```
 
 ## The gated writes

@@ -21,6 +21,7 @@ import java.nio.file.Path;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -260,5 +261,58 @@ public class XdSidecarTest {
         final String noClass = get("/export");
         assertTrue(noClass.startsWith("400:"), noClass);
         assertTrue(noClass.contains("'class' parameter is required"), noClass);
+    }
+
+    @Test
+    @DisplayName("the knowledge-read endpoints: /search, /read?id, /range, /recent — the cheap server-side ops")
+    public void knowledgeReadEndpointsServe() throws Exception {
+        // THE SEED: MemoryEntry declared (the same dance as the gates — the direct open
+        // between the sidecar generations).
+        final IXdFileStorage seeder = XdStorageProvider.newOrGetFileStorage("seed-" + UUID.randomUUID(),
+                db.toString(), 128, FilesFormat.YAML);
+        final long noteId;
+        try {
+            final IXdStorageTransaction tx = seeder.beginTransaction(60_000L);
+            final io.github.xdstorage.entities.MemoryEntry note =
+                    new io.github.xdstorage.entities.MemoryEntry();
+            note.setSlug("sidecar-probe");
+            note.setDescription("the sidecar knowledge probe");
+            note.setBody("the body mentioning SEARCHABLE-TOKEN");
+            note.setAuthor("test");
+            note.setTags(java.util.Arrays.asList("probe-tag", "extra"));
+            seeder.save(note, tx);
+            seeder.commitTransaction(tx);
+            noteId = note.getId();
+        } finally {
+            seeder.shutdown();
+        }
+
+        // /search: the text scan scoped to the fields, with the limit.
+        final String search = get("/search?class=MemoryEntry&text=searchable-token&fields=body&limit=10");
+        assertTrue(search.contains("sidecar-probe"), "the text search finds the note: " + search);
+        final String byTagSearch = get("/search?class=MemoryEntry&tags=probe-tag");
+        assertTrue(byTagSearch.contains("sidecar-probe"), "the tag search finds the note");
+        final String emptySearch = get("/search?class=MemoryEntry&text=no-such-token-xyz");
+        assertTrue(emptySearch.contains("memory_tags"), "the zero-hit answer recommends memory_tags");
+
+        // /read?id= : the direct record read — no slug lookup, no export scan.
+        final String read = get("/read?class=MemoryEntry&id=" + noteId);
+        assertTrue(read.contains("sidecar-probe"), "the id read returns the record: " + read);
+        final String readMiss = get("/read?class=MemoryEntry&id=99999");
+        assertTrue(readMiss.contains("memory_search"), "the read miss recommends memory_search");
+
+        // /range: the id window — the overview without storage_export.
+        final String range = get("/range?class=MemoryEntry&from_id=1&to_id=" + noteId);
+        assertTrue(range.contains("sidecar-probe"), "the range read covers the note");
+
+        // /recent: the newest first.
+        final String recent = get("/recent?class=MemoryEntry&n=1");
+        assertTrue(recent.contains("sidecar-probe"), "the recent view lists the note: " + recent);
+
+        // /tags?min_count= : the count-filtered orientation map.
+        final String tags = get("/tags?class=MemoryEntry&min_count=2");
+        assertFalse(tags.contains("probe-tag"), "the min_count filter drops the singleton tags: " + tags);
+        final String tagsAll = get("/tags?class=MemoryEntry");
+        assertTrue(tagsAll.contains("probe-tag"), "the unfiltered tag map keeps the singleton");
     }
 }
