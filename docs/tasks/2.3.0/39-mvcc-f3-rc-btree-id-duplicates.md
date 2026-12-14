@@ -1,9 +1,14 @@
 ---
 title: "[2.3.0][MVCC-F3][P0-candidate] В READ_COMMITTED с B+tree-индексом id записи создаются дубли [sic: «создаются деньги» в источнике] — заявленная причина: одна неиспользуемая строка resource.read(…)"
 labels: [2.3.0-train, engine, mvcc, p0-candidate, reported]
-status: open (filed 2026-12-15 ~02:49 from the architect session's nightly MVCC sweep —
-THE CLAIMS AS REPORTED (the «деньги» spelling = [sic] in the source, likely «дубли»);
-the independent reproduction = the FIRST acceptance item)
+status: triaged — REFUTED ON MAIN (2026-12-15, the night session): the independent
+best-effort reproduction FAILED to materialize the duplicates — the concurrent RC saves
+(10 writers × 20) on a B+tree id-index class yield ALL-UNIQUE ids and the exact count
+(the pin XdStorageMvccF3RcBtreeIdsTest, green). The report's «unused resource.read»
+pointer = against ITS OWN divergent clone state (qwen/xdstore, the older revision +
+its uncommitted drafts) — not found on main. REOPENABLE if the reporter supplies the
+exact failing scenario/sequence on a tree matching main. Filed 2026-12-15 ~02:49 from
+the architect session's nightly MVCC sweep.
 
 ## Summary
 
