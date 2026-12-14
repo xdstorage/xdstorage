@@ -86,16 +86,24 @@ public final class XdMcp {
         private final IXdFileStorage storage;
         private final String folder;
         private final boolean writeUnlocked;
+        private final String writeProxyUrl;
 
         Session(final String folder, final boolean write) {
             this.folder = folder;
             this.writeUnlocked = write;
-            // MULTIREAD: the default = the read-only mount (no seat); --write = the seat holder
-            final XdStorageConfig config = write
+            // MULTIREAD + THE SEAT-FRIENDLY WRITE PROXY: --write takes the seat,
+            // UNLESS MCP_WRITE_URL is set — then this server stays a read-only
+            // mount and storage_write relays the gated payload to the
+            // seat-holder's /write (the same contract, the same audit, NO second
+            // writer competing for the seat).
+            this.writeProxyUrl = System.getenv("MCP_WRITE_URL");
+            final boolean seatHolder = write
+                    && (writeProxyUrl == null || writeProxyUrl.isEmpty());
+            final XdStorageConfig config = seatHolder
                     ? XdStorageConfig.builder().daemonWorkerThreads(true).build()
                     : XdStorageConfig.builder().daemonWorkerThreads(true).readOnlyMount(true).build();
             this.storage = XdStorageProvider.newOrGetFileStorage(
-                    "xdmcp-" + (write ? "rw-" : "ro-") + Integer.toHexString(folder.hashCode()),
+                    "xdmcp-" + (seatHolder ? "rw-" : "ro-") + Integer.toHexString(folder.hashCode()),
                     folder, config);
         }
 
@@ -207,6 +215,32 @@ public final class XdMcp {
             return tool;
         }
 
+        /** The seat-friendly write relay: POST the payload to the seat-holder's /write. */
+        private static String proxyWrite(final String target, final String jsonPayload)
+                throws Exception {
+            final java.net.HttpURLConnection conn = (java.net.HttpURLConnection)
+                    new java.net.URL(target).openConnection();
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "application/json");
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(120_000);
+            try (final java.io.OutputStream out = conn.getOutputStream()) {
+                out.write(jsonPayload.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            final int code = conn.getResponseCode();
+            final java.io.InputStream stream = code >= 400
+                    ? conn.getErrorStream() : conn.getInputStream();
+            final java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
+            final byte[] buf = new byte[4096];
+            int read;
+            while ((read = stream.read(buf)) > 0) {
+                buffer.write(buf, 0, read);
+            }
+            stream.close();
+            return "HTTP " + code + ": " + buffer.toString("UTF-8");
+        }
+
         private Map<String, Object> toolsCall(final Object rawParams) {
             if (!(rawParams instanceof Map)) {
                 throw new IllegalArgumentException("tools/call needs params {name, arguments}");
@@ -252,6 +286,30 @@ public final class XdMcp {
                                         + " spawned with --write")));
                         refusal.put("isError", Boolean.TRUE);
                         return refusal;
+                    }
+                    if (writeProxyUrl != null && !writeProxyUrl.isEmpty()) {
+                        // THE SEAT-FRIENDLY PROXY: the arguments = the gated /write
+                        // payload verbatim (op/class/id/fields) — the seat-holder
+                        // applies it with its own audit
+                        try {
+                            final String relayed = proxyWrite(writeProxyUrl,
+                                    XdAgentStore.toJson(arguments));
+                            final Map<String, Object> relayItem = new HashMap<>();
+                            relayItem.put("type", "text");
+                            relayItem.put("text", relayed);
+                            final Map<String, Object> relayResult = new HashMap<>();
+                            relayResult.put("content", java.util.Collections.singletonList(relayItem));
+                            return relayResult;
+                        } catch (final Exception proxyFailure) {
+                            final Map<String, Object> errItem = new HashMap<>();
+                            errItem.put("type", "text");
+                            errItem.put("text", "the write relay failed: "
+                                    + proxyFailure.getMessage());
+                            final Map<String, Object> errResult = new HashMap<>();
+                            errResult.put("content", java.util.Collections.singletonList(errItem));
+                            errResult.put("isError", Boolean.TRUE);
+                            return errResult;
+                        }
                     }
                     answer = XdAgentAccess.write(storage, folder, require(arguments, "op"),
                             require(arguments, "class"), arguments.get("id"),
