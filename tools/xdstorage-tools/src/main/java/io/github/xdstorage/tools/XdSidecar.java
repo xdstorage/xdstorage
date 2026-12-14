@@ -228,8 +228,19 @@ public final class XdSidecar {
                         throw new IllegalArgumentException("the write body needs class");
                     }
                     @SuppressWarnings("unchecked")
-                    final Map<String, Object> fields = body.get("fields") instanceof Map
-                            ? (Map<String, Object>) body.get("fields") : new HashMap<String, Object>();
+                    // MEMORY-MCP: the same tolerant fields coercion as the MCP server —
+                    // a string-encoded JSON object parses; the empty-map substitution is
+                    // gone (it made the guard's refusal misleading for the string clients).
+                    Object rawFields = body.get("fields");
+                    if (rawFields instanceof String && !((String) rawFields).isBlank()) {
+                        try {
+                            rawFields = io.github.xdstorage.agent.XdAgentJson.parse((String) rawFields);
+                        } catch (final Exception ignored) {
+                            // the honest refusal below names the shape
+                        }
+                    }
+                    final Map<String, Object> fields = rawFields instanceof Map
+                            ? (Map<String, Object>) rawFields : new HashMap<String, Object>();
                     reply = XdAgentStore.toJson(XdAgentAccess.write(storage, folder, op, className,
                             body.get("id"), fields));
                 }

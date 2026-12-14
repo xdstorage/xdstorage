@@ -441,9 +441,7 @@ public final class XdMcp {
                     }
                     answer = XdAgentAccess.write(storage, folder, require(arguments, "op"),
                             require(arguments, "class"), arguments.get("id"),
-                            arguments.get("fields") instanceof Map
-                                    ? (Map<String, Object>) arguments.get("fields")
-                                    : new HashMap<String, Object>());
+                            fieldsMap(arguments.get("fields")));
                     break;
                 default:
                     throw new ToolNotFound(name);
@@ -462,6 +460,35 @@ public final class XdMcp {
                 throw new IllegalArgumentException("the argument '" + name + "' is required");
             }
             return String.valueOf(value);
+        }
+
+        /** MEMORY-MCP: the FIELDS COERCION — some clients (llama-ui's model, observed
+         *  100/100 times in the architect session 2026-12-15) send the fields as a
+         *  STRING-encoded JSON object. Parse it instead of substituting the empty map
+         *  (the empty-map substitution made the guard refuse «needs the fields wrapper»
+         *  100 times and the agent concluded the tool was broken). A genuinely empty or
+         *  unparseable fields = the honest error naming both shapes. */
+        private static Map<String, Object> fieldsMap(final Object raw) {
+            if (raw instanceof Map) {
+                @SuppressWarnings("unchecked")
+                final Map<String, Object> map = (Map<String, Object>) raw;
+                return map;
+            }
+            if (raw instanceof String && !((String) raw).isBlank()) {
+                try {
+                    final Object parsed = io.github.xdstorage.agent.XdAgentJson.parse((String) raw);
+                    if (parsed instanceof Map) {
+                        @SuppressWarnings("unchecked")
+                        final Map<String, Object> map = (Map<String, Object>) parsed;
+                        return map;
+                    }
+                } catch (final Exception ignored) {
+                    // fall through to the honest error below
+                }
+            }
+            throw new IllegalArgumentException("the 'fields' must be an object (or a JSON string"
+                    + " encoding the object) with at least the identity fields — got: "
+                    + (raw == null ? "null" : "a blank/unparseable value"));
         }
 
         /** The integer argument with the default; a malformed value = the honest refusal. */

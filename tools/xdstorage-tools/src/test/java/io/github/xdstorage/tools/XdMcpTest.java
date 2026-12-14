@@ -2,6 +2,7 @@ package io.github.xdstorage.tools;
 
 import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.XdStorageProvider;
+import io.github.xdstorage.agent.XdAgentStore;
 import io.github.xdstorage.entities.ShellRecord;
 import io.github.xdstorage.serialization.FilesFormat;
 import io.github.xdstorage.transaction.IXdStorageTransaction;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -408,10 +410,64 @@ public class XdMcpTest {
                 "the links view lists the seeded edge: " + XdMcpTest.contentText(links));
     }
 
+    @Test
+    @DisplayName("storage_write accepts the fields as a JSON STRING (the llama-ui client shape) — the honest error only for the genuinely empty")
+    public void storageWriteAcceptsStringEncodedFields() {
+        final XdMcp.Session s = new XdMcp.Session(db.toString(), true);
+        // THE INCIDENT SHAPE (2026-12-15, 100/100 failures in the architect session):
+        // the client sends the fields as a STRING-encoded JSON object — the server
+        // must parse it, not substitute the empty map (the guard then refused
+        // «needs the fields wrapper» 100 times and the agent concluded the tool was
+        // broken). The call is BUILT as a map and serialized — the fields value is a
+        // Java String holding the JSON, exactly the wire shape that failed.
+        final java.util.Map<String, Object> fieldsString = new java.util.HashMap<>();
+        fieldsString.put("slug", "string-fields-probe");
+        fieldsString.put("description", "the string-encoded save");
+        fieldsString.put("body", "via the tolerant coercion");
+        fieldsString.put("author", "test");
+        final java.util.Map<String, Object> args = new java.util.HashMap<>();
+        args.put("op", "save");
+        args.put("class", "MemoryEntry");
+        args.put("fields", XdAgentStore.toJson(fieldsString));
+        final java.util.Map<String, Object> params = new java.util.HashMap<>();
+        params.put("name", "storage_write");
+        params.put("arguments", args);
+        final java.util.Map<String, Object> call = new LinkedHashMap<>();
+        call.put("jsonrpc", "2.0");
+        call.put("id", 60);
+        call.put("method", "tools/call");
+        call.put("params", params);
+        final Map<String, Object> reply = XdMcpTest.parse(s.process(XdAgentStore.toJson(call)));
+        final Map<String, Object> result = XdMcpTest.resultOf(reply);
+        assertFalse(Boolean.TRUE.equals(result.get("isError")),
+                "the string-encoded fields save: " + result.get("content"));
+
+        // the genuinely-empty fields still refuse with the honest guidance
+        final java.util.Map<String, Object> emptyArgs = new java.util.HashMap<>();
+        emptyArgs.put("op", "save");
+        emptyArgs.put("class", "MemoryEntry");
+        emptyArgs.put("fields", "");
+        final java.util.Map<String, Object> emptyParams = new java.util.HashMap<>();
+        emptyParams.put("name", "storage_write");
+        emptyParams.put("arguments", emptyArgs);
+        final java.util.Map<String, Object> emptyCall = new LinkedHashMap<>();
+        emptyCall.put("jsonrpc", "2.0");
+        emptyCall.put("id", 61);
+        emptyCall.put("method", "tools/call");
+        emptyCall.put("params", emptyParams);
+        final Map<String, Object> emptyReply = XdMcpTest.parse(s.process(XdAgentStore.toJson(emptyCall)));
+        final Map<String, Object> emptyResult = XdMcpTest.resultOf(emptyReply);
+        assertTrue(Boolean.TRUE.equals(emptyResult.get("isError")),
+                "the genuinely-empty fields still refuse");
+    }
+
     private static String contentText(final Map<String, Object> reply) {
-        @SuppressWarnings("unchecked")
-        final Map<String, Object> result = (Map<String, Object>) reply.get("result");
-        return String.valueOf(((List<?>) result.get("content")).get(0));
+        return String.valueOf(((List<?>) XdMcpTest.resultOf(reply).get("content")).get(0));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> resultOf(final Map<String, Object> reply) {
+        return (Map<String, Object>) reply.get("result");
     }
 
     @SuppressWarnings("unchecked")
