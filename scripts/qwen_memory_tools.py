@@ -52,6 +52,7 @@ SYSTEM = (
     " DOCS live here BY SECTIONS: doc-<name> = the document header (its TOC ="
     " memory_links dir=from), doc-<name>-<section> = the content blocks — read a"
     " block directly by its slug (memory_read slug=...); the skills = doc-skill-<name>."
+    " get_datetime gives the current date — NEVER guess the date in a note."
     " The PROJECT ITSELF is open to you: project_read reads the repo files,"
     " project_grep searches the sources, project_test runs one test class,"
     " project_edit makes ONE exact-fragment edit (PREFER it — the small edits"
@@ -197,6 +198,11 @@ TOOLS = [
                                       "replace": {"type": "string", "description": "the new"
                                            " fragment"}},
                        "required": ["path", "find", "replace"]}}},
+    {"type": "function", "function": {
+        "name": "get_datetime",
+        "description": "Returns the CURRENT date and time (ISO 8601). Use it before"
+                       " dating any note — never guess the date.",
+        "parameters": {"type": "object", "properties": {}, "required": []}}},
     {"type": "function", "function": {
         "name": "memory_write",
         "description": "Writes a NEW memory note (the knowledge worth keeping between"
@@ -456,6 +462,10 @@ def tool_project_edit(arguments: dict) -> str:
     return f"edited: {rel} — 1 replacement ({len(find)} → {len(replace)} chars)"
 
 
+def tool_get_datetime(arguments: dict) -> str:
+    return time.strftime("%Y-%m-%dT%H:%M:%S%z")
+
+
 def tool_memory_write(arguments: dict) -> str:
     fields = {"slug": arguments.get("slug", ""),
               "description": arguments.get("description", ""),
@@ -473,7 +483,7 @@ def execute(name: str, arguments: dict) -> str:
     dispatch = {"memory_tags": tool_memory_tags, "memory_search": tool_memory_search,
                 "memory_read": tool_memory_read, "memory_write": tool_memory_write,
                 "memory_recent": tool_memory_recent, "memory_update": tool_memory_update,
-                "memory_tasks": tool_memory_tasks, "memory_links": tool_memory_links,"project_read": tool_project_read, "project_grep": tool_project_grep,"project_test": tool_project_test,"project_write": tool_project_write, "project_edit": tool_project_edit,"project_run": tool_project_run}
+                "memory_tasks": tool_memory_tasks, "memory_links": tool_memory_links,"project_read": tool_project_read, "project_grep": tool_project_grep,"project_test": tool_project_test,"project_write": tool_project_write, "project_edit": tool_project_edit,"get_datetime": tool_get_datetime,"project_run": tool_project_run}
     tool = dispatch.get(name)
     if tool is None:
         return f"unknown tool: {name}"
