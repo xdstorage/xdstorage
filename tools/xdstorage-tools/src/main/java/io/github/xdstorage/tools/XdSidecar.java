@@ -55,10 +55,15 @@ public final class XdSidecar {
         int port = 8080;
         String bindAddress = "127.0.0.1";
         boolean write = false;
+        boolean allowExport = false;
         for (int i = 0; i < args.length; i++) {
             final String arg = args[i];
             if ("--write".equals(arg)) {
                 write = true;
+            } else if ("--allow-export".equals(arg)) {
+                // MEMORY-MCP: the full-class dump is OFF for the agents by default;
+                // the operator's hatch for the audits (the owner's own flag).
+                allowExport = true;
             } else if (arg.startsWith("--bind=")) {
                 bindAddress = arg.substring("--bind=".length());
             } else if ("--bind".equals(arg)) {
@@ -101,7 +106,7 @@ public final class XdSidecar {
             System.err.println("usage: xdstorage sidecar <folder> [--port N]");
             return 2;
         }
-        final Serving serving = start(folder, port, write, bindAddress);
+        final Serving serving = start(folder, port, write, bindAddress, allowExport);
         if (serving == null) {
             return 1;
         }
@@ -151,6 +156,13 @@ public final class XdSidecar {
      *  --write = the seat-holder mode (the writes need the exclusive seat). */
     static Serving start(final String folder, final int port, final boolean writeUnlocked,
                          final String bindAddress) {
+        return start(folder, port, writeUnlocked, bindAddress, false);
+    }
+
+    /** The start with the export policy: allowExport=true re-opens the full-class dump
+     *  (the operator's audit hatch; the agents' surface runs with it OFF). */
+    static Serving start(final String folder, final int port, final boolean writeUnlocked,
+                         final String bindAddress, final boolean allowExport) {
         final IXdFileStorage opened;
         try {
             final XdStorageConfig config = writeUnlocked
@@ -175,7 +187,7 @@ public final class XdSidecar {
         }
         final HttpServer server = created;
         final String baseFolder = folder;
-        server.createContext("/", exchange -> handle(exchange, storage, baseFolder, writeUnlocked));
+        server.createContext("/", exchange -> handle(exchange, storage, baseFolder, writeUnlocked, allowExport));
         // the requests stay serialized: one storage, one thread — the engine binds the
         // transaction to the calling thread, the parallel queries would each need their own
         server.setExecutor(runnable -> runnable.run());
@@ -190,7 +202,8 @@ public final class XdSidecar {
 
     /** One HTTP exchange: the route, the JSON answer, the status codes. */
     private static void handle(final HttpExchange exchange, final IXdFileStorage storage,
-                               final String folder, final boolean writeUnlocked) throws IOException {
+                               final String folder, final boolean writeUnlocked,
+                               final boolean allowExport) throws IOException {
         final String method = exchange.getRequestMethod();
         final String path = exchange.getRequestURI().getPath();
         final Map<String, String> params = queryParams(exchange.getRequestURI().getQuery());
@@ -319,12 +332,24 @@ public final class XdSidecar {
             } else if ("/inspect".equals(path)) {
                 reply = XdAgentStore.toJson(XdAgentStore.inspect(java.nio.file.Paths.get(folder)));
             } else if ("/export".equals(path)) {
-                final String className = params.get("class");
-                if (className == null) {
-                    status = 400;
-                    reply = error("the 'class' parameter is required for /export");
+                // MEMORY-MCP: the full-class dump is OFF by default — it floods the
+                // agent context; the questions are served by /search /read /range
+                // /recent /tags. The operator's audits: restart with --allow-export.
+                if (!allowExport) {
+                    status = 403;
+                    reply = error("storage_export is disabled on this sidecar — ask the cheap"
+                            + " family instead: /search?class=&tags=|text= , /read?class=&id= ,"
+                            + " /range?class=&from_id=&to_id= , /recent?class=&n= ,"
+                            + " /tags?class=&min_count= (the operator re-enables the dump with"
+                            + " --allow-export)");
                 } else {
-                    reply = XdAgentStore.toJson(XdAgentAccess.exportClass(storage, folder, className));
+                    final String className = params.get("class");
+                    if (className == null) {
+                        status = 400;
+                        reply = error("the 'class' parameter is required for /export");
+                    } else {
+                        reply = XdAgentStore.toJson(XdAgentAccess.exportClass(storage, folder, className));
+                    }
                 }
             } else if ("/query".equals(path)) {
                 final String className = params.get("class");

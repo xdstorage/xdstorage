@@ -205,13 +205,14 @@ public class XdSidecarTest {
                     + "\"fields\":{\"amount\":99}}");
             assertTrue(updated.startsWith("200:"), updated);
 
-            final String prove = getOn(writePort, "/export?class=ShellRecord");
+            // the follow-up GET proves it — through the CHEAP range read (the export is off)
+            final String prove = getOn(writePort, "/range?class=ShellRecord&from_id=1&to_id=1");
             assertTrue(prove.contains("99"), prove);
 
             final String deleted = post(writePort, "{\"op\":\"delete\",\"class\":\"ShellRecord\",\"id\":2}");
             assertTrue(deleted.startsWith("200:"), deleted);
-            final String after = getOn(writePort, "/export?class=ShellRecord");
-            assertTrue(after.contains("\"count\":2"), after);
+            final String after = getOn(writePort, "/search?class=ShellRecord&text=beta");
+            assertTrue(after.contains("\"count\":0"), after);
         } finally {
             writable.server.stop(0);
             writable.storage.shutdown();
@@ -251,16 +252,31 @@ public class XdSidecarTest {
     }
 
     @Test
-    @DisplayName("export dumps the records shallowly; a missing parameter = 400 with the guidance")
-    public void exportAndParamErrors() throws Exception {
-        final String dump = get("/export?class=ShellRecord");
-        assertTrue(dump.startsWith("200:"), dump);
-        assertTrue(dump.contains("\"count\":3"), dump);
-        assertTrue(dump.contains("alphabet"), dump);
+    @DisplayName("/export is OFF by default: the loud refusal names the cheap family; the operator hatch = --allow-export")
+    public void exportIsOffByDefaultWithTheOperatorHatch() throws Exception {
+        // THE DEFAULT (the agents' surface): the full-class dump is refused — it
+        // floods the context; the refusal names the replacements.
+        final String refused = get("/export?class=ShellRecord");
+        assertTrue(refused.startsWith("403:"), refused);
+        assertTrue(refused.contains("/search"), refused);
+        assertTrue(refused.contains("/read"), refused);
 
         final String noClass = get("/export");
-        assertTrue(noClass.startsWith("400:"), noClass);
-        assertTrue(noClass.contains("'class' parameter is required"), noClass);
+        assertTrue(noClass.startsWith("403:"), noClass);
+
+        // THE OPERATOR HATCH: the sidecar started with --allow-export serves the dump
+        // (the owner's audits — not the agents' surface).
+        final XdSidecar.Serving audit = XdSidecar.start(db.toString(), 0, false, "127.0.0.1", true);
+        try {
+            final int auditPort = audit.server.getAddress().getPort();
+            final String dump = getOn(auditPort, "/export?class=ShellRecord");
+            assertTrue(dump.startsWith("200:"), dump);
+            assertTrue(dump.contains("\"count\":3"), dump);
+            assertTrue(dump.contains("alphabet"), dump);
+        } finally {
+            audit.server.stop(0);
+            audit.storage.shutdown();
+        }
     }
 
     @Test

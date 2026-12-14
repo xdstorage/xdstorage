@@ -244,7 +244,9 @@ def http_json(url: str, data=None) -> object:
 
 
 def memory_records() -> list:
-    dump = http_json(SIDECAR + "/export?class=MemoryEntry")
+    # MEMORY-MCP: the full-class /export is OFF on the sidecar — the helper pulls the
+    # windowed overview instead (1..100000, the cap 200 = the rare full-need path).
+    dump = http_json(SIDECAR + "/range?class=MemoryEntry&from_id=1&to_id=100000&limit=200")
     return dump.get("records", [])
 
 
@@ -320,9 +322,10 @@ def tool_memory_recent(arguments: dict) -> str:
 
 def tool_memory_update(arguments: dict) -> str:
     want = int(arguments.get("id", 0))
-    record = next((r for r in memory_records() if r.get("id") == want), None)
+    answer = http_json(SIDECAR + "/read?class=MemoryEntry&id=" + str(want))
+    record = answer.get("record") if answer.get("found") else None
     if record is None:
-        return f"no note with id {want}"
+        return str(answer.get("hint") or f"no note with id {want}")
     if record.get("author") != "qwen":
         # THE APPEND-ONLY DISCIPLINE for the foreign notes: qwen corrects the
         # record ONLY when it is qwen's own — otherwise a new note beside it

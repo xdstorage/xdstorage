@@ -128,6 +128,17 @@
   in-tx rebuild variant — the deep leg recorded in 32's appendix). Pinned by
   `XdStorageDeferredSaveTest` ×3 (red-before).
 
+### Changed
+
+- **`storage_export` / `GET /export` are OFF on the agent surfaces** (MEMORY-MCP): the
+  full-class dump flooded the agent context (355+ records for one question). The MCP
+  server no longer lists the tool (the call refuses honestly), the sidecar endpoint
+  answers `403` naming the cheap family (`/search` `/read` `/range` `/recent` `/tags`),
+  and the web chat harness lost its last per-call full-export use. The operator
+  re-enables the dump for the audits with `--allow-export` on the sidecar; `export-data`
+  (the CLI) is unchanged. The memory family's answers carry the recommendations, so an
+  agent never needs the dump.
+
 ## [2.2.1] — 2026-12-08
 
 ### Fixed

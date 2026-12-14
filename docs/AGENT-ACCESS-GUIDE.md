@@ -106,7 +106,7 @@ later commits become visible at the next mount.
 | `GET /health` | — | the folder, the version, the write mode, the class count |
 | `GET /model` | — | the MODEL.yaml inventory (the classes, the fields, the indexes) |
 | `GET /inspect` | — | the per-class counts and the index entries |
-| `GET /export?class=C` | `class` (the declared name or the unique simple name) | `{class, count, records:[…the shallow records…]}` — **the full-class dump; for the questions use `/search` and the family below** |
+| `GET /export?class=C` | `class` (the declared name or the unique simple name) | **OFF by default** — `403` naming the cheap family (`/search` `/read` `/range` `/recent` `/tags`); the dump floods the agent context. The operator's hatch: restart the sidecar with `--allow-export` → `{class, count, records:[…]}` |
 | `GET /query?class=C&index=I&op=O&value=V` | `op` = `EQUALS` or `IN` (`value=a,b`) | `{class, index, op, value, count, records}` — `I` = any index DECLARED for the class; a class may declare SEVERAL (the repeatable annotation — e.g. one by `status`, another by `label`); each = an independent primary lookup |
 | `GET /search?class=C&tags=a,b` / `&text=…&fields=slug,description,body&limit=N` | `tags` (the ANY-of path) or `text` (the case-insensitive contains over `fields`, the default slug+description+body); `limit` caps the answer | `{class, count, records, hint?}` — the scan runs SERVER-SIDE; a zero-hit answer carries the `memory_tags` hint |
 | `GET /read?class=C&id=N` | | `{found, record}` or `{found:false, hint}` — the direct id read, no slug lookup, no export scan |
@@ -216,9 +216,11 @@ records, the trust gate, the no-seat reads beside the owner's application.
    agent POSTs its notes: `{"op":"save","class":"Task","fields":{…}}` — the answers
    VERIFIED (`"ok":true` or the loud refusal naming the way out).
 3. **The process dies.** The notes survive: the readable YAML fragments on disk.
-4. **The next session** (any process, any language): `GET /export?class=…` or the MCP
-   `storage_export` — the notes return into the context; `storage_query` — the indexed
-   retrieval (on the settled bases; § The seat and the mount).
+4. **The next session** (any process, any language): the MCP `memory_read`/`memory_search`
+   or the HTTP `/read`/`/search`/`/range` — the notes return into the context (the
+   full-class `storage_export`/`GET /export` is OFF on the agent surfaces — the cheap
+   family serves the questions; the operator re-enables the dump with `--allow-export`);
+   `storage_query` — the indexed retrieval (on the settled bases; § The seat and the mount).
 5. **The audit**: the owner opens the folder in the editor and READS what the agents
    remember — no tool needed, that is what the human-readable format is for.
 
@@ -311,7 +313,7 @@ schema (the seed task puts the class into MODEL.yaml), the sidecar `--write` bec
 seat holder, the «agent» writes its memory notes through the gated POST /write (every
 answer verified), the lock-free readers open BESIDE the seat holder (the lock-free
 inspect + the read-only MOUNT sidecar — MULTIREAD), a new agent reads the memory through
-the MCP `storage_export`. The base stays for the poke-around
+the MCP `memory_*` family. The base stays for the poke-around
 (`./scripts/xdshell.sh <app-dir> <the demo base>`).
 
 ## The references

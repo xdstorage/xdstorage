@@ -94,6 +94,15 @@ public class XdMcpTest {
         final String lockedCatalog = String.valueOf(lockedResult.get("tools"));
         assertTrue(lockedCatalog.contains("storage_query"), lockedCatalog);
         assertFalse(lockedCatalog.contains("storage_write"), "the locked server hides the write tool");
+        // MEMORY-MCP: the full-class dump is OFF on the agent surface — the cheap
+        // family (memory_tags/search/read) covers the questions; the dump floods.
+        assertFalse(lockedCatalog.contains("storage_export"), "storage_export is off");
+        final Map<String, Object> exportCall = XdMcpTest.parse(locked.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":50,\"method\":\"tools/call\",\"params\":{\"name\":\"storage_export\","
+                        + "\"arguments\":{\"class\":\"ShellRecord\"}}}"));
+        assertTrue(String.valueOf(exportCall.get("error")).contains("not found")
+                        || String.valueOf(exportCall.get("error")).contains("export"),
+                "the export call refuses honestly: " + exportCall.get("error"));
 
         final XdMcp.Session unlocked = new XdMcp.Session(db.toString(), true);
         final Map<String, Object> unlockedReply = XdMcpTest.parse(unlocked.process(

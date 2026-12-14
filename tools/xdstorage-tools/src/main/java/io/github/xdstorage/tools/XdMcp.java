@@ -178,9 +178,9 @@ public final class XdMcp {
             tools.add(tool("storage_inspect", "the survey: the per-class counts and the index entries", null));
             tools.add(tool("storage_query", "the indexed search (EQUALS, or IN over the comma-separated values)",
                     new String[] {"class", "index", "op", "value"}));
-            tools.add(tool("storage_export", "every record of the class, the shallow JSON form"
-                    + " — for the OVERVIEW use memory_tags / memory_search instead (the small answers)",
-                    new String[] {"class"}));
+            // MEMORY-MCP: NO storage_export on the agent surface — the full-class dump
+            // floods the context; the memory_* family + storage_query serve the
+            // questions with the small answers.
             tools.add(tool("storage_health", "the open state: the folder, the version, the write mode", null));
             // MEMORY-MCP: the knowledge-read family — ALWAYS present (the reads serve
             // over the mount; the write stays the gated surface). The descriptions
@@ -334,10 +334,6 @@ public final class XdMcp {
                     answer.put("folder", folder);
                     answer.put("version", storage.getVersion());
                     answer.put("write", writeUnlocked ? "UNLOCKED (--write)" : "read-only");
-                    break;
-                case "storage_export":
-                    answer = XdAgentAccess.exportClass(storage, folder,
-                            require(arguments, "class"));
                     break;
                 case "storage_query":
                     answer = XdAgentAccess.query(storage, folder, require(arguments, "class"),
