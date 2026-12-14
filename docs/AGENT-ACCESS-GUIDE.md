@@ -165,6 +165,39 @@ application (e.g. `task-manager add "seed" -p … -s done`) — the MODEL gains 
 and the agents' writes pass the trust gate. This is deliberate: the tools never invent
 a schema; the schema is the owner's declaration.
 
+### Many agents, one base — the write path for EVERY agent (MEMORY-MCP)
+
+The single-writer contract is kept by TOPOLOGY, not by exclusion: **the sidecar is the
+one seat-holder, and every agent's write relays to it**. Any number of agents can read
+and write the same base — no seat races, no second writer:
+
+- **stdio clients (Claude Desktop, Cursor, any MCP client)** — one config entry, zero
+  env setup (`xdmcp.sh memory --write` defaults the write relay to the loopback
+  sidecar):
+  ```json
+  {"mcpServers": {"xdstorage-memory": {
+      "command": "/home/evgeny/Java/projects/xdstore/scripts/xdmcp.sh",
+      "args": ["memory", "/home/evgeny/xdstore-memory", "--write"]}}}
+  ```
+  The server mounts the base read-only and relays `storage_write`/`memory_update` to
+  the seat-holder's gated `POST /write` — the same audit, the same trust gate.
+  (A different sidecar: set `MCP_WRITE_URL` in the client's `env`.)
+- **browser clients (llama-ui and friends)** — the SSE bridge: `http://127.0.0.1:9901/sse`
+  (or the more robust StreamableHTTP `http://127.0.0.1:9901/mcp`); both already run
+  `--write` with the relay wired.
+- **scripts / curl** — `POST http://127.0.0.1:18096/write` directly (the same gated
+  payload).
+- **the web chat** (:18097) — QWEN writes through `memory_write`/`memory_update` (the
+  author-guarded updates: only its own notes).
+
+**The authorship convention** (the knowledge-base discipline — see the base note
+`how-to-work-with-this-base`): every note carries `author` = the agent's own identity
+(the roles live as `zcode-main` / `dbms-dev` / `qwen` / the owner's own tag — a new
+agent declares ITS OWN author string and the role tag in `tags`), and `memory_update`
+only ever touches the agent's OWN notes — a disagreement with a foreign note is written
+as a new note beside it, linking `[[the-foreign-slug]]`. The append-only rule is what
+keeps many writers coherent in one base.
+
 ## The memory pattern — the transfer of the working knowledge
 
 The killer use case of the whole complex: **an agent's working memory that survives
