@@ -62,7 +62,7 @@ SYSTEM = (
     " memory_recent shows what changed lately; memory_update corrects YOUR OWN notes"
     " only (the foreign notes are untouchable — write beside them). Cite the note"
     " slugs in the answers. When the user says something worth remembering between"
-    " the sessions — use memory_write. Answer in the same language as the question."
+    " the sessions — use memory_write. WHEN WRITING A NOTE: read how-to-write-useful-notes first and follow its seven rules (the anchors, the traps, the verified numbers, the density). Answer in the same language as the question."
 )
 
 TOOLS = [
