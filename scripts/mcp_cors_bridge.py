@@ -69,12 +69,30 @@ class Handler(http.server.BaseHTTPRequestHandler):
             return
         status = getattr(upstream, "status", None) or upstream.getcode()
         self.send_response(status)
+        content_length = None
         for key, value in upstream.headers.items():
-            if key.lower() in HOP or key.lower() == "access-control-allow-origin":
+            if key.lower() in HOP or key.lower() in ("access-control-allow-origin",
+                                                     "content-length"):
                 continue
             self.send_header(key, value)
         for key, value in CORS.items():
             self.send_header(key, value)
+        if content_length is None and upstream.headers.get("Content-Length"):
+            # THE BOUNDED RESPONSE: the POST replies (the "Accepted" etc.) carry the
+            # length — forward it and read EXACTLY that much, or the HTTP/1.1 client
+            # reads the no-length body "until EOF" while the upstream keeps the
+            # keep-alive → the fetch hangs forever (the llama-ui 10s abort)
+            content_length = upstream.headers.get("Content-Length")
+            self.send_header("Content-Length", content_length)
+            self.end_headers()
+            remaining = int(content_length)
+            while remaining > 0:
+                chunk = upstream.read(min(remaining, 4096))
+                if not chunk:
+                    break
+                self.wfile.write(chunk)
+                remaining -= len(chunk)
+            return
         self.end_headers()
         try:
             # read(1), NOT read(n): the buffered reader BLOCKS until the full n —
