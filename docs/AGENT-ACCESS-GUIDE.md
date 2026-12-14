@@ -300,6 +300,7 @@ application classpath, filter the JSON lines — the agents' recipes do `grep '^
 |---|---|
 | `the data folder is open in another process — one writer at a time` | a seat holder lives (the GUI, a `--write` sidecar). The read-only surfaces still mount: just spawn without `--write`. The error names the holder pid |
 | `the class 'X' is not declared in this base's model` | the trust gate: X is not in the MODEL.yaml of THIS base — `classes`/`/model` lists the declared set |
+| `the class 'X' is not on the caller's classpath — the base declares it (MODEL.yaml)` | 33 READERR: the base is FINE — the files are valid, but this process cannot load the declared entity class; restart with the application's entity classes on the classpath (the tools/sidecar classpath, the same jar set the base was written with). NOT database corruption — never run the recovery for this one |
 | `the class 'X' is declared … but is NOT on the sidecar's classpath` | restart with the application's entity classes on the classpath (§ Getting started, 2) |
 | `no scalar field 'X' … the references/collections go through the application's write sequences` | the write surface's boundary — the relations are the application's job |
 | `plan: FULL SCAN …` (the shell) | no predicate sits on a declared index's first field — the whole class was read and filtered; fine at the human scale, a cost signal at the growth |

@@ -282,6 +282,19 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
                 writer.writeObjects(out, objects);
             });
         } catch (final Throwable e) {
+            if (e instanceof io.github.xdstorage.exceptions.XdStorageClasspathException) {
+                throw (io.github.xdstorage.exceptions.XdStorageClasspathException) e;
+            }
+            if (e instanceof ClassNotFoundException) {
+                // 33 READERR (docs/tasks/2.3.0/33): the file is VALID — the parse failed
+                // inside on the Class-valued field of a class this caller does not carry.
+                // Name the class and the remedy instead of the corruption-looking
+                // «invalid state of database» (three debug rounds were burned on it).
+                throw new XdStorageRuntimeException("the class '" + e.getMessage()
+                        + "' is not on the caller's classpath"
+                        + " — the base declares it (MODEL.yaml); open with the application's entity classes "
+                        + "on the classpath", e);
+            }
             throw new XdStorageRuntimeException("invalid state of database: error by writing resource " + resourceId,
                     e);
         }
@@ -578,6 +591,19 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
                             result.add(object);
                         }
                     } catch (final Throwable e) {
+            if (e instanceof io.github.xdstorage.exceptions.XdStorageClasspathException) {
+                throw (io.github.xdstorage.exceptions.XdStorageClasspathException) e;
+            }
+            if (e instanceof ClassNotFoundException) {
+                // 33 READERR (docs/tasks/2.3.0/33): the file is VALID — the parse failed
+                // inside on the Class-valued field of a class this caller does not carry.
+                // Name the class and the remedy instead of the corruption-looking
+                // «invalid state of database» (three debug rounds were burned on it).
+                throw new XdStorageRuntimeException("the class '" + e.getMessage()
+                        + "' is not on the caller's classpath"
+                        + " — the base declares it (MODEL.yaml); open with the application's entity classes "
+                        + "on the classpath", e);
+            }
                         if (hasError.get()) {
                             return;
                         }

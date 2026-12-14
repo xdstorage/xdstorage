@@ -2614,11 +2614,67 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
     private void failIfDeclaredTreeMissing(final XdStorageClassInfo clInfo, final String indexName)
             throws XdStorageException {
         if (classDataDirExists(clInfo)) {
+            // 33 READERR: the A-2 «tree missing» fired while the tree FILE may exist —
+            // the references map could not resolve the record's Class-valued id (the
+            // class not on this caller's classpath), so the lookup missed. Probe the
+            // header file RAW: its read carries the honest per-cause message (the
+            // classpath / the parse); only a file that truly cannot be found keeps the
+            // original A-2 text.
+            final XdStorageException honest = probeTreeFileCause(clInfo, indexName);
+            if (honest != null) {
+                throw honest;
+            }
             throw new XdStorageException("the index '" + indexName + "' of " + clInfo.getClazz().getName()
                     + " is declared but its search tree is missing from the folder while the records"
                     + " exist — the search cannot serve; rebuild the index or re-populate the folder"
                     + " (docs/tasks/2.3.0/12 A-2)");
         }
+    }
+
+    /** 33 READERR: the raw header-file probe behind the A-2 check — returns the honest
+     *  failure when the file EXISTS but cannot be read (the missing-class family names
+     *  the class), null when the file is genuinely absent (the caller keeps A-2). The
+     *  scan is TEXTUAL: every quoted class-shaped token goes through the trusted
+     *  resolver — the first failure IS the honest cause. */
+    private XdStorageException probeTreeFileCause(final XdStorageClassInfo clInfo, final String indexName) {
+        final java.nio.file.Path header = treeHeaderFile(new XdStorageBTreeId(clInfo.getClazz(), indexName));
+        if (header == null || !java.nio.file.Files.exists(header)) {
+            return null;
+        }
+        final String content;
+        try {
+            content = new String(java.nio.file.Files.readAllBytes(header),
+                    java.nio.charset.StandardCharsets.UTF_8);
+        } catch (final java.io.IOException readFailure) {
+            return new XdStorageException("the search tree of '" + indexName + "' cannot be read: "
+                    + readFailure.getMessage(), readFailure);
+        }
+        final java.util.regex.Matcher tokens = java.util.regex.Pattern
+                .compile("'([a-zA-Z][a-zA-Z0-9_]*(?:\\.[a-zA-Z0-9_$]+)+)'").matcher(content);
+        while (tokens.find()) {
+            final String candidate = tokens.group(1);
+            if (candidate.startsWith("java.")) {
+                continue;
+            }
+            try {
+                io.github.xdstorage.utils.XdStorageClassMetadataRegistry.resolveTrusted(candidate);
+            } catch (final ClassNotFoundException absent) {
+                return new XdStorageException("the class '" + candidate
+                        + "' is not on the caller's classpath"
+                        + " — the base declares it (MODEL.yaml); open with the application's entity classes "
+                        + "on the classpath", absent);
+            } catch (final io.github.xdstorage.exceptions.XdStorageTrustBoundaryException foreign) {
+                // the tree IS the derivable structure (SEARCH-GUIDE §9.8) — its Class-valued
+                // fields copy the data's declarations; an unresolvable token here = the
+                // caller's classpath, not the attacker shape (the entity-side trust gate
+                // guards the data records themselves).
+                return new XdStorageException("the class '" + candidate
+                        + "' is not on the caller's classpath"
+                        + " — the base declares it (MODEL.yaml); open with the application's entity classes "
+                        + "on the classpath", foreign);
+            }
+        }
+        return null; // every token resolves — the miss had another cause, keep A-2
     }
 
     /**

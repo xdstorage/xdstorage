@@ -238,7 +238,15 @@ public final class XdStorageClassMetadataRegistry {
                         + " foreign classes (XdStorageClassMetadataRegistry.setForeignClassesAllowed(true) / the"
                         + " allowForeignClasses config) if you own this folder.");
             }
-            throw unknown;
+            // 33 READERR (docs/tasks/2.3.0/33): the folder DECLARES this name (the trust
+            // set / the engine-owned spelling) but this JVM cannot load it — the base is
+            // fine, the caller's classpath is incomplete. Name the class and the remedy:
+            // the corruption-looking «invalid state of database» burned three debugging
+            // rounds before the classpath was checked.
+            throw new io.github.xdstorage.exceptions.XdStorageClasspathException("the class '" + name
+                    + "' is not on the caller's classpath"
+                    + " — the base declares it (MODEL.yaml); open with the application's entity classes "
+                    + "on the classpath", unknown);
         }
         if (!(foreignClassesAllowed || isTrusted(name, cl) || isEngineOwned(name)
                 || isPrimitiveOrSimpleSpelling(name) || isJdkContainer(cl))) {

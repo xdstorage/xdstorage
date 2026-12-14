@@ -1,9 +1,15 @@
 ---
 title: "[2.3.0][READERR] The misleading read error — a missing entity class on the classpath surfaces as «invalid state of database: error by reading resource», naming the database instead of the class"
 labels: [2.3.0-train, engine, ux, agents]
-status: open (filed 2026-12-12 from the agent-memory experiment: every «broken» surface call
-was THIS — the classpath without the entity class produced the database-corruption-
-looking error and sent three debugging rounds in the wrong direction)
+status: done (2026-12-15, main: the honest read-error contract landed —
+XdStorageClasspathException names the class and the classpath remedy; the pins
+XdStorageReadErrorUxTest; filed 2026-12-12 from the agent-memory experiment: every
+«broken» surface call was THIS — three debugging rounds burned on the corruption-
+looking message. THE IMPLEMENTATION NOTE: the uncommitted draft in the qwen clone
+(feature/qwen-readerr-main, the CNFE branches in the three resources) was salvaged
+as the idea; the shipped shape differs — the typed exception at the registry's
+declared-missing branch + the A-2 probe, and the draft's XdStorageConnectionException
+re-introduction was REJECTED (it contradicts the settled CONNEXIT 2.3.0/18 surface))
 
 ## Summary
 
@@ -33,10 +39,24 @@ distinguish the ClassNotFound family inside the parse failure and name the class
 
 ## Acceptance
 
-- [ ] The read of a base whose declared class is absent from the classpath = the
+- [x] The read of a base whose declared class is absent from the classpath = the
       error naming THE CLASS and the classpath recipe (not the «invalid state»).
-- [ ] The genuine corruption keeps its message (the distinction = the test).
-- [ ] The agents' guide/README troubleshooting rows reference the new message.
+      — THE LAYERS: the registry's declared-missing branch throws
+      XdStorageClasspathException («the class 'X' is not on the caller's classpath —
+      the base declares it (MODEL.yaml); open with the application's entity classes
+      on the classpath»); the three resource read paths pass it through and convert
+      the raw CNFE the same way; the search's A-2 «tree missing» probe reads the
+      header text through the trusted resolver before claiming the tree absent (the
+      derivable structure's unresolvable token = the caller's classpath, not the
+      attacker shape — the entity-side trust gate guards the records themselves).
+      The pins: XdStorageReadErrorUxTest (the indexed read names the class + the
+      recipe; the data load names the class through the trust gate's own frame; the
+      genuine truncation keeps the damage-shaped message and never masquerades as
+      the missing class).
+- [x] The genuine corruption keeps its message (the distinction = the test).
+- [x] The agents' guide/README troubleshooting rows reference the new message
+      (AGENT-ACCESS-GUIDE § the errors table gained the read-time row; the EXSURF
+      named-subtypes list gained XdStorageClasspathException).
 
 Estimate: ~0.5 session.
 

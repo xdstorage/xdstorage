@@ -139,6 +139,18 @@
   (the CLI) is unchanged. The memory family's answers carry the recommendations, so an
   agent never needs the dump.
 
+### Fixed
+
+- **The missing-entity-class read error names the class, not the database**
+  ([33](docs/tasks/2.3.0/33-read-error-ux.md) READERR): a read of a base whose
+  declared entity class is not on the caller's classpath used to die with
+  «invalid state of database: error by reading resource …» — the
+  corruption-looking message that sent three debugging rounds in the wrong
+  direction. The read now raises `XdStorageClasspathException` naming the class
+  and the remedy («open with the application's entity classes on the classpath»);
+  the genuine corruption keeps its «invalid state» message (the distinction is
+  pinned). The named subtype passes through the EXSURF wrap as-is.
+
 ## [2.2.1] — 2026-12-08
 
 ### Fixed

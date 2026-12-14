@@ -297,6 +297,19 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
                 }
             });
         } catch (final Throwable e) {
+            if (e instanceof io.github.xdstorage.exceptions.XdStorageClasspathException) {
+                throw (io.github.xdstorage.exceptions.XdStorageClasspathException) e;
+            }
+            if (e instanceof ClassNotFoundException) {
+                // 33 READERR (docs/tasks/2.3.0/33): the file is VALID — the parse failed
+                // inside on the Class-valued field of a class this caller does not carry.
+                // Name the class and the remedy instead of the corruption-looking
+                // «invalid state of database» (three debug rounds were burned on it).
+                throw new XdStorageRuntimeException("the class '" + e.getMessage()
+                        + "' is not on the caller's classpath"
+                        + " — the base declares it (MODEL.yaml); open with the application's entity classes "
+                        + "on the classpath", e);
+            }
             throw new XdStorageRuntimeException("invalid state of database: error by writing resource " + resourceId,
                     e);
         }
@@ -539,6 +552,19 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
                             transaction.getCommitSerial(), transaction.getTransactionId(), record.getChangesObjects(),
                             services, yamlJournalFactory, services.getStorageConfig().isDurableWrites());
                 } catch (final Throwable e) {
+            if (e instanceof io.github.xdstorage.exceptions.XdStorageClasspathException) {
+                throw (io.github.xdstorage.exceptions.XdStorageClasspathException) e;
+            }
+            if (e instanceof ClassNotFoundException) {
+                // 33 READERR (docs/tasks/2.3.0/33): the file is VALID — the parse failed
+                // inside on the Class-valued field of a class this caller does not carry.
+                // Name the class and the remedy instead of the corruption-looking
+                // «invalid state of database» (three debug rounds were burned on it).
+                throw new XdStorageRuntimeException("the class '" + e.getMessage()
+                        + "' is not on the caller's classpath"
+                        + " — the base declares it (MODEL.yaml); open with the application's entity classes "
+                        + "on the classpath", e);
+            }
                     throw new XdStorageException("I/O error appending commit journal of index resource " +
                             resourceId, e);
                 }
