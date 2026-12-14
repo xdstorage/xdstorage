@@ -195,10 +195,21 @@ public final class XdAgentAccess {
                 // THE EMPTY-SAVE GUARD: a flat/empty payload (the model omitting the
                 // fields wrapper) silently created slug-less empty records — refuse
                 // loudly instead; the caller re-sends with the fields wrapper.
-                // Either the slug (the notes) or the title (the tasks) = the minimum
-                if (fields == null || fields.isEmpty()
-                        || (!fields.containsKey("slug") && !fields.containsKey("title"))) {
-                    throw new IllegalArgumentException("the save needs the fields wrapper"
+                // The identity contract is PER CLASS: the notes carry the slug (or the
+                // title), the tasks the slug — and the LINKS have no slug of their
+                // own: their identity = the from/to slug PAIR (the class-blind guard
+                // blocked the legitimate edge saves — found live 2026-12-14 when the
+                // task-graph projection re-imported a new edge).
+                final boolean taskLink = "TaskLink".equals(cl.getSimpleName());
+                final boolean identityPresent = taskLink
+                        ? (fields != null && fields.containsKey("fromSlug") && fields.containsKey("toSlug"))
+                        : (fields != null && (fields.containsKey("slug") || fields.containsKey("title")));
+                if (fields == null || fields.isEmpty() || !identityPresent) {
+                    throw new IllegalArgumentException(taskLink
+                            ? "the TaskLink save needs the fields wrapper with the fromSlug and toSlug"
+                              + " pair — the empty/flat payload refuses: {\"op\":\"save\",\"fields\":"
+                              + "{\"fromSlug\":..., \"toSlug\":..., ...}}"
+                            : "the save needs the fields wrapper"
                             + " with at least the slug (or title) — the empty/flat payload"
                             + " refuses: {\"op\":\"save\",\"fields\":{\"slug\":..., ...}}");
                 }

@@ -217,6 +217,63 @@ public class XdMcpTest {
         assertTrue(Boolean.TRUE.equals(result.get("isError")), "the locked server refuses memory_update");
     }
 
+    @Test
+    @DisplayName("the empty-save guard is class-aware: TaskLink saves by the from/to pair, the pair-less and the slug-less refuse")
+    public void emptySaveGuardIsClassAware() throws Exception {
+        // THE SEED: TaskLink declared via the direct open (declare-on-first-save —
+        // the trust gate needs the class declared before the gated write).
+        final IXdFileStorage seedStorage = XdStorageProvider.newOrGetFileStorage("guard-seed-"
+                + UUID.randomUUID(), db.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction tx = seedStorage.beginTransaction(60_000L);
+            final io.github.xdstorage.entities.TaskLink seed = new io.github.xdstorage.entities.TaskLink();
+            seed.setFromSlug("task-a");
+            seed.setToSlug("task-b");
+            seed.setKind(io.github.xdstorage.entities.LinkKind.RELATES_TO);
+            seed.setToKind(io.github.xdstorage.entities.TargetKind.TASK);
+            seed.setAuthor("test");
+            seedStorage.save(seed, tx);
+            seedStorage.commitTransaction(tx);
+        } finally {
+            seedStorage.shutdown();
+        }
+
+        final XdMcp.Session s = new XdMcp.Session(db.toString(), true);
+
+        // (1) THE PAIR-LESS TaskLink payload refuses — the flat/empty catch still
+        // fires, naming the pair the class saves by (the class-aware message).
+        final Map<String, Object> pairless = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":20,\"method\":\"tools/call\",\"params\":{\"name\":\"storage_write\","
+                        + "\"arguments\":{\"op\":\"save\",\"class\":\"TaskLink\",\"fields\":{\"note\":\"x\"}}}}"));
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> pairlessResult = (Map<String, Object>) pairless.get("result");
+        assertTrue(Boolean.TRUE.equals(pairlessResult.get("isError")),
+                "the pair-less TaskLink save refuses");
+        assertTrue(String.valueOf(((List<?>) pairlessResult.get("content")).get(0)).contains("fromSlug"),
+                "the refusal names the fromSlug/toSlug identity");
+
+        // (2) THE LEGITIMATE PAIR save passes the guard (the class-blind guard BLOCKED
+        // it — found live when the task-graph projection imported a new edge).
+        final Map<String, Object> edge = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":21,\"method\":\"tools/call\",\"params\":{\"name\":\"storage_write\","
+                        + "\"arguments\":{\"op\":\"save\",\"class\":\"TaskLink\",\"fields\":{\"fromSlug\":\"task-a\","
+                        + "\"toSlug\":\"task-c\",\"kind\":\"RELATES_TO\",\"toKind\":\"TASK\",\"author\":\"test\"}}}}"));
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> edgeResult = (Map<String, Object>) edge.get("result");
+        assertFalse(Boolean.TRUE.equals(edgeResult.get("isError")),
+                "the pair TaskLink save passes the guard: " + edgeResult.get("content"));
+
+        // (3) THE SHIPPED RULE stands for the notes: the slug-less MemoryEntry refuses.
+        final Map<String, Object> slugless = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":22,\"method\":\"tools/call\",\"params\":{\"name\":\"storage_write\","
+                        + "\"arguments\":{\"op\":\"save\",\"class\":\"MemoryEntry\","
+                        + "\"fields\":{\"description\":\"no slug here\",\"body\":\"x\",\"author\":\"test\"}}}}"));
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> sluglessResult = (Map<String, Object>) slugless.get("result");
+        assertTrue(Boolean.TRUE.equals(sluglessResult.get("isError")),
+                "the slug-less MemoryEntry save refuses (the shipped guard)");
+    }
+
     @SuppressWarnings("unchecked")
     private static Map<String, Object> parse(final String line) {
         assertNotNull(line, "the reply line must exist");
