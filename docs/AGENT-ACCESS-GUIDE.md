@@ -91,10 +91,13 @@ lock) and owns the writes. The surfaces sit on the seat differently:
 
 **The version note:** the mount and the writer should run the SAME engine version
 (the examples pin it in their poms). A mixed-version mount (the 2.2.0-written base
-read by the 2.3.0 mount) triggers the index-maintenance write at the first search —
-and the mount refuses it by design; the writer's first search heals the layout, then
-the mount works. The snapshot caveat stays: the writer's later commits become visible
-at the next mount.
+read by the 2.3.0 mount) hits the index-maintenance need at the first search. Since
+2.3.0/31 the mount does not attempt the heal-write (nor refuse outright): it answers
+by the **deferred scan** — the equality queries serve honestly from the class data
+with the deferred plan named in the log, the plans the scan cannot carry (the ranges,
+the shaping) refuse loudly, and the writer's first search heals the layout, after
+which the mount serves it by the index again. The snapshot caveat stays: the writer's
+later commits become visible at the next mount.
 
 ## The sidecar reference
 

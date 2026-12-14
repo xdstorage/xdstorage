@@ -40,7 +40,14 @@ folder WITHOUT the writer seat: `XdStorageConfig.builder().readOnlyMount(true).b
 MODEL.yaml refresh and the stale-.tmp sweep are skipped), and every mutation refuses.
 The mount serves the committed state **as of the mount** (the snapshot semantics — the
 writer's later commits become visible at the next mount). The single-writer contract
-stands untouched: the writer's seat is not taken, not shared, not weakened. This is
+stands untouched: the writer's seat is not taken, not shared, not weakened. When a
+search query hits an index tree that needs maintenance (a torn tree, an enum tree laid
+out by an older engine), the mount does NOT heal in place — the rebuild writes tree
+files beside the writer, and the trees sit outside the atomic-write family. Instead it
+answers by the **deferred scan** (2.3.0/31): the query is served honestly from the
+class data, the deferred plan is named in the log, and the heal belongs to the writer
+at its next open. The broken data still refuses loudly — the defer covers the
+maintenance need only. This is
 what the agent surfaces (the sidecar/the MCP, read-only by default) sit on — see
 [AGENT-ACCESS-GUIDE](AGENT-ACCESS-GUIDE.md).
 

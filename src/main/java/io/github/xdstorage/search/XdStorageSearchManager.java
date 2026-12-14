@@ -91,12 +91,34 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
     private final Map<String, Boolean> misorderedIndexes = new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
+     * 31 IDXCONC: whether this engine mounted its folder READ-ONLY (no writer seat,
+     * the committed-only snapshot — MULTIREAD 28). On the mount the index-tree
+     * maintenance (the torn-family rebuild, the misorder heal) belongs to the WRITER
+     * at its next open: the trees sit OUTSIDE the atomic-write family, and a rebuild
+     * here would delete/rewrite tree files beside the live writer. The queries that
+     * hit the maintenance need answer by the DEFERRED SCAN instead (see
+     * {@link #searchByDeferredScanOnMount}); the broken DATA still refuses loudly.
+     */
+    private final boolean readOnlyMount;
+
+    /**
      * Creates a manager bound to the engine's services.
      *
      * @param provider the services locator of the owning storage engine
      */
     public XdStorageSearchManager(final XdStorageServicesLocator provider) {
+        this(provider, false);
+    }
+
+    /**
+     * Creates a manager bound to the engine's services, with the mount policy.
+     *
+     * @param provider       the services locator of the owning storage engine
+     * @param readOnlyMount  {@code true} for the read-only mount policy (31 IDXCONC)
+     */
+    public XdStorageSearchManager(final XdStorageServicesLocator provider, final boolean readOnlyMount) {
         this.services = provider;
+        this.readOnlyMount = readOnlyMount;
     }
 
     @Override
@@ -466,6 +488,60 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
 
         for (final Map.Entry<String, XdStorageObjectField> accessor : accessors.entrySet()) {
             record.addChildFieldValue(childFieldName, cl, objectId, accessor.getKey(), accessor.getValue().get(object));
+        }
+    }
+
+    /**
+     * 31 IDXCONC: the tree-lookup outcome for the query paths — the serving tree, or
+     * the DEFERRED-SCAN signal (the mount answered «I will not maintain this tree»).
+     * When {@code deferredScan} is set the {@code tree} is null and the caller serves
+     * the query by the class scan (or refuses loudly for the plans the scan cannot
+     * carry); it must not touch any index tree.
+     */
+    static final class ServingTree {
+        final XdStorageBTree tree;
+        final boolean deferredScan;
+
+        ServingTree(final XdStorageBTree tree, final boolean deferredScan) {
+            this.tree = tree;
+            this.deferredScan = deferredScan;
+        }
+    }
+
+    /**
+     * 31 IDXCONC: the mount-aware tree lookup. On the WRITER (the default) this is
+     * the SEARCHREBUILD 62 load-tree-serving-rebuild unchanged. On the MOUNT the
+     * maintenance needs (the flagged misordered tree, the torn-tree IO family) do
+     * NOT route into the physical rebuild — the rebuild deletes/rewrites tree files
+     * beside the live writer (the trees are OUTSIDE the atomic-write family) — and
+     * the DEFERRED-SCAN signal is returned instead, with the honest plan naming in
+     * the log. The broken DATA is not ours to defer: on the mount the scan (or the
+     * writer path) hits it and refuses loudly as before.
+     */
+    private ServingTree loadTreeServingOnMount(final XdStorageBTreeId treeId, final XdStorageClassInfo clInfo,
+                                               final String indexName, final IXdStorage storage,
+                                               final IXdStorageTransaction transaction) throws XdStorageException {
+        if (!readOnlyMount) {
+            return new ServingTree(loadTreeServingRebuild(treeId, clInfo, indexName, storage, transaction), false);
+        }
+        try {
+            final XdStorageBTree tree = storage.load(XdStorageBTree.class, treeId, transaction);
+            detectMisorderedEnumTreeOnce(tree, clInfo, indexName, storage, transaction);
+            if (misorderedIndexes.remove(clInfo.getClazz().getName() + "#" + indexName) != null) {
+                log.warn("search index '{}' of {}: the tree order disagrees with the serving comparator — the "
+                        + "MOUNT serves the query by the DEFERRED SCAN (31 IDXCONC); the rebuild-from-data heal "
+                        + "belongs to the writer at its next open", indexName, clInfo.getClazz().getName());
+                return new ServingTree(null, true);
+            }
+            return new ServingTree(tree, false);
+        } catch (final XdStorageException torn) {
+            if (!isStorageIoTornFamily(torn)) {
+                throw torn;
+            }
+            log.warn("search index '{}' of {}: the tree resource is torn — the MOUNT serves the query by the "
+                    + "DEFERRED SCAN (31 IDXCONC); no rebuild writes beside the writer, the heal belongs to "
+                    + "the writer at its next open", indexName, clInfo.getClazz().getName());
+            return new ServingTree(null, true);
         }
     }
 
@@ -1123,7 +1199,13 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
 
         final XdStorageBTreeId searchBTreeId = new XdStorageBTreeId(clInfo.getClazz(), indexName);
 
-        final XdStorageBTree tree = loadTreeServingRebuild(searchBTreeId, clInfo, indexName, storage, transaction);
+        final ServingTree serving = loadTreeServingOnMount(searchBTreeId, clInfo, indexName, storage, transaction);
+        if (serving.deferredScan) {
+            // 31 IDXCONC: the mount + the maintenance-needing tree = the deferred scan
+            // (or the honest refuse for the plans the scan cannot carry).
+            return searchByDeferredScanOnMount(cl, query, clInfo, index, indexName, policy, storage, transaction);
+        }
+        final XdStorageBTree tree = serving.tree;
         if (tree == null) {
             // APPASKS A-2 (docs/tasks/2.3.0/12): the declared index without its serving
             // tree refuses loudly when the records exist (the silent empty was the
@@ -1232,8 +1314,38 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
             }
         }
         if (walkServed) {
-            final XdStorageBTree tree = loadTreeServingRebuild(new XdStorageBTreeId(clInfo.getClazz(), indexName),
+            final ServingTree serving = loadTreeServingOnMount(new XdStorageBTreeId(clInfo.getClazz(), indexName),
                     clInfo, indexName, storage, transaction);
+            if (serving.deferredScan) {
+                // 31 IDXCONC: the mount + the maintenance-needing tree = the IS NOT NULL
+                // walk degrades to the honest class scan over the entities.
+                if (clInfo.getPolicy() != XdStoragePolicy.StoreAsClassObjects) {
+                    throw new XdStorageException("the deferred null scan serves the "
+                            + XdStoragePolicy.StoreAsClassObjects + " layout; the class "
+                            + clInfo.getClazz().getName() + " uses " + clInfo.getPolicy()
+                            + " — open the folder as the WRITER to heal the index");
+                }
+                final Map<Object, T> scanned = new HashMap<>();
+                final IXdStorageIndexDaoResource classIndex = services.getResourcesManager()
+                        .lockIndexResource(clInfo, transaction);
+                for (final Object recordObject : classIndex.read(transaction)) {
+                    boolean passes = true;
+                    for (final XdStorageNullCriterion criterion : nullCriteria) {
+                        final XdStorageObjectField field = clInfo.getFields().get(criterion.getFieldName());
+                        final Object value = field == null ? null : field.get(recordObject);
+                        if (!criterion.passedValue(value)) {
+                            passes = false;
+                            break;
+                        }
+                    }
+                    if (passes) {
+                        final Object id = clInfo.getIdField() == null ? null : clInfo.getIdField().get(recordObject);
+                        scanned.put(id == null ? recordObject : id, (T) recordObject);
+                    }
+                }
+                return new ArrayList<>(scanned.values());
+            }
+            final XdStorageBTree tree = serving.tree;
             if (tree != null) {
                 restoreSearchKeyTypesIfNeeded(tree, clInfo, index, storage, transaction);
                 tree.readRange(null, true, null, true, storage, transaction,
@@ -1266,6 +1378,66 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
                 final XdStorageObjectField field = clInfo.getFields().get(criterion.getFieldName());
                 final Object value = field == null ? null : field.get(recordObject);
                 if (!criterion.passedValue(value)) {
+                    passes = false;
+                    break;
+                }
+            }
+            if (passes) {
+                final Object id = clInfo.getIdField() == null ? null : clInfo.getIdField().get(recordObject);
+                selection.put(id == null ? recordObject : id, (T) recordObject);
+            }
+        }
+        return new ArrayList<>(selection.values());
+    }
+
+    /**
+     * 31 IDXCONC: THE DEFERRED SCAN on the read-only mount. The index tree needs
+     * maintenance (torn / misordered) and the mount will not write beside the
+     * writer — the query answers from the CLASS DATA (the A-5 recipe: the class
+     * index resource = the fragments + the journal replay, the live transaction
+     * state; the other storage layouts refuse loudly). SERVED: the criteria-less
+     * query (every record) and the primary-EQUALS-only queries. EVERYTHING ELSE
+     * (the ranges, the not-equals, the shaping, the child criteria) refuses loudly,
+     * naming the deferred plan — the caller opens as the writer (the heal happens)
+     * or re-plans. The broken DATA refuses right here: the scan walks the fragments.
+     */
+    @SuppressWarnings("unchecked")
+    private <T> Collection<T> searchByDeferredScanOnMount(final Class<T> cl, final XdStorageSearchQuery query,
+                                                          final XdStorageClassInfo clInfo,
+                                                          final XdStorageSearchIndex index,
+                                                          final String indexName, final XdStoragePolicy policy,
+                                                          final IXdStorage storage,
+                                                          final XdStorageTransaction transaction)
+            throws XdStorageException {
+        for (final XdStoragePair<IXdStoragePrimaryCriterion, IXdStorageCriterion> pair : query.getCriterions()) {
+            if (pair.a == null || pair.a.getOperator() != IXdStorageCriterionOperator.EQUALS) {
+                throw new XdStorageException("the read-only mount serves the DEFERRED SCAN (31 IDXCONC) for the "
+                        + "primary-equality queries only; index '" + indexName + "' of " + clInfo.getClazz().getName()
+                        + " needs maintenance (torn or misordered tree) and the query carries a criterion the scan "
+                        + "cannot carry — open the folder as the WRITER to heal the index, then re-run");
+            }
+        }
+        if (query.hasShaping()) {
+            throw new XdStorageException("the read-only mount serves the DEFERRED SCAN (31 IDXCONC) without the "
+                    + "shaping (ORDER BY / LIMIT / OFFSET); index '" + indexName + "' of "
+                    + clInfo.getClazz().getName() + " needs maintenance — open the folder as the WRITER to heal "
+                    + "the index, then re-run");
+        }
+        if (clInfo.getPolicy() != XdStoragePolicy.StoreAsClassObjects) {
+            throw new XdStorageException("the deferred scan serves the " + XdStoragePolicy.StoreAsClassObjects
+                    + " layout; the class " + clInfo.getClazz().getName() + " uses " + clInfo.getPolicy()
+                    + " — open the folder as the WRITER to heal the index");
+        }
+        final XdStorageObjectField primaryField = index.getPrimaryField() == null
+                ? null : clInfo.getFields().get(index.getPrimaryField().getName());
+        final Map<Object, T> selection = new HashMap<>();
+        final IXdStorageIndexDaoResource classIndex = services.getResourcesManager()
+                .lockIndexResource(clInfo, transaction);
+        for (final Object recordObject : classIndex.read(transaction)) {
+            boolean passes = true;
+            for (final XdStoragePair<IXdStoragePrimaryCriterion, IXdStorageCriterion> pair : query.getCriterions()) {
+                final Object value = primaryField == null ? null : primaryField.get(recordObject);
+                if (!pair.a.getOperator().passed(value, pair.a.getValue())) {
                     passes = false;
                     break;
                 }
@@ -1357,8 +1529,15 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
             return searchByNullCriteria(cl, nullCriteriaCount, clInfo, index, indexName, policy, storage,
                     transaction).size();
         }
-        final XdStorageBTree tree = loadTreeServingRebuild(new XdStorageBTreeId(clInfo.getClazz(), indexName),
+        final ServingTree servingCount = loadTreeServingOnMount(new XdStorageBTreeId(clInfo.getClazz(), indexName),
                 clInfo, indexName, storage, transaction);
+        if (servingCount.deferredScan) {
+            // 31 IDXCONC: the mount counts by the deferred scan (the refuses for the
+            // plans the scan cannot carry come from the executor itself).
+            return searchByDeferredScanOnMount(cl, query, clInfo, index, indexName, policy, storage,
+                    transaction).size();
+        }
+        final XdStorageBTree tree = servingCount.tree;
         if (tree == null) {
             // APPASKS A-2: the declared index without its tree + the records alive = loud
             failIfDeclaredTreeMissing(clInfo, indexName);
@@ -1573,9 +1752,11 @@ public class XdStorageSearchManager implements IXdStorageSearchManager {
         boolean treeAvailable = true;
         if (transaction != null) {
             final IXdStorage storage = services.getStorage();
-            final XdStorageBTree tree = loadTreeServingRebuild(new XdStorageBTreeId(clInfo.getClazz(), indexName),
+            // 31 IDXCONC: on the mount a maintenance-needing tree reports the honest
+            // plan — the scan (treeAvailable=false), never the rebuild.
+            final ServingTree servingPlan = loadTreeServingOnMount(new XdStorageBTreeId(clInfo.getClazz(), indexName),
                     clInfo, indexName, storage, transaction);
-            treeAvailable = tree != null;
+            treeAvailable = !servingPlan.deferredScan && servingPlan.tree != null;
         }
         return buildQueryPlan(clInfo, indexName, query, treeAvailable);
     }

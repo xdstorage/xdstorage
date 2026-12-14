@@ -20,6 +20,15 @@
   beside a live writer stay the open cross-process round). The engine gains ONE flag:
   `XdStorageConfig.readOnlyMount(true)` (the no-seat mount; the mutations refuse) —
   the single-writer contract stands.
+- **The mount's deferred scan** (2.3.0/31 IDXCONC, the policy leg): when a search on
+  the read-only mount hits an index tree that needs maintenance (a torn tree, an enum
+  tree laid out by an older engine), the mount no longer performs the in-place heal —
+  the rebuild writes tree files beside the live writer (the trees sit outside the
+  atomic-write family). The query answers by the honest class scan instead, with the
+  deferred plan named in the log; the primary-equality queries serve directly, the
+  plans the scan cannot carry (the ranges, the shaping, the child criteria) refuse
+  loudly naming the deferred plan, and the broken data still refuses as before. The
+  heal belongs to the writer at its next open; the writer's heal path is unchanged.
 - **The interactive storage shell** (2.3.0/14 DBSHELL + 2.3.0/25 SHELLQL): `xdstorage-tools`
   gains `shell [<folder>] [--write]` — one session over one open storage. The commands:
   open/close/status, classes/schema (off MODEL.yaml, no classpath), find/get/count/export,

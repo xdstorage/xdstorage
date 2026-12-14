@@ -186,7 +186,7 @@ public class XdStorageServicesLocator {
         this.transactionsManager = new XdStorageTransactionManager(this);
         this.resourcesManager = new XdStorageResourcesManager(this, fragmentSize);
         this.structureManager = new XdStorageStructureManager(this);
-        this.searchManager = new XdStorageSearchManager(this);
+        this.searchManager = new XdStorageSearchManager(this, storageConfig.isReadOnlyMount());
         this.referencesProvider = new XdStorageDefaultReferenceProvider(this.storage);
         this.cloner = new XdStorageSmartCloner(this.referencesProvider);
         XdStorageForeignKeyResourcesManager foreignKeyResourcesManager = new XdStorageForeignKeyResourcesManager(this,
