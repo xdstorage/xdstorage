@@ -192,6 +192,16 @@ public final class XdAgentAccess {
         final IXdStorageTransaction tx = storage.beginTransaction();
         try {
             if ("save".equals(normalized) || "create".equals(normalized)) {
+                // THE EMPTY-SAVE GUARD: a flat/empty payload (the model omitting the
+                // fields wrapper) silently created slug-less empty records — refuse
+                // loudly instead; the caller re-sends with the fields wrapper.
+                // Either the slug (the notes) or the title (the tasks) = the minimum
+                if (fields == null || fields.isEmpty()
+                        || (!fields.containsKey("slug") && !fields.containsKey("title"))) {
+                    throw new IllegalArgumentException("the save needs the fields wrapper"
+                            + " with at least the slug (or title) — the empty/flat payload"
+                            + " refuses: {\"op\":\"save\",\"fields\":{\"slug\":..., ...}}");
+                }
                 final Object record = cl.getDeclaredConstructor().newInstance();
                 applyFields(cl, record, fields);
                 storage.save(record, tx);
