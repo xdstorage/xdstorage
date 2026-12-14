@@ -152,29 +152,29 @@ final class TaskCard extends JPanel {
         criteria.setVisible(total > 0);
 
         // Sections: ## headings → header + body blocks
-        sectionsPanel.removeAll();
-        sectionsPanel.setLayout(new java.awt.GridLayout(0, 1));
-        final List<TaskSections.Section> parsed = TaskSections.parse(description);
-        for (final TaskSections.Section sec : parsed) {
-            final JLabel secHeader = new JLabel(sec.title());
-            secHeader.setFont(TaskForm.SECTION);
-            secHeader.setForeground(TaskForm.SECTION_FG);
-            secHeader.setBorder(BorderFactory.createEmptyBorder(10, 3, 3, 3));
-            sectionsPanel.add(secHeader);
-            final JTextArea secBody = new JTextArea(sec.content());
-            secBody.setEditable(false);
-            secBody.setFocusable(false);
-            secBody.setLineWrap(true);
-            secBody.setWrapStyleWord(true);
-            secBody.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
-            secBody.setBackground(null);
-            secBody.setBorder(null);
-            final javax.swing.JScrollPane secScroll = new javax.swing.JScrollPane(secBody);
-            secScroll.setVerticalScrollBarPolicy(javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
-            secScroll.setHorizontalScrollBarPolicy(javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-            secScroll.setBorder(BorderFactory.createEmptyBorder(0, 3, 3, 3));
-            sectionsPanel.add(secScroll);
-        }
+//        sectionsPanel.removeAll();
+//        sectionsPanel.setLayout(new java.awt.GridLayout(0, 1));
+//        final List<TaskSections.Section> parsed = TaskSections.parse(description);
+//        for (final TaskSections.Section sec : parsed) {
+//            final JLabel secHeader = new JLabel(sec.title());
+//            secHeader.setFont(TaskForm.SECTION);
+//            secHeader.setForeground(TaskForm.SECTION_FG);
+//            secHeader.setBorder(BorderFactory.createEmptyBorder(10, 3, 3, 3));
+//            sectionsPanel.add(secHeader);
+//            final JTextArea secBody = new JTextArea(sec.content());
+//            secBody.setEditable(false);
+//            secBody.setFocusable(false);
+//            secBody.setLineWrap(true);
+//            secBody.setWrapStyleWord(true);
+//            secBody.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+//            secBody.setBackground(null);
+//            secBody.setBorder(null);
+//            final javax.swing.JScrollPane secScroll = new javax.swing.JScrollPane(secBody);
+//            secScroll.setVerticalScrollBarPolicy(javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED);
+//            secScroll.setHorizontalScrollBarPolicy(javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+//            secScroll.setBorder(BorderFactory.createEmptyBorder(0, 3, 3, 3));
+//            sectionsPanel.add(secScroll);
+//        }
 
         final List<String> stamps = new ArrayList<>();
         if (task.getCreatedAt() != null) {
