@@ -47,6 +47,15 @@ public class XdMcpTest {
             final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
             storage.save(new ShellRecord(1L, "alpha", 10L), tx);
             storage.save(new ShellRecord(2L, "beta", 20L), tx);
+            // THE SCHEMA SEED: MemoryEntry declared for the memory_update tests
+            // (declare-on-first-save — the direct open = the seed between the gates)
+            final io.github.xdstorage.entities.MemoryEntry probe =
+                    new io.github.xdstorage.entities.MemoryEntry();
+            probe.setSlug("seed-probe");
+            probe.setDescription("declares MemoryEntry for the tests");
+            probe.setBody("the schema seed probe");
+            probe.setAuthor("test");
+            storage.save(probe, tx);
             storage.commitTransaction(tx);
         } finally {
             storage.shutdown();
@@ -159,6 +168,53 @@ public class XdMcpTest {
         @SuppressWarnings("unchecked")
         final Map<String, Object> unknownError = (Map<String, Object>) unknown.get("error");
         assertEquals(-32601L, ((Number) unknownError.get("code")).longValue());
+    }
+
+    @Test
+    @DisplayName("memory_update: finds by slug, appends to the body; the miss refuses honestly; behind --write")
+    public void memoryUpdateAppendsBySlugAndRefusesTheMiss() {
+        final XdMcp.Session s = new XdMcp.Session(db.toString(), true);
+        s.process("{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"storage_write\","
+                + "\"arguments\":{\"op\":\"save\",\"class\":\"MemoryEntry\",\"fields\":{\"slug\":\"mcp-update-probe\","
+                + "\"description\":\"the probe\",\"body\":\"the base text\",\"author\":\"qwen\"}}}}");
+
+        final Map<String, Object> reply = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_update\","
+                        + "\"arguments\":{\"slug\":\"mcp-update-probe\",\"append_body\":\"СДЕЛАНО: the fix landed\"}}}}"));
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> result = (Map<String, Object>) reply.get("result");
+        assertNotNull(result, "the append answers");
+        assertFalse(Boolean.TRUE.equals(result.get("isError")),
+                String.valueOf(result.get("content")));
+
+        final Map<String, Object> read = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"tools/call\",\"params\":{\"name\":\"storage_query\","
+                        + "\"arguments\":{\"class\":\"MemoryEntry\",\"index\":\"by_slug\",\"op\":\"EQUALS\","
+                        + "\"value\":\"mcp-update-probe\"}}}"));
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> readResult = (Map<String, Object>) read.get("result");
+        final String readText = String.valueOf(((List<?>) readResult.get("content")).get(0));
+        assertTrue(readText.contains("the base text"), "the original body preserved");
+        assertTrue(readText.contains("СДЕЛАНО: the fix landed"), "the append landed");
+
+        final Map<String, Object> miss = XdMcpTest.parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":13,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_update\","
+                        + "\"arguments\":{\"slug\":\"no-such-note\",\"append_body\":\"x\"}}}"));
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> missResult = (Map<String, Object>) miss.get("result");
+        assertTrue(Boolean.TRUE.equals(missResult.get("isError")), "the miss = the honest isError");
+    }
+
+    @Test
+    @DisplayName("memory_update behind the lock refuses like storage_write")
+    public void memoryUpdateLockedWithoutWrite() {
+        final XdMcp.Session locked = new XdMcp.Session(db.toString(), false);
+        final Map<String, Object> reply = XdMcpTest.parse(locked.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":14,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_update\","
+                        + "\"arguments\":{\"slug\":\"x\",\"append_body\":\"y\"}}}"));
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> result = (Map<String, Object>) reply.get("result");
+        assertTrue(Boolean.TRUE.equals(result.get("isError")), "the locked server refuses memory_update");
     }
 
     @SuppressWarnings("unchecked")

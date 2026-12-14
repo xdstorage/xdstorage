@@ -9,18 +9,25 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * THE AGENT-MEMORY EXPERIMENT v2 (feature/memory-tags, docs/tasks/2.3.0/30+35):
- * one entry of the agent memory — now with the TAG/keyword field for the indexed
- * orientation (the harness's memory_tags map + the tag-filtered search) and the
- * PROVENANCE fields (the author, the stamps) for the multi-role attribution.
+ * THE SHARED-MEMORY MODEL — ships INSIDE the tools jar (the owner's directive,
+ * 2026-12-14: the model goes with the sidecar and xdstorage-tools, no classpath
+ * juggling, no seed dance, no trust-gate surprises for the MCP clients).
  *
- * <p>The schema mirrors the assistant's own note format: the slug (the file name),
- * the description (the recall hook), the type, the markdown body, the [[links]] —
- * plus tags and the write provenance.</p>
+ * <p>One entry of the agents' shared knowledge base (/home/evgeny/xdstore-memory
+ * by default): the slug (the unique handle), the description (the recall hook),
+ * the type, the markdown body, the [[links]] — plus the tags (the indexed
+ * orientation) and the write provenance (the author, the stamps) for the
+ * multi-role attribution.</p>
  *
- * <p>EXPERIMENT-INTERNAL: lives in the tools' test tree (not published — the
- * publication decision stays the owner's). The base served by the experiment = the
- * classpath includes this test tree.</p>
+ * <p>THE DEPLOYMENT CONTRACT: the sidecar/MCP launched with the tools jar ALONE
+ * get this model — the class loads from the jar, the declare-on-first-save
+ * registers it in MODEL.yaml on the first note, the trust gate passes for every
+ * MCP client. The base's MODEL.yaml must declare MemoryEntry (the restored/
+ * migrated bases already do).</p>
+ *
+ * <p>THE HISTORY: born in the agent-memory experiment (docs/tasks/2.3.0/30+35),
+ * lived in the test tree while experimental — promoted to the main tree when
+ * the shared memory became the product surface (the AGENT-ACCESS-GUIDE).</p>
  */
 @XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsClassObjects)
 @XdStorageObjectSearchIndex(indexName = "by_slug", indexFieldNames = {"slug"})

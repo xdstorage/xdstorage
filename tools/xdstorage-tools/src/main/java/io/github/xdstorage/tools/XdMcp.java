@@ -185,6 +185,10 @@ public final class XdMcp {
                 tools.add(tool("storage_write", "the GATED write (the server spawned with --write):"
                         + " op = save|update|delete; the scalar fields only, through the engine",
                         new String[] {"op", "class", "id", "fields"}));
+                tools.add(tool("memory_update", "the SEMANTIC update of a memory note (QWEN's proposal):"
+                        + " finds the note by the slug and appends to the body (the review-report style),"
+                        + " optionally sets the status — the field-level update, no whole-body rewrite",
+                        new String[] {"slug", "append_body", "status"}));
             }
             final Map<String, Object> result = new HashMap<>();
             result.put("tools", tools);
@@ -241,6 +245,40 @@ public final class XdMcp {
             return "HTTP " + code + ": " + buffer.toString("UTF-8");
         }
 
+        /** THE SEMANTIC UPDATE (QWEN's proposal): find the note by the slug, append to the
+         *  body (the review-report style), optionally set the status — the field-level
+         *  gated write, no whole-body rewrite by the caller. The miss = the honest error. */
+        private Map<String, Object> memoryUpdate(final Map<String, Object> arguments) {
+            final String slug = require(arguments, "slug");
+            final String appendBody = arguments.get("append_body") == null ? ""
+                    : String.valueOf(arguments.get("append_body"));
+            final String status = arguments.get("status") == null ? ""
+                    : String.valueOf(arguments.get("status"));
+            final Map<String, Object> found = XdAgentAccess.query(storage, folder,
+                    "MemoryEntry", "by_slug", "EQUALS", slug);
+            @SuppressWarnings("unchecked")
+            final List<Map<String, Object>> records =
+                    (List<Map<String, Object>>) found.get("records");
+            if (records == null || records.isEmpty()) {
+                throw new IllegalArgumentException("no memory note with slug '" + slug
+                        + "' — nothing to update; save it first with storage_write");
+            }
+            final Object id = records.get(0).get("id");
+            final String oldBody = records.get(0).get("body") == null ? ""
+                    : String.valueOf(records.get(0).get("body"));
+            final Map<String, Object> fields = new HashMap<>();
+            if (!appendBody.isEmpty()) {
+                fields.put("body", oldBody.isEmpty() ? appendBody : oldBody + "\n\n" + appendBody);
+            }
+            if (!status.isEmpty()) {
+                fields.put("status", status);
+            }
+            if (fields.isEmpty()) {
+                throw new IllegalArgumentException("nothing to update — pass append_body and/or status");
+            }
+            return XdAgentAccess.write(storage, folder, "update", "MemoryEntry", id, fields);
+        }
+
         private Map<String, Object> toolsCall(final Object rawParams) {
             if (!(rawParams instanceof Map)) {
                 throw new IllegalArgumentException("tools/call needs params {name, arguments}");
@@ -277,6 +315,17 @@ public final class XdMcp {
                     answer = XdAgentAccess.query(storage, folder, require(arguments, "class"),
                             require(arguments, "index"), String.valueOf(arguments.getOrDefault("op", "EQUALS")),
                             require(arguments, "value"));
+                    break;
+                case "memory_update":
+                    if (!writeUnlocked) {
+                        final Map<String, Object> lockedRefusal = new HashMap<>();
+                        lockedRefusal.put("content", java.util.Collections.singletonList(java.util.Collections
+                                .singletonMap("text", "memory_update is locked — the server must be"
+                                        + " spawned with --write")));
+                        lockedRefusal.put("isError", Boolean.TRUE);
+                        return lockedRefusal;
+                    }
+                    answer = memoryUpdate(arguments);
                     break;
                 case "storage_write":
                     if (!writeUnlocked) {
