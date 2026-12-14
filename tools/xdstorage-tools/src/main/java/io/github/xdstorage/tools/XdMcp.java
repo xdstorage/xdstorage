@@ -188,18 +188,22 @@ public final class XdMcp {
             final Map<String, Object> tool = new LinkedHashMap<>();
             tool.put("name", name);
             tool.put("description", description);
+            // THE NEW PROTOCOL: inputSchema is REQUIRED on every tool — the strict
+            // relays (the pydantic MCP validation) reject the schema-less tools
+            // with the validation error and the clients inject NOTHING. The
+            // parameter-less tools carry the empty object schema.
+            final Map<String, Object> properties = new LinkedHashMap<>();
             if (argumentNames != null) {
-                final Map<String, Object> properties = new LinkedHashMap<>();
                 for (final String argument : argumentNames) {
                     final Map<String, Object> schema = new HashMap<>();
-                    schema.put("type", "id".equals(argument) ? "string" : "string");
+                    schema.put("type", "string");
                     properties.put(argument, schema);
                 }
-                final Map<String, Object> inputSchema = new HashMap<>();
-                inputSchema.put("type", "object");
-                inputSchema.put("properties", properties);
-                tool.put("inputSchema", inputSchema);
             }
+            final Map<String, Object> inputSchema = new HashMap<>();
+            inputSchema.put("type", "object");
+            inputSchema.put("properties", properties);
+            tool.put("inputSchema", inputSchema);
             return tool;
         }
 
