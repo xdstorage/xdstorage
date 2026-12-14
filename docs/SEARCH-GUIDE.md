@@ -911,7 +911,11 @@ assertEquals(2, count(storage, Task.class, "by_status",
 [62](tasks/2.2.0/62-search-tree-rebuild.md); the power-loss matrix row in
 [EMBEDDING.md](EMBEDDING.md) § After a power loss carries the same contract.) No
 manual repair, no backup restore for the search side — the data fragments are the
-truth.
+truth. **The read-only MOUNT is the one exception** (2.3.0/31): it never performs the
+heal — the rebuild would write tree files beside the live writer — and answers the
+query by the deferred scan instead, with the heal left to the writer's next open
+(§ The lifecycle recipes in [AGENT-ACCESS-GUIDE.md](AGENT-ACCESS-GUIDE.md) carries the
+mount posture).
 
 ### 9.8 The journal posture
 
