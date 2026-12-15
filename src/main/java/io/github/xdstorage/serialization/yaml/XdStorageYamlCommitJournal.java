@@ -825,32 +825,6 @@ public final class XdStorageYamlCommitJournal {
                                         final IXdStorageSimpleTypeHelper helper,
                                         final java.util.function.Predicate<String> committedTransactions)
             throws IOException {
-        // 36 MCPWRITE: THE MULTI-GENERATION SELF-HEAL — the middle corruption (the torn
-        // generations stacked: the blocks from different torn eras do not compose) does
-        // not strand the base. The descending sentinel-prefix scan: truncate the journal
-        // at each earlier sentinel (the newest first), replay the prefix — the FIRST
-        // clean prefix wins and is REWRITTEN to disk (the next open is clean); the WARN
-        // names what was cut. Only the exhausted scan re-raises the original Corruption.
-        try {
-            return readForReplayInternal(file, idType, helper, committedTransactions);
-        } catch (final Corruption damaged) {
-            final long healedCut = selfHealByDescendingPrefix(file, helper);
-            if (healedCut < 0) {
-                throw damaged;   // no clean prefix exists — the original refusal stands
-            }
-            log.warn("commit journal {}: THE SELF-HEAL truncated the file at byte {} — the damaged"
-                            + " tail records are LOST (the multi-generation stack does not compose;"
-                            + " 36 MCPWRITE). The clean prefix replayed.",
-                    file, healedCut);
-            return readForReplayInternal(file, idType, helper, committedTransactions);
-        }
-    }
-
-    /** The raw body of the journal replay (see the wrapped public entries). */
-    private static Replay readForReplayInternal(final Path file, final Class<?> idType,
-                                        final IXdStorageSimpleTypeHelper helper,
-                                        final java.util.function.Predicate<String> committedTransactions)
-            throws IOException {
         final Replay replay = new Replay();
         if (!Files.exists(file)) {
             return replay;
@@ -869,25 +843,7 @@ public final class XdStorageYamlCommitJournal {
                         continue;
                     }
                     if (token.level == 0 && token.isListItem && "record".equals(token.key)) {
-                        try {
-                            pending.add(readRecordBody(tokenizer, idType, helper));
-                        } catch (final UnreadableRecord recordDamage) {
-                            // 36 MCPWRITE: THE SELF-RECOVERY — the record body failed to
-                            // parse (the cut/corrupted value inside a closed batch, the
-                            // manual-surgery shape). SKIP THE WHOLE BATCH with the WARN
-                            // naming the loss, resync the tokenizer past the batch's own
-                            // sentinel, and CONTINUE: the later complete batches replay
-                            // normally (the idempotent replay honors them).
-                            final int skippedLines = tokenizer.resyncToSentinel();
-                            log.warn("commit journal {}: the batch {} (serial {}) is UNREADABLE"
-                                            + " and SKIPPED WHOLE — {} source line(s) skipped to the next"
-                                            + " sentinel; {} record(s) of the damaged batch and their"
-                                            + " updates are LOST. The later batches replay. (36 MCPWRITE)",
-                                    file, replay.replayedBatches + 1, recordDamage.serial,
-                                    skippedLines, pending.size() + 1);
-                            pending.clear();
-                            continue;
-                        }
+                        pending.add(readRecordBody(tokenizer, idType, helper));
                     }
                 }
             } catch (final Corruption diagnosed) {
@@ -971,46 +927,6 @@ public final class XdStorageYamlCommitJournal {
     }
 
     /** Counts what is left of the file after a failure; an unreadable rest is itself damage. */
-    /**
-     * 36 MCPWRITE: the descending prefix self-heal — the sentinel line-ends collected
-     * from the raw bytes, then newest-first each prefix is TRIED (the write + the
-     * plain parse); the first clean prefix stays on disk (the self-heal) and its cut
-     * offset is returned; -1 = no clean prefix at all (the caller keeps the refusal).
-     */
-    private static long selfHealByDescendingPrefix(final Path file,
-                                                   final IXdStorageSimpleTypeHelper helper) {
-        try {
-            final byte[] all = java.nio.file.Files.readAllBytes(file);
-            final String content = new String(all, java.nio.charset.StandardCharsets.UTF_8);
-            final java.util.List<Long> cuts = new java.util.ArrayList<>();
-            int idx = content.indexOf(XdStorageYamlTokenizer.EOF_SENTINEL_LINE);
-            while (idx >= 0) {
-                cuts.add((long) idx + XdStorageYamlTokenizer.EOF_SENTINEL_LINE.length() + 1); // past the line end
-                idx = content.indexOf(XdStorageYamlTokenizer.EOF_SENTINEL_LINE, idx + 1);
-            }
-            if (cuts.isEmpty()) {
-                return -1;
-            }
-            for (int i = cuts.size() - 1; i >= 0; --i) {
-                final long cut = cuts.get(i);
-                if (cut >= all.length) {
-                    continue;
-                }
-                java.nio.file.Files.write(file, java.util.Arrays.copyOfRange(all, 0,
-                        (int) Math.min(cut, all.length)));
-                try {
-                    readForReplayInternal(file, Object.class, helper, null);
-                    return cut;
-                } catch (final Exception prefixStillDamaged) {
-                    // the earlier sentinel next
-                }
-            }
-            return -1;
-        } catch (final java.io.IOException scanFailure) {
-            return -1;
-        }
-    }
-
     private static XdStorageYamlTokenizer.Remainder scanRest(final XdStorageYamlTokenizer tokenizer, final Path file,
                                                               final Exception parseFailure) throws IOException {
         try {
