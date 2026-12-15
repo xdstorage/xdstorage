@@ -26,10 +26,12 @@
    10⁴–2·10⁵ window, the survival under the kills (our recovery family).
 
 **The non-goals (v1 — the honest cuts):** the phrase queries, the
-wildcards/prefix, the fuzzy/Levenshtein, the synonyms, the vectors, the
-per-field weights, the snippet highlighting (v1.5 candidate — the offsets are
-cheap), the cross-class search (v1 = one class per query, the consistent
-shape with the existing indexed search).
+wildcards/prefix, the synonyms, the vectors, the per-field weights, the
+snippet highlighting (v1.5 candidate — the offsets are cheap), the cross-class
+search (v1 = one class per query, the consistent shape with the existing
+indexed search). **The typo tolerance = PHASE 2** (the design = §9.3, the
+implementation = after the exact-search core is pinned — the increment, not
+the cut).
 
 ## 2. The annotation and the model integration
 
@@ -209,12 +211,98 @@ memory_search {class, text: "запрос", limit}   # the fulltext mode → the
 ```
 
 - The query = the raw text → THE SAME analyzer (the tokenizer + the stemmer)
-  → the terms → the postings intersect (AND) / union (OR) → the BM25 rank →
-  the top-K → the record loads for the tags.
+  → the terms → the postings union/intersect → THE TWO-LEVEL RANK → the
+  top-K → the record loads for the tags.
 - The empty-result / the no-terms (the all-stopwords query) = the honest
   empty answer naming it.
 - The freshness = our MVCC (the search tx = the snapshot; the hits = the
   consistent view).
+
+### 7.1 THE RANKING RULES (the maintainer's question 1: ALL the words or the count-ranked?)
+
+**D-RANK: OR-RANKED by default — the candidate set = the union (≥1 term),
+the sort = (1) the DISTINCT matched-term count DESC, (2) BM25 DESC.**
+`mode=AND` = the strict option (all the terms required — the pinned filter
+before the ranking).
+
+The reasoning (the maintainer's «ранжирование по убыванию количества
+попавших слов» = THE INDUSTRY STANDARD — Meilisearch's #1 ranking rule =
+exactly the matched-word count):
+- The AND default = the recall trap: «заметка про запуск» where one rare
+  term is missing → ZERO results → the agent's frustration. The ranked-OR =
+  the graceful degradation: the all-terms records first, the partial
+  matches next in the informative order.
+- The BM25 alone cannot do it: BM25 ranks the WITHIN-group quality; the
+  matched-count = the cross-group primary. The two-level sort = the sum.
+- The matched count = DISTINCT stemmed query terms present in the record
+  (across the fields — a record hitting «заметка» in body and «запуск» in
+  title = the count 2 ✓).
+- The tier-two BM25 = per the same field-length discipline as §4.
+- mode=AND = for the strict queries (the exact-set mindset); the OR-ranked
+  default = for the agents (the exploratory queries dominate).
+
+### 7.2 THE STOP-WORDS (the maintainer's question 2: the hardcode or the optimal?)
+
+**D-STOP: THE HYBRID — the small static core + THE DATA-DRIVEN DF-CAP.**
+
+1. **The static core** (the built-in, ~150 words per language): the pure
+   FUNCTION words — и/или/а/но/что/как/the/in/a/of/and/or... The
+   syntax-level vocabulary, the language-stable, never the
+   corpus-dependent. The Snowball analyzers ship these lists (the
+   reference, not the dependency).
+2. **THE DF-CAP (the optimal layer)**: a term present in **> 40% of the
+   class's documents** = excluded from the postings AT THE BUILD/FOLD — the
+   non-informative BY DEFINITION, self-tuning per base (the domain
+   stop-words «которые/также/заметка» in a notes base = caught without any
+   list maintenance). The BM25 IDF already down-ranks them mathematically —
+   the DF-cap additionally SHRINKS the index (the postings never stored).
+3. **The small-class guard**: the DF-cap applies only at ≥ 100 documents
+   per class (below = the statistics noise; the static core only).
+4. **The query side**: a query term hitting the DF-cap exclusion = skipped
+   (never a zero-result cause); a query term 100% stop-listed = the honest
+   empty answer naming it.
+5. **The config**: v1 = the built-in core + the fixed 40% cap; the
+   per-class stop-words file + the tunable cap = v1.5 (the model-config
+   keys, the documented defaults).
+
+The reasoning: the static-only = the endless tail («которые/также/весь» and
+the domain words per base = the list maintenance forever); the DF-cap-only =
+the cold-start noise (the tiny bases). The hybrid = the standard practice +
+the self-tuning layer.
+
+### 7.3 THE TYPO TOLERANCE (the maintainer's question 3: the Levenshtein distance — how much?)
+
+**D-TYPO: THE DAMERAU-LEVENSHTEIN (the transposition = 1 edit — the keyboard
+typos dominate), THE LENGTH-SCALED TIERS:**
+
+| The query term length | The max edit distance |
+|---|---|
+| ≤ 4 chars | **0** (the exact only — «и»/«он» = the false-positive bombs) |
+| 5–7 chars | **1** |
+| ≥ 8 chars | **2** |
+
+(the industry-standard scaling — the Meilisearch-family rule shape; the
+short-word tolerance = the noise generator, the long words = where the typos
+live. The distance ≥ 3 = never: on the 8-char word = a different word.)
+
+**The mechanism:**
+1. The candidates = the BK-TREE over the class's term dictionary (the
+   in-memory set; the tree construction = the cheap one-time per the index
+   build/fold; the query = the pruned walk = the O(the dictionary subset)).
+2. The tiering: **the EXACT matches rank FIRST** (the rules §7.1), the
+   fuzzy matches = the LAST tier (the same matched-count + BM25 within),
+   the fuzzy hit = marked (`fuzzy: true`, the «did you mean» honesty — the
+   original term preserved).
+3. The fuzzy = **PHASE 2** (after the exact core is pinned): the BK-tree +
+   the tiering + the ranking integration = the increment. The v1 = the
+   exact only (the zero results = the message hints the fuzzy phase).
+4. The cost: the fuzzy query = the dictionary walk (the ms-class at our
+   10⁴–10⁵ unique terms) — the flag `fuzzy=false` = the escape hatch for
+   the hot paths.
+
+**The phase-2 implementation order** (the refined §1): the exact core (the
+pins: the analyzer, the postings, the AND/OR-ranked, the BM25, the recovery
+matrix) → the DF-cap → the fuzzy (the BK-tree + the tiers) → the highlight.
 
 ## 8. The performance expectations (the estimates, marked)
 
