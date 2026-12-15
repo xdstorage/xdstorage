@@ -326,6 +326,26 @@ public class XdStorageYamlTokenizer {
         return new Remainder(records, sentinels, trailer);
     }
 
+    /**
+     * 36 MCPWRITE: THE RECOVERY RESYNC — the raw-line skip to the next EOF sentinel
+     * after a record-body parse failure. Returns the number of skipped source lines
+     * (the diagnostic estimate of the lost fragment), 0 when the stream ends before
+     * any sentinel (the true torn tail). The next {@link #nextToken()} call serves
+     * the token AFTER the sentinel: the later complete batches replay normally.
+     */
+    public int resyncToSentinel() throws IOException {
+        int skipped = 0;
+        String line;
+        while ((line = reader.readLine()) != null) {
+            skipped++;
+            final String trimmed = line.trim();
+            if (trimmed.equals(EOF_SENTINEL_LINE) || trimmed.startsWith(EOF_SENTINEL_LINE + " ")) {
+                return skipped;
+            }
+        }
+        return skipped;
+    }
+
     /** What a {@link #scanRemainder()} found after a parse failure. */
     public static final class Remainder {
         /** Record starts ({@code - record} lines) left in the stream. */
