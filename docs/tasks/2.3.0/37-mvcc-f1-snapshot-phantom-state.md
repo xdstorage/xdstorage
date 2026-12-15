@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][MVCC-F1][P0-candidate] SNAPSHOT-читатель видит состояние, которого никогда не было (x=990 y=1000 z=1000, сумма 2990 вместо 3000) — заявленная причина: запись хранит только одну предыдущую версию"
 labels: [2.3.0-train, engine, mvcc, p0-candidate, reported]
-status: open (filed 2026-12-15 ~02:49 from the architect session's nightly MVCC sweep —
+status: done — REFUTED ON MAIN (2026-12-15, the night session: the held snapshot survived the DOUBLE update consistently, the pin XdStorageMvccF1SnapshotConsistencyTest; the fresh = the C3). REOPENABLE with the reporter's exact repro. Filed 2026-12-15 ~02:49 from the architect session's nightly MVCC sweep —
 THE CLAIMS AS REPORTED (the WhatsApp message); the independent reproduction = the FIRST
 acceptance item; the triage question = the defect vs the documented single-prev-version
 boundary)
