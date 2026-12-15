@@ -20,6 +20,18 @@ the logging lesson), then the unique-ids assertion runs. ×5 local green. THE F3
 duplicate claim = STILL REFUTED: even the CI-conflicted run landed every write through
 the retries with the unique ids.
 
+THE CI ROUND 2 (2026-12-15 ~06:11, the run on the MERGED main @5de5216a): the hardened
+classification STILL missed the precise message — «object of class XdStorageBTree with
+id RcDoc-id_index CAN NOT BE UPDATED by transaction …»: the commit-time
+first-committer-wins on the TREE-OBJECT RECORD ITSELF (the tree header = the natural
+serialization point — all 10 concurrent writers mutate it, the losers refuse BY
+DESIGN; the spelling = «can not» with the space, vs my «cannot be locked» pattern →
+the hard-failure at attempt 1 without any retry). THE FIX (358bcd58): the revalidation
+family («can not be updated by transaction» / «can not be locked by transaction») =
+retryable with the backoff; ×3 local green. THE F3 duplicate claim = STILL REFUTED
+(the losing writes retry and land with the unique ids — the CI failure = MY TEST's
+classification, not the engine).
+
 ## Summary
 
 REPORTED (verbatim): в READ_COMMITTED с B+tree-индексом id записи создаются деньги
