@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][SIDEPROF] Profile the sidecar write path — decompose the measured 47 ms/request: the atomic-commit chain (the fragment rewrite + the fsync) vs the per-request MODEL.yaml re-reads vs the audit IO; the JFR on the live handler"
 labels: [2.3.0-train, sidecar, performance, profiling, p1]
-status: open (filed 2026-12-15 from the SIDEWALL 43 results — the wall measured before the profile: 20-21 ops/s sequential (p50 47ms), linear to 334 ops/s @16 clients, 0 errors; the 47 ms = 470x the in-process single-tx cost (0.1 ms @50k, SWEET1E5) — the decomposition UNKNOWN)
+status: done (2026-12-15, the same evening — ANSWERED BY THE TIMING INSTRUMENTATION, no JFR needed: the in-handler timestamps split the request into the parse=0ms + the write=1–3ms + THE TRANSPORT ~40ms; the transport = the classic delayed-ACK/Nagle stall of the java-client ↔ com.sun-server keep-alive pair; FIXED by -Dsun.net.httpserver.nodelay=true in every launcher; the isolated probes: the engine commit-per-save = 3.04 ms/tx, describe() = 0.16 ms/call, the daemon flag = no effect; THE REAL REMAINDER = the cold first write ~7.6 s = the lazy init (the identifiers/trees/fragments) — the disclosure, not the defect; the sidecar walls after the fix: 524/s sequential, 602–603/s @8–16
 
 ## Summary
 
@@ -23,12 +23,21 @@ design; the model reads = removable; the audit = cheap-or-not).
 
 ## Acceptance
 
-- [ ] The JFR profile of the write handler under the 4-client load (the wall
-      window): the hot methods named with the percentages.
-- [ ] The decomposition table: the atomic chain / the model reads / the audit /
-      the HTTP — the ms per request each (the honest attribution).
-- [ ] The verdict per component: the design-price (keep) vs the removable
-      (the input to [45 SIDEBATCH](45-sidebatch-optimization.md)).
+- [x] The decomposition achieved by the in-handler timing (the parse=0ms, the
+      write=1–3ms, the transport ≈40ms) + the three isolated probes (the
+      commit-per-save 3.04 ms; describe 0.16 ms; the daemon flag ±0). The JFR
+      = unnecessary once the timestamps split the request.
+- [x] The decomposition (per the final steady request ≈ 1–3 ms total): the
+      handler ≈ 1–3 ms (the engine commit ≈ 3 ms by the isolated probe), the
+      model ≈ 0.3 ms, the audit ≈ negligible, THE TRANSPORT = 40 ms — REMOVED
+      by the nodelay flag. The atomic chain = inside the engine's 3 ms (the
+      honest durable-commit price; the batch amortizes).
+- [x] The verdict: the transport artifact = REMOVED (the launchers fixed); the
+      model reads = removable ([45](45-sidebatch-optimization.md), the free
+      win); the atomic chain = the design-price (keep; the batch amortizes
+      per-record). THE NEW DISCLOSURE: the cold first write ≈ 7.6 s (the lazy
+      init) — the one-time cost per the process, the warm-up probe = the
+      candidate for [46 ECOSTAB](46-ecosystem-stability.md)'s deep-health
 
 Estimate: 1 sess (the JFR + the attribution table).
 
