@@ -33,6 +33,45 @@ Two connected deliverables from the live llama-ui MCP integration day:
 - [x] The write bridge: the storage_write through the MCP → the proxy → the seat-holder lands the record. — LANDED 2026-12-14 (573656d7, verified end-to-end).
 - [x] The docs: EMBEDDING/DURABILITY map rows updated (the self-recovery semantics).
 
+## The morning after the merge (2026-12-15): the red accounting pins root-caused
+
+The merge (1674dd18 + the f8c93a13 tokenizer hot-fix) left 3 WAL pins red on the
+torn-tail accounting. THE ROOT CAUSE — two engine defects, both fixed the same
+morning (the WAL test 16/16, the tools fixture 2/2):
+
+1. **`resyncToSentinel` broke its own contract**: the javadoc promises 0 when the
+   stream ends before any sentinel, the code returned the skipped-line count —
+   so the TRUE torn tail (the damage, a couple of lines, EOF) was masked as a
+   skipped closed batch, routed to the end-of-stream refuse, and the descending
+   heal truncated to the PREVIOUS sentinel: the tail count came out 0 instead of
+   the cut record, and the honest discard branch never ran. Fixed: the EOF
+   without a sentinel returns 0.
+2. **The forward-serial generation verdict contradicted the evolved semantics**:
+   after a skipped damaged batch, the next record with a FORWARD serial raised
+   the «genuine middle corruption — refusing» Corruption. The heal could then
+   only offer a clean PREFIX — and with the damage in the FIRST batch no clean
+   prefix exists at all: the base stayed CLOSED (the exact incident pain this
+   task exists to prevent), and the later VALID batches were lost either way.
+   Removed (with the end-of-stream UNRESOLVED refuse and the now-dead
+   `readRecordSerial`): the evolved semantics = the skip WHOLE + the later
+   batches replay; only the trailer disagreement and the exhausted heal refuse.
+
+The pins corrected to the contract: the damaged batch's NEIGHBOURS serve (the
+damaged batch is lost whole — the beta batch, not the tail); the torn-tail count
+= the cut record ALONE with its serial named (42 from/to — the serial line was
+written before the cut); the unknown-class plant keeps the original indent so
+the pin exercises the class-resolution failure itself, not the mixed-indent
+family. THE GATE CAUGHT THE LAST OLD-CONTRACT PIN the targeted runs missed:
+`XdStorageJournalCrashRecoveryTest.aCorruptionWithLaterBatches_RefusesTheReopen`
+(the real-crash-folder fixture, the id-index journal's first batch damaged)
+still pinned the refuse — rewritten to the evolved semantics; the calibration
+also pinned the observable consequence: the damaged batch's own record is lost
+FROM THE ID INDEX (the tree stays structurally sound, so no heal rebuilds it)
+while its data survives in the data journal — e-2/e-3 serve, the base opens.
+(The WAL suite pins the same skip-and-continue on synthetic journals; this pin
+= the real-crash-folder twin.) Gate ×3 on the quiet machine = the acceptance
+(the stack stopped by stop_all.sh for the run, restarted by run_all.sh).
+
 ## References
 
 - The live incident: the multi-torn journal (15 blocks, 14 torn generations — the shell reaping + the abrupt kills in one day); the manual surgery = the truncation at the LAST complete EOF (the working recipe to automate).

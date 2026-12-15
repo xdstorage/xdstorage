@@ -38,8 +38,9 @@ import static org.junit.jupiter.api.Assertions.*;
  * then a journal is damaged the way a crash or bit rot damages it, and the folder is reopened.
  *
  * <p>What is pinned: a torn tail is discarded and the earlier commits stay readable; a
- * corruption with complete batches after it makes the reopen refuse — loudly, by name —
- * instead of dropping the rest of the journal behind one WARN.</p>
+ * corruption inside a closed batch skips THAT batch whole (the WARN names the loss) and
+ * the later batches replay — the base opens (36 MCPWRITE, the evolved semantics; the
+ * owner's self-recovery directive). Only the trailer disagreement still refuses.</p>
  */
 @DisplayName("WAL (2.2.0/06): настоящий сбой процесса — оборванный хвост и повреждение середины журнала")
 public class XdStorageJournalCrashRecoveryTest {
@@ -154,7 +155,7 @@ public class XdStorageJournalCrashRecoveryTest {
     }
 
     @Test
-    @DisplayName("Повреждение в первой партии, дальше две целые: повторное открытие отказывает громко")
+    @DisplayName("Повреждение в первой партии, дальше две целые: партия пропущена, база открывается, соседи читаются")
     public void aCorruptionWithLaterBatches_RefusesTheReopen() throws Exception {
         final Path journal = XdStorageCrashedStorages.indexJournal(corrupted, CLASS_DIR);
         final String text = XdStorageCrashedStorages.read(journal);
@@ -164,21 +165,15 @@ public class XdStorageJournalCrashRecoveryTest {
         Files.write(journal, (text.substring(0, first) + "class: 'com.example.gone.RemovedIndexRecord'"
                 + text.substring(first + indexRecord.length())).getBytes(StandardCharsets.UTF_8));
 
-        final IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("reopen-corrupt-" + UUID.randomUUID(),
-                corrupted.toString(), 128);
-        try {
-            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
-            final Exception refusal = assertThrows(Exception.class,
-                    () -> storage.load(BenchmarkEntity.class, "e-1", tx),
-                    "a damaged journal with later complete batches must not be replayed");
-            final String messages = messagesOf(refusal);
-            assertTrue(messages.contains("cannot be replayed"), messages);
-            assertTrue(messages.contains("is CORRUPT in batch 1"), messages);
-            assertTrue(messages.contains("2 later batch(es) with 2 further record(s) follow"), messages);
-            assertTrue(messages.contains("Refusing to replay"), messages);
-        } finally {
-            storage.shutdown();
-        }
+        // 36 MCPWRITE, the evolved semantics (the owner's self-recovery directive): the
+        // damaged first batch is SKIPPED WHOLE — the WARN names the loss — and the base
+        // OPENS; the later batches replay. e-1's id-index entry is lost with its batch
+        // (the tree itself is structurally sound, so no heal rebuilds it); e-2/e-3 serve.
+        final List<String> visible = visibleIds(corrupted);
+        assertTrue(visible.contains("e-2") && visible.contains("e-3"),
+                "the later batches replay: " + visible);
+        assertEquals(2, visible.size(),
+                "the damaged batch's own record is lost from the id index: " + visible);
     }
 
     @Test

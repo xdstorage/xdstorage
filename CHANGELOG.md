@@ -128,6 +128,27 @@
   in-tx rebuild variant — the deep leg recorded in 32's appendix). Pinned by
   `XdStorageDeferredSaveTest` ×3 (red-before).
 
+- **The commit journal self-recovery on garbage-after-EOF** (2.3.0/36 MCPWRITE): a
+  kill mid-journal-append no longer strands the base. The recovery semantics (the
+  evolved contract, the automation of the live incident's manual surgery): a torn
+  tail (no sentinel after the damage) is discarded with the exact serials lost; a
+  record-body damage inside a CLOSED batch skips the WHOLE batch with a loud WARN
+  naming the loss, and the LATER batches replay; the residual middle stacks (the
+  multi-generation garbage the batch-level recovery cannot classify) self-heal by
+  the descending sentinel-prefix scan — the journal is truncated to the last clean
+  prefix and rewritten, so the next open is clean. Only a batch disagreeing with
+  its own trailer, and a journal with no clean prefix at all, still refuse. The
+  REAL incident journal (14 torn generations) is committed as the test fixture —
+  it opens and replays. LANDED WITH ITS MORNING FIX: the resync primitive reported
+  the skipped-line count at end-of-file instead of the promised «no sentinel found»
+  (the true torn tail was masked as a skipped batch and mis-accounted), and the
+  interim forward-serial verdict refused the skip-and-continue flow the evolved
+  semantics call for (a first-batch damage left the base closed). Pinned by the
+  WAL suite (16 cells: the trailers, the torn tails, the skip-and-continue, the
+  self-heal), the real torn-journal fixture, and the real-crash-folder twin
+  (the id-index journal's damaged first batch: the batch is skipped whole, its
+  own record is lost from the id index, the neighbours serve, the base opens).
+
 ### Changed
 
 - **`storage_export` / `GET /export` are OFF on the agent surfaces** (MEMORY-MCP): the

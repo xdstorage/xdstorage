@@ -343,7 +343,11 @@ public class XdStorageYamlTokenizer {
                 return skipped;
             }
         }
-        return skipped;
+        // THE TRUE TORN TAIL: the stream ended before any sentinel — the caller's
+        // contract keys on 0 (the skipped-line count would mask the torn tail as a
+        // skipped closed batch and route it to the refuse+heal instead of the honest
+        // discard; 36 MCPWRITE, the morning root cause).
+        return 0;
     }
 
     /** What a {@link #scanRemainder()} found after a parse failure. */

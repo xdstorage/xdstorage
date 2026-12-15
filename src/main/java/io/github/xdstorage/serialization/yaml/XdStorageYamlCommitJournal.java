@@ -750,26 +750,6 @@ public final class XdStorageYamlCommitJournal {
     }
 
     /** A record whose body could not be read — it still belongs to the count of what was lost. */
-    /** 36 MCPWRITE: reads the record's serial at the current position. The serial token
-     *  is CONSUMED (the caller re-reads the record body after the verdict); any other
-     *  token = returned as null WITHOUT consumption... the tokenizer holds no pushback,
-     *  so the non-serial first token means «no verdict» — the caller proceeds to the
-     *  record body read (which will fail again and route to the self-heal). */
-    private static Long readRecordSerial(final XdStorageYamlTokenizer tokenizer) throws IOException {
-        final YamlLineToken token = tokenizer.nextToken();
-        if (token == null) {
-            return null;
-        }
-        if ("serial".equals(token.key)) {
-            try {
-                return Long.parseLong(token.value);
-            } catch (final NumberFormatException bad) {
-                return null;
-            }
-        }
-        return null;
-    }
-
     private static final class UnreadableRecord extends Exception {
         private static final long serialVersionUID = 1L;
         /** The record's serial when its line was read, else {@code null}. */
@@ -793,11 +773,14 @@ public final class XdStorageYamlCommitJournal {
     /**
      * Reads the journal for recovery replay. Complete batches (a sentinel after them) are
      * returned in file (commit) order. A torn tail — the last batch has no sentinel after it —
-     * is DISCARDED with a loud WARN, now naming the exact commit serials lost: the interrupted
-     * commit was never reported durable. A failure with further complete batches after it is
-     * damage in the middle of the file, not an interrupted append: the read throws
-     * {@code XdStorageIOException} and nothing of the journal is applied. Replay itself is
-     * idempotent: last write per id wins at the call site.
+     * is DISCARDED with a loud WARN naming the exact commit serials lost: the interrupted
+     * commit was never reported durable. 36 MCPWRITE (the evolved semantics, the owner's
+     * self-recovery directive): a record-body damage inside a CLOSED batch skips the WHOLE
+     * batch with the WARN and the LATER BATCHES REPLAY; the residual middle stacks (the
+     * garbage the batch-level recovery cannot classify) self-heal to the last clean prefix
+     * by the descending sentinel scan. Only the trailer disagreement (a batch vs its own
+     * trailer) and the exhausted heal still refuse. Replay itself is idempotent: last write
+     * per id wins at the call site.
      *
      * @param file    the journal file to read (a missing file yields an empty replay)
      * @param idType  the id class of the resource, used to materialize DELETE record ids
@@ -881,8 +864,6 @@ public final class XdStorageYamlCommitJournal {
                 .openTextReader(file.toFile())) {
             final XdStorageYamlTokenizer tokenizer = new XdStorageYamlTokenizer(reader);
             final List<Pending> pending = new ArrayList<>();   // the batch since the last sentinel
-            Long damagedSerial = null;   // 36 MCPWRITE: the serial of the skipped damaged batch
-            String damagedCause = null;  // its own parse failure (the verdict names it)
             try {
                 YamlLineToken token;
                 while ((token = tokenizer.nextToken()) != null) {
@@ -891,22 +872,6 @@ public final class XdStorageYamlCommitJournal {
                         continue;
                     }
                     if (token.level == 0 && token.isListItem && "record".equals(token.key)) {
-                        // 36 MCPWRITE: THE GENERATION VERDICT — the first record after a
-                        // skipped damage: the serial REWIND (at-or-before the damaged one)
-                        // = the multi-generation re-write (the heal proceeds); the FORWARD
-                        // serial = the genuine middle corruption (the refuse).
-                        if (damagedSerial != null) {
-                            final Long afterSerial = readRecordSerial(tokenizer);
-                            if (afterSerial != null && afterSerial > damagedSerial) {
-                                throw new Corruption("commit journal " + file
-                                        + " carries a genuine middle corruption: the damaged batch"
-                                        + " (serial " + damagedSerial + ") is followed by the forward"
-                                        + " record serial " + afterSerial + " — the records are not a"
-                                        + " generation re-write; refusing (36 MCPWRITE). The damaged"
-                                        + " record's own failure: " + damagedCause, null);
-                            }
-                            damagedSerial = null;   // the re-write confirmed — the heal proceeds
-                        }
                         try {
                             pending.add(readRecordBody(tokenizer, idType, helper));
                         } catch (final UnreadableRecord recordDamage) {
@@ -915,9 +880,11 @@ public final class XdStorageYamlCommitJournal {
                             // THE WHOLE BATCH with the WARN naming the loss, resync the
                             // tokenizer past the batch's own sentinel:
                             //  — the sentinel found: the later batches REPLAY (the
-                            //    self-recovery; the verdict held for the next record);
-                            //  — the stream ended: THE TRUE TORN TAIL — the discard with
-                            //    the exact naming (the torn-tail contract unchanged).
+                            //    self-recovery; the evolved semantics — the middle damage
+                            //    never strands the base, the owner's directive);
+                            //  — the stream ended (resync returns 0): THE TRUE TORN TAIL —
+                            //    the discard with the exact naming (the torn-tail contract
+                            //    unchanged).
                             final int skippedLines = tokenizer.resyncToSentinel();
                             if (skippedLines == 0) {
                                 // THE TRUE TORN TAIL (the stream ended): the discard with
@@ -926,8 +893,6 @@ public final class XdStorageYamlCommitJournal {
                                 discardTail(replay, pending, file, null, recordDamage.serial, true);
                                 return replay;
                             }
-                            damagedSerial = recordDamage.serial;
-                            damagedCause = String.valueOf(recordDamage.getMessage());
                             log.warn("commit journal {}: the batch {} (serial {}) is UNREADABLE"
                                             + " and SKIPPED WHOLE — {} source line(s) skipped to the next"
                                             + " sentinel; {} record(s) of the damaged batch and their"
@@ -940,15 +905,6 @@ public final class XdStorageYamlCommitJournal {
                     }
                 }
                 discardTail(replay, pending, file, null, null, false);
-                if (damagedSerial != null) {
-                    // 36 MCPWRITE: the stream ended with the damage unresolved and no
-                    // generation re-write followed — the honest end-state = the refuse
-                    // (the multi-generation heal did not confirm).
-                    throw new Corruption("commit journal " + file
-                            + " ends with an UNRESOLVED damaged batch (serial " + damagedSerial
-                            + ") and no generation re-write after it — the tail records are lost"
-                            + " and the damage was not an interrupted append (36 MCPWRITE)", null);
-                }
             } catch (final Corruption diagnosed) {
                 throw diagnosed;   // already named — a batch disagreed with its own trailer
             } catch (final Exception parseFailure) {

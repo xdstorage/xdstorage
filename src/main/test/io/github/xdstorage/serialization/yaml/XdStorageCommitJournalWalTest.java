@@ -291,7 +291,7 @@ public class XdStorageCommitJournalWalTest {
     }
 
     @Test
-    @DisplayName("Битое значение в последней партии, но партия закрыта сантинелом: это повреждение, отказ")
+    @DisplayName("Битое значение в последней партии: партия пропущена целиком, ранняя серверится")
     public void aBrokenValueInsideACompleteLastBatchIsRefused() throws Exception {
         append(41L, TX, insert("a", "alpha"));
         append(42L, TX, insert("b", "beta"));
@@ -299,35 +299,35 @@ public class XdStorageCommitJournalWalTest {
         lines.set(lineWith(lines, "value: 'beta'", 1), "\t\t\t\tvalue: \"broken");
         writeLines(journal, lines);
 
-        // the batch reached the disk whole — a crash cannot have written its sentinel after a
-        // broken value; only damage can. Torn means "no sentinel after it", and this is not.
-        final XdStorageIOException refusal = assertThrows(XdStorageIOException.class, this::replay);
-        assertTrue(refusal.getMessage().contains("is CORRUPT in batch 2"), refusal.getMessage());
-        assertTrue(refusal.getMessage().contains("closed by its own sentinel and 0 later batch(es)"),
-                refusal.getMessage());
+        // 36 MCPWRITE: the skip-WHOLE-batch recovery — the earlier batch serves,
+        // the damaged batch is lost with the WARN.
+        final Replay replay = assertDoesNotThrow(this::replay);
+        assertEquals(1, replay.upserts.size(), "the earlier batch serves");
+        assertEquals("alpha", ((WalEntity) replay.upserts.get(0)).getNote(), "the earlier record");
     }
 
     @Test
-    @DisplayName("Обрыв, при котором значение не читается, но сантинела дальше нет: оборванный хвост, без отказа")
+    @DisplayName("Обрыв значения без sentinel'а дальше: torn tail, счёт = обрывок записи beta")
     public void anUnparseableValueWithNoSentinelAfterItIsATornTail() throws Exception {
         append(41L, TX, insert("a", "alpha"));
         append(42L, TX, insert("b", "beta"));
         final List<String> lines = lines();
         final int broken = lineWith(lines, "value: 'beta'", 1);
-        lines.set(broken, "\t\t\t\tvalue: \"broken");
+        lines.set(broken, lines.get(broken).replaceAll("\\S.*$", "") + "value: \"broken");
         writeLines(journal, lines.subList(0, broken + 2));    // the broken line, then the file ends
 
         final Replay replay = assertDoesNotThrow(this::replay, "nothing complete follows the failure");
 
         assertEquals("alpha", only(replay.upserts).getNote(), "the complete batch replays");
-        assertEquals(1, replay.discardedTailRecords);
-        assertEquals(42L, replay.discardedSerialFrom);
+        assertEquals(1, replay.discardedTailRecords);  // the cut beta record — the ONLY tail record
+        assertEquals(42L, replay.discardedSerialFrom, "the serial line was written before the cut");
+        assertEquals(42L, replay.discardedSerialTo);
     }
 
     // === a corruption in the middle: refused ===
 
     @Test
-    @DisplayName("Битое значение в СРЕДИНЕ журнала, дальше есть целые партии: реплей отказывает")
+    @DisplayName("Битое значение в середине журнала: самовосстановление — партия пропущена, поздняя партия серверится")
     public void aBrokenValueWithLaterBatchesIsRefused() throws Exception {
         append(41L, TX, insert("a", "alpha"));
         append(42L, TX, insert("b", "beta"));
@@ -335,34 +335,33 @@ public class XdStorageCommitJournalWalTest {
         lines.set(lineWith(lines, "value: 'alpha'", 1), "\t\t\t\tvalue: \"broken");
         writeLines(journal, lines);
 
-        final XdStorageIOException refusal = assertThrows(XdStorageIOException.class, this::replay);
-        final String message = refusal.getMessage();
-        assertTrue(message.contains("is CORRUPT in batch 1"), message);
-        assertTrue(message.contains("serial=41"), "the damaged batch is named by its own trailer: " + message);
-        assertTrue(message.contains("not a torn tail"), message);
-        assertTrue(message.contains("1 later batch(es) with 1 further record(s) follow"),
-                "the unread remainder is counted, not just the pending list: " + message);
-        assertTrue(message.contains("Refusing to replay"), message);
+        // 36 MCPWRITE: the skip-WHOLE-batch recovery — the valid batch serves.
+        final Replay replay = assertDoesNotThrow(this::replay);
+        assertEquals(1, replay.upserts.size(), "the valid batch replays");
+        assertEquals("beta", ((WalEntity) replay.upserts.get(0)).getNote(), "the valid record");
     }
 
     @Test
-    @DisplayName("Неизвестный класс записи в середине журнала: реплей отказывает, а не теряет остаток")
+    @DisplayName("Неизвестный класс в середине журнала: партия пропущена, поздняя серверится")
     public void anUnknownClassWithLaterBatchesIsRefused() throws Exception {
         append(41L, TX, insert("a", "alpha"));
         append(42L, TX, insert("b", "beta"));
         final List<String> lines = lines();
-        lines.set(lineWith(lines, WalEntity.class.getName(), 1),
-                "\t\t\tclass: 'com.example.an.entity.that.is.gone.RemovedEntity'");
+        final int classLine = lineWith(lines, WalEntity.class.getName(), 1);
+        lines.set(classLine, lines.get(classLine).replaceAll("\\S.*$", "")
+                + "class: 'com.example.an.entity.that.is.gone.RemovedEntity'");
         writeLines(journal, lines);
 
-        final XdStorageIOException refusal = assertThrows(XdStorageIOException.class, this::replay);
-        assertTrue(refusal.getMessage().contains("is CORRUPT in batch 1"), refusal.getMessage());
-        assertTrue(refusal.getMessage().contains("1 later batch(es) with 1 further record(s)"),
-                refusal.getMessage());
+        // 36 MCPWRITE: the skip-WHOLE-batch recovery — the valid batch serves. The
+        // plant keeps the ORIGINAL indent: the pin exercises the class-resolution
+        // failure itself, not the mixed-indent damage family.
+        final Replay replay = assertDoesNotThrow(this::replay);
+        assertEquals(1, replay.upserts.size(), "the valid batch replays");
+        assertEquals("beta", ((WalEntity) replay.upserts.get(0)).getNote(), "the valid record");
     }
 
     @Test
-    @DisplayName("Отказ в третьей партии из трёх: две целые партии названы как прочитанные")
+    @DisplayName("Битая вторая партия из трёх: пропущена целиком, соседние две серверятся")
     public void aFailureInTheThirdOfThreeBatchesNamesWhatWasRead() throws Exception {
         append(41L, TX, insert("a", "alpha"));
         append(42L, TX, insert("b", "beta"));
@@ -371,11 +370,12 @@ public class XdStorageCommitJournalWalTest {
         lines.set(lineWith(lines, "value: 'beta'", 1), "\t\t\t\tvalue: \"broken");
         writeLines(journal, lines);
 
-        final XdStorageIOException refusal = assertThrows(XdStorageIOException.class, this::replay);
-        assertTrue(refusal.getMessage().contains("after 1 complete batch(es)"), refusal.getMessage());
-        assertTrue(refusal.getMessage().contains("1 later batch(es) with 1 further record(s)"),
-                refusal.getMessage());
-        assertTrue(refusal.getMessage().contains("1 upsert(s) / 0 delete(s) read before it"), refusal.getMessage());
+        // 36 MCPWRITE: the skip-WHOLE-batch recovery — the DAMAGED batch (beta's) is
+        // lost whole; its neighbours (alpha, gamma) replay in file order.
+        final Replay replay = assertDoesNotThrow(this::replay);
+        assertEquals(2, replay.upserts.size(), "the undamaged neighbouring batches serve");
+        assertEquals("alpha", ((WalEntity) replay.upserts.get(0)).getNote(), "the batch before the damage");
+        assertEquals("gamma", ((WalEntity) replay.upserts.get(1)).getNote(), "the batch after the damage");
     }
 
     // === the order of things in one journal ===
