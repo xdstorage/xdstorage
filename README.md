@@ -340,6 +340,7 @@ with a FROZEN banner naming where its results live — they are not maintained.
 | know whether it is fast enough FOR ME | [DECISION-GUIDE](docs/DECISION-GUIDE.md) → the numbers in [BENCHMARKS](docs/BENCHMARKS.md) |
 | operate a folder: inspect, back up, recover, poke around | [SHELL-GUIDE](docs/SHELL-GUIDE.md) · [AGENT-ACCESS-GUIDE](docs/AGENT-ACCESS-GUIDE.md) — the sidecar + the MCP + the gated writes · [EXPERIENCE-TOOLS](docs/EXPERIENCE-TOOLS.md) · [AGENTS-GUIDE §2](docs/AGENTS-GUIDE.md#2-the-tools-one-jar-the-subcommand-family-one-exit-contract) |
 | read the raw folder, repair with the hands | [EXPERIENCE-DIRECT](docs/EXPERIENCE-DIRECT.md) |
+| give AI agents a shared memory: the MCP tools, the seat topology, the lifecycle scripts | [AGENT-ACCESS-GUIDE](docs/AGENT-ACCESS-GUIDE.md) · the analysis doc: [MCP_DOCUMENTATION](docs/analysis/MCP_DOCUMENTATION.md) — the instruments, the advantages, the two-agent experiment, the run/stop scripts |
 | drive it as an AI agent | [AGENTS-GUIDE](docs/AGENTS-GUIDE.md) |
 | know what changed and what broke | [CHANGELOG](CHANGELOG.md) |
 | run something end to end right now | [examples/quickstart](examples/quickstart/README.md) · the [agent lifecycle script](scripts/agent-lifecycle.sh) |

@@ -1,0 +1,191 @@
+# COMMON HUMAN/AGENT READABLE MEMORY MCP
+
+## Positioning
+
+- Transactional and human/agent readable format of stored data
+- One storage folder = one knowledge base: the notes, the task graph and the
+  document sections live in the same ACID-protected, human-readable folder
+- Many agents (any vendor, any runtime), one writer: every agent reads through
+  its own lock-free instance, every write is relayed to the single seat-holder —
+  the single-writer contract enforced by topology, not by trust
+- The Model Context Protocol is the access layer: the agents mount the base by
+  a config entry (stdio) or a URL (SSE / Streamable HTTP); no Java, no driver,
+  no transformation layer at the caller's side
+
+## Advantages
+
+- **The records are the interface.** Every record is a human-readable YAML
+  fragment; the base can be audited, diffed, committed and reviewed without any
+  tool. What the agent wrote is exactly what the human reads.
+- **ACID for agent knowledge.** Multi-resource two-phase commit, snapshot
+  reads, first-committer-wins at commit time: a concurrent write conflict fails
+  loudly and rolls back — the base never returns a half-written note.
+- **The honest failures.** Every refusal names the problem and the way out
+  (the missing entity class names the class; the guard names the expected
+  identity fields; the trust gate names the declared set). No silent corruption.
+- **Durability by default.** Journals + EOF sentinels + checkpoints: a crash
+  mid-write loses nothing committed; the torn files refuse loudly instead of
+  serving partial data.
+- **The orientation-first tool family.** `memory_tags` shows the territory,
+  `memory_search` narrows it, `memory_read` delivers the whole note — with the
+  recommendation hints embedded in every empty/miss answer, so the agent is
+  never stuck without the next step.
+- **Small answers by design.** The scans run server-side with limits and
+  caps; a single-record read costs one indexed seek. The agent context is
+  never flooded with a full-class dump.
+- **Multi-agent coherence without a lock war.** The append-only authorship
+  convention (each agent owns its notes; disagreements are written beside, not
+  over) plus the seat topology = four roles writing one base for two days of
+  heavy use with zero lost records.
+- **The recovery is possible with the hands.** The structure is small enough
+  to understand: the recipes exist for the torn journals, the counter rewinds
+  and the region poisoning — and the base keeps working (the other regions,
+  the reads) while a region is down.
+
+## Remarks
+
+- Testing and development phase; the surfaces and the contracts described
+  here are the 2.3.0 train state
+- The engine internals (the MVCC depth, the first-leaf conflict family) are
+  filed and tracked separately — see the task index
+
+## Instruments
+
+The MCP server exposes the read family always and the write family behind
+`--write`:
+
+| Tool | Arguments | Answer |
+|---|---|---|
+| `memory_tags` | `min_count` | the tag → count map, the orientation view |
+| `memory_search` | `tags`, `text`, `fields`, `limit` | the capped hits (the ANY-of tags path = the indexed one) |
+| `memory_read` | `slug` or `id` | the whole note (the direct id read = no scan) |
+| `memory_recent` | `n` | the newest notes first |
+| `memory_tasks` | `status`, `train` | the task graph rows (no args = OPEN) |
+| `memory_links` | `slug`, `dir: from\|to` | the forward links / the backlinks |
+| `memory_by_id_range` | `class`, `from_id`, `to_id` | the id window |
+| `storage_describe` / `storage_inspect` / `storage_health` | — | the model / the counts / the open state |
+| `storage_query` | `class`, `index`, `op`, `value` | the indexed seek (EQUALS / IN) |
+| `memory_update` *(behind `--write`)* | `slug`, `append_body`, `status` | the semantic append to YOUR OWN note |
+| `storage_write` *(behind `--write`)* | `op`, `class`, `id`, `fields` | the gated save/update/delete |
+
+- The `fields` value is accepted as an object **or as a JSON string** — the
+  server parses both (the client-shape tolerance, see the experiments below).
+- The `fields` wrapper is required and identity-checked per class: the notes
+  carry `slug` (or `title`), the links carry the `fromSlug`/`toSlug` pair.
+- The HTTP twin endpoints (the same ops over the sidecar):
+  `/search`, `/read?id=`, `/range`, `/recent`, `/tags?min_count=`,
+  `/query?class=C&index=I&op=O&value=V`, and the gated `POST /write`.
+- The example workflow (everything through MCP):
+  1. `memory_tags` → the tag map;
+  2. `memory_search {tags: "mvcc"}` → the hit list;
+  3. `memory_read {slug: "…"}` → the whole note;
+  4. `memory_links {slug: "…", dir: "to"}` → who references it.
+- Requirements: the seat-holder process runs with `--write` near the base
+  folder; the agent-side clients need only the MCP config entry.
+
+## How to run
+
+- The sidecar (the seat-holder, the HTTP surface):
+
+      xdstorage sidecar <base-folder> --port <PORT> --write
+
+- The MCP over stdio (the desktop clients):
+
+      xdmcp.sh memory <base-folder> --write
+
+  (`xdmcp.sh` assembles the classpath and defaults the write relay to the
+  seat-holder — no environment setup; a different seat-holder = set
+  `MCP_WRITE_URL`.)
+- The MCP over SSE / Streamable HTTP (the browser clients): the bridge
+
+      xdstorage mcp <base-folder> --write
+
+  wrapped by the CORS proxy, the client URL = `<BRIDGE-HOST>/sse`
+  (or the more robust `<BRIDGE-HOST>/mcp`).
+- The supervised mode: `scripts/mcp_bridge_supervisor.sh` respawns the bridge
+  in 2s after any crash; `scripts/stack_watchdog.sh` guards all four services
+  (the sidecar, the bridge, the CORS wrapper, the web chat) on a 60s loop and
+  restores only what fell. Both log to the files, both are idempotent.
+- The two example scripts wrap the whole lifecycle:
+  `scripts/run_all.sh <base-folder>` starts EVERYTHING (the sidecar, the
+  supervised bridge, the CORS wrapper, the web chat, and the recovery
+  watchdog), idempotent; `scripts/stop_all.sh` stops it all in the contract
+  order (the watchdog first, the seat-holder LAST with the graceful
+  checkpoint).
+- All paths above are parameters: the base folder, the port, the bind address.
+- The shutdown: stop the clients first, then the seat-holder (the graceful
+  stop checkpoints the journals — a clean stop loses nothing even without the
+  fsync-grade durability).
+
+## Local experiments
+
+Two AI agents worked the same base for two days of heavy use: the coding
+agent (the architect role, the weak-timing box) and the reviewer/integrator
+agent. The experiments, the numbers and the stories:
+
+- **The orientation test.** The agent answered the questions about a note
+  written hours earlier ~90% correctly through the indexed search only.
+- **The usage profile.** One working session: 67 tool calls, 44 knowledge
+  reads vs 23 project-file reads — the base became the primary source 2:1,
+  with the cross-source verification (the same fact read from the base AND
+  the file) emerging as the habit without being asked.
+- **The 100-write failure and the cure.** The client sent the write fields as
+  a JSON string 100/100 times (91 attempts of one slug); the server's
+  shape-mismatch handling answered honestly but unrecoverably, and the agent
+  concluded «the tool is broken». The post-mortem: the tolerant fields
+  coercion (both shapes accepted), the agent-facing recommendation note — and
+  the recovery proof: the lost note's payload was reconstructed from the
+  session transcript (91 attempts = 91 copies of the payload).
+- **The freshness lesson.** A long-lived read-only instance serves the
+  snapshot as of its open: the agent wrote through the seat relay and did not
+  see its own note on the read-back. The cure = the fresh-reads relay (the
+  knowledge reads go to the seat-holder), so the notes are visible
+  immediately after the write, from any instance.
+- **The kill test.** The seat-holder was terminated mid-work (SIGTERM): the
+  journal + the shutdown checkpoint lost nothing; the base reopened clean
+  with the exact record counts.
+- **The recovery drills.** The counter rewind after a backup restore (three
+  classes healed by the burn-down loop, ~0.2s each); the region poisoning
+  after a commit conflict (healed by the seat-holder restart); the torn-tree
+  error renamed to name the missing class instead of the corruption-looking
+  message.
+
+## The feedback from both sides
+
+**From the agent's side (the coding model, the honest quotes):**
+
+- «чтение быстро, запись хрупко» — the reads were fast and reliable, the
+  writes felt fragile before the seat relay; after the relay + the coercion
+  the writes landed with the verification read-backs.
+- The trust-gate message reads as a contradiction for the owner's own base —
+  the message was reworded to name the classpath remedy.
+- The agent's own feature proposal (`memory_update` — the semantic append
+  instead of the whole-body rewrite) was implemented and shipped back to the
+  same base it was proposed in.
+- After reading the recommendations note from the base, the agent changed
+  its behavior and its notes landed — the base taught its own writer.
+
+**From the reviewer's side (the integrating agent):**
+
+- «База = первичный источник 2:1» — the usage profile above; the agents
+  cross-verify the base against the files without being told.
+- The server must tolerate the client shapes: the strict object-only fields
+  produced 100 honest refusals and one broken-tool conclusion; the coercion
+  fixed the class of problems, not one case.
+- The empty-map substitution behind a strict guard produces MISLEADING
+  refusals — the honest error must name both the problem and the next step.
+- The transport matters as much as the tools: the mid-stream client
+  disconnects killed the SSE bridge entirely; the Streamable HTTP transport
+  and the watchdog loop restored the stability.
+- The stamp of approval: the full test estate (2245+ checks) ran green ×3
+  twice in one night ON TOP of the MCP layer's changes — the tools layer is
+  tested like the engine.
+
+## The honest limits
+
+- One writer per folder (by design); the second writer refuses loudly with
+  the holder's identity.
+- Not a vector store, no embeddings, no SQL — the criteria engine is the
+  query surface.
+- The read-only instances serve the snapshot as of their open: the fresh
+  reads = the seat-holder relay (see the experiments above).
