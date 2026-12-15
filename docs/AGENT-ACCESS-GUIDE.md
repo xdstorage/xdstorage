@@ -159,6 +159,22 @@ Behind `--write` (both the sidecar and the MCP) exactly one write surface exists
   pure protocol);
 - the reversibility recommendation: `backup` before an agent session with the writes.
 
+**THE WRITE WALLS (43 SIDEWALL, measured 2026-12-15):** one transaction per request,
+the atomic-commit durability INCLUDED — sequential **20–22 ops/s per client**
+(p50 = 44–47 ms: the durability price, not the HTTP), **linear in the clients —
+87 / 174 / 334 ops/s at 4 / 8 / 16 parallel writers**, the latency envelope flat
+(p99 ≤ 63 ms), **size-independent** (the fresh folder = the 10⁵ folder, the same
+walls), 0 errors through ~155k requests. The concurrent updates of the SAME
+record = the first-committer-wins refusals (the designed semantics — retry).
+The agent bursts (the humans-driven flows ≪ 20 ops/s; the parallel agents ≪
+334) = withstood with the margin. The mass imports (the thousands of records)
+= do NOT loop the single-record requests: use the batch endpoint
+([45 SIDEBATCH](tasks/2.3.0/45-sidebatch-optimization.md), the planned; the
+in-process reference = 21.5k records/s) or drive the loads through the
+application's write sequences. The instrument:
+`XdSidecarWriteDriver` (the tools' test sources) — the same-instrument rerun
+= the contract.
+
 **The schema seed**: a fresh base knows only the classes its application has used.
 Before the agents can write, the OWNER creates the structure once through the
 application (e.g. `task-manager add "seed" -p … -s done`) — the MODEL gains the class,

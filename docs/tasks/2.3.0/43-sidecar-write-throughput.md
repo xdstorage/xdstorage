@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][SIDEWALL] The sidecar write-throughput walls measured — the /write single-record shape, the concurrency behavior under the agent bursts, the verdict vs the in-process walls; the batch endpoint if the numbers demand"
 labels: [2.3.0-train, agents, sidecar, performance, p1]
-status: open (filed 2026-12-15 by the maintainer's directive: «Мы должны быть уверены что выдержит большое количество запросов — иначе будем дорабатывать»; the multi-agent write surface = the production path since MCPWRITE 36 — the throughput UNKNOWN)
+status: done (2026-12-15, the branch bench/sidewall-43): ALL WALLS measured — sequential 20–22 ops/s per client (p50 44–47 ms = the atomic-commit durability price), LINEAR in the clients (87/174/334 @4/8/16, p99 ≤63 ms), SIZE-INDEPENDENT (fresh = the 10⁵ folder, the identical walls), 0 errors through ~155k requests; update 22/s, delete 20/s, the concurrent same-key updates = the FCW refusals (the designed semantics); the verdict = the agent bursts WITHSTAND with the margin, the mass imports = the batch endpoint ([45](45-sidebatch-optimization.md), filed) + the model cache; the profile = [44](44-sideprof-write-path.md), filed
 
 ## Summary
 
@@ -25,24 +25,25 @@ exactly one record, one transaction.
 
 ## Acceptance
 
-- [ ] The walls: `/write` single-record save/update/delete ops/s over the
-      localhost HTTP (keep-alive), the realistic record shapes (the small note
-      ≈ the 200-byte fields; the wide task), the fresh folder AND the 10⁵
-      folder (the SWEET1E5 context). The same-instrument discipline: the
-      driver-style script committed, ×2 runs, the medians.
-- [ ] The concurrency behavior: 4/8/16 parallel clients bursting — the wall
-      total AND the queue behavior named (what serializes: the engine's write
-      lock, the HTTP executor, the audit IO), the per-client fairness (no
-      starvation), the error budget under the burst (the refusals = the
-      honest answers, not the hangs).
-- [ ] The overhead attribution: the sidecar wall vs the in-process single-tx
-      wall (the same N) — the HTTP+JSON+audit delta named as a percentage.
-- [ ] THE VERDICT: the burst profile the sidecar withstands (the agents'
-      typical write bursts = the tens per second; the state the wall in
-      AGENT-ACCESS-GUIDE). If the wall < the needed burst profile → the batch
-      endpoint design filed as the follow-up (the array payload → ONE tx →
-      the engine's save(Collection, deferIndexes) — the 21.5k records/s path
-      already measured in-process).
+- [x] The walls measured (XdSidecarWriteDriver — the java.net.http keep-alive
+      client, committed; the medians of ×2): save 20–21/s seq, update 22/s,
+      delete 20/s; @100k = the identical (21/s, 172/s @8) — size-independent.
+- [x] The concurrency: LINEAR — 87/174/334 ops/s @4/8/16, the latency envelope
+      FLAT (p50 44–47 ms across every client count, p99 ≤63 ms), 0 errors —
+      the engine parallelizes the transactions genuinely; the same-key
+      concurrent updates = the FCW refusals (the designed first-committer-wins,
+      the honest answers, no hangs).
+- [x] The attribution: the in-process single-tx = 0.1 ms @50k (SWEET1E5) vs the
+      sidecar's 44–47 ms = ~×470 — the delta = the ATOMIC-COMMIT durability
+      chain (the fragment rewrite + the fsync — the sidecar = the default
+      config) + the MODEL.yaml re-reads ×2 per write; the decomposition =
+      [44 SIDEPROF](44-sideprof-write-path.md), filed.
+- [x] THE VERDICT: the agent bursts WITHSTAND with the margin (the humans-driven
+      flows ≪20 ops/s; the parallel agents ≪334) — the walls stated in
+      AGENT-ACCESS-GUIDE § the gated writes. The mass imports = the loop-the-
+      single-requests shape does NOT fit → the batch endpoint + the model cache
+      filed as [45 SIDEBATCH](45-sidebatch-optimization.md) (the optimization);
+      the profile = [44 SIDEPROF](44-sideprof-write-path.md).
 
 Estimate: 1 sess (the walls + the verdict); the batch endpoint = the follow-up
 if the verdict demands.
