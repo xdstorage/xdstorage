@@ -205,8 +205,26 @@ public class XdStorageForeignKeyChurnStressTest {
 
         /** Runs the body until a commit succeeds; an engine refusal rolls back and retries. */
         <R> R write(final TxBody<R> body, final int maxAttempts) throws Exception {
+            return write(body, maxAttempts, Long.MAX_VALUE);
+        }
+
+        /**
+         * The deadline-aware form: the storm budget bounds the RETRY loop, not just the
+         * loop between ops. R-59 found the engine-op retry loops ignore the interrupt
+         * (the shutdownNow cannot stop a worker grinding through its refusals) — so the
+         * enforceable form of the storm window is this check: a worker whose op is
+         * ground past the deadline yields the op (nothing was committed — the transaction
+         * is rolled back in the finally) and the caller exits the storm honestly. Without
+         * it one 200-attempt op under the CI runner's descheduling burns the whole
+         * method's @Timeout (the 2026-12-15 jdk21-leg red: 437 read-version refusals,
+         * the storm silent past its own 6s budget).
+         */
+        <R> R write(final TxBody<R> body, final int maxAttempts, final long deadlineNanos) throws Exception {
             Throwable last = null;
             for (int attempt = 1; attempt <= maxAttempts; ++attempt) {
+                if (attempt > 1 && System.nanoTime() >= deadlineNanos) {
+                    return null;   // nothing committed; the storm window closed mid-op
+                }
                 final IXdFileStorage s = storage;
                 final long begunAt = micros();
                 final IXdStorageTransaction tx = s.beginTransaction(TX_TIMEOUT_MS);
@@ -682,7 +700,10 @@ public class XdStorageForeignKeyChurnStressTest {
                                 return attach(s, tx, a);
                             }
                             return deleteParent(s, tx, a);
-                        }, MAX_ATTEMPTS);
+                        }, MAX_ATTEMPTS, deadline);
+                        if (effect == null) {
+                            break;   // the storm window closed mid-op — the honest exit
+                        }
                         rig.note(effect, from);
                         createdParents.addAll(effect.createdParents);
                         createdChildren.addAll(effect.createdChildren);
