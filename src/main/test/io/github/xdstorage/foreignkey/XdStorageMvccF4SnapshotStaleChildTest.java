@@ -87,7 +87,7 @@ public class XdStorageMvccF4SnapshotStaleChildTest {
                     final E2Project held = storage.load(E2Project.class, parentId, tx);
                     assertNotNull(held, "the parent loads in the reader's snapshot");
                     readerHolding.countDown();
-                    writerDone.await(30, TimeUnit.SECONDS);
+                    writerDone.await(90, TimeUnit.SECONDS);
                     // THE CONTRACT SURFACE: the child resolution after the concurrent delete-commit.
                     try {
                         final List<E2Task> tasks = held.getTasks();
@@ -108,7 +108,7 @@ public class XdStorageMvccF4SnapshotStaleChildTest {
             }
         });
         reader.start();
-        assertTrue(readerHolding.await(30, TimeUnit.SECONDS), "the reader holds its snapshot");
+        assertTrue(readerHolding.await(90, TimeUnit.SECONDS), "the reader holds its snapshot");
 
         // THE WRITER THREAD: the legal FK delete cycle — remove → update → delete.
         final AtomicReference<String> writerOutcome = new AtomicReference<>("ok");
@@ -135,8 +135,8 @@ public class XdStorageMvccF4SnapshotStaleChildTest {
             }
         });
         writer.start();
-        writer.join(30_000);
-        reader.join(30_000);
+        writer.join(90_000);
+        reader.join(90_000);
 
         assertTrue("ok".equals(writerOutcome.get()),
                 "the legal delete cycle commits: " + writerOutcome.get());

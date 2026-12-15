@@ -89,7 +89,7 @@ public class XdStorageMvccF3RcBtreeIdsTest {
                         // wins refuses the losing commit (the designed conflict — the
                         // CI catch 2026-12-15); the remedy = the fresh-transaction retry.
                         boolean landed = false;
-                        for (int attempt = 1; attempt <= 5 && !landed; ++attempt) {
+                        for (int attempt = 1; attempt <= 12 && !landed; ++attempt) {
                             final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
                             try {
                                 final RcDoc doc = new RcDoc();
@@ -104,11 +104,24 @@ public class XdStorageMvccF3RcBtreeIdsTest {
                                 } catch (final Exception ignored) {
                                 }
                                 final String message = String.valueOf(writeFailure.getMessage());
-                                if (attempt == 5 || !message.contains("concurrent modification")) {
+                                final String low = message.toLowerCase(java.util.Locale.ROOT);
+                                // THE TIMING FAMILIES = retryable: the commit-time
+                                // first-committer-wins conflicts AND the lock timeouts
+                                // (the slow-runner shape — the CI caught the first
+                                // version's zero-failure assumption 2026-12-15).
+                                final boolean timingFamily = low.contains("concurrent modification")
+                                        || low.contains("timeout")
+                                        || low.contains("cannot be locked");
+                                if (attempt == 12 || !timingFamily) {
                                     hardFailures.put("w" + wid + "-" + n,
                                             message + " (attempt " + attempt + ")");
                                 } else {
                                     conflicts.incrementAndGet();
+                                    try {
+                                        Thread.sleep(50L * attempt);
+                                    } catch (final InterruptedException interrupted) {
+                                        Thread.currentThread().interrupt();
+                                    }
                                 }
                             }
                         }
