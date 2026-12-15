@@ -1,7 +1,11 @@
 ---
 title: "[2.3.0][MCPWRITE] Write bridge for llama-ui (seat-friendly proxy) + journal self-recovery on garbage-after-EOF"
 labels: [2.3.0-train, agents, mcp, durability]
-status: open (filed 2026-12-14 from the live llama-ui incident — the torn journal happened FOR REAL, the manual surgery worked, the self-recovery is the missing feature)
+status: open (THE WRITE-BRIDGE HALF LANDED 2026-12-14: the seat-friendly proxy —
+--write + MCP_WRITE_URL keeps the server a read-only mount and relays storage_write's
+gated payload to the seat-holder (573656d7); the relay failures = the honest isError;
+verified end-to-end through llama-ui. THE JOURNAL SELF-RECOVERY ON GARBAGE-AFTER-EOF
+= STILL OPEN. Filed 2026-12-14 from the live llama-ui incident — the torn journal happened FOR REAL, the manual surgery worked, the self-recovery is the missing feature)
 
 ## Summary
 

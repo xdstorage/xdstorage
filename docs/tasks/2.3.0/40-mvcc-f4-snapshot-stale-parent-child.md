@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][MVCC-F4][P0-candidate] В SNAPSHOT родитель ещё перечисляет ребёнка, которого чужой коммит уже удалил, и тот не загружается"
 labels: [2.3.0-train, engine, mvcc, p0-candidate, reported, foreign-keys]
-status: triaged — REFUTED ON MAIN (2026-12-15, the night session): the exact reported
+status: done — REFUTED ON MAIN (2026-12-15, the night session): the exact reported
 scenario (the held-SNAPSHOT reader + the concurrent legal FK delete-cycle) lands
 INSIDE THE DOCUMENTED CONTRACT — the parent stays functional, the child resolution =
 either the quiet collection-skip or the TYPED ReferenceInvisibleException family,
