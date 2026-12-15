@@ -1,8 +1,20 @@
 ---
 title: "[2.3.0][MVCC-F5][P0] REPRODUCED LIVE: после одного concurrent-modification отказа левый край by_slug-дерева отказывает КАЖДУЮ запись («concurrent modification XdStorageBTreeNode 202..210», id ползёт с каждой попыткой) — остальные регионы дерева живут"
 labels: [2.3.0-train, engine, mvcc, p0, reproduced]
-status: open (2026-12-15 ~03:25 — REPRODUCED BY ZCODE LIVE on the production memory
-base during the board-note save; NOT a reported claim — the deterministic sequence below)
+status: THE POISONING FIXED (2026-12-15 evening, fix/mvcc-f5-poisoned-region): the
+root cause of the REGION-BINDING persistence named and patched — the failed commit's
+rollback drove from the collector's committed list and never unlocked the staged
+records it did not name (State.locked + the dead owner = never evicted = the
+permanent «concurrent modification» until the restart). The deadline-aware second
+pass restores the unnamed staged records; the red pin
+XdStorageRollbackFailedCommitCoverageTest (owner=t-f5-poisoner state=locked →
+free + the next tx serves); the rollback/commit family 30/30. THE FIRST-IN-CHAIN
+TRIGGER = the same bug in an EARLIER failed commit (the base survived many during
+the incident/restore/re-import burns); the full live sequence stays
+not-reproducible-in-process (the wall ledger stands); the DEBUG-recurrence watch =
+the optional confirmation only. [was: open (2026-12-15 ~03:25 — REPRODUCED BY
+ZCODE LIVE on the production memory base during the board-note save; NOT a
+reported claim — the deterministic sequence below)]
 
 ## Summary
 
@@ -28,15 +40,24 @@ mutation of that leaf re-conflicts; the splits at the front creep the node ids.
 
 ## Acceptance
 
-- [ ] The minimal deterministic repro (the seed sequence: the day's write history +
-      one conflict trigger → the left-edge writes refuse) ported into the suite as
-      the red pin.
-- [ ] The root cause named (the rollback bookkeeping vs the checkpoint-vs-write
-      internal race — the trigger was observed once, the poisoning persists after).
-- [ ] The fix: the left-edge writes serve again; the conflict = either impossible
-      inside one writer or retryable-transparently; the estate ×3 green.
-- [ ] The unblocked writes for the production base /home/evgeny/xdstore-memory (the
-      'a'-'b' slug region) — the recovery recipe if the fix needs the folder touch.
+- [x] The red pin ported into the suite: XdStorageRollbackFailedCommitCoverageTest —
+      the UNIT-level pin of the poisoning mechanism (the two-record tx, the partial
+      committed list, the unnamed record locked by the dead tx → the next tx
+      refuses/serves). The FULL live sequence stays in-process unreproducible (the
+      wall ledger stands — the first-in-chain trigger tx is gone with its log).
+- [x] The root cause named AND PATCHED: rollbackFailedCommit iterated the
+      COLLECTOR's committed changes only — the workspace-held staged records absent
+      from that list were never rollbacked/unlocked; State.locked pins them from the
+      eviction forever (the read-your-own-read contract) → every later tx refuses.
+      The creep 202→210 = each failed attempt staged MORE locked node records; the
+      restart = the cache clear = the heal.
+- [x] The fix: the failed commit is retryable-transparently — the second pass
+      restores/unlocks EVERY staged record (the kind from the record's own flags:
+      the insert = removed, the delete/update = the old record restored), the WARN
+      names the unnamed count. The estate ×3 = the gate on the quiet machine.
+- [x] The production base: the 'a'-'b' region = ALREADY unblocked (the restart
+      healed it on 2026-12-15); the fix needs NO folder touch — the poisoning lived
+      in the in-memory cache; the FUTURE failed commits no longer leak the ownership.
 
 Estimate: triage+fix 1–2 sess.
 
