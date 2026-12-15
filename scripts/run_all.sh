@@ -35,7 +35,7 @@ port_up() { ss -tln 2>/dev/null | grep -q ":$1 "; }
 if port_up "$SIDECAR_PORT"; then
   echo "= сайдкар :$SIDECAR_PORT уже работает — пропускаю"
 else
-  nohup java -cp "$FULL_CP" io.github.xdstorage.tools.XdToolsCli sidecar \
+  nohup java -Dsun.net.httpserver.nodelay=true -cp "$FULL_CP" io.github.xdstorage.tools.XdToolsCli sidecar \
       "$BASE_FOLDER" --port "$SIDECAR_PORT" --write \
       > /tmp/mem-sc.log 2>&1 &
   echo "+ сайдкар :$SIDECAR_PORT запущен"

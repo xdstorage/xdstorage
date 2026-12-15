@@ -33,7 +33,7 @@ java -jar "$tm_jar" --data "$work/memory" project add agent-memory >/dev/null
 java -jar "$tm_jar" --data "$work/memory" add "[seed] the schema declaration task" -p agent-memory -s done >/dev/null
 
 say "2. the sidecar with --write — the agents' write door (the seat holder)"
-java -cp "$tools_jar:$app_classes:$(cat "$cp_txt")" io.github.xdstorage.tools.XdToolsCli sidecar "$work/memory" --port 18090 --write > "$work/sidecar.log" 2>&1 &
+java -Dsun.net.httpserver.nodelay=true -cp "$tools_jar:$app_classes:$(cat "$cp_txt")" io.github.xdstorage.tools.XdToolsCli sidecar "$work/memory" --port 18090 --write > "$work/sidecar.log" 2>&1 &
 sidecar_pid=$!
 for _ in $(seq 1 20); do grep -q 'serving' "$work/sidecar.log" 2>/dev/null && break; sleep 0.5; done
 grep -q 'WRITE UNLOCKED' "$work/sidecar.log" || { echo "the sidecar failed:"; cat "$work/sidecar.log"; exit 1; }

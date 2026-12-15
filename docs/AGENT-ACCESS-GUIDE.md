@@ -159,6 +159,26 @@ Behind `--write` (both the sidecar and the MCP) exactly one write surface exists
   pure protocol);
 - the reversibility recommendation: `backup` before an agent session with the writes.
 
+**THE WRITE WALLS (43 SIDEWALL, measured 2026-12-15, the nodelay launchers):**
+one transaction per request, the atomic-commit durability INCLUDED —
+sequential **~520 ops/s** (p50 = 1 ms), **~600 ops/s at 8–16 parallel writers**
+(p50 12–25 ms, p99 ≤ 56 ms — the engine's concurrent-commit plateau),
+**size-independent** (the fresh folder = the 10⁵ folder), 0 errors through
+~155k requests. The cold FIRST write after the start ≈ 7 s (the lazy engine
+init — one-time per process; the warm-up = the watchdog's business, 46
+ECOSTAB). The concurrent updates of the SAME record = the
+first-committer-wins refusals (the designed semantics — retry). The agent
+bursts = withstood with the margin of hundreds. The mass imports: the
+single-stream ≈ 31k records/minute (524/s) — enough for the agent-scale
+imports; the very large loads = the batch endpoint
+([45 SIDEBATCH](tasks/2.3.0/45-sidebatch-optimization.md), the planned; the
+in-process reference = 21.5k records/s) or the application's write sequences.
+The launchers carry `-Dsun.net.httpserver.nodelay=true` (the transport fix —
+without it the keep-alive clients stall ~40 ms per request on the delayed-ACK
+timer; the history: [43 SIDEWALL](tasks/2.3.0/43-sidecar-write-throughput.md)).
+The instrument: `XdSidecarWriteDriver` (the tools' test sources) — the
+same-instrument rerun = the contract.
+
 **The schema seed**: a fresh base knows only the classes its application has used.
 Before the agents can write, the OWNER creates the structure once through the
 application (e.g. `task-manager add "seed" -p … -s done`) — the MODEL gains the class,

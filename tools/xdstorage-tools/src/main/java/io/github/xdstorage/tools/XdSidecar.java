@@ -218,7 +218,9 @@ public final class XdSidecar {
                     status = 405;
                     reply = error("POST only");
                 } else {
+                    final long __t0 = System.nanoTime();
                     final Map<String, Object> body = readBody(exchange);
+                    final long __t1 = System.nanoTime();
                     final String op = (String) body.get("op");
                     if (op == null) {
                         throw new IllegalArgumentException("the write body needs op (save/update/delete)");
@@ -243,6 +245,8 @@ public final class XdSidecar {
                             ? (Map<String, Object>) rawFields : new HashMap<String, Object>();
                     reply = XdAgentStore.toJson(XdAgentAccess.write(storage, folder, op, className,
                             body.get("id"), fields));
+                    System.err.println("[SW-TIME] parse=" + (__t1 - __t0) / 1_000_000 + "ms"
+                            + " write=" + (System.nanoTime() - __t1) / 1_000_000 + "ms");
                 }
             } else if ("/tags".equals(path)) {
                 final String className = params.get("class");

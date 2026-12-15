@@ -20,4 +20,4 @@ ls $jar >/dev/null 2>&1 || { echo "xdsidecar: the tools jar missing — building
 cp_txt="$app_dir/target/cp.txt"
 [ -f "$cp_txt" ] || mvn -q -f "$app_dir" dependency:build-classpath -Dmdep.outputFile=target/cp.txt
 
-exec java -cp "$(ls $jar):$app_dir/target/classes:$(cat $cp_txt)"     io.github.xdstorage.tools.XdToolsCli sidecar "$folder" "$@"
+exec java -Dsun.net.httpserver.nodelay=true -cp "$(ls $jar):$app_dir/target/classes:$(cat $cp_txt)"     io.github.xdstorage.tools.XdToolsCli sidecar "$folder" "$@"
