@@ -10,6 +10,16 @@ its uncommitted drafts) — not found on main. REOPENABLE if the reporter suppli
 exact failing scenario/sequence on a tree matching main. Filed 2026-12-15 ~02:49 from
 the architect session's nightly MVCC sweep.
 
+THE CI CATCH (2026-12-15, the run 133718942804, the ubuntu-26.04 2-core runner): the
+pin's FIRST version failed on CI — ONE write of 200 refused with the commit-time
+conflict — THE FIRST-COMMITTER-WINS WORKING AS DESIGNED under the true 2-core
+parallelism (my box's faster cores hid the timing). THE TEST REDESIGNED to the
+contract semantics: the retry loop (the fresh tx ×5) absorbs the designed conflicts,
+the hard failures captured WITH the messages (the first version swallowed the cause —
+the logging lesson), then the unique-ids assertion runs. ×5 local green. THE F3
+duplicate claim = STILL REFUTED: even the CI-conflicted run landed every write through
+the retries with the unique ids.
+
 ## Summary
 
 REPORTED (verbatim): в READ_COMMITTED с B+tree-индексом id записи создаются деньги

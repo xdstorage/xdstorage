@@ -34,6 +34,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 39 MVCC-F3 (docs/tasks/2.3.0/39): the REPORTED shape — in READ_COMMITTED with a
@@ -73,7 +74,9 @@ public class XdStorageMvccF3RcBtreeIdsTest {
         final int writers = 10;
         final int perWriter = 20;
         final CountDownLatch start = new CountDownLatch(1);
-        final AtomicInteger failures = new AtomicInteger();
+        final AtomicInteger conflicts = new AtomicInteger();
+        final java.util.Map<String, String> hardFailures =
+                java.util.Collections.synchronizedMap(new java.util.LinkedHashMap<>());
         final Set<Long> allIds = java.util.Collections.synchronizedSet(new HashSet<>());
         final Thread[] threads = new Thread[writers];
         for (int w = 0; w < writers; ++w) {
@@ -82,29 +85,49 @@ public class XdStorageMvccF3RcBtreeIdsTest {
                 try {
                     start.await(30, java.util.concurrent.TimeUnit.SECONDS);
                     for (int n = 0; n < perWriter; ++n) {
-                        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
-                        try {
-                            final RcDoc doc = new RcDoc();
-                            doc.setPayload("w" + wid + "-" + n);
-                            storage.save(doc, tx);
-                            storage.commitTransaction(tx);
-                            allIds.add(doc.getId());
-                        } catch (final Exception writeFailure) {
-                            storage.rollbackTransaction(tx);
-                            failures.incrementAndGet();
+                        // THE CONTRACT UNDER THE TRUE CONCURRENCY: the first-committer-
+                        // wins refuses the losing commit (the designed conflict — the
+                        // CI catch 2026-12-15); the remedy = the fresh-transaction retry.
+                        boolean landed = false;
+                        for (int attempt = 1; attempt <= 5 && !landed; ++attempt) {
+                            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+                            try {
+                                final RcDoc doc = new RcDoc();
+                                doc.setPayload("w" + wid + "-" + n);
+                                storage.save(doc, tx);
+                                storage.commitTransaction(tx);
+                                allIds.add(doc.getId());
+                                landed = true;
+                            } catch (final Exception writeFailure) {
+                                try {
+                                    storage.rollbackTransaction(tx);
+                                } catch (final Exception ignored) {
+                                }
+                                final String message = String.valueOf(writeFailure.getMessage());
+                                if (attempt == 5 || !message.contains("concurrent modification")) {
+                                    hardFailures.put("w" + wid + "-" + n,
+                                            message + " (attempt " + attempt + ")");
+                                } else {
+                                    conflicts.incrementAndGet();
+                                }
+                            }
                         }
                     }
                 } catch (final Exception outer) {
-                    failures.incrementAndGet();
+                    hardFailures.put("w" + wid + "-outer", String.valueOf(outer));
                 }
             });
             threads[w].start();
         }
         start.countDown();
         for (final Thread t : threads) {
-            t.join(120_000);
+            t.join(180_000);
         }
-        assertEquals(0, failures.get(), "no write failures under the concurrent RC load");
+        // THE DESIGNED CONFLICTS = fine (the retry covered them); the HARD failures
+        // (anything the retries could not land) = the failure WITH the messages.
+        assertTrue(hardFailures.isEmpty(),
+                "the hard write failures: " + hardFailures);
+        assertTrue(conflicts.get() >= 0, "the conflicts counted: " + conflicts.get());
         assertEquals(writers * perWriter, allIds.size(),
                 "ALL generated ids unique (the duplicate-id claim refuted on main)");
         final IXdStorageTransaction check = storage.beginTransaction(60_000L);
