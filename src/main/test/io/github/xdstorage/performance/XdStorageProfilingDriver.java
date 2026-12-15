@@ -65,6 +65,13 @@ public final class XdStorageProfilingDriver {
 
         if ("scan_cold".equals(scenario)) {
             runScanCold(n, windowSec, root, deadline);
+        } else if ("reopen_warm".equals(scenario)) {
+            // SWEET1E5 (docs/tasks/2.3.0/24): THE REOPEN-VS-SIZE TERM — the isolated
+            // folder-open time (no load), the fill is N-sized so the median open time
+            // answers «how does reopen degrade with the folder size». The loop runs
+            // until the window elapses; the RESULT line carries the count + the
+            // percentiles of the open times in ms.
+            runReopenWarm(n, windowSec, root, deadline);
         } else if ("leak_probe".equals(scenario)) {
             // NODESNAP-followup probe (2026-12-05): the fixed-cycle open/load/close loop
             // measuring the RETAINED heap after GC — the leak-per-cycle attribution.
@@ -165,6 +172,38 @@ public final class XdStorageProfilingDriver {
         }
     }
 
+    /** SWEET1E5: the isolated reopen cost — open (timed) / close, no load, until the window. */
+    private static void runReopenWarm(final int n, final long windowSec, final String root, final long deadline)
+            throws Exception {
+        IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("prof-fill-" + System.nanoTime(), root, 64);
+        System.out.println("[DRV] fill " + fill(storage, n, false) + " ms");
+        storage.shutdown();
+        ready();
+        final java.util.List<Long> openMs = new java.util.ArrayList<>();
+        int rounds = 0;
+        while (System.nanoTime() < deadline) {
+            final long t0 = System.nanoTime();
+            storage = XdStorageProvider.newOrGetFileStorage("prof-reopen-" + System.nanoTime(), root, 64);
+            openMs.add((System.nanoTime() - t0) / 1_000_000L);
+            storage.shutdown();
+            rounds++;
+        }
+        final java.util.List<Long> sorted = new java.util.ArrayList<>(openMs);
+        java.util.Collections.sort(sorted);
+        System.out.println("[DRV] RESULT rounds=" + rounds
+                + " p50=" + pct(sorted, 50) + " p90=" + pct(sorted, 90)
+                + " p99=" + pct(sorted, 99) + " max=" + sorted.get(sorted.size() - 1) + " ms");
+    }
+
+    /** The percentile (1..100) of a SORTED list. */
+    private static long pct(final java.util.List<Long> sorted, final int q) {
+        if (sorted.isEmpty()) {
+            return -1;
+        }
+        final int idx = Math.min(sorted.size() - 1, (int) Math.round(q / 100.0 * (sorted.size() - 1)));
+        return sorted.get(idx);
+    }
+
     private static void runScanCold(final int n, final long window, final String root, final long deadline) throws
             Exception {
         IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("prof-fill-" + System.nanoTime(), root, 64);
@@ -212,6 +251,34 @@ public final class XdStorageProfilingDriver {
             deadline) throws Exception {
         IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage("prof-fill-" + System.nanoTime(), root, 64);
         System.out.println("[DRV] fill " + fill(storage, n, true) + " ms");
+        // SWEET1E5: THE WARM DISCIPLINE — point_warm warms before READY, runSearch did
+        // not, and at N=100k the cold first search (~10-15s: the lazy index state of the
+        // fill's journals) consumed the whole 12s window (ops=0). Warm the scenario's
+        // own query, print the cold-cost side-by-side: the cold number = the honest
+        // open-time cell, the loop = the steady-state wall.
+        final long warmT0 = System.nanoTime();
+        {
+            final IXdStorageTransaction warmTx = storage.beginTransaction();
+            final long mid = n / 2;
+            for (int w = 0; w < 20; w++) {
+                final java.util.Collection<RangeOpsEntity> warm;
+                if ("search_equals".equals(scenario)) {
+                    warm = storage.load(RangeOpsEntity.class, "range_idx",
+                            new XdStorageSearchQuery(new XdStoragePrimaryCriterion(
+                                    IXdStorageCriterionOperator.EQUALS, mid), null), warmTx);
+                } else {
+                    warm = storage.load(RangeOpsEntity.class, "range_idx",
+                            new XdStorageSearchQuery(new XdStoragePrimaryCriterion(
+                                    IXdStorageCriterionOperator.BETWEEN,
+                                    new XdStorageRange(mid - 50, mid + 50)), null), warmTx);
+                }
+                if (warm.isEmpty()) {
+                    throw new AssertionError("the warm-up search returned nothing for " + scenario);
+                }
+            }
+            storage.commitTransaction(warmTx);
+        }
+        System.out.println("[DRV] warm20 " + (System.nanoTime() - warmT0) / 1_000_000 + " ms");
         ready();
         final AtomicLong ops = new AtomicLong();
         final IXdStorageTransaction tx = storage.beginTransaction();

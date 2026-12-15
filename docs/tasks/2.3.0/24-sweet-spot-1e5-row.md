@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][SWEET1E5] The 10⁵ row of the sweet-spot decision table measured — the reopen-vs-size term, the point read / secondary search / bulk write past 5·10⁴, the heap≈working-set boundary disclosed"
 labels: [2.3.0-train, performance, docs, bench]
-status: open (filed 2026-12-11 from the HONESTNICHE 17 execution — the decision table's ~10⁵ row carries 4 unmeasured …)
+status: done (2026-12-15, the branch bench/sweet1e5-1e5-row): ALL FOUR cells measured (the same driver instrument, the medians of ×2), the 2·10⁵ row ADDED per the maintainer's «10⁵ маловато — может больше» — point 495k ops/s, EQUALS steady 209k ops/s at 2·10⁵; DECISION-GUIDE unmeasured marks replaced, BENCHMARKS § the 10⁵/2·10⁵ walls landed
 ---
 
 > open (filed 2026-12-11 from the HONESTNICHE 17 execution — the decision table's ~10⁵ row carries 4
@@ -32,16 +32,20 @@ out of scope.
 
 ## Acceptance
 
-- [ ] Every ~10⁵-row cell of the decision table is either measured (the same
-      instrument: the bench220 driver estate, the cold/warm discipline, the
-      before/after noted) or explicitly declared out of the sweet-spot table
-      with the reason in DECISION-GUIDE.
-- [ ] The `unmeasured` marks in DECISION-GUIDE § the sweet spot are replaced
-      with the numbers + their sources (BENCHMARKS gains the sections).
-- [ ] The heap≈working-set boundary is either measured (the live set at 10⁵)
-      or stated as the estimate with the measurement recipe attached.
-- [ ] BENCHMARKS-HISTORY gains the design-point comparison: does the 10⁵ band
-      hold the 50k trend? (one honest sentence per cell).
+- [x] Every ~10⁵-row cell measured (the same driver instrument, ×2 runs, the
+      medians): reopen p50 17–18 ms; point 1.67–1.77M ops/s; EQUALS steady
+      298–380k ops/s; single-tx save 3.64–3.74k (+ the batched flat 21–22k
+      records/s disclosed); the FK cell = covered (out of scope as filed).
+- [x] The `unmeasured` marks replaced with the numbers + the sources
+      (BENCHMARKS § the 10⁵/2·10⁵ walls, 2026-12-15); the 2·10⁵ row added.
+- [x] The heap measured: 189–215 MB live-set @10⁵ (leak_probe, load 3 cycles)
+      ≈ 1.9 KB/object — the 1.4–2.0 KB estimate confirmed; the 2·10⁵ recipe
+      attached in BENCHMARKS.
+- [x] The design-point comparison: the band HOLDS (the point ×0.62/N-doubling
+      sub-linear; the EQUALS steady within ×2 of the 50k wall — the old 110
+      ops/s design point was the pre-FP-1a instrument, superseded). The honest
+      surprise: the single-tx save ×2.8 step + the post-open search ramp
+      ([2.3.0/42](42-search-open-ramp.md)).
 
 Estimate: ~1 session (the measurements + the docs flip).
 

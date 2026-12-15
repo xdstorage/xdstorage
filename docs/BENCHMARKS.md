@@ -50,6 +50,35 @@ windows ×2 runs, the medians reported; the instrument POST-DATES the v2.1.5 tag
 no v2.1.5 driver walls exist (recorded honestly; the driver walls are NOT
 head-to-head comparable and are kept on the 2.2.0 side only).
 
+## The 10⁵/2·10⁵ walls (SWEET1E5, 2026-12-15)
+
+The decision table's ~10⁵ row measured (docs/tasks/2.3.0/24) + the 2·10⁵ row the
+owner asked for («10⁵ маловато — может больше»). The SAME driver instrument
+(`XdStorageProfilingDriver <scenario> <N> <window>`), the same box as the bench220
+walls (24 cores), one scenario per JVM, the medians of ×2 runs; the search
+scenario warms its query 20× before READY (SWEET1E5: at N=100k the cold first
+search cost ~10–20 s and had consumed the whole 12 s window — the false cliff;
+the warm20 line names the cold cost, the loop = the steady state).
+
+| cell | 5·10³ | 5·10⁴ | ~10⁵ | 2·10⁵ |
+|---|---|---|---|---|
+| point read by id (ops/s) | 3.42M | 2.75M | **1.67–1.77M** | **495k** |
+| search EQUALS steady (ops/s) | 531k | 183k | **298–380k** | **209k** |
+| search warm-up (the cold first queries) | — | — | **~10–20 s degraded flow** (the ramp; [2.3.0/42](tasks/2.3.0/42-search-open-ramp.md)) | the same family |
+| reopen p50 (open only, no load) | 6 ms | 12 ms | **17–18 ms** (p99 22–23, max 25–27) | — |
+| single-tx save (ops/s, write_heavy) | 11.7k | 10.25k | **3.64–3.74k** (×2.8 down) | — |
+| batched save, 200/tx (records/s, the fill's own rate) | 8.5k | 20.8k | **21.5–22.3k** | **22.2k** (0.045 ms/record) |
+| full scan cycle (reopen+load+close) | 0.115 s | 1.33 s | **~3.0–3.3 s** | — |
+| heap live-set after load | — | — | **189–215 MB measured** ≈ 1.9 KB/object (the estimate 1.4–2.0 KB confirmed; leak_probe load 3 cycles) | not probed — ≈ 2× the 10⁵ term by the linearity (the recipe: leak_probe load 3) |
+
+The honest conditions: the box carried the standing llama-serve baseline (~0.5
+core, load 1.7–3.6 across the runs — recorded, never mixed with the bench220
+numbers); the fills ran per-JVM (the fresh `./target/profile-*` folder each run);
+the single-tx save's ×2.8 step at 10⁵ = the REAL finding (the small-write flat
+0.13 ms/tx line does NOT extend — batch your bulk loads, the 200/tx shape holds
+flat 0.045 ms/record through 2·10⁵); the search ramp = the open follow-up, not a
+wall (the steady state resumes and holds).
+
 ## The sweep grids (BOTH sides, the same grid as the 2.1.x sweeps)
 
 `XdStorageConfigSweep all 5000`: the t ∈ {2,4,8,16,32,64,128,500} × frag=512

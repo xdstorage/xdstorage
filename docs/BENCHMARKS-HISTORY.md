@@ -457,6 +457,17 @@ pre-W-4a**: the write rows below are the before-picture of the wall W-4a/c then 
 | `saveDelete` | 67.5 | 7.0 | TIMEOUT at N=50k (the pre-W-4a ceiling finding) |
 | `selectiveRange` | 5,218.9 | 110.0 | ok |
 
+**The design-point comparison, 2026-12-15 (SWEET1E5 — the 10⁵/2·10⁵ walls):** the
+50k trend HOLDS past the design point, sub-linearly — the point read 2.75M →
+1.67–1.77M ops/s (×0.62 per the N doubling) and 495k at 2·10⁵; the indexed EQUALS
+steady 298–380k ops/s @10⁵ / 209k @2·10⁵ (the 110 ops/s selectiveRange design
+point = the pre-FP-1a probe instrument, superseded by the driver walls decades of
+magnitude earlier — the cells were never comparable). The honest surprises: the
+single-tx save's ×2.8 step at 10⁵ (the 0.13 ms/tx line does NOT extend — the
+batched 200/tx shape holds flat 0.045 ms/record through 2·10⁵) and the post-open
+search ramp at 7.5·10⁴+ ([2.3.0/42](tasks/2.3.0/42-search-open-ramp.md)). The
+walls: BENCHMARKS § the 10⁵/2·10⁵ walls.
+
 **Reading (honest, with the 2.1.0 update):** reads scale comfortably to 5×10⁴ — point reads,
 read-only transactions and indexed EQUALS stay in the same 10⁴–10⁵ ops/s band as at 5×10³.
 The heap numbers quantify the ceiling: **~1.4–2.0 KB of heap per object** (≈70–100 MB at
