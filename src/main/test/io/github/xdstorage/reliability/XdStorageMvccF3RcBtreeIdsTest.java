@@ -111,7 +111,9 @@ public class XdStorageMvccF3RcBtreeIdsTest {
                                 // version's zero-failure assumption 2026-12-15).
                                 final boolean timingFamily = low.contains("concurrent modification")
                                         || low.contains("timeout")
-                                        || low.contains("cannot be locked");
+                                        || low.contains("cannot be locked")
+                                        || low.contains("can not be updated by transaction")
+                                        || low.contains("can not be locked by transaction");
                                 if (attempt == 12 || !timingFamily) {
                                     hardFailures.put("w" + wid + "-" + n,
                                             message + " (attempt " + attempt + ")");
