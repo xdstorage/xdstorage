@@ -47,3 +47,35 @@ Estimate: triage+fix 1–2 sess.
 - the TME9 first-leaf record: docs/tasks/2.3.0/07-tme-open-index-gap.md;
 - the failure families: the commit-lock convoy / the first-committer-wins revalidation
   (.agents/skills/dbms-developer references/failure-families.md).
+
+
+## THE REPRO WALL LEDGER (2026-12-15 ~05:00, the night dive — 5 approaches defeated)
+
+The suite-repro hunt (XdStorageMvccF5FirstLeafConflictTest = the instrument, kept green):
+1. The plain fresh-open + the left-edge inserts (the seed 120 'n'-region keys, the clean
+   close, the reopen) — GREEN (the inserts serve).
+2. + the read-only MOUNT reading lazily beside the writer (the live topology: the
+   sidecar + the bridge child) — GREEN.
+3. + the tiny journal threshold (64KB) so the commit-time folds fire during the
+   left-edge phase — GREEN (the first attempt: the payload not attached — incomplete).
+4. + the fat payloads attached (the 400-line bodies crossing the threshold) — GREEN.
+5. (the earlier session) the coherent FULL rename of the entity — TOO coherent: the
+   reads just worked.
+
+THE CONCLUSION: the obvious ingredients (the fresh open, the left-edge splits, the
+mount reads, the fold-during-writes) do NOT reproduce the conflict in-process. The
+live trigger = the ingredient(s) specific to the production session. THE CANDIDATES
+left: (a) the TRUE concurrency window (the async executor task — the checkpoint/the
+identifier init — vs the user tx; the suite folds run INSIDE the commit flow, the
+production trigger may have been the ASYNC arm); (b) the production tree's exact
+history (the 363-note structure, the deletes, the accumulated splits); (c) the first
+trigger itself remains unidentified (the poisoning AFTER the first conflict = the
+separate mechanism, also unexplained).
+
+THE INSTRUMENTATION PLAN (the next session, with the owner): the production sidecar's
+logback to DEBUG (the checkpoint lines = the L-2 INFO lifecycle + the DEBUG folds,
+timestamped) — the recurrence catches the actual interleave; plus the targeted reading
+of the commit-revalidation path (canBeChangedByTransaction on the node records) vs
+the checkpoint thread ownership. THE TEST = KEPT as the guard instrument: the
+left-edge inserts after the fresh open = the pinned serving behavior (the regression
+net for the eventual fix).
