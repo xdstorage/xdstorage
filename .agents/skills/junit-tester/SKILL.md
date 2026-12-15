@@ -155,6 +155,27 @@ When the user asks "is this bug real?" or "does this scenario work?", the workfl
    - Are IDs resolved in the correct order (parent before child)?
 5. If the code path diverges from the test's expectation → bug found.
 
+### 3.4 Concurrency pins — the contract is conflict-and-retry (the CI lesson 2026-12-15)
+
+A pin that drives TRUE concurrent writers must not assert ZERO write failures: the
+documented first-committer-wins contract REFUSES the losing commit by design. The
+CI's 2-core runner surfaced this on the first honest parallel run (the run
+133718942804) after the fast dev box hid the timing for a whole night. The rules:
+
+1. **The retry loop is the assertion vehicle**: the fresh transaction ×N (12 is
+   generous) with the backoff (50ms × attempt); the DESIGNED conflicts (the commit-time
+   «concurrent modification», the lock timeouts, the «cannot be locked») get absorbed.
+2. **The timing families are retryable, not hard failures**: «concurrent modification»,
+   «timeout», «cannot be locked» — classify WIDE on a slow runner.
+3. **Always capture the failure messages.** A counter without the message = the
+   undiagnosable CI red (the first version swallowed the cause — the diagnosis died
+   with it).
+4. **After the retries: assert the invariants** (the unique ids, the exact count) —
+   the retry-covered completion is the proof; the zero-conflict run is not.
+5. The CI's 2-core runner = the COMPLEMENTARY instrument to the fast dev box: the
+   timing families surface THERE. A pin green locally ×5 can still be red on CI —
+   read the runner's shape before celebrating.
+
 ### 3.2 Common bug patterns to check
 
 | Bug pattern | Where to look | Fix |

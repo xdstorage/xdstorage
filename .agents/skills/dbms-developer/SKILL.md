@@ -95,6 +95,8 @@ Full registry with mechanisms: [references/failure-families.md](references/failu
 | "Field 'X' ... no matching setter — the field is DROPPED from persistence" | the JavaBeans contract: a getter without a type-matching setter silently drops the field (grep the WARNs FIRST) — the test-entity premise bug, not the engine |
 | "Not all foreign keys are deleted/registered" | the FK veto contract (CANON 2026-11-20): delete-child-alone with the parent still referencing = designed refusal — sync the collection first |
 | "is exists" on save | the unique-id invariant (no FK overlay on the plain path) — restore with a NEW id and replace the pool entry |
+| «concurrent modification XdStorageBTreeNode N» INSIDE one writer, then the region refuses every write (the node id creeps per attempt) | THE POISONED FIRST-LEAF (41): one commit-time node conflict leaves the conflict bookkeeping advanced after the rollback — the leaf region unwritable until the RESTART; the recipe = restart → probe → (the escalation) the tree-file removal + the rebuild-from-zero |
+| «id N is exists» on EVERY save after a backup/restore | THE HI-LO COUNTER REWIND: the tar/restore rewinds the persisted per-class counter records behind the data; the recipe = the burn-down loop (each refused save consumes one buffer id — the base note hi-lo-counter-rewind-restore-recipe) |
 
 ## 4. The overlay engine (task 53) — LANDED (2026-11-21), rules unchanged
 
@@ -128,6 +130,14 @@ each ×3 for a release claim; FKBENCH (task 50) for the write-path claims;
 every W-4 step lands with its pinning tests listed in the task file.
 
 ## 6. The program state (2026-11-22): 2.1.0 complete except task 44
+
+**THE 2.3.0 DELTA (2026-12-15, the night session — the skill's older sections below
+predate this):** the agent complex landed and hardened (the sidecar/MCP/multi-agent
+writes; the memory_* family; the fields coercion; EXPORT OFF; the fresh-reads relay);
+the F-series MVCC findings filed (37–40 REPORTED — F3/F4 REFUTED on main with the
+refutation pins, F1/F2 = the design round open, F5 = the poisoned first-leaf REPRODUCED
+live, task 41); 31 defer-scan landed; 33 READERR landed (XdStorageClasspathException);
+the gate ×3 = 2247/0/0 ×3 twice. The sections below = the 2.1.0-era record.
 
 - **The train-closing wave (all landed, the gate ×3 green through every step,
   final count 1344/0f/0e):** A2.3 mixed-key (the tolerant compare at 12 key-compare
