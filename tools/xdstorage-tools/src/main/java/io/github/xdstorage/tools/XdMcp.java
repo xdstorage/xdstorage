@@ -89,6 +89,11 @@ public final class XdMcp {
         private final String writeProxyUrl;
 
         Session(final String folder, final boolean write) {
+            this(folder, write, System.getenv("MCP_WRITE_URL"));
+        }
+
+        /** The testable ctor: the explicit relay URL (the production reads the env). */
+        Session(final String folder, final boolean write, final String proxyUrl) {
             this.folder = folder;
             this.writeUnlocked = write;
             // MULTIREAD + THE SEAT-FRIENDLY WRITE PROXY: --write takes the seat,
@@ -96,7 +101,7 @@ public final class XdMcp {
             // mount and storage_write relays the gated payload to the
             // seat-holder's /write (the same contract, the same audit, NO second
             // writer competing for the seat).
-            this.writeProxyUrl = System.getenv("MCP_WRITE_URL");
+            this.writeProxyUrl = proxyUrl;
             final boolean seatHolder = write
                     && (writeProxyUrl == null || writeProxyUrl.isEmpty());
             final XdStorageConfig config = seatHolder
@@ -318,6 +323,38 @@ public final class XdMcp {
             final Map<String, Object> arguments = params.get("arguments") instanceof Map
                     ? (Map<String, Object>) params.get("arguments") : new HashMap<String, Object>();
             Map<String, Object> answer;
+            // MEMORY-MCP FRESHNESS: in the proxy mode the memory_* READ family relays
+            // to the seat-holder's HTTP endpoints — the local mount serves the snapshot
+            // AS OF ITS OPEN (the stale reads made the agents conclude «the memory is
+            // broken» while their writes landed safely behind the relay). The
+            // seat-holder = always fresh.
+            if (writeProxyUrl != null && !writeProxyUrl.isEmpty() && name.startsWith("memory_")
+                    && !"memory_update".equals(name)) {
+                final String base = writeProxyUrl.endsWith("/write")
+                        ? writeProxyUrl.substring(0, writeProxyUrl.length() - "/write".length())
+                        : writeProxyUrl;
+                final String query = memoryRelayQuery(name, arguments);
+                if (query != null) {
+                    try {
+                        final String body = httpGet(base + query);
+                        final Map<String, Object> contentItem = new HashMap<>();
+                        contentItem.put("type", "text");
+                        contentItem.put("text", body);
+                        final Map<String, Object> result = new HashMap<>();
+                        result.put("content", java.util.Collections.singletonList(contentItem));
+                        return result;
+                    } catch (final Exception relayFailure) {
+                        final Map<String, Object> errItem = new HashMap<>();
+                        errItem.put("type", "text");
+                        errItem.put("text", "the fresh-read relay failed (" + relayFailure.getMessage()
+                                + ") — the local mount answer follows (the snapshot as of the open):");
+                        final Map<String, Object> errResult = new HashMap<>();
+                        errResult.put("content", java.util.Collections.singletonList(errItem));
+                        errResult.put("isError", Boolean.TRUE);
+                        return errResult;
+                    }
+                }
+            }
             switch (name) {
                 case "storage_describe":
                     answer = XdAgentStore.describe(java.nio.file.Paths.get(folder));
@@ -489,6 +526,102 @@ public final class XdMcp {
             throw new IllegalArgumentException("the 'fields' must be an object (or a JSON string"
                     + " encoding the object) with at least the identity fields — got: "
                     + (raw == null ? "null" : "a blank/unparseable value"));
+        }
+
+        /** MEMORY-MCP FRESHNESS: the memory_* tool → the seat-holder's HTTP query.
+         *  null = this tool has no direct endpoint (the caller falls back to the local
+         *  ops). The class is pinned to MemoryEntry/TaskEntry/TaskLink = the knowledge
+         *  family. */
+        private static String memoryRelayQuery(final String name, final Map<String, Object> a)
+                throws Exception {
+            switch (name) {
+                case "memory_tags": {
+                    final String min = a.get("min_count") == null ? "" :
+                            "&min_count=" + java.net.URLEncoder.encode(String.valueOf(a.get("min_count")),
+                                    java.nio.charset.StandardCharsets.UTF_8);
+                    return "/tags?class=MemoryEntry" + min;
+                }
+                case "memory_search": {
+                    final StringBuilder q = new StringBuilder("/search?class=MemoryEntry");
+                    appendParam(q, "tags", a.get("tags"));
+                    appendParam(q, "text", a.get("text"));
+                    appendParam(q, "fields", a.get("fields"));
+                    appendParam(q, "limit", a.get("limit"));
+                    return q.toString();
+                }
+                case "memory_read": {
+                    if (a.get("id") != null) {
+                        return "/read?class=MemoryEntry&id=" + java.net.URLEncoder.encode(
+                                String.valueOf(a.get("id")), java.nio.charset.StandardCharsets.UTF_8);
+                    }
+                    return "/query?class=MemoryEntry&index=by_slug&op=EQUALS&value="
+                            + java.net.URLEncoder.encode(String.valueOf(a.get("slug")),
+                                    java.nio.charset.StandardCharsets.UTF_8);
+                }
+                case "memory_recent":
+                    return "/recent?class=MemoryEntry&n="
+                            + (a.get("n") == null ? "5" : java.net.URLEncoder.encode(
+                                    String.valueOf(a.get("n")), java.nio.charset.StandardCharsets.UTF_8));
+                case "memory_tasks": {
+                    final StringBuilder q = new StringBuilder(
+                            "/query?class=TaskEntry&index=by_status&op=EQUALS&value="
+                                    + java.net.URLEncoder.encode(
+                                            String.valueOf(a.getOrDefault("status", "OPEN")),
+                                            java.nio.charset.StandardCharsets.UTF_8));
+                    appendParam(q, "train", a.get("train"));
+                    return q.toString();
+                }
+                case "memory_links": {
+                    final String dir = String.valueOf(a.getOrDefault("dir", "from"));
+                    return "/query?class=TaskLink&index=" + ("to".equals(dir) ? "by_to" : "by_from")
+                            + "&op=EQUALS&value=" + java.net.URLEncoder.encode(
+                                    String.valueOf(a.get("slug")), java.nio.charset.StandardCharsets.UTF_8);
+                }
+                case "memory_by_id_range": {
+                    final StringBuilder q = new StringBuilder("/range?class="
+                            + java.net.URLEncoder.encode(
+                                    String.valueOf(a.getOrDefault("class", "MemoryEntry")),
+                                    java.nio.charset.StandardCharsets.UTF_8));
+                    appendParam(q, "from_id", a.get("from_id"));
+                    appendParam(q, "to_id", a.get("to_id"));
+                    appendParam(q, "limit", a.get("limit"));
+                    return q.toString();
+                }
+                default:
+                    return null;
+            }
+        }
+
+        private static void appendParam(final StringBuilder q, final String name, final Object value) {
+            if (value == null) {
+                return;
+            }
+            q.append('&').append(name).append('=').append(java.net.URLEncoder.encode(
+                    String.valueOf(value), java.nio.charset.StandardCharsets.UTF_8));
+        }
+
+        /** The simple GET: the body text, any non-2xx = the exception with the body. */
+        private static String httpGet(final String url) throws Exception {
+            final java.net.HttpURLConnection conn = (java.net.HttpURLConnection)
+                    new java.net.URL(url).openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(120_000);
+            final int code = conn.getResponseCode();
+            final java.io.InputStream stream = code >= 400
+                    ? conn.getErrorStream() : conn.getInputStream();
+            final java.io.ByteArrayOutputStream buffer = new java.io.ByteArrayOutputStream();
+            final byte[] buf = new byte[8192];
+            int read;
+            while ((read = stream.read(buf)) > 0) {
+                buffer.write(buf, 0, read);
+            }
+            stream.close();
+            final String body = buffer.toString("UTF-8");
+            if (code >= 400) {
+                throw new IllegalStateException("HTTP " + code + ": " + body);
+            }
+            return body;
         }
 
         /** The integer argument with the default; a malformed value = the honest refusal. */

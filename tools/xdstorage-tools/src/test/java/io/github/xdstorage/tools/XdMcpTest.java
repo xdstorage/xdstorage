@@ -461,6 +461,59 @@ public class XdMcpTest {
                 "the genuinely-empty fields still refuse");
     }
 
+    @Test
+    @DisplayName("in the proxy mode the memory reads relay to the seat-holder — the FRESH reads despite the stale mount")
+    public void proxyModeMemoryReadsRelayToTheSeatHolder() throws Exception {
+        // THE TOPOLOGY (the live production shape): the sidecar = the seat-holder on
+        // the SAME db the MCP child mounts read-only. The MCP child opens FIRST (the
+        // stale snapshot), THEN the fresh note arrives through the seat-holder's gated
+        // /write, THEN the MCP memory_read RELAYS to the seat-holder and sees it.
+        final XdSidecar.Serving sidecar = XdSidecar.start(db.toString(), 0, true, "127.0.0.1");
+        final int seatPort = sidecar.server.getAddress().getPort();
+        try {
+            // (a) THE MCP CHILD FIRST: the stale mount + the relay wired to the seat-holder.
+            final XdMcp.Session s = new XdMcp.Session(db.toString(), false,
+                    "http://127.0.0.1:" + seatPort + "/write");
+
+            // (b) THE FRESH WRITE through the seat-holder (the true relay path).
+            final java.util.Map<String, Object> fields = new java.util.HashMap<>();
+            fields.put("slug", "fresh-after-mount-open");
+            fields.put("description", "written through the seat after the mount opened");
+            fields.put("body", "the fresh body");
+            fields.put("author", "test");
+            fields.put("tags", java.util.Arrays.asList("fresh-tag"));
+            final java.util.Map<String, Object> writePayload = new LinkedHashMap<>();
+            writePayload.put("op", "save");
+            writePayload.put("class", "MemoryEntry");
+            writePayload.put("fields", fields);
+            final java.net.HttpURLConnection conn = (java.net.HttpURLConnection)
+                    new java.net.URL("http://127.0.0.1:" + seatPort + "/write").openConnection();
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "application/json");
+            conn.getOutputStream().write(XdAgentStore.toJson(writePayload).getBytes(
+                    java.nio.charset.StandardCharsets.UTF_8));
+            final String writeAnswer = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(conn.getInputStream(),
+                            java.nio.charset.StandardCharsets.UTF_8)).readLine();
+            assertTrue(writeAnswer.contains("\"ok\":true"), "the seat write lands: " + writeAnswer);
+
+            // (c) THE MCP memory_read RELAYS → the fresh note FOUND (the stale mount
+            // alone would answer «not found»).
+            final Map<String, Object> read = XdMcpTest.parse(s.process(
+                    "{\"jsonrpc\":\"2.0\",\"id\":70,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_read\","
+                            + "\"arguments\":{\"slug\":\"fresh-after-mount-open\"}}}"));
+            final Map<String, Object> result = XdMcpTest.resultOf(read);
+            assertFalse(Boolean.TRUE.equals(result.get("isError")),
+                    "the relayed read finds the fresh note: " + result.get("content"));
+            assertTrue(String.valueOf(((List<?>) result.get("content")).get(0))
+                    .contains("the fresh body"), "the relayed read returns the fresh record");
+        } finally {
+            sidecar.server.stop(0);
+            sidecar.storage.shutdown();
+        }
+    }
+
     private static String contentText(final Map<String, Object> reply) {
         return String.valueOf(((List<?>) XdMcpTest.resultOf(reply).get("content")).get(0));
     }
