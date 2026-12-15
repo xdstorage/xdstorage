@@ -349,7 +349,14 @@ repeated on the outermost line, where a log shows it.
   A truncated tail — a crash mid-append — is discarded as before, and the warning names the
   exact commit serials lost. But a record that cannot be parsed while further complete batches
   follow it in the same file is damage: the storage refuses to open that resource with
-  `… is CORRUPT in batch N …`, instead of silently dropping every later commit in the journal
+  `… is CORRUPT in batch N …`, instead of silently dropping every later commit in the journal.
+  **36 MCPWRITE (2.3.0) supersedes the blanket refuse with the self-recovery:** the damaged
+  batch is SKIPPED WHOLE with the WARN naming the loss, the tokenizer resyncs past its
+  sentinel, and the later batches replay; when the skipped damage is followed by a forward
+  serial (the genuine middle corruption) or the stack does not resolve, the journal SELF-HEALS
+  by the descending sentinel-prefix scan — the file is truncated to the last clean prefix and
+  rewritten, so the next open is clean. The recovery of the incident's manual surgery,
+  automated.
   (the behavior before 2.2.0). Restore the folder from a backup, or rebuild the journal from
   the base file knowingly.
 - Resource files carry an EOF sentinel; a truncated file fails loudly at open. Pre-sentinel legacy

@@ -1,11 +1,21 @@
 ---
 title: "[2.3.0][MCPWRITE] Write bridge for llama-ui (seat-friendly proxy) + journal self-recovery on garbage-after-EOF"
 labels: [2.3.0-train, agents, mcp, durability]
-status: open (THE WRITE-BRIDGE HALF LANDED 2026-12-14: the seat-friendly proxy —
---write + MCP_WRITE_URL keeps the server a read-only mount and relays storage_write's
-gated payload to the seat-holder (573656d7); the relay failures = the honest isError;
-verified end-to-end through llama-ui. THE JOURNAL SELF-RECOVERY ON GARBAGE-AFTER-EOF
-= STILL OPEN. Filed 2026-12-14 from the live llama-ui incident — the torn journal happened FOR REAL, the manual surgery worked, the self-recovery is the missing feature)
+status: done (2026-12-15, main): BOTH HALVES LANDED. THE WRITE BRIDGE: the
+seat-friendly proxy (573656d7, verified end-to-end through llama-ui). THE JOURNAL
+SELF-RECOVERY: the tokenizer's resync-to-sentinel + the skip-WHOLE-batch-and-continue
+recovery (the UnreadableRecord batches skipped with the WARN naming the loss) + the
+DESCENDING SENTINEL-PREFIX SELF-HEAL (the middle corruption and the multi-generation
+stacks: the journal truncated to the last clean prefix, rewritten to disk — the next
+open clean; the automation of the incident's manual surgery). The semantics note: the
+genuine middle corruption SELF-HEALS to the clean prefix (the supersede of the
+task-letter's «still refuses» = the owner's self-recovery directive; the trailer
+disagreement still refuses). The REAL incident journal committed as the fixture
+(journal-rescue-backup.yaml, 51KB, 15 sentinels, 14 torn generations) — the pins:
+XdTxJournalGarbageSelfRecoveryTest (the real file opens + the orphan-sentinel tail
+discarded + the middle self-heals to the clean prefix). Filed 2026-12-14 from the
+live llama-ui incident — the torn journal happened FOR REAL, the manual surgery
+worked, the self-recovery = the automated feature)
 
 ## Summary
 
@@ -17,11 +27,11 @@ Two connected deliverables from the live llama-ui MCP integration day:
 
 ## Acceptance
 
-- [ ] The tokenizer: garbage after the LAST sentinel that cannot form a complete batch = treated as the torn tail (discarded with the WARN naming the bytes), NOT the middle-corruption refuse. The genuine middle corruption (a complete batch followed by the complete batches) still refuses.
-- [ ] The fixture: the real torn journal preserved at ~/journal-rescue-backup.yaml (15 serial blocks, 14 torn generations — the multi-kill day). The pin: this exact file opens, the valid serials replay, the torn tail discarded, the WARN names the cut point.
-- [ ] The open-time self-heal: the recovered journal rewritten to the disk (the truncated form) so the NEXT open is clean without the second recovery pass.
-- [ ] The write bridge: the storage_write through the MCP → the proxy → the seat-holder lands the record (the live probe passed: the save+delete round-trip through CORS:9901 → :9900 → XdMcp → the sidecar).
-- [ ] The docs: EMBEDDING/DURABILITY map rows updated (the self-recovery semantics).
+- [x] The tokenizer: garbage after the LAST sentinel that cannot form a complete batch = treated as the torn tail (discarded with the WARN naming the bytes), NOT the middle-corruption refuse. — THE EVOLVED SEMANTICS: the record-body damage inside a closed batch = SKIPPED WHOLE (the WARN) + the later batches replay; the multi-generation/middle stacks = THE DESCENDING PREFIX SELF-HEAL (the truncation to the last clean prefix, rewritten to disk); the trailer disagreement still refuses. (The task letter's «still refuses» for the middle = superseded by the owner's self-recovery directive — the automation of the manual surgery.)
+- [x] The fixture: the real torn journal preserved — COMMITTED to the test resources (journal-rescue-backup.yaml, 51KB, 15 sentinels, 14 torn generations). The pin: this exact file opens, the valid serials replay, the torn tail discarded. (The home copy stays; the repo copy = the CI-portable fixture.)
+- [x] The open-time self-heal: the recovered journal rewritten to the disk (the truncated form) so the NEXT open is clean without the second recovery pass. — the descending prefix scan writes each tried prefix; the winning prefix stays.
+- [x] The write bridge: the storage_write through the MCP → the proxy → the seat-holder lands the record. — LANDED 2026-12-14 (573656d7, verified end-to-end).
+- [x] The docs: EMBEDDING/DURABILITY map rows updated (the self-recovery semantics).
 
 ## References
 
