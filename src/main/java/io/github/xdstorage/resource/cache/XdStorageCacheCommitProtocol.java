@@ -430,12 +430,14 @@ public class XdStorageCacheCommitProtocol {
         cache.workspace().removeUndoLog(transactionId);
         final Map<Object, XdStorageCacheRecord> map = cache.workspace().removeChanges(transactionId);
         if (map != null) {
+            final java.util.Set<Object> named = new java.util.HashSet<>();
             for (final XdStorageObjectChange change : committed) {
                 if (change.oldObject == null && change.newObject == null) {
                     continue;
                 }
                 final Object object = change.oldObject;
                 final Object id = cache.idField().get(object != null ? object : change.newObject);
+                named.add(id);
                 XdStorageCacheRecord record = cache.records().get(id), oldRecord = map.get(id);
                 if (record == null && object != null) { // was deleted by this transaction
                     cache.records().put(id, record = oldRecord != null ? oldRecord : cache.createReadRecord(object));
@@ -455,6 +457,49 @@ public class XdStorageCacheCommitProtocol {
                     }
                     record.unlock(transaction);
                 }
+            }
+            // 41 MVCC-F5: THE SECOND PASS — the staged records the collector's
+            // committed list never named (the commit failed in a phase that never
+            // reached them). Driving from the collector alone left such a record
+            // State.locked with the dead transaction as the owner — and a locked
+            // record is NEVER evicted, so every later transaction refused with
+            // «concurrent modification» until the restart (the live poisoned-region
+            // shape: the by_slug tree's left-edge leaf, the node ids creeping
+            // 202→210 — each failed attempt staged MORE locked node records).
+            // The record's own change flags carry the kind; the tail = the same
+            // rollback+unlock the named records get.
+            int unnamed = 0;
+            for (final Map.Entry<Object, XdStorageCacheRecord> entry : map.entrySet()) {
+                if (named.contains(entry.getKey())) {
+                    continue;
+                }
+                final XdStorageCacheRecord staged = entry.getValue();
+                if (staged == null) {
+                    continue;
+                }
+                final XdStorageCacheRecord live = cache.records().get(entry.getKey());
+                final XdStorageCacheRecord target = live != null ? live : staged;
+                if (staged.isInsertChange()) {
+                    cache.records().remove(entry.getKey());
+                } else {
+                    cache.records().put(entry.getKey(), target);
+                }
+                synchronized (target) {
+                    target.rollback(transaction);
+                }
+                target.unlock(transaction);
+                unnamed++;
+                if (log.isDebugEnabled()) {
+                    log.debug("ROLLBACK FAILED COMMIT of tx {}: the UNNAMED staged record {} restored (kind={})",
+                            transactionId, entry.getKey(),
+                            staged.isInsertChange() ? "insert" : staged.isDeleteChange() ? "delete" : "update");
+                }
+            }
+            if (unnamed > 0) {
+                log.warn("rollback-failed-commit of tx {}: {} staged record(s) the collector never named were"
+                                + " unlocked and restored (41 MVCC-F5: an unnamed locked record poisons the"
+                                + " region until the restart)",
+                        transactionId, unnamed);
             }
         }
 
