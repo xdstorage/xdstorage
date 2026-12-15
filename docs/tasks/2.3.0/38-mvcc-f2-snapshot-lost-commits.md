@@ -1,8 +1,14 @@
 ---
 title: "[2.3.0][MVCC-F2][P0-candidate] В SNAPSHOT (изоляция по умолчанию) теряются подтверждённые обновления: 313–318 из 320"
 labels: [2.3.0-train, engine, mvcc, p0-candidate, reported]
-status: done — REFUTED ON MAIN (2026-12-15, the night session: the fresh SNAPSHOT reader after the 320 committed updates = 320/320, the pin XdStorageMvccF2FreshReaderSeesAllTest). REOPENABLE with the reporter's exact repro. Filed 2026-12-15 ~02:49 from the architect session's nightly MVCC sweep —
-THE CLAIMS AS REPORTED; the independent reproduction = the FIRST acceptance item)
+status: done (REFUTED ON MAIN (2026-12-15, the night session: the fresh SNAPSHOT reader after the 320 committed updates = …)
+---
+
+> done — REFUTED ON MAIN (2026-12-15, the night session: the fresh SNAPSHOT reader after the 320
+> committed updates = 320/320, the pin XdStorageMvccF2FreshReaderSeesAllTest). REOPENABLE with the
+> reporter's exact repro. Filed 2026-12-15 ~02:49 from the architect session's nightly MVCC sweep —
+> THE CLAIMS AS REPORTED; the independent reproduction = the FIRST acceptance item)
+
 
 ## Summary
 

@@ -1,21 +1,23 @@
 ---
 title: "[2.3.0][QWENTOOLS] The tool-loop harness for local models — QWEN chooses the memory tools itself (list/search/read/write) instead of the whole-dump context; the token economy measured against the dump-and-ask"
 labels: [2.3.0-train, agents, experiment, tools]
-status: done (2026-12-12, feature/agent-memory): THE TOOL-FOLLOWING PROVEN — the local
-Qwen3.8-35B-A3B-Distill navigated the tool catalog by the schemas alone: memory_list →
-the markdown table of the notes; memory_search TXJOURNAL → the honest «none found» +
-the alternatives offered; memory_write → «Memory note created successfully! ID: 201» —
-the write through the gated POST /write → the sidecar → the engine, VERIFIED by the
-independent CLI list. THE TOKEN ECONOMY: 633–829 tokens per question vs the v1's ~35k
-prefill = ~40x. The harness: scripts/qwen_memory_tools.py (the four flat functions
-list/search/read/write, the stateless rounds, the tool failures = the results the
-model adapts to, the tokens printed per round). The loop ran against the sidecar
---write on the tm base (the Task schema = the natural memory carrier; the
-MemoryEntry-base mismatch = the trust gate's correct refusal, the demo lesson). The
-remaining: the multi-round deep-dive (the follow-up questions in one session) — the
-v2 nicety.
-on) — the dump-and-ask v1 proved the memory loop; this round proves the model can NAVIGATE
-the memory itself)
+status: done (2026-12-12, feature/agent-memory): THE TOOL-FOLLOWING PROVEN — the local Qwen3.8-35B-A3B-Distill navigated …)
+---
+
+> done (2026-12-12, feature/agent-memory): THE TOOL-FOLLOWING PROVEN — the local
+> Qwen3.8-35B-A3B-Distill navigated the tool catalog by the schemas alone: memory_list → the
+> markdown table of the notes; memory_search TXJOURNAL → the honest «none found» + the alternatives
+> offered; memory_write → «Memory note created successfully! ID: 201» — the write through the gated
+> POST /write → the sidecar → the engine, VERIFIED by the independent CLI list. THE TOKEN ECONOMY:
+> 633–829 tokens per question vs the v1's ~35k prefill = ~40x. The harness:
+> scripts/qwen_memory_tools.py (the four flat functions list/search/read/write, the stateless
+> rounds, the tool failures = the results the model adapts to, the tokens printed per round). The
+> loop ran against the sidecar --write on the tm base (the Task schema = the natural memory carrier;
+> the MemoryEntry-base mismatch = the trust gate's correct refusal, the demo lesson). The remaining:
+> the multi-round deep-dive (the follow-up questions in one session) — the v2 nicety. on) — the
+> dump-and-ask v1 proved the memory loop; this round proves the model can NAVIGATE the memory
+> itself)
+
 
 ## Summary
 

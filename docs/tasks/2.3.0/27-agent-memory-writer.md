@@ -1,29 +1,31 @@
 ---
 title: "[2.3.0][AGENTWRITE] The agent memory WRITER — the design round for a gated write surface an agent can use between sessions, without opening the write path to anything else"
 labels: [2.3.0-train, agents, design, feature]
-status: done (2026-12-11, main): the gated-CRUD posture LANDED as XdAgentAccess.write —
-the shared write engine behind the sidecar's POST /write (403 on the read-only server,
---write unlocks) and the MCP's storage_write tool (listed only behind --write). The
-operations: save (the engine generates the id), update, delete — one transaction per
-operation, the trust gate on the class, the SCALAR fields only through the engine's
-setters (the indexes/the FK trees/the journal stay maintained; the references/collections
-refuse loudly naming the application's write sequences), the audit line per write to
-STDERR (the stdout = the pure protocol for both surfaces). The reversibility =
-backupTo-before recommended in the guide-grade docs later (the publication = the
-owner's call). Pins: XdSidecarTest theGatedHttpPost (the 403, the update, the disk/export
-proof, the delete) + XdMcpTest theGatedWrite (the update + the follow-up query proof +
-the locked refusal). — (2) the gated CRUD on the declared
-classes. Why not (1): the reserved MemoryNote class must be declared by the BASE's own
-model (the tools never invent a schema — the invariant below), so the posture is unusable
-for every existing base without a schema change per base. Why not (3): the app-owned
-proxy re-erects the Java wall the sidecar exists to remove. (2) holds every invariant:
-the one-writer seat (the writes through the sidecar/MCP process's open storage), the
-trust boundary (the declared classes only), one transaction per operation, the audit
-line per write, the reversibility (backupTo before the session = the documented
-recommendation). The gates: --write on the spawn (the sidecar/the MCP), the scalars
-only (the relations go through the application's write sequences). — the write-side of the agent-memory niche;
-deliberately separated from the read-only sidecar (13) and the MCP read surface (26):
-the write decision changes the safety posture and must be made explicitly)
+status: done (2026-12-11, main): the gated-CRUD posture LANDED as XdAgentAccess.write — the shared write engine behind the …)
+---
+
+> done (2026-12-11, main): the gated-CRUD posture LANDED as XdAgentAccess.write — the shared write
+> engine behind the sidecar's POST /write (403 on the read-only server, --write unlocks) and the
+> MCP's storage_write tool (listed only behind --write). The operations: save (the engine generates
+> the id), update, delete — one transaction per operation, the trust gate on the class, the SCALAR
+> fields only through the engine's setters (the indexes/the FK trees/the journal stay maintained;
+> the references/collections refuse loudly naming the application's write sequences), the audit line
+> per write to STDERR (the stdout = the pure protocol for both surfaces). The reversibility =
+> backupTo-before recommended in the guide-grade docs later (the publication = the owner's call).
+> Pins: XdSidecarTest theGatedHttpPost (the 403, the update, the disk/export proof, the delete) +
+> XdMcpTest theGatedWrite (the update + the follow-up query proof + the locked refusal). — (2) the
+> gated CRUD on the declared classes. Why not (1): the reserved MemoryNote class must be declared by
+> the BASE's own model (the tools never invent a schema — the invariant below), so the posture is
+> unusable for every existing base without a schema change per base. Why not (3): the app-owned
+> proxy re-erects the Java wall the sidecar exists to remove. (2) holds every invariant: the
+> one-writer seat (the writes through the sidecar/MCP process's open storage), the trust boundary
+> (the declared classes only), one transaction per operation, the audit line per write, the
+> reversibility (backupTo before the session = the documented recommendation). The gates: --write on
+> the spawn (the sidecar/the MCP), the scalars only (the relations go through the application's
+> write sequences). — the write-side of the agent-memory niche; deliberately separated from the
+> read-only sidecar (13) and the MCP read surface (26): the write decision changes the safety
+> posture and must be made explicitly)
+
 
 ## Summary
 

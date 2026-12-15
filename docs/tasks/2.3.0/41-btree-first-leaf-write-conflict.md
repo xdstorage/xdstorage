@@ -1,21 +1,22 @@
 ---
 title: "[2.3.0][MVCC-F5][P0] FIXED+MERGED (3e820f84): отравление левого края by_slug-дерева после concurrent-modification отказа — root cause = rollbackFailedCommit оставлял unnamed staged записи locked навсегда; second pass restores; «concurrent modification XdStorageBTreeNode 202..210» больше не повторится"
 labels: [2.3.0-train, engine, mvcc, p0, reproduced]
-status: done (2026-12-15, 3e820f84 merged to main — the branch fix/mvcc-f5-poisoned-region):
-THE POISONING FIXED: the
-root cause of the REGION-BINDING persistence named and patched — the failed commit's
-rollback drove from the collector's committed list and never unlocked the staged
-records it did not name (State.locked + the dead owner = never evicted = the
-permanent «concurrent modification» until the restart). The deadline-aware second
-pass restores the unnamed staged records; the red pin
-XdStorageRollbackFailedCommitCoverageTest (owner=t-f5-poisoner state=locked →
-free + the next tx serves); the rollback/commit family 30/30. THE FIRST-IN-CHAIN
-TRIGGER = the same bug in an EARLIER failed commit (the base survived many during
-the incident/restore/re-import burns); the full live sequence stays
-not-reproducible-in-process (the wall ledger stands); the DEBUG-recurrence watch =
-the optional confirmation only. [was: open (2026-12-15 ~03:25 — REPRODUCED BY
-ZCODE LIVE on the production memory base during the board-note save; NOT a
-reported claim — the deterministic sequence below)]
+status: done (2026-12-15, 3e820f84 merged to main — the branch fix/mvcc-f5-poisoned-region): THE POISONING FIXED: the root …)
+---
+
+> done (2026-12-15, 3e820f84 merged to main — the branch fix/mvcc-f5-poisoned-region): THE POISONING
+> FIXED: the root cause of the REGION-BINDING persistence named and patched — the failed commit's
+> rollback drove from the collector's committed list and never unlocked the staged records it did
+> not name (State.locked + the dead owner = never evicted = the permanent «concurrent modification»
+> until the restart). The deadline-aware second pass restores the unnamed staged records; the red
+> pin XdStorageRollbackFailedCommitCoverageTest (owner=t-f5-poisoner state=locked → free + the next
+> tx serves); the rollback/commit family 30/30. THE FIRST-IN-CHAIN TRIGGER = the same bug in an
+> EARLIER failed commit (the base survived many during the incident/restore/re-import burns); the
+> full live sequence stays not-reproducible-in-process (the wall ledger stands); the
+> DEBUG-recurrence watch = the optional confirmation only. [was: open (2026-12-15 ~03:25 —
+> REPRODUCED BY ZCODE LIVE on the production memory base during the board-note save; NOT a reported
+> claim — the deterministic sequence below)]
+
 
 ## Summary
 

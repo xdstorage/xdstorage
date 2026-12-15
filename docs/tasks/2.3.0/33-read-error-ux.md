@@ -1,15 +1,18 @@
 ---
 title: "[2.3.0][READERR] The misleading read error — a missing entity class on the classpath surfaces as «invalid state of database: error by reading resource», naming the database instead of the class"
 labels: [2.3.0-train, engine, ux, agents]
-status: done (2026-12-15, main: the honest read-error contract landed —
-XdStorageClasspathException names the class and the classpath remedy; the pins
-XdStorageReadErrorUxTest; filed 2026-12-12 from the agent-memory experiment: every
-«broken» surface call was THIS — three debugging rounds burned on the corruption-
-looking message. THE IMPLEMENTATION NOTE: the uncommitted draft in the qwen clone
-(feature/qwen-readerr-main, the CNFE branches in the three resources) was salvaged
-as the idea; the shipped shape differs — the typed exception at the registry's
-declared-missing branch + the A-2 probe, and the draft's XdStorageConnectionException
-re-introduction was REJECTED (it contradicts the settled CONNEXIT 2.3.0/18 surface))
+status: done (2026-12-15, main: the honest read-error contract landed — XdStorageClasspathException names the class and the …)
+---
+
+> done (2026-12-15, main: the honest read-error contract landed — XdStorageClasspathException names
+> the class and the classpath remedy; the pins XdStorageReadErrorUxTest; filed 2026-12-12 from the
+> agent-memory experiment: every «broken» surface call was THIS — three debugging rounds burned on
+> the corruption- looking message. THE IMPLEMENTATION NOTE: the uncommitted draft in the qwen clone
+> (feature/qwen-readerr-main, the CNFE branches in the three resources) was salvaged as the idea;
+> the shipped shape differs — the typed exception at the registry's declared-missing branch + the
+> A-2 probe, and the draft's XdStorageConnectionException re-introduction was REJECTED (it
+> contradicts the settled CONNEXIT 2.3.0/18 surface))
+
 
 ## Summary
 

@@ -1,9 +1,13 @@
 ---
 title: "[2.3.0][DOCSRELEASE] The documentation finalization round at the end of the train — the whole estate reviewed, the publication decisions closed, the release-facing sweep before the January release"
 labels: [2.3.0-train, docs, release]
-status: open (filed 2026-12-11: THE RELEASE MOVES TO JANUARY — this task owns the documentation
-finalization at the end of 2.3.0, before the January release; a lot of work remains in
-the train before then)
+status: open (filed 2026-12-11: THE RELEASE MOVES TO JANUARY — this task owns the documentation finalization at the end of …)
+---
+
+> open (filed 2026-12-11: THE RELEASE MOVES TO JANUARY — this task owns the documentation
+> finalization at the end of 2.3.0, before the January release; a lot of work remains in the train
+> before then)
+
 
 ## Summary
 

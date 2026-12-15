@@ -1,31 +1,34 @@
 ---
 title: "[2.3.0][MULTIREAD] The read-only mount — the engine opens a base WITHOUT the writer seat: the agents' surfaces (the sidecar/MCP/shell) read a live base alongside the owner's application"
 labels: [2.3.0-train, engine, agents, feature]
-status: done (2026-12-11, main): the read-only mount LANDED in the engine —
-XdStorageConfig.readOnlyMount(true): the open WITHOUT the writer seat (the exclusive
-lock skipped), no open-time writes (the format marker, the MODEL refresh, the .tmp sweep
-skipped), every mutation refuses (the gate in save/update/delete incl. the tx-variants:
-«the writes belong to the writer process holding the exclusive seat»), the shutdown
-skips the checkpoint. The committed-only guarantee pinned: the writer's IN-FLIGHT
-transaction stays invisible to the mount; without the flag the guard stands (the second
-seat-holder refuses). The tools: the sidecar/MCP default to the MOUNT (no seat) —
-**the live proof: the owner's CLI created a task WHILE the sidecar-mount served the
-same base** (the mutual exclusion gone), /health//export answer beside the writer.
-**The boundary CORRECTED (2026-12-11, the second pass):** the first live demo's indexed
-query failures were MISDIAGNOSED as the concurrent B-tree races — the real cause was
-THE VERSION MIX: the examples pinned the engine 2.2.0 while the mount ran 2.3.0, and
-the 2.2.0-written enum-index layouts trigger the heal-write at the first 2.3.0 search
-(the mount refuses it by design). With the versions ALIGNED (both examples bumped to
-2.3.0 — the pom property fix) the mount's INDEXED queries work beside the live writer:
-QUERY OK on the previously failing base, both example suites green on the aligned
-engine (267/0/0 + 238/0/0). The remaining honest caveats: the mount = the snapshot
-(the writer's later commits visible at the next mount); the writer's mid-fold moment
-= the narrow read window. THE PROCESS LESSON: the examples' engine version = the
-release-checklist item (the 2.2.x round's quickstart pin sweep = the same class). Gates: the engine suite 2200/0/0 (zero regressions),
-XdReadOnlyMountTest ×2 (the TDD red = the InUse refusal before the implementation). — the four surfaces exist but the
-sidecar/MCP hold the exclusive writer seat for their lifetime, so the owner's GUI and
-the agents can never share one base; the XPROC 2.2.0/20 round designed the read-side
-relaxation and left the indexed-query-from-a-second-process open)
+status: done (2026-12-11, main): the read-only mount LANDED in the engine — XdStorageConfig.readOnlyMount(true): the open …)
+---
+
+> done (2026-12-11, main): the read-only mount LANDED in the engine —
+> XdStorageConfig.readOnlyMount(true): the open WITHOUT the writer seat (the exclusive lock
+> skipped), no open-time writes (the format marker, the MODEL refresh, the .tmp sweep skipped),
+> every mutation refuses (the gate in save/update/delete incl. the tx-variants: «the writes belong
+> to the writer process holding the exclusive seat»), the shutdown skips the checkpoint. The
+> committed-only guarantee pinned: the writer's IN-FLIGHT transaction stays invisible to the mount;
+> without the flag the guard stands (the second seat-holder refuses). The tools: the sidecar/MCP
+> default to the MOUNT (no seat) — **the live proof: the owner's CLI created a task WHILE the
+> sidecar-mount served the same base** (the mutual exclusion gone), /health//export answer beside
+> the writer. **The boundary CORRECTED (2026-12-11, the second pass):** the first live demo's
+> indexed query failures were MISDIAGNOSED as the concurrent B-tree races — the real cause was THE
+> VERSION MIX: the examples pinned the engine 2.2.0 while the mount ran 2.3.0, and the 2.2.0-written
+> enum-index layouts trigger the heal-write at the first 2.3.0 search (the mount refuses it by
+> design). With the versions ALIGNED (both examples bumped to 2.3.0 — the pom property fix) the
+> mount's INDEXED queries work beside the live writer: QUERY OK on the previously failing base, both
+> example suites green on the aligned engine (267/0/0 + 238/0/0). The remaining honest caveats: the
+> mount = the snapshot (the writer's later commits visible at the next mount); the writer's mid-fold
+> moment = the narrow read window. THE PROCESS LESSON: the examples' engine version = the
+> release-checklist item (the 2.2.x round's quickstart pin sweep = the same class). Gates: the
+> engine suite 2200/0/0 (zero regressions), XdReadOnlyMountTest ×2 (the TDD red = the InUse refusal
+> before the implementation). — the four surfaces exist but the sidecar/MCP hold the exclusive
+> writer seat for their lifetime, so the owner's GUI and the agents can never share one base; the
+> XPROC 2.2.0/20 round designed the read-side relaxation and left the
+> indexed-query-from-a-second-process open)
+
 
 ## Summary
 

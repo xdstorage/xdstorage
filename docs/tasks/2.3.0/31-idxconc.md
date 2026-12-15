@@ -1,14 +1,17 @@
 ---
 title: "[2.3.0][IDXCONC] The concurrent index reads — the narrow MULTIREAD remnants: the fold-window read races and the mount's maintenance policy (defer vs refuse), the last XPROC read-side remnant"
 labels: [2.3.0-train, engine, reliability]
-status: open (filed 2026-12-11 from the MULTIREAD 28 second pass — the version-mix
-misdiagnosis corrected; the deep concurrent work lands IN THE 2.3.0 train — the time
-to January is enough, per the owner. THE DEFER-SCAN LEG LANDED 2026-12-14: the mount
-serves the torn/misordered tree by the honest deferred scan, ZERO rebuild writes
-beside the writer — the pins XdStorageDeferredScanMountTest (the red proved the mount
-physically rebuilt: the header replaced); the EMBEDDING Lifecycle paragraph updated.
-THE FOLD-WINDOW ATOMICITY LEG STAYS OPEN — the writer-side fold is still not atomic
-(32 closed the recovery routing, not the write pattern).)
+status: open (filed 2026-12-11 from the MULTIREAD 28 second pass — the version-mix misdiagnosis corrected; the deep …)
+---
+
+> open (filed 2026-12-11 from the MULTIREAD 28 second pass — the version-mix misdiagnosis corrected;
+> the deep concurrent work lands IN THE 2.3.0 train — the time to January is enough, per the owner.
+> THE DEFER-SCAN LEG LANDED 2026-12-14: the mount serves the torn/misordered tree by the honest
+> deferred scan, ZERO rebuild writes beside the writer — the pins XdStorageDeferredScanMountTest
+> (the red proved the mount physically rebuilt: the header replaced); the EMBEDDING Lifecycle
+> paragraph updated. THE FOLD-WINDOW ATOMICITY LEG STAYS OPEN — the writer-side fold is still not
+> atomic (32 closed the recovery routing, not the write pattern).)
+
 
 ## Summary
 

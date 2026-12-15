@@ -1,8 +1,12 @@
 ---
 title: "[2.3.0][SWEET1E5] The 10⁵ row of the sweet-spot decision table measured — the reopen-vs-size term, the point read / secondary search / bulk write past 5·10⁴, the heap≈working-set boundary disclosed"
 labels: [2.3.0-train, performance, docs, bench]
-status: open (filed 2026-12-11 from the HONESTNICHE 17 execution — the decision table's ~10⁵ row carries
-4 unmeasured cells; the gap is load-bearing for the positioning statement)
+status: open (filed 2026-12-11 from the HONESTNICHE 17 execution — the decision table's ~10⁵ row carries 4 unmeasured …)
+---
+
+> open (filed 2026-12-11 from the HONESTNICHE 17 execution — the decision table's ~10⁵ row carries 4
+> unmeasured cells; the gap is load-bearing for the positioning statement)
+
 
 ## Summary
 

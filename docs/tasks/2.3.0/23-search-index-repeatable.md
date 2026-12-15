@@ -1,19 +1,19 @@
 ---
 title: "[2.3.0][IDXREPT] @XdStorageObjectSearchIndex is not repeatable — the second search index of one class cannot be declared, against the builder's repeatable contract"
 labels: [2.3.0-train, engine, search, api, bug]
-status: done (2026-12/10, same day): the fix = @Repeatable + the container
-XdStorageObjectSearchIndexes AND the second half of the finding — the builder's
-isAnnotationPresent GUARD was the singular-form fossil (false for a
-repeated-only class: the direct presence is the container, getAnnotation per
-type returns null) — the class silently lost every search index even with the
-meta-annotation in place; the guard dropped (the getAnnotationsByType loop
-alone is the truth). The matrix V11 = the live two-index fixture (both
-indexes serve, the reopen keeps both trees) + the flipped meta-annotation
-pin; SEARCH-GUIDE names the repeated form. Gates: the matrix 14/14, the full
-suite green ×3.
-provenance: the owner's verify-the-annotation-combinations round (2026-12/10);
-the finding surfaced as a compile error at the declaration site, then the
-builder-side contract check
+status: done (2026-12/10, same day): the fix = @Repeatable + the container XdStorageObjectSearchIndexes AND the second half …)
+---
+
+> done (2026-12/10, same day): the fix = @Repeatable + the container XdStorageObjectSearchIndexes
+> AND the second half of the finding — the builder's isAnnotationPresent GUARD was the singular-form
+> fossil (false for a repeated-only class: the direct presence is the container, getAnnotation per
+> type returns null) — the class silently lost every search index even with the meta-annotation in
+> place; the guard dropped (the getAnnotationsByType loop alone is the truth). The matrix V11 = the
+> live two-index fixture (both indexes serve, the reopen keeps both trees) + the flipped
+> meta-annotation pin; SEARCH-GUIDE names the repeated form. Gates: the matrix 14/14, the full suite
+> green ×3. provenance: the owner's verify-the-annotation-combinations round (2026-12/10); the
+> finding surfaced as a compile error at the declaration site, then the builder-side contract check
+
 
 ## Summary
 

@@ -1,20 +1,22 @@
+---
 title: "[2.3.0][IDXTORN] The index tree files are outside the atomic-write family — a kill during the checkpoint fold leaves a torn tree the recovery does not recognize; plus the misleading «invalid state» read error (the A-6 deferred-index decision appendix)"
 labels: [2.3.0-train, engine, resilience, reliability]
-status: done (2026-12-12, feature/appasks-engine): THE RECOVERY LEG pinned —
-the synthetic torn shapes (the header cut mid-field + no EOF sentinel, AND the
-torn node file) route into the rebuild-from-data and serve after the in-place
-heal (XdStorageTornTreeRecoveryTest: the query answers, the 30 records intact,
-the tree file replaced by the fresh rebuild — the routing proof in the pin);
-the filed «invalid state» death does NOT reproduce in-process (the reframe's
-prediction confirmed — the routing + the reader's sentinel family cover the
-shape), the routing now names itself in the log (the WARN). THE A-6 LEG
-measured: the deferred-index ratio = 2.64× (the design round qualified) — and
-LANDED on the owner's go (2026-12-12): save(Collection, tx, deferIndexes) +
-insertDeferredBatch, the batch-level unique veto, pinned ×3; THE LANDED measured
-gain = 1.13× (the hoisted-lock shape) — the ≥2× stays with the in-tx rebuild
-variant (the deep leg, recorded below) The cross-process kill repro stays
-the unreproduced-by-a-test shape (the reframe stands; the routing pin covers
-the recovery regardless of how the torn file arose).
+status: done (2026-12-12, feature/appasks-engine): THE RECOVERY LEG pinned — the synthetic torn shapes (the header cut …)
+---
+
+> done (2026-12-12, feature/appasks-engine): THE RECOVERY LEG pinned — the synthetic torn shapes
+> (the header cut mid-field + no EOF sentinel, AND the torn node file) route into the
+> rebuild-from-data and serve after the in-place heal (XdStorageTornTreeRecoveryTest: the query
+> answers, the 30 records intact, the tree file replaced by the fresh rebuild — the routing proof in
+> the pin); the filed «invalid state» death does NOT reproduce in-process (the reframe's prediction
+> confirmed — the routing + the reader's sentinel family cover the shape), the routing now names
+> itself in the log (the WARN). THE A-6 LEG measured: the deferred-index ratio = 2.64× (the design
+> round qualified) — and LANDED on the owner's go (2026-12-12): save(Collection, tx, deferIndexes) +
+> insertDeferredBatch, the batch-level unique veto, pinned ×3; THE LANDED measured gain = 1.13× (the
+> hoisted-lock shape) — the ≥2× stays with the in-tx rebuild variant (the deep leg, recorded below)
+> The cross-process kill repro stays the unreproduced-by-a-test shape (the reframe stands; the
+> routing pin covers the recovery regardless of how the torn file arose).
+
 
 
 ## Summary

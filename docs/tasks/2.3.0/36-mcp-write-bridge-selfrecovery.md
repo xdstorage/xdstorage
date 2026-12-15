@@ -1,21 +1,23 @@
 ---
 title: "[2.3.0][MCPWRITE] Write bridge for llama-ui (seat-friendly proxy) + journal self-recovery on garbage-after-EOF"
 labels: [2.3.0-train, agents, mcp, durability]
-status: done (2026-12-15, main): BOTH HALVES LANDED. THE WRITE BRIDGE: the
-seat-friendly proxy (573656d7, verified end-to-end through llama-ui). THE JOURNAL
-SELF-RECOVERY: the tokenizer's resync-to-sentinel + the skip-WHOLE-batch-and-continue
-recovery (the UnreadableRecord batches skipped with the WARN naming the loss) + the
-DESCENDING SENTINEL-PREFIX SELF-HEAL (the middle corruption and the multi-generation
-stacks: the journal truncated to the last clean prefix, rewritten to disk — the next
-open clean; the automation of the incident's manual surgery). The semantics note: the
-genuine middle corruption SELF-HEALS to the clean prefix (the supersede of the
-task-letter's «still refuses» = the owner's self-recovery directive; the trailer
-disagreement still refuses). The REAL incident journal committed as the fixture
-(journal-rescue-backup.yaml, 51KB, 15 sentinels, 14 torn generations) — the pins:
-XdTxJournalGarbageSelfRecoveryTest (the real file opens + the orphan-sentinel tail
-discarded + the middle self-heals to the clean prefix). Filed 2026-12-14 from the
-live llama-ui incident — the torn journal happened FOR REAL, the manual surgery
-worked, the self-recovery = the automated feature)
+status: done (2026-12-15, main): BOTH HALVES LANDED. THE WRITE BRIDGE: the seat-friendly proxy (573656d7, verified …)
+---
+
+> done (2026-12-15, main): BOTH HALVES LANDED. THE WRITE BRIDGE: the seat-friendly proxy (573656d7,
+> verified end-to-end through llama-ui). THE JOURNAL SELF-RECOVERY: the tokenizer's
+> resync-to-sentinel + the skip-WHOLE-batch-and-continue recovery (the UnreadableRecord batches
+> skipped with the WARN naming the loss) + the DESCENDING SENTINEL-PREFIX SELF-HEAL (the middle
+> corruption and the multi-generation stacks: the journal truncated to the last clean prefix,
+> rewritten to disk — the next open clean; the automation of the incident's manual surgery). The
+> semantics note: the genuine middle corruption SELF-HEALS to the clean prefix (the supersede of the
+> task-letter's «still refuses» = the owner's self-recovery directive; the trailer disagreement
+> still refuses). The REAL incident journal committed as the fixture (journal-rescue-backup.yaml,
+> 51KB, 15 sentinels, 14 torn generations) — the pins: XdTxJournalGarbageSelfRecoveryTest (the real
+> file opens + the orphan-sentinel tail discarded + the middle self-heals to the clean prefix).
+> Filed 2026-12-14 from the live llama-ui incident — the torn journal happened FOR REAL, the manual
+> surgery worked, the self-recovery = the automated feature)
+
 
 ## Summary
 
