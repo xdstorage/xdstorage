@@ -11,7 +11,6 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.file.Paths;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -84,52 +83,6 @@ public final class XdAgentAccess {
     // ── the reads ─────────────────────────────────────────────────────────────────────────
 
     /** The indexed search: EQUALS or IN (the comma-separated values). */
-    /** 47 FTS: the ranked full-text search over the @XdStorageFullTextSearchField fields. */
-    public static Map<String, Object> fullTextSearch(final IXdFileStorage storage, final String folder,
-            final String className, final String query, final int limit,
-            final boolean requireAllTerms) throws Exception {
-        final Class<?> cl = trustedClass(folder, className);
-        final IXdStorageTransaction tx = storage.beginTransaction();
-        try {
-            final List<io.github.xdstorage.search.fts.api.XdStorageFullTextHit> hits =
-                    storage.searchFullText(cl, query, tx, limit, requireAllTerms);
-            final List<Map<String, Object>> out = new ArrayList<>();
-            for (final io.github.xdstorage.search.fts.api.XdStorageFullTextHit hit : hits) {
-                final Map<String, Object> h = new LinkedHashMap<>();
-                h.put("id", hit.getId());
-                h.put("tags", hit.getTags());
-                h.put("field", hit.getField());
-                h.put("score", hit.getScore());
-                out.add(h);
-            }
-            final Map<String, Object> answer = new LinkedHashMap<>();
-            answer.put("class", className);
-            answer.put("query", query);
-            answer.put("total", out.size());
-            answer.put("hits", out);
-            return answer;
-        } finally {
-            storage.rollbackTransaction(tx);
-        }
-    }
-
-    /** 47 FTS: the searchable fields for the class (the @XdStorageFullTextSearchField-marked). */
-    public static Map<String, Object> fullTextStatus(final IXdFileStorage storage, final String folder,
-            final String className) throws Exception {
-        final Class<?> cl = trustedClass(folder, className);
-        final Map<String, Object> answer = new LinkedHashMap<>();
-        answer.put("class", className);
-        final List<String> ftsFields = new ArrayList<>();
-        for (final java.lang.reflect.Field f : cl.getDeclaredFields()) {
-            if (f.isAnnotationPresent(
-                    io.github.xdstorage.annotations.XdStorageFullTextSearchField.class)) {
-                ftsFields.add(f.getName());
-            }
-        }
-        answer.put("fields", ftsFields);
-        return answer;
-    }
-
     public static Map<String, Object> query(final IXdFileStorage storage, final String folder,
                                             final String className, final String indexName,
                                             final String op, final String rawValue) {

@@ -232,46 +232,6 @@ public interface IXdFileStorage extends IXdStorage {
                IXdStorageTransaction transaction) throws XdStorageException;
 
     /**
-     * (task 47) The ranked full-text search over the {@code @XdStorageFullTextSearchField}
-     * fields of the class. The D-RANK: OR-RANKED default — the candidates = the union
-     * (>=1 term), the sort = (1) the DISTINCT matched-term count DESC, (2) BM25 DESC.
-     *
-     * <p>The hit granularity = (record, field): a record matching in both 'body' and 'title'
-     * = TWO entries (the per-field attribution = the owner's shape; the dedupe by id
-     * = the caller's choice — the ids repeat adjacently).
-     *
-     * <p>The record loads through the id-index on demand (the record-by-record philosophy —
-     * never the whole record in the answer). The tags = read via the getter
-     * (getTags() → List<String>) from the loaded record — the record LOAD happens for
-     * the returned hits only (the top-K), never during the ranking.
-     *
-     * @param clazz the entity class with @XdStorageFullTextSearchField fields
-     * @param query the raw text to search (tokenized by the SAME analyzer as save)
-     * @param tx the transaction to read in
-     * @param limit the top-K limit (default 50)
-     * @return the ranked hits (List&lt;XdStorageFullTextHit&gt;) — empty if no FTS for the class
-     * @throws XdStorageException when no transaction is bound to the thread, the class has no
-     *                            FTS-declared fields, or a storage-level I/O failure occurs
-     */
-    List<io.github.xdstorage.search.fts.api.XdStorageFullTextHit> searchFullText(
-            Class<?> clazz, String query, IXdStorageTransaction tx, int limit) throws XdStorageException;
-
-    /**
-     * (task 47) The ranked full-text search with mode=AND (all terms required).
-     *
-     * @param clazz the entity class
-     * @param query the raw text to search
-     * @param tx the transaction to read in
-     * @param limit the top-K limit
-     * @param requireAllTerms if true = the strict AND (the pinned filter before the ranking)
-     * @return the ranked hits
-     * @throws XdStorageException
-     */
-    List<io.github.xdstorage.search.fts.api.XdStorageFullTextHit> searchFullText(
-            Class<?> clazz, String query, IXdStorageTransaction tx, int limit,
-            boolean requireAllTerms) throws XdStorageException;
-
-    /**
      * Feeds every object of the class visible in the current transaction's snapshot to the
      * watcher — a streaming scan without materializing the whole result collection. The
      * watcher runs inside the read; throwing from it fails the scan. Requires an open

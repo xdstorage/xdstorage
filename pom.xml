@@ -84,18 +84,6 @@
             <version>2.0.20</version>
         </dependency>
 
-        <!-- FTS/PHASE-1 (docs/tasks/2.3.0/47): the ONLY new main-scope dep for the own-wheel
-             full-text search: the com.github.rholder:snowball-stemmer port (the standalone
-             pure-Java artifact, no Lucene dependency; the Lucene republishes the same
-             org.tartarus.snowball classes = pick ONE source). The RU+EN stemmer = the
-             analyzer pipeline. The version 1.3.0.581.1 = the Maven Central stable.
-             THE ONLY new dependency. Nothing else. -->
-        <dependency>
-            <groupId>com.github.rholder</groupId>
-            <artifactId>snowball-stemmer</artifactId>
-            <version>1.3.0.581.1</version>
-        </dependency>
-
         <!-- T-2 vintage cleanup (docs/tasks/2.1.0/05): JUnit 4 removed — the last three
              vintage classes were migrated to JUnit 5 (they had been silently dead: the
              JUnit Platform provider needs the vintage engine to run JUnit 4 classes, and

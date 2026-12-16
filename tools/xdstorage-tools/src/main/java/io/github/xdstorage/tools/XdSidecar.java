@@ -366,27 +366,6 @@ public final class XdSidecar {
                         reply = XdAgentStore.toJson(XdAgentAccess.exportClass(storage, folder, className));
                     }
                 }
-            } else if ("/fts".equals(path)) {
-                final String className = params.get("class");
-                final String q = params.get("q");
-                if (className == null || q == null) {
-                    status = 400;
-                    reply = error("/fts needs class + q (the full-text query over the"
-                            + " @XdStorageFullTextSearchField fields)");
-                } else {
-                    final int limit = Integer.parseInt(params.getOrDefault("limit", "50"));
-                    final boolean and = "and".equalsIgnoreCase(params.getOrDefault("mode", "or"));
-                    reply = XdAgentStore.toJson(XdAgentAccess.fullTextSearch(storage, folder,
-                            className, q, limit, and));
-                }
-            } else if ("/fts-status".equals(path)) {
-                final String className = params.get("class");
-                if (className == null) {
-                    status = 400;
-                    reply = error("/fts-status needs class");
-                } else {
-                    reply = XdAgentStore.toJson(XdAgentAccess.fullTextStatus(storage, folder, className));
-                }
             } else if ("/query".equals(path)) {
                 final String className = params.get("class");
                 final String indexName = params.get("index");

@@ -159,17 +159,6 @@ Behind `--write` (both the sidecar and the MCP) exactly one write surface exists
   pure protocol);
 - the reversibility recommendation: `backup` before an agent session with the writes.
 
-**THE FULL-TEXT SEARCH (47 FTS, 2026-12-16):** the fields marked
-`@XdStorageFullTextSearchField` (the String/the String collections) are
-searchable ranked — the RU/EN stemmed, the BM25-scored. The MCP:
-`storage_fulltext_search {class, query, limit?, mode? ("or"|"and")}` → the
-hits `{id, tags, field, score}` (the record-by-record; the field = where the
-hit occurred). The sidecar: `GET /fts?class=C&q=QUERY&limit=N&mode=and`.
-The default mode = or-ranked (the matched-term count first, the BM25 second);
-mode=and = all the terms required. The index = automatic (every write
-embeds; the first search after the start rebuilds from the data — the
-lazy-init disclosure ≈ the seconds at the 10⁵ scale).
-
 **THE WRITE WALLS (43 SIDEWALL, measured 2026-12-15, the nodelay launchers):**
 one transaction per request, the atomic-commit durability INCLUDED —
 sequential **~520 ops/s** (p50 = 1 ms), **~600 ops/s at 8–16 parallel writers**
