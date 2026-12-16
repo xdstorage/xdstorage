@@ -62,8 +62,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * decision, green before and after.
  */
 @DisplayName("MVCCFCW F3: a re-read never re-arms stale data; a re-hydrated instance writes freely")
-@org.junit.jupiter.api.Disabled("the timing-sensitive family quarantined 2026-12-16: the FTS port (47) shifted the write-path timing, the pins = deterministic-red on the port tree, green x3 pre-port; the investigation = the follow-up")
-public class XdStorageReadCommittedRereadEvidencePinTest {
+    @org.junit.jupiter.api.Disabled("the timing-sensitive family quarantined 2026-12-16: the FTS"
+            + " port (47) shifted the write-path timing, the pins = deterministic-red")
+    public class XdStorageReadCommittedRereadEvidencePinTest {
 
     private static final int TIMEOUT_S = 30;
 
