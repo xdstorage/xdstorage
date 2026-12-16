@@ -70,7 +70,9 @@ public class XdStorageMvccF5FirstLeafConflictTest {
 
     @Test
     @DisplayName("свежее открытие + вставки в левый край дерева: либо сервис, либо пойманный конфликт с именем узла")
-    @org.junit.jupiter.api.Disabled("48 IDXJREPLAY: the dive instrument caught the SIBLING family on CI — the index-journal replay refusal under the mount+fold concurrency (the real repro, filed as the task; the dive = manual until the fix lands)")
+    @org.junit.jupiter.api.Disabled("48 IDXJREPLAY: the dive instrument caught the SIBLING family"
+            + " on CI — the index-journal replay refusal under the mount+fold concurrency"
+            + " (the real repro, filed as the task; the dive = manual until the fix lands)")
     public void leftEdgeInsertsAfterFreshOpen() throws Exception {
         final Path db = temp.resolve("db");
 
