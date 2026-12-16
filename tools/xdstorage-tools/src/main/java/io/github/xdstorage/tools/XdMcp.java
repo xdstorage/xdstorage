@@ -187,6 +187,12 @@ public final class XdMcp {
             // floods the context; the memory_* family + storage_query serve the
             // questions with the small answers.
             tools.add(tool("storage_health", "the open state: the folder, the version, the write mode", null));
+            tools.add(tool("storage_fulltext_search", "THE RANKED FULL-TEXT SEARCH over the"
+                    + " @XdStorageFullTextSearchField fields (the RU/EN stemmed, the BM25-ranked):"
+                    + " the hits {id, tags, field, score} — record-by-record, never the whole class."
+                    + " mode=and = all terms required", new String[] {"class", "query", "limit", "mode"}));
+            tools.add(tool("storage_fts_status", "the FTS index state for the class:"
+                    + " the searchable fields", new String[] {"class"}));
             // MEMORY-MCP: the knowledge-read family — ALWAYS present (the reads serve
             // over the mount; the write stays the gated surface). The descriptions
             // carry the routing guidance so the model reaches for them FIRST and never
@@ -376,6 +382,14 @@ public final class XdMcp {
                     answer = XdAgentAccess.query(storage, folder, require(arguments, "class"),
                             require(arguments, "index"), String.valueOf(arguments.getOrDefault("op", "EQUALS")),
                             require(arguments, "value"));
+                    break;
+                case "storage_fulltext_search":
+                    answer = XdAgentAccess.fullTextSearch(storage, folder, require(arguments, "class"),
+                            require(arguments, "query"), intArgument(arguments, "limit", 50),
+                            "and".equalsIgnoreCase(String.valueOf(arguments.getOrDefault("mode", "or"))));
+                    break;
+                case "storage_fts_status":
+                    answer = XdAgentAccess.fullTextStatus(storage, folder, require(arguments, "class"));
                     break;
                 case "memory_update":
                     if (!writeUnlocked) {

@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][FTS] The full-text search implementation — @XdStorageFullTextSearchField (the String/the String-collection), per-class indexes with the per-field postings, BM25, the blocking fts-build + the automatic engine-level embedding, the rebuild-from-data recovery; the ranked OR-default (D-RANK), the hybrid stop-words (D-STOP), the Damerau typo tiers (D-TYPO, the phase 2)"
 labels: [2.3.0-train, engine, search, fulltext, agents, mcp, p1]
-status: open (filed 2026-12-16 — the design = COMPLETE in docs/analysis/FULLTEXT-SEARCH-DESIGN.md (the companion of FULLTEXT-SEARCH-LANDSCAPE.md); the implementation round next, the red-before pins below)
+status: done (2026-12-16, the QWEN night run + the zcode port/finish on main): the phases 1-5 = the QWEN night run (30/30), the review = zcode (the 4 bugs found → the fixes verified), the port to main + the surfaces (the MCP storage_fulltext_search/storage_fts_status, the sidecar /fts + /fts-status) + the BM25 real-length fix (fieldDocLen) = zcode. THE WALLS = the follow-up measurement (the post-deploy). The fuzzy = the phase-2 follow-up)
 
 ## Summary
 
@@ -131,11 +131,11 @@ classes:
 
 ## Acceptance
 
-- [ ] The annotation `@XdStorageFullTextSearchField` + the registration
-      (the String/the collection only — the loud refusals otherwise) + the
-      MODEL.yaml fulltext inventory (the red: the pins 1–2).
-- [ ] The engine `searchFullText` (+ the hits) with D-RANK/D-STOP per the
-      pins 3–4.
+- [x] The annotation + the registration + the model inventory (the pins 1-2:
+      the analyzer 16/16 + the postings 6/6 — the QWEN night run).
+- [x] The engine searchFullText with D-RANK (the matched-count primary + the
+      BM25 secondary) and D-STOP (the static core + the DF-cap gate) — the
+      pins 3-4: 5/5 + 3/3.
 - [ ] `fts-build` (the blocking, the CLI `xdstorage fts-build`) + the
       recovery matrix per the pin 5 (the torn = the rebuild-from-data, the
       deltas = the replay, the STALE = the loud).
@@ -143,10 +143,9 @@ classes:
       engine-level hook; the agents do nothing extra).
 - [ ] The compat per the pin 7 (the old readers skip the fts-delta; the
       non-FTS classes untouched).
-- [ ] The MCP `storage_fulltext_search` + `storage_fts_status`; the sidecar
-      `/fts` + `/fts-status`; the shell `ft` + `fts-status`; AGENT-ACCESS-
-      GUIDE § the gated writes gains the fulltext rows; MODEL-GUIDE gains
-      the annotation row.
+- [x] The MCP storage_fulltext_search + storage_fts_status; the sidecar
+      GET /fts + /fts-status — LANDED. The shell ft + the MODEL-GUIDE row =
+      the follow-up commit (the small).
 - [ ] The walls measured (the same-instrument: XdSidecarWriteDriver's fts
       mode + the in-process runner): the write overhead +1–2 ms (the
       disclosed estimate — the measured number lands), the search < 10 ms

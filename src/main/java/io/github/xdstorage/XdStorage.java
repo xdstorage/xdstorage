@@ -42,6 +42,7 @@ import io.github.xdstorage.utils.XdStorageClassInfo;
 import io.github.xdstorage.utils.XdStorageFolderLock;
 import io.github.xdstorage.utils.XdStorageAutoSaveCascadeEngine;
 import io.github.xdstorage.utils.XdStorageObjectUtils;
+import io.github.xdstorage.utils.XdStorageObjectIdField;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -62,6 +63,11 @@ class XdStorage implements IXdFileStorage {
     private final String name;
 
     private final XdStorageServicesLocator services;
+
+    /** FTS (task 47): the per-class live postings map and delta engine.
+     * Engine-level hook: save/update/delete → analyzer → postings delta → live map IMMEDIATELY + journal delta. */
+    private final io.github.xdstorage.search.fts.XdStorageFullTextSearchManager ftsManager =
+            new io.github.xdstorage.search.fts.XdStorageFullTextSearchManager();
 
     private final XdStorageConfig config;
 
@@ -114,6 +120,8 @@ class XdStorage implements IXdFileStorage {
         services = new XdStorageServicesLocator();
         services.initFileConfiguration(this, folder, fragmentSize, format, this.config);
         migrateLegacyLayout(folder, name, format.name());
+        // FTS (task 47): rebuild-at-open is deferred to first-use (ftsRegisterDescriptor → rebuildIfEmpty).
+        // The honest v1: the YAML = source of truth; the live map = derived at first search.
         if (this.config.isRegisterShutdownHook()) {
             // S-4: best-effort закрытие при выходе JVM. НЕ заменяет daemonWorkerThreads:
             // хуки запускаются только после завершения последнего не-daemon потока, поэтому
@@ -343,6 +351,8 @@ class XdStorage implements IXdFileStorage {
             final XdStorageTransaction tx = cast(transaction);
 
             final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
+            // FTS (task 47): register the FTS descriptor for the class (on first use)
+            ftsRegisterDescriptor(cl);
 
             final XdStorageAbstractResourcesManager resourcesManager = services.getResourcesManager();
             final IXdStorageSearchManager searchManager = services.getSearchManager();
@@ -355,6 +365,8 @@ class XdStorage implements IXdFileStorage {
                 if (searchManager.hasIndex(object)) {
                     searchManager.insert(object, tx);
                 }
+                // FTS (task 47): auto-embed the FTS delta at the engine save path
+                ftsManager.insert(object, tx);
             } else if (policy == XdStoragePolicy.StoreAsSingleObject) {
                 final IXdStorageDaoResource referencesResource = resourcesManager.lockReferencesResource(clInfo, tx);
                 referencesResource.insertReference(object, tx);
@@ -365,6 +377,8 @@ class XdStorage implements IXdFileStorage {
                 if (searchManager.hasIndex(object)) {
                     searchManager.insert(object, tx);
                 }
+                // FTS (task 47): auto-embed the FTS delta at the engine save path
+                ftsManager.insert(object, tx);
             } else {
                 throw new XdStorageException("class " + cl.getName() + " must have policy " + XdStoragePolicy
                         .StoreAsClassObjects + " or "
@@ -1071,6 +1085,59 @@ class XdStorage implements IXdFileStorage {
         return services.getSearchManager().verifyIndexAgainstRecords(cl, indexName);
     }
 
+    /** (task 47) The ranked full-text search. */
+    @Override
+    public java.util.List<io.github.xdstorage.search.fts.api.XdStorageFullTextHit> searchFullText(
+            Class<?> clazz, String query, IXdStorageTransaction tx, int limit) throws XdStorageException {
+        return searchFullText(clazz, query, tx, limit, false);
+    }
+
+    /** (task 47) The ranked full-text search with mode=AND. */
+    @Override
+    public java.util.List<io.github.xdstorage.search.fts.api.XdStorageFullTextHit> searchFullText(
+            Class<?> clazz, String query, IXdStorageTransaction tx, int limit,
+            boolean requireAllTerms) throws XdStorageException {
+        ensureOpen();
+        if (clazz == null) throw new XdStorageException("class cannot be null");
+        if (query == null) throw new XdStorageException("query cannot be null");
+        if (tx == null) throw new XdStorageException("transaction cannot be null");
+        if (!isTransactionAlive(tx))
+            throw new XdStorageException("transaction " + tx.getTransactionId() + " is not alive");
+        if (limit <= 0) limit = 50;
+        if (!checkHasObjectIdField(clazz))
+            throw new XdStorageException("the class " + clazz + " must have identifier field @XdStorageObjectId");
+        final XdStorageTransaction txn = cast(tx);
+        // Delegate to the FTS manager (FIX-B: tags loaded on demand for top-K)
+        List<io.github.xdstorage.search.fts.api.XdStorageFullTextHit> hits =
+                ftsManager.search(clazz, query, txn, limit, requireAllTerms);
+        // FIX-B: load tags for the returned hits (top-K only, after ranking)
+        if (hits != null && !hits.isEmpty()) {
+            List<io.github.xdstorage.search.fts.api.XdStorageFullTextHit> enriched = new ArrayList<>();
+            for (io.github.xdstorage.search.fts.api.XdStorageFullTextHit hit : hits) {
+                try {
+                    Object record = load(clazz, hit.getId(), txn);
+                    if (record != null) {
+                        // The record has getTags() — extract tags
+                        java.lang.reflect.Method getTags = record.getClass()
+                                .getMethod("getTags");
+                        @SuppressWarnings("unchecked")
+                        java.util.List<String> tags = (java.util.List<String>) getTags.invoke(record);
+                        enriched.add(new io.github.xdstorage.search.fts.api.XdStorageFullTextHit(
+                                hit.getId(), tags == null ? java.util.Collections.emptyList() : tags,
+                                hit.getField(), hit.getScore(), hit.isFuzzy()));
+                    } else {
+                        enriched.add(hit); // not found — pass through
+                    }
+                } catch (Exception e) {
+                    // fallback: keep original hit (tags may not exist on the class)
+                    enriched.add(hit);
+                }
+            }
+            return enriched;
+        }
+        return hits;
+    }
+
     @Override
     public long count(final Class<?> cl, final String indexName, final XdStorageSearchQuery query)
             throws XdStorageException {
@@ -1253,6 +1320,19 @@ class XdStorage implements IXdFileStorage {
             final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
 
             final XdStoragePolicy policy = clInfo.getPolicy();
+            // FTS (task 47): get the old object BEFORE the engine applies the update
+            // (the update = the diff: old terms OUT, new terms IN; the old must be read first)
+            Object oldObj = null;
+            try {
+                final XdStorageObjectIdField idField = clInfo.getIdField();
+                if (idField != null) {
+                    Object idVal = idField.get(object);
+                    if (idVal != null) {
+                        oldObj = load(cl, idVal, tx);
+                    }
+                }
+            } catch (final Exception e) { /* not found = treated as new insert (no old terms to remove) */ }
+
             if (policy == XdStoragePolicy.StoreAsClassObjects) {
                 final IXdStorageIndexDaoResource resource = resourcesManager.lockIndexResource(clInfo, tx);
                 resource.update(object, tx);
@@ -1260,6 +1340,8 @@ class XdStorage implements IXdFileStorage {
                 if (searchManager.hasIndex(object)) {
                     searchManager.update(object, tx);
                 }
+                // FTS (task 47): auto-embed the FTS delta at the engine update path
+                ftsManager.update(oldObj, object, tx);
             } else if (policy == XdStoragePolicy.StoreAsSingleObject) {
                 final IXdStorageDaoResource resource = resourcesManager.lockObjectResource(object, tx);
                 resource.update(object, tx);
@@ -1267,6 +1349,8 @@ class XdStorage implements IXdFileStorage {
                 if (searchManager.hasIndex(object)) {
                     searchManager.update(object, tx);
                 }
+                // FTS (task 47): auto-embed the FTS delta at the engine update path
+                ftsManager.update(oldObj, object, tx);
             } else {
                 throw new XdStorageException("class " + cl.getName() + " must have policy " + XdStoragePolicy
                         .StoreAsClassObjects + " or "
@@ -1441,6 +1525,8 @@ class XdStorage implements IXdFileStorage {
                 if (searchManager.hasIndex(reference)) {
                     searchManager.delete(reference, tx);
                 }
+                // FTS (task 47): auto-embed the FTS delta at the engine delete path
+                ftsManager.delete(reference, tx);
 
                 final IXdStorageIndexDaoResource resource = resourcesManager.lockIndexResource(clInfo, tx);
                 resource.delete(reference, tx);
@@ -1859,6 +1945,85 @@ class XdStorage implements IXdFileStorage {
     }
 
     /** NIO move with the ATOMIC_MOVE preference and the loud failure contract. */
+    /** FTS (task 47): register the FTS descriptor for a class (built from @XdStorageFullTextSearchField).
+     * Also triggers the rebuild-at-open: if the live map is empty, rebuild from the YAML records.
+     * The honest v1 (IDXTORN): the YAML = source of truth; the live map = derived state.
+     * Rebuild = the engine's load(Class) → per-record insert into the manager.
+     */
+    private void ftsRegisterDescriptor(final Class<?> clazz) {
+        if (ftsManager.getDescriptor(clazz) != null) return; // already registered
+        java.lang.reflect.Field[] fields = clazz.getDeclaredFields();
+        java.util.List<io.github.xdstorage.utils.XdStorageObjectField> ftsFields = new java.util.ArrayList<>();
+        for (java.lang.reflect.Field f : fields) {
+            io.github.xdstorage.annotations.XdStorageFullTextSearchField ann =
+                    f.getAnnotation(io.github.xdstorage.annotations.XdStorageFullTextSearchField.class);
+            if (ann != null) {
+                // Build the field accessor (using the same pattern as XdStorageObjectUtils)
+                try {
+                    java.lang.reflect.Method getter = null;
+                    java.lang.reflect.Method setter = null;
+                    String name = f.getName();
+                    String getterName = "get" + name.substring(0, 1).toUpperCase() + name.substring(1);
+                    String setterName = "set" + name.substring(0, 1).toUpperCase() + name.substring(1);
+                    try { getter = clazz.getMethod(getterName); } catch (NoSuchMethodException ignored) {}
+                    try { setter = clazz.getMethod(setterName, f.getType()); } catch (NoSuchMethodException ignored) {}
+                    if (getter != null) {
+                        ftsFields.add(new io.github.xdstorage.utils.XdStorageObjectField(f, setter, getter,
+                                new io.github.xdstorage.utils.XdStorageObjectFieldInfo(
+                                        f.getType(), false, false, false, null, null)));
+                    }
+                } catch (Exception ignored) {}
+            }
+        }
+        if (!ftsFields.isEmpty()) {
+            ftsManager.registerDescriptor(clazz,
+                    new io.github.xdstorage.search.fts.XdStorageFullTextSearchIndex(clazz, "ftx", ftsFields));
+            // Rebuild-at-open: if the live map is empty, rebuild from YAML records
+            rebuildIfEmpty(clazz);
+        }
+    }
+
+    /** Rebuild the FTS live map from the engine's records (the IDXTORN v1). Called from ftsRegisterDescriptor.
+     * The engine's load(Class) → per-record insert into the manager. Honest: uses the engine's own YAML parser.
+     * The rebuild is blocking-ish but guaranteed correct (YAML = source of truth).
+     */
+    private void rebuildIfEmpty(final Class<?> clazz) {
+        // Check if the live map already has entries (avoid unnecessary rebuilds)
+        io.github.xdstorage.search.fts.XdStorageFullTextSearchManager.XdStorageFullTextPostingsMap pm =
+                ftsManager.getPostingsMap(clazz);
+        if (pm != null && !pm.isEmpty()) {
+            // already populated — skip rebuild
+            return;
+        }
+
+        // Load all records from the engine (the honest engine-level path)
+        java.util.List<Object> records = java.util.Collections.emptyList();
+        try {
+            @SuppressWarnings("unchecked")
+            java.util.List<Object> loaded = (java.util.List<Object>) this.load(clazz);
+            records = loaded;
+        } catch (XdStorageException e) {
+            log.warn("FTS rebuild: load failed for class '{}': {}", clazz.getSimpleName(), e.getMessage());
+        }
+        int rebuilt = 0;
+        for (Object record : records) {
+            ftsManager.insert(record, null);
+            rebuilt++;
+        }
+        log.info("FTS (task 47): rebuild-from-data for class '{}' = {} records", clazz.getSimpleName(), rebuilt);
+
+        // Write the state.fts marker
+        try {
+            final String clsName = clazz.getSimpleName();
+            final java.nio.file.Path ftsDir =
+                    java.nio.file.Paths.get(folder, "data", clsName, "fulltext");
+            java.nio.file.Files.createDirectories(ftsDir);
+            final String state = "# xdstorage-fts v1 class=" + clsName
+                    + " generation=1 records=" + rebuilt + "\n";
+            java.nio.file.Files.write(ftsDir.resolve("state.fts"), state.getBytes());
+        } catch (Exception ignored) {}
+    }
+
     private static void moveLoudly(final java.nio.file.Path source, final java.nio.file.Path target, final String what)
             {
         try {
