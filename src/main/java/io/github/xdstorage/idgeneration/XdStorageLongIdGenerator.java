@@ -40,10 +40,16 @@ public class XdStorageLongIdGenerator implements IXdStorageIdGenerator {
     private static final Logger log = LoggerFactory.getLogger(XdStorageLongIdGenerator.class);
 
     private final long PART_OF_IDENTIFIERS = 100;
+    private IXdStorage storage;
     private final XdStorageServicesLocator services;
     private final Map<Class<?>, Lock> lockers = new ConcurrentHashMap<>();
     private final Map<Class<?>, AtomicLong> counters = new ConcurrentHashMap<>();
     private final Map<Class<?>, Long> lastIdentifierOfPart = new ConcurrentHashMap<>();
+    /** The per-class scan-mode: TRUE = the class has NO Hi-Lo counter record (the
+     *  app-set-id/import shape — the ids occupied without the bookkeeping) → the
+     *  first allocation performs the head-scan; FALSE = the healthy bookkeeping →
+     *  the plain dense Hi-Lo. */
+    private final Map<Class<?>, Boolean> scanMode = new ConcurrentHashMap<>();
 
     /** Builds the generator.
      *
@@ -71,27 +77,80 @@ public class XdStorageLongIdGenerator implements IXdStorageIdGenerator {
                 counter = counters.get(cl);
             }
 
-            // ИСПРАВЛЕНИЕ ПО ПОИНТУ Г (Prefetch Policy):
-            long currentVal = counter.get();
-            long limit = lastIdentifierOfPart.get(cl);
-
-            if (currentVal + 1 >= limit) {
-                takeNextPartOfIdentifiers(cl, transaction);
-            }
-
-            identifier = counter.incrementAndGet();
-
-            if (identifier > lastIdentifierOfPart.get(cl)) {
-                log.warn("Hi-Lo buffer exhausted for {}: generated id {} escaped its batch — refetch race suspected", cl
-                        .getName(), identifier);
-                throw new XdStorageException("Критический сбой Hi-Lo буфера Long: сгенерированный ID вышел за " +
-                        "пределы пачки!");
+            // ИСПРАВЛЕНИЕ ПО ПОИНТУ Г (Prefetch Policy): the prefetch = inside the
+            // head-scan/else branches below.
+            // THE HEAD-SKIP (v2 of the fix): the collision-scan = ONE SHOT per class
+            // per open — the FIRST allocation skips past the app-set-id-occupied head
+            // (the import-restored bases: the ids occupied WITHOUT the Hi-Lo
+            // bookkeeping = the counter record absent/stale). After the head = passed,
+            // the plain dense Hi-Lo resumes (the density/parity preserved — the
+            // stress-test contract). The per-allocation probe = the density breaker
+            // (the stress-test caught it: the mock probe = the gaps).
+            final boolean scan = Boolean.TRUE.equals(scanMode.get(cl));
+            if (scan) {
+                if (this.storage == null) {
+                    this.storage = storage;
+                }
+                // THE SCAN BRANCH: the prefetch BEFORE every increment (the density
+                // contract: the post-increment overflow = the lost id — the live-run
+                // 16000-vs-16161 gap), the occupied = skipped by the probe
+                long guard = 0;
+                while (true) {
+                    if (counter.get() + 1 >= lastIdentifierOfPart.get(cl)) {
+                        takeNextPartOfIdentifiers(cl, transaction);
+                    }
+                    identifier = counter.incrementAndGet();
+                    if (!idExists(cl, identifier, transaction)) {
+                        break;   // the free id lands
+                    }
+                    if (++guard > 1_000_000L) {
+                        throw new XdStorageException("Критический сбой Hi-Lo буфера Long: "
+                                + "перебор свободных ID превысил 1 000 000 итераций");
+                    }
+                }
+            } else {
+                // THE HEALTHY-BOOKKEEPING BRANCH = the original dense Hi-Lo
+                long currentVal = counter.get();
+                long limit = lastIdentifierOfPart.get(cl);
+                if (currentVal + 1 >= limit) {
+                    takeNextPartOfIdentifiers(cl, transaction);
+                }
+                identifier = counter.incrementAndGet();
+                if (identifier > lastIdentifierOfPart.get(cl)) {
+                    log.warn("Hi-Lo buffer exhausted for {}: id {} escaped its batch",
+                            cl.getName(), identifier);
+                    throw new XdStorageException("Критический сбой Hi-Lo буфера Long: сгенерированный ID вышел за " +
+                            "пределы пачки!");
+                }
             }
 
         } finally {
             locker.unlock();
         }
         return identifier;
+    }
+
+    /** The id-existence probe via the storage load (the id-index seek). The direct
+     *  lockIndexResource = NOT usable here: the generator runs INSIDE the caller's
+     *  insert (the index resource = already locked by this tx — the re-entrant
+     *  request = null, the live-run NPE). The load = goes through the services =
+     *  re-entrant-safe. */
+    private boolean idExists(final Class<?> cl, final long candidate,
+            final IXdStorageTransaction transaction) throws XdStorageException {
+        IXdStorageTransaction probeTx = transaction;
+        final boolean ownTx = probeTx == null;
+        if (ownTx) {
+            probeTx = services.getTransactionsManager().beginTransaction(3000);
+        }
+        try {
+            return storage.load(cl, candidate, probeTx) != null;
+        } catch (final io.github.xdstorage.exceptions.XdStorageException absent) {
+            return false;   // the absent id = the free candidate
+        } finally {
+            if (ownTx) {
+                services.getTransactionsManager().rollbackTransaction(probeTx);
+            }
+        }
     }
 
     private void initIdentifiers(final Class<?> cl, final IXdStorageTransaction tx) throws XdStorageException {
@@ -110,12 +169,16 @@ public class XdStorageLongIdGenerator implements IXdStorageIdGenerator {
                 XdStorageLongIdCounterRecord record = (XdStorageLongIdCounterRecord) resource.read(cl,
                         (XdStorageTransaction) transaction);
                 if (record == null) {
+                    // THE IMPORT-SHAPE: no bookkeeping while the ids may be occupied —
+                    // the head-scan mode for the first allocation
+                    scanMode.put(cl, Boolean.TRUE);
                     newLastIdentifierOfPart[0] = PART_OF_IDENTIFIERS;
                     record = new XdStorageLongIdCounterRecord();
                     record.setCl(cl);
                     record.setCounter(newLastIdentifierOfPart[0]);
                     resource.insert(record, (XdStorageTransaction) transaction);
                 } else {
+                    scanMode.put(cl, Boolean.FALSE);
                     newLastIdentifierOfPart[0] = record.getCounter() + PART_OF_IDENTIFIERS;
                     record.setCounter(newLastIdentifierOfPart[0]);
                     resource.update(record, (XdStorageTransaction) transaction);
