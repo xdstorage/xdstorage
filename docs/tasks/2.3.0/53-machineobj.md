@@ -60,6 +60,25 @@ engine objects) = missing.
 - [x] EMBEDDING.md gains the machine-object row (when to mark, what it changes) —
   § Cascade save, the machine-object boundary paragraph.
 
+## THE FOLLOW-UP (2026-12-18, the same session): THE B-TREE MARKING — ×5–7 WRITE SPEEDUP
+
+The maintainer's «пометь движковые объекты: дерево и полнотекстовый поиск. А потом
+снять замеры»: `XdStorageBTree` + `XdStorageBTreeNode` marked @XdStorageMachineObject
+(the FTS catalogue = already flagged). THE MEASURED (300×1 saves, 3 runs, reproducible):
+
+| Режим | До пометки | После | Ускорение |
+|---|---|---|---|
+| OFF | 25.8 rec/s | 137.8–142.5 | ×5.5 |
+| JOURNAL | 27.6 rec/s | 180.6–186.1 | ×6.7 |
+| FULL | 26.9 rec/s | 188.0–189.8 | ×7.0 |
+
+**THE 43-SIDEWALL REVISION:** the «~38 ms/commit atomic-commit durability price» =
+NOT the fsync cost — it was the CASCADE+FK OVERHEAD on the B-tree entities riding
+the public save path (5 call sites: the search trees ×3, the BTree index resource,
+the FK resource). The machine flag = the wall REMOVED. FULL ≥ JOURNAL ≥ OFF now
+(the fsync = the noise at this level). The referees: the pins 15/0, the estate
+2294/0/0 + tools 63/0/0.
+
 ## References
 
 - [47 FTS](47-fts-fulltext.md) — the v2.1 one-document catalogue (the dissolved

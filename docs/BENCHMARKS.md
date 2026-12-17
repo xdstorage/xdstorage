@@ -262,6 +262,23 @@ operational context only. The full set:
 [`docs/perf/bench220-final-2026-12/`](perf/bench220-final-2026-12/) (the claims
 re-statement table ×20 included).
 
+## The machine-object marking (53-MACHINEOBJ, 2026-12-18)
+
+The B-tree entities (`XdStorageBTree` + `XdStorageBTreeNode`) + the FTS catalogue
+marked `@XdStorageMachineObject` — the cascade/FK skip on the engine machinery:
+
+| Режим durableWrites | До пометки (rec/s, 300×1 saves) | После | Δ |
+|---|---|---|---|
+| OFF | 25.8 | 137.8–142.5 | ×5.5 |
+| JOURNAL (durableJournal=true) | 27.6 | 180.6–186.1 | ×6.7 |
+| FULL (durableWrites=true) | 26.9 | 188.0–189.8 | ×7.0 |
+
+**The 43-SIDEWALL «~38 ms/commit atomic-commit durability price» = REVISED:** it
+was the CASCADE+FK overhead on the B-tree entities (the public save path, 5 call
+sites), not the fsync. The wall = removed by the machine flag. The instruments:
+the in-process probe (the 300 sequential save/commit cycles, the 3 runs), the
+estate 2294/0/0 = the correctness referee.
+
 ## The evidence dirs
 
 - [`docs/perf/bench-215-2026-12/`](perf/bench-215-2026-12/) — the v2.1.5 side
