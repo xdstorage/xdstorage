@@ -2010,25 +2010,8 @@ class XdStorage implements IXdFileStorage {
      * main carries the interface contract ahead of it. The loud refusal = the honest
      * placeholder (the agents see the tool, try it, get the named state — not the
      * silent nothing). */
-    @Override
-    public List<io.github.xdstorage.search.fts.api.XdStorageFullTextHit> searchFullText(
-            final Class<?> clazz, final String query, final IXdStorageTransaction tx,
-            final int limit) throws XdStorageException {
-        throw new XdStorageException("the full-text search is not yet enabled on this base"
-                + " (47 FTS: the implementation = on the branch bench/fts-47-qwen, the release"
-                + " pending) — the class " + clazz.getSimpleName() + ", the query '" + query + "'");
-    }
 
     /** 47 FTS: the strict-AND overload. See {@link #searchFullText(Class, String,
      * IXdStorageTransaction, int)} — the same not-enabled state. */
-    @Override
-    public List<io.github.xdstorage.search.fts.api.XdStorageFullTextHit> searchFullText(
-            final Class<?> clazz, final String query, final IXdStorageTransaction tx,
-            final int limit, final boolean requireAllTerms) throws XdStorageException {
-        throw new XdStorageException("the full-text search is not yet enabled on this base"
-                + " (47 FTS: the implementation = on the branch bench/fts-47-qwen, the release"
-                + " pending) — the class " + clazz.getSimpleName() + ", the query '" + query
-                + "', requireAllTerms=" + requireAllTerms);
-    }
 
 }
