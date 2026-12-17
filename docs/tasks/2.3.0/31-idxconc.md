@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][IDXCONC] The concurrent index reads — the narrow MULTIREAD remnants: the fold-window read races and the mount's maintenance policy (defer vs refuse), the last XPROC read-side remnant"
 labels: [2.3.0-train, engine, reliability]
-status: open (filed 2026-12-11 from the MULTIREAD 28 second pass — the version-mix misdiagnosis corrected; the deep …)
+status: done (BOTH LEGS LANDED: the defer-scan leg 2026-12-14 (the mount serves the torn/misordered tree by the honest scan, the zero rebuild writes, the pins XdStorageDeferredScanMountTest); the fold-window leg 2026-12-18 (feature/readcommit-51): THE ANALYSIS = the fold writes = the atomic rename (the data/index bases = physically safe), THE WINDOW = the search-index journal replace mid-read (the mount's transient IOException = the loud false «cannot be replayed» — the 48-IDXJREPLAY shape) → THE MITIGATION = the mount-mode retry 3×100ms (replaySearchIndexJournal wrapper) + THE JOURNAL-STATE MATRIX PINS (XdStorageFoldWindowRetryPinTest: the missing/restored/torn-tail/corrupt cells — the mount survives all four, the tolerant reader never dies on the content, the loud = only the IO failures). The estate 2290/0/0. Filed 2026-12-11
 ---
 
 > open (filed 2026-12-11 from the MULTIREAD 28 second pass — the version-mix misdiagnosis corrected;
@@ -34,8 +34,11 @@ beside the writer. Two narrow remnants stay, now precisely diagnosed:
 
 ## Acceptance
 
-- [ ] The fold's write pattern analyzed and documented (the atomicity proof or the
-      window measured); the mitigation implemented if the proof fails.
+- [x] The fold's write pattern analyzed and documented (the atomicity proof: the
+      writes = XdStorageAtomicFile.writeReplacing = the atomic rename — the
+      fragments/bases = physically safe); THE WINDOW = the search-index journal
+      replace mid-read → the mitigation landed (the mount-mode retry 3×100 ms
+      + the journal-state matrix pins A–D).
 - [x] The mount's maintenance policy = the decision recorded (the refuse stays or the
       defer lands) with the pins. — THE DEFER LANDED (2026-12-14, the owner's
       «делай по defer-scan» from 2026-12-13): the mount answers the torn/misordered
