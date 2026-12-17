@@ -26,6 +26,20 @@ cd "$HERE"
 JAR="tools/xdstorage-tools/target/xdstorage-tools-*.jar"
 ls $JAR >/dev/null 2>&1 || { echo "the tools jar missing — build it: mvn -f tools/xdstorage-tools package -DskipTests" >&2; exit 3; }
 
+# ── STALE-SHADE GUARD (47 FTS round, 2026-12-17): the tools jar SHADES the engine
+#    classes — an engine rebuild without `clean package` leaves the STALE engine
+#    inside (the live finding: the FTS hook silently absent from the service).
+#    The zip entry dates lie; the mtime comparison = the honest tripwire.
+ENG_JAR=$(ls -t ~/.m2/repository/io/github/xdstorage/xdstorage/*/xdstorage-*.jar 2>/dev/null | grep -v sources | head -1)
+TOOL_JAR=$(ls $JAR 2>/dev/null | head -1)
+if [ -n "$ENG_JAR" ] && [ -n "$TOOL_JAR" ] && [ "$ENG_JAR" -nt "$TOOL_JAR" ]; then
+  echo "⚠ STALE-SHADE: the engine jar ($ENG_JAR) is NEWER than the tools jar ($TOOL_JAR)." >&2
+  echo "  The services would run the OLD embedded engine. Rebuild first:" >&2
+  echo "    mvn -f tools/xdstorage-tools clean package -DskipTests" >&2
+  echo "  Override: STALE_SHADE_ALLOW=1 $0 ..." >&2
+  [ "${STALE_SHADE_ALLOW:-0}" = "1" ] || exit 4
+fi
+
 export MCP_WRITE_URL="http://127.0.0.1:${SIDECAR_PORT}/write"
 FULL_CP="$(ls $JAR):tools/xdstorage-tools/target/test-classes:examples/task-manager/target/classes:$(cat examples/task-manager/target/cp.txt 2>/dev/null || echo '')"
 

@@ -55,10 +55,14 @@ public class XdStorageStringTermsLeaf {
     }
 
     /** The document embed: the forms join the root's vocabulary, the posting lands.
-     *  The in-memory mutation; the caller persists the catalogue once per batch. */
-    public void addDocument(Object objectId, Object object, Set<String> forms) {
+     *  The in-memory mutation; the caller persists the catalogue once per batch.
+     *  The fqcn = THE ENTITY class (not the wrapper — the load() before-image
+     *  carries the generated wrapper class, and a wrapper-fqcn posting = the
+     *  unresolvable document: the status and the find silently dropped it; the
+     *  live-run finding 2026-12-17). */
+    public void addDocument(Object objectId, String entityFqcn, Set<String> forms) {
         words.addAll(forms);
-        documents.put(String.valueOf(objectId), object.getClass().getName());
+        documents.put(String.valueOf(objectId), entityFqcn);
     }
 
     /** The posting removal. Returns true when the posting was removed. */

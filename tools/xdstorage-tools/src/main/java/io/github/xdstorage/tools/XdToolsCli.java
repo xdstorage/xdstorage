@@ -17,6 +17,7 @@ import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.XdStorageProvider;
 import io.github.xdstorage.XdStorageVerifyReport;
 import io.github.xdstorage.agent.XdAgentStore;
+import io.github.xdstorage.transaction.IXdStorageTransaction;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -77,6 +78,8 @@ public final class XdToolsCli {
                     return describe(positional, json);
                 case "import-data":
                     return importData(positional);
+                case "fts-rebuild":
+                    return ftsRebuild(positional);
                 case "export-data":
                     return exportData(positional);
                 case "export-json":
@@ -194,17 +197,108 @@ public final class XdToolsCli {
         return 0;
     }
 
+    /** 47 FTS (2026-12-17): {@code fts-rebuild <folder> [--batch=N]} — the bulk
+     *  re-embed: the FTS-declaring classes (per the MODEL inventory + the tools'
+     *  entities classpath) load fully and update() in batches — the index rebuilds
+     *  from the data (the analyzer/tokenizer change migration, the stale-index heal). */
+    private int ftsRebuild(final List<String> positional) throws Exception {
+        int batch = 50;
+        String folder = null;
+        for (final String arg : positional) {
+            if (arg.startsWith("--batch=")) {
+                batch = Integer.parseInt(arg.substring("--batch=".length()));
+            } else if (folder == null) {
+                folder = arg;
+            }
+        }
+        if (folder == null) {
+            System.err.println("usage: fts-rebuild <folder> [--batch=N]");
+            return 2;
+        }
+        final Map<String, Object> model = io.github.xdstorage.agent.XdAgentStore.describe(
+                java.nio.file.Paths.get(folder));
+        if (model == null) {
+            System.err.println("fts-rebuild: no MODEL.yaml in " + folder);
+            return 2;
+        }
+        final List<String> ftsClasses = new ArrayList<>();
+        for (final Object entry : castList(model.get("classes"))) {
+            final Map<String, Object> declared = (Map<String, Object>) entry;
+            final Object fqcn = declared.get("class");
+            if (fqcn == null || declared.get("note") != null) {
+                continue;   // the unknown-classpath rows
+            }
+            try {
+                final Class<?> cl = Class.forName(fqcn.toString());
+                if (!io.github.xdstorage.utils.XdStorageObjectUtils.getClassInfo(cl)
+                        .getFtsFields().isEmpty()) {
+                    ftsClasses.add(fqcn.toString());
+                }
+            } catch (final ClassNotFoundException skip) {
+                // not on the tools' classpath — the entities must ship in the jar
+            }
+        }
+        if (ftsClasses.isEmpty()) {
+            System.out.println("fts-rebuild: no FTS-declaring classes found");
+            return 0;
+        }
+        IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage(
+                "fts-rebuild-" + System.nanoTime(), folder, 128,
+                io.github.xdstorage.serialization.FilesFormat.YAML);
+        try {
+            for (final String fqcn : ftsClasses) {
+                final Class<?> cl = Class.forName(fqcn);
+                final long t0 = System.currentTimeMillis();
+                int done = 0;
+                IXdStorageTransaction tx = storage.beginTransaction();
+                int inBatch = 0;
+                for (final Object record : storage.load(cl, tx)) {
+                    storage.update(record);
+                    done++;
+                    inBatch++;
+                    if (inBatch >= batch) {
+                        storage.commitTransaction(tx);
+                        tx = storage.beginTransaction();
+                        inBatch = 0;
+                        System.out.println("  " + fqcn + ": " + done + " re-embedded...");
+                    }
+                }
+                if (inBatch > 0) {
+                    storage.commitTransaction(tx);
+                } else {
+                    storage.rollbackTransaction(tx);
+                }
+                final io.github.xdstorage.fts.XdStorageFullTextStatus status = storage.fullTextStatus(cl);
+                System.out.println("fts-rebuild: " + fqcn + " — " + done + " record(s) in "
+                        + (System.currentTimeMillis() - t0) / 1000 + "s → " + status.getState()
+                        + " documents=" + status.getDocumentCount());
+            }
+        } finally {
+            storage.shutdown();
+        }
+        return 0;
+    }
+
     /** 47 FTS round (2026-12-17): {@code import-data <folder> <export-json>} — the
      *  record-level restore of an export-data snapshot. The ids are preserved, the
      *  saves ride the engine path (the FTS auto-embeds). The folder must be writable
      *  and NOT open elsewhere (the exclusive lock = the engine's). */
     private int importData(final List<String> positional) throws Exception {
-        if (positional.size() != 2) {
-            System.err.println("usage: import-data <folder> <export-json>");
+        int batch = 50;
+        String jsonFile = null;
+        for (final String arg : positional) {
+            if (arg.startsWith("--batch=")) {
+                batch = Integer.parseInt(arg.substring("--batch=".length()));
+            } else if (jsonFile == null && arg.endsWith(".json")) {
+                jsonFile = arg;
+            }
+        }
+        if (positional.size() < 2 || jsonFile == null) {
+            System.err.println("usage: import-data <folder> <export-json> [--batch=N]");
             return 2;
         }
         final String json = new String(java.nio.file.Files.readAllBytes(
-                java.nio.file.Paths.get(positional.get(1))), java.nio.charset.StandardCharsets.UTF_8);
+                java.nio.file.Paths.get(jsonFile)), java.nio.charset.StandardCharsets.UTF_8);
         @SuppressWarnings("unchecked")
         final Map<String, Object> export = (Map<String, Object>) io.github.xdstorage.agent.XdAgentJson.parse(json);
         if (export == null || export.get("classes") == null) {
@@ -215,9 +309,9 @@ public final class XdToolsCli {
                 "tools-import-" + System.nanoTime(), positional.get(0), 128,
                 io.github.xdstorage.serialization.FilesFormat.YAML);
         try {
-            final Map<String, Object> report = XdAgentAccess.importData(storage, positional.get(0), export);
+            final Map<String, Object> report = XdAgentAccess.importData(storage, positional.get(0), export, batch);
             System.out.println("import-data done: " + report.get("total") + " record(s) — "
-                    + report.get("classes"));
+                    + report.get("classes") + " failures=" + report.get("failures"));
             // 47 FTS self-check: the saves must have built the trie — the honest
             // per-class verdict right in the import output
             for (final Map<String, Object> clazz : castList(export.get("classes"))) {
@@ -381,6 +475,8 @@ public final class XdToolsCli {
         System.err.println("  export-data <folder> <out> the RECORDS as JSON (per class, a snapshot read)");
         System.err.println("  import-data <folder> <export-json> the record-level restore"
                 + " (the ids preserved, the FTS embeds)");
+        System.err.println("  fts-rebuild <folder> [--batch=N] the bulk re-embed of the"
+                + " FTS-declaring classes (the analyzer-change migration)");
         System.err.println("  export-json <folder> <out> the inspection as a JSON file");
         System.err.println("  backup <src> <dest>        the quiesced self-contained copy");
         System.err.println("  recipe <folder>            the recovery recipe for the detected state");
