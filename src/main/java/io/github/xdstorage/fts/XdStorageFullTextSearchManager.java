@@ -27,6 +27,9 @@ import java.util.concurrent.locks.ReentrantLock;
  *  writes. */
 public class XdStorageFullTextSearchManager {
 
+    private static final org.slf4j.Logger log =
+            org.slf4j.LoggerFactory.getLogger(XdStorageFullTextSearchManager.class);
+
     private final ReentrantLock lock = new ReentrantLock();
 
     private final IXdFileStorage storage;
@@ -96,6 +99,7 @@ public class XdStorageFullTextSearchManager {
             return;
         }
         final Object objectId = clInfo.getIdField().get(object);
+        final String entityFqcn = XdStorageObjectUtils.getEntityClass(object.getClass()).getName();
 
         final XdStorageStringTermsCatalogue catalogue = getOrCreateTermsCatalogue();
         final XdStorageFullTextAnalyzer analyzer = XdStorageFullTextAnalyzer.getInstance();
@@ -108,7 +112,7 @@ public class XdStorageFullTextSearchManager {
                 for (final Map.Entry<String, java.util.Set<String>> root
                         : analyzer.analyzeByRoot(text).entrySet()) {
                     final XdStorageStringTermsLeaf leaf = catalogue.getOrCreateRoot(root.getKey());
-                    leaf.addDocument(objectId, object, root.getValue());
+                    leaf.addDocument(objectId, entityFqcn, root.getValue());
                     mutated = true;
                 }
             }
@@ -118,9 +122,53 @@ public class XdStorageFullTextSearchManager {
         }
     }
 
+    /** THE ATOMIC RE-INDEX (v2.1.1, the live-run fix 2026-12-17): the old
+     *  delete()+insert() pair staged THE SAME catalogue resource TWICE in one
+     *  tx — the committed state kept the retraction but lost the re-embed
+     *  (the rebuild-walk replica: 3 docs → 0). Now: one in-memory pass (the
+     *  old roots out, the new roots in, the forms updated), ONE persist. */
     public void update(Object oldObject, Object newObject) throws XdStorageException {
-        delete(oldObject);
-        insert(newObject);
+        final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(newObject.getClass());
+        if (clInfo.getFtsFields().isEmpty()) {
+            return;
+        }
+        final Object objectId = clInfo.getIdField().get(newObject);
+        // THE ENTITY CLASS (the wrapper-fix): the before-image load carries the
+        // generated wrapper class — the postings must name the ENTITY
+        final String entityFqcn = XdStorageObjectUtils.getEntityClass(newObject.getClass()).getName();
+        final XdStorageFullTextAnalyzer analyzer = XdStorageFullTextAnalyzer.getInstance();
+        final XdStorageStringTermsCatalogue catalogue = peekCatalogue();
+        if (catalogue == null) {
+            return;
+        }
+        boolean mutated = false;
+        // the old roots out (the walk-only retraction)
+        if (oldObject != null) {
+            for (final XdStorageObjectField field : clInfo.getFtsFields().values()) {
+                for (final String text : textsOf(field.get(oldObject))) {
+                    for (final String stem : analyzer.analyze(text)) {
+                        final XdStorageStringTermsLeaf leaf = catalogue.getRoot(stem);
+                        if (leaf != null && leaf.removeDocument(objectId)) {
+                            mutated = true;
+                        }
+                    }
+                }
+            }
+        }
+        // the new roots in
+        for (final XdStorageObjectField field : clInfo.getFtsFields().values()) {
+            for (final String text : textsOf(field.get(newObject))) {
+                for (final Map.Entry<String, java.util.Set<String>> root
+                        : analyzer.analyzeByRoot(text).entrySet()) {
+                    final XdStorageStringTermsLeaf leaf = catalogue.getOrCreateRoot(root.getKey());
+                    leaf.addDocument(objectId, entityFqcn, root.getValue());
+                    mutated = true;
+                }
+            }
+        }
+        if (mutated) {
+            storage.update(catalogue);   // the single persist
+        }
     }
 
     public void delete(Object object) throws XdStorageException {

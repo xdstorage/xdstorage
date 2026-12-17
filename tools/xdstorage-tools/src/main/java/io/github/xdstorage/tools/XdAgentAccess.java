@@ -231,17 +231,29 @@ public final class XdAgentAccess {
      *  surface): the caller vouches for the folder and the payload. */
     public static Map<String, Object> importData(final IXdFileStorage storage, final String folder,
                                                  final Map<String, Object> export) {
+        return importData(storage, folder, export, 50);
+    }
+
+    /** The batch form (47 FTS round, 2026-12-17): ONE transaction per batch of the
+     *  records — the per-record commit cost = the bulk-restore wall (the 914-record
+     *  restore at the batch 50 = minutes, at the batch 1 = ~1 s/record). The failed
+     *  record aborts ITS batch; the batches after it still run; the failures land in
+     *  the report (the class, the record index, the cause). */
+    public static Map<String, Object> importData(final IXdFileStorage storage, final String folder,
+                                                 final Map<String, Object> export, final int batchSize) {
         try {
-            return importDataChecked(storage, folder, export);
+            return importDataChecked(storage, folder, export, Math.max(1, batchSize));
         } catch (final Exception failure) {
             throw asRuntime(failure);
         }
     }
 
     private static Map<String, Object> importDataChecked(final IXdFileStorage storage, final String folder,
-                                                         final Map<String, Object> export) throws Exception {
+                                                         final Map<String, Object> export,
+                                                         final int batchSize) throws Exception {
         final Map<String, Object> answer = new HashMap<>();
         final List<Map<String, Object>> classReports = new ArrayList<>();
+        final List<Map<String, Object>> failures = new ArrayList<>();
         int total = 0;
         for (final Map<String, Object> clazz : castList(export.get("classes"))) {
             final String className = String.valueOf(clazz.get("class"));
@@ -261,7 +273,11 @@ public final class XdAgentAccess {
             }
             int saved = 0;
             // the export shape: items = the records list, records = the count
-            for (final Map<String, Object> recordMap : castList(clazz.get("items"))) {
+            final List<Map<String, Object>> items = castList(clazz.get("items"));
+            IXdStorageTransaction batchTx = storage.beginTransaction();
+            int inBatch = 0;
+            for (int recordIndex = 0; recordIndex < items.size(); recordIndex++) {
+                final Map<String, Object> recordMap = items.get(recordIndex);
                 final Object record = cl.getDeclaredConstructor().newInstance();
                 // THE EXPORT SHAPE (the live round 2026-12-17): the items = the
                 // wrappers {recordClass, fields:{name: {type, value}|{collection:...}}}
@@ -290,15 +306,33 @@ public final class XdAgentAccess {
                     }
                     setter.invoke(record, value);
                 }
-                final IXdStorageTransaction tx = storage.beginTransaction();
                 try {
                     storage.save(record);
-                    storage.commitTransaction(tx);
                     saved++;
+                    inBatch++;
+                    if (inBatch >= batchSize) {
+                        storage.commitTransaction(batchTx);
+                        batchTx = storage.beginTransaction();
+                        inBatch = 0;
+                    }
                 } catch (final Exception saveFailure) {
-                    storage.rollbackTransaction(tx);
-                    throw saveFailure;
+                    // the failed record aborts ITS batch (the honest restore: the
+                    // caller sees the class, the record index and the cause; the
+                    // batches after it still run)
+                    storage.rollbackTransaction(batchTx);
+                    batchTx = storage.beginTransaction();
+                    inBatch = 0;
+                    final Map<String, Object> failure = new HashMap<>();
+                    failure.put("class", className);
+                    failure.put("recordIndex", Integer.valueOf(recordIndex));
+                    failure.put("cause", String.valueOf(saveFailure.getMessage()));
+                    failures.add(failure);
                 }
+            }
+            if (inBatch > 0) {
+                storage.commitTransaction(batchTx);
+            } else {
+                storage.rollbackTransaction(batchTx);
             }
             total += saved;
             final Map<String, Object> report = new HashMap<>();
@@ -309,6 +343,7 @@ public final class XdAgentAccess {
         answer.put("folder", folder);
         answer.put("total", Integer.valueOf(total));
         answer.put("classes", classReports);
+        answer.put("failures", failures);
         return answer;
     }
 

@@ -143,17 +143,31 @@ public final class XdStorageFullTextAnalyzer {
             return Collections.emptyList();
         }
         Set<String> terms = new LinkedHashSet<>();
-        // Tokenize: extract unicode-letter/digit sequences
-        // (the tokenizer preserves numbers as terms — "123" stays "123")
-        StringTokenizer tokenizer = new StringTokenizer(text);
-        while (tokenizer.hasMoreTokens()) {
-            String token = tokenizer.nextToken();
+        for (final String token : splitTokens(text)) {
             String term = tokenizeTerm(token);
             if (term != null) {
                 terms.add(term);
             }
         }
         return new ArrayList<>(terms);
+    }
+
+    /** 47 FTS v2 tokenization (the live-run fix, 2026-12-17): the token boundary =
+     *  ANY non-letter/digit RUN, not just the whitespace — the markdown paths, the
+     *  refs and the versions used to glue into the garbage roots («фазу/фикс-блок»,
+     *  «id=1613»); now they split honestly («фазу», «фикс», «блок», «id», «1613»).
+     *  The numbers inside split too («2.3.0» → 2, 3, 0 — the searchable parts). */
+    private static final java.util.regex.Pattern TOKEN_BOUNDARY =
+            java.util.regex.Pattern.compile("[^\\p{L}\\p{N}]+");
+
+    private static List<String> splitTokens(final String text) {
+        final List<String> tokens = new ArrayList<>();
+        for (final String token : TOKEN_BOUNDARY.split(text)) {
+            if (!token.isEmpty()) {
+                tokens.add(token);
+            }
+        }
+        return tokens;
     }
 
     /**
@@ -265,9 +279,7 @@ public final class XdStorageFullTextAnalyzer {
             return java.util.Collections.emptyMap();
         }
         final java.util.Map<String, java.util.Set<String>> byRoot = new java.util.LinkedHashMap<>();
-        final StringTokenizer tokenizer = new StringTokenizer(text);
-        while (tokenizer.hasMoreTokens()) {
-            final String token = tokenizer.nextToken();
+        for (final String token : splitTokens(text)) {
             final String core = stripNonAlpha(token);
             if (core.isEmpty()) {
                 continue;

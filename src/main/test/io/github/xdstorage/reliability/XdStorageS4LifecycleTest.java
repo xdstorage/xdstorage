@@ -118,7 +118,9 @@ public class XdStorageS4LifecycleTest {
         assertEquals(15, defaults.getWorkerPoolSize());
         assertFalse(defaults.isDurableWrites());
         assertFalse(defaults.isAcceptMissingEofSentinel());
-        assertFalse(defaults.isDaemonWorkerThreads());
+        // 47 FTS round (2026-12-17): the default FLIPPED to true — the forgotten
+        // shutdown() no longer hangs the plain embedded main (the live-run finding)
+        assertTrue(defaults.isDaemonWorkerThreads());
         assertFalse(defaults.isRegisterShutdownHook());
     }
 

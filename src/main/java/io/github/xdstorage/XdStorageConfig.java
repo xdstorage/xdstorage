@@ -289,7 +289,12 @@ public final class XdStorageConfig {
 
         private boolean durableWrites = false;
         private boolean acceptMissingEofSentinel = false;
-        private boolean daemonWorkerThreads = false;
+        /** S-4 (flipped to TRUE, 2026-12-17): the forgotten shutdown() no longer
+         *  hangs the plain embedded main (the live-run finding: the plain main
+         *  never exited — the non-daemon idle pool blocked the JVM exit). The
+         *  explicit-shutdown discipline stays the contract; the daemon = the
+         *  safety net, not the replacement. */
+        private boolean daemonWorkerThreads = true;
         private boolean allowForeignClasses = false;
         private boolean registerShutdownHook = false;
         private int workerPoolSize = 15;

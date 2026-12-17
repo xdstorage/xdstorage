@@ -83,7 +83,8 @@ public class XdStorageFullTextAnalyzerTest {
     @DisplayName("числа сохраняются как термы (включая точечные версии)")
     public void numbersPreserved() {
         assertEquals(Arrays.asList("2", "100"), analyzer.analyze("2 100"));
-        assertEquals(Arrays.asList("2.3.0"), analyzer.analyze("2.3.0"));
+        // 47 FTS v2: the versions split honestly (was [2.3.0] — the dot-glued garbage)
+        assertEquals(Arrays.asList("2", "3", "0"), analyzer.analyze("2.3.0"));
     }
 
     @Test
@@ -106,6 +107,22 @@ public class XdStorageFullTextAnalyzerTest {
     @DisplayName("дубликаты слов схлопываются, регистр не важен")
     public void duplicatesCollapseCaseInsensitive() {
         assertEquals(Arrays.asList("журна"), analyzer.analyze("журнал ЖУРНАЛ Журнал"));
+    }
+
+    @Test
+    @DisplayName("слэши/равно/точки режут токены: пути и ссылки без мусорных корней")
+    public void punctuationBoundariesSplit() {
+        // 47 FTS v2 (the live-run fix): «фазу/фикс-блок» = the garbage root before
+        assertEquals(Arrays.asList("фаз", "фикс", "блок"), analyzer.analyze("фазу/фикс-блок"));
+        assertEquals(Arrays.asList("id", "1613"), analyzer.analyze("id=1613"));
+        assertEquals(Arrays.asList("branch", "2", "3", "0"), analyzer.analyze("branch:2.3.0"));
+        // the analyzeByRoot: the same boundary for the per-word grouping
+        final java.util.Map<String, java.util.Set<String>> byRoot =
+                analyzer.analyzeByRoot("журнал/чекпоинт");
+        assertEquals(new java.util.LinkedHashSet<>(Arrays.asList("журнал")),
+                byRoot.get("журна"));
+        assertEquals(new java.util.LinkedHashSet<>(Arrays.asList("чекпоинт")),
+                byRoot.get("чекпоинт"));
     }
 
     @Test
