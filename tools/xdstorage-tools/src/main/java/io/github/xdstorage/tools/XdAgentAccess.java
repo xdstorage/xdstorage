@@ -147,9 +147,16 @@ public final class XdAgentAccess {
                         storage.find(cl, null, queryText, limit, requireAllTerms, tx);
                 final List<Map<String, Object>> out = new ArrayList<>();
                 for (final io.github.xdstorage.fts.XdStorageStringTermsHit hit : hits) {
+                    // v3 «карточка знаний» (the maintainer's format): the id, the title,
+                    // the words with the per-doc counts, the tags, the sentences — the
+                    // compact hit for the context-limited models (the body = NOT here;
+                    // load it by the id when needed)
                     final Map<String, Object> h = new HashMap<>();
                     h.put("id", String.valueOf(hit.getObjectId()));
-                    h.put("words", hit.getWords());
+                    h.put("title", hit.getTitle());
+                    h.put("words", hit.getWordCounts());
+                    h.put("tags", hit.getTags());
+                    h.put("sentences", hit.getSentences());
                     out.add(h);
                 }
                 final Map<String, Object> answer = new HashMap<>();

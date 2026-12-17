@@ -75,10 +75,15 @@ public class XdStorageFullTextSearchManager {
 
         final XdStorageStringTermsHit.Builder hitsBuilder = XdStorageStringTermsHit.builder();
         if (catalogue != null) {
+            // the matched forms per stem — the card material (v3)
+            final Map<String, java.util.Set<String>> matchedForms = new java.util.LinkedHashMap<>();
             for (final String stem : analyzer.analyze(searchText)) {
                 final XdStorageStringTermsLeaf leaf = catalogue.getRoot(stem);
                 if (leaf == null) {
                     continue;
+                }
+                if (!leaf.getWords().isEmpty()) {
+                    matchedForms.put(stem, leaf.getWords());
                 }
                 for (final Map.Entry<String, String> entry : leaf.getDocuments().entrySet()) {
                     final Object document = resolveDocument(storage, entry.getKey(), entry.getValue());
@@ -87,8 +92,122 @@ public class XdStorageFullTextSearchManager {
                     }
                 }
             }
+            // v3 «карточка знаний»: the id + the title (the slug) + the matched words
+            // with the per-document counts + the tags + the sentences — the compact
+            // hit for the context-limited models (the maintainer's format)
+            final List<XdStorageStringTermsHit> hits = hitsBuilder.build();
+            for (final XdStorageStringTermsHit hit : hits) {
+                enrichCard(hit, hit.getObject(), matchedForms);
+            }
+            return hits;
         }
         return hitsBuilder.build();
+    }
+
+    /** The hit-card enrichment (v3): the title = the slug (the getter probe), the
+     *  tags = the entity's tags, the word counts = the form occurrences in THIS
+     *  document's FTS fields, the sentences = the matched-form sentences (the cap
+     *  5). All = the light reflection over the entity contract (the getters). */
+    private void enrichCard(final XdStorageStringTermsHit hit, final Object document,
+            final Map<String, java.util.Set<String>> matchedForms) {
+        hit.setTitle(probeString(document, "getSlug", "getTitle", "getName"));
+        if (hit.getTitle() == null) {
+            hit.setTitle(String.valueOf(hit.getObjectId()));
+        }
+        final java.util.List<String> tags = probeTags(document);
+        if (tags != null) {
+            hit.setTags(tags);
+        }
+        final List<String> texts = new ArrayList<>();
+        final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(document.getClass());
+        for (final XdStorageObjectField field : clInfo.getFtsFields().values()) {
+            for (final String text : textsOf(field.get(document))) {
+                texts.add(text);
+            }
+        }
+        // the word counts: the form occurrences across THIS document's FTS fields
+        final Map<String, Integer> counts = new java.util.LinkedHashMap<>();
+        for (final java.util.Set<String> forms : matchedForms.values()) {
+            for (final String form : forms) {
+                int n = 0;
+                for (final String text : texts) {
+                    n += countForm(text, form);
+                }
+                if (n > 0) {
+                    counts.put(form, n);
+                }
+            }
+        }
+        hit.setWordCounts(counts);
+        // the sentences: the matched-form sentences, deduped, capped at 5
+        final java.util.Set<String> sentences = new java.util.LinkedHashSet<>();
+        for (final String text : texts) {
+            for (final String sentence : text.split("(?<=[.!?…])\\s+")) {
+                if (sentences.size() >= 5) {
+                    break;
+                }
+                final String lower = sentence.toLowerCase(java.util.Locale.ENGLISH);
+                for (final java.util.Set<String> forms : matchedForms.values()) {
+                    for (final String form : forms) {
+                        if (XdStorageFullTextAnalyzer.splitTokens(lower).contains(form)) {
+                            sentences.add(sentence.trim());
+                        }
+                    }
+                }
+            }
+        }
+        hit.setSentences(new ArrayList<>(sentences));
+    }
+
+    /** The occurrences of the form in the text (the token-exact, case-insensitive). */
+    private static int countForm(final String text, final String form) {
+        int n = 0;
+        for (final String token : XdStorageFullTextAnalyzer.splitTokens(
+                text.toLowerCase(java.util.Locale.ENGLISH))) {
+            if (token.equals(form)) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** The first non-null String getter result (the entity-contract probe). The
+     *  method = resolved on the ENTITY class (the document = possibly the generated
+     *  wrapper — the before-image load); the invoke = fine (the inheritance). */
+    private static String probeString(final Object document, final String... getters) {
+        final Class<?> entity = XdStorageObjectUtils.getEntityClass(document.getClass());
+        for (final String getter : getters) {
+            try {
+                final Object value = entity.getMethod(getter).invoke(document);
+                if (value instanceof String && !((String) value).isEmpty()) {
+                    return (String) value;
+                }
+            } catch (final Exception ignored) {
+                // the next probe
+            }
+        }
+        return null;
+    }
+
+    /** The entity's tags (the List<String> via getTags), else null. */
+    @SuppressWarnings("unchecked")
+    private static java.util.List<String> probeTags(final Object document) {
+        try {
+            final Object value = XdStorageObjectUtils.getEntityClass(document.getClass())
+                    .getMethod("getTags").invoke(document);
+            if (value instanceof java.util.List) {
+                final java.util.List<String> out = new ArrayList<>();
+                for (final Object item : (java.util.List<Object>) value) {
+                    if (item != null) {
+                        out.add(String.valueOf(item));
+                    }
+                }
+                return out;
+            }
+        } catch (final Exception ignored) {
+            // the no-tags entity
+        }
+        return null;
     }
 
     public void insert(Object object) throws XdStorageException {

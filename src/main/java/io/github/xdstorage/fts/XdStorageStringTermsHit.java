@@ -11,6 +11,15 @@ public final class XdStorageStringTermsHit {
 
     private final Object object;
 
+    /** 47 FTS v3 «карточка знаний» (the maintainer's format, 2026-12-17): the
+     *  compact hit for the context-limited models — not the whole body: the id,
+     *  the title (the slug), the matched words with the per-document counts,
+     *  the tags, the sentences containing the matches. */
+    private String title;
+    private Map<String, Integer> wordCounts = new LinkedHashMap<>();
+    private List<String> tags = new ArrayList<>();
+    private List<String> sentences = new ArrayList<>();
+
     public static Builder builder() {
         return new Builder();
     }
@@ -30,6 +39,38 @@ public final class XdStorageStringTermsHit {
 
     public Object getObject() {
         return object;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public Map<String, Integer> getWordCounts() {
+        return wordCounts;
+    }
+
+    public void setWordCounts(Map<String, Integer> wordCounts) {
+        this.wordCounts = wordCounts;
+    }
+
+    public List<String> getTags() {
+        return tags;
+    }
+
+    public void setTags(List<String> tags) {
+        this.tags = tags;
+    }
+
+    public List<String> getSentences() {
+        return sentences;
+    }
+
+    public void setSentences(List<String> sentences) {
+        this.sentences = sentences;
     }
 
     public static final class Builder {
