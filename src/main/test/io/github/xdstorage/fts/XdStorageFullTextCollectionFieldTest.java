@@ -66,7 +66,7 @@ public class XdStorageFullTextCollectionFieldTest {
                     hitIds(storage.find(TaggedNote.class, null, "journal", 50, readTx)));
             assertEquals(Arrays.asList("note-1"),
                     hitIds(storage.find(TaggedNote.class, null, "recovery", 50, readTx)));
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }
@@ -89,7 +89,7 @@ public class XdStorageFullTextCollectionFieldTest {
             assertEquals(Arrays.asList("note-1"),
                     hitIds(storage.find(TaggedNote.class, null, "journal", 50, readTx)),
                     "the collection element indexed beside the String");
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }
@@ -110,7 +110,7 @@ public class XdStorageFullTextCollectionFieldTest {
             final IXdStorageTransaction readTx = storage.beginTransaction();
             assertEquals(Arrays.asList("note-1"),
                     hitIds(storage.find(SetNote.class, null, "checkpoint", 50, readTx)));
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }
@@ -130,7 +130,7 @@ public class XdStorageFullTextCollectionFieldTest {
             assertEquals(Arrays.asList("note-1"),
                     hitIds(storage.find(TaggedNote.class, null, "journal", 50, readTx)));
             assertEquals(0, storage.find(TaggedNote.class, null, "unrelated2", 50, readTx).size());
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }
@@ -151,7 +151,7 @@ public class XdStorageFullTextCollectionFieldTest {
             final IXdStorageTransaction readTx = storage.beginTransaction();
             assertEquals(Arrays.asList("note-1"),
                     hitIds(storage.find(TaggedNote.class, null, "journal", 50, readTx)));
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }
@@ -168,7 +168,7 @@ public class XdStorageFullTextCollectionFieldTest {
 
             final IXdStorageTransaction readTx = storage.beginTransaction();
             assertEquals(0, storage.find(TaggedNote.class, null, "journal", 50, readTx).size());
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }

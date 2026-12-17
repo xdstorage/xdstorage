@@ -67,7 +67,7 @@ public class XdStorageFullTextSearchTest {
             final IXdStorageTransaction readTx = storage.beginTransaction();
             assertEquals(java.util.Arrays.asList("note-1", "note-2"),
                     hitIds(storage.find(FtsNote.class, null, "журнал чекпоинт", 50, readTx)));
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }
@@ -82,7 +82,7 @@ public class XdStorageFullTextSearchTest {
             final IXdStorageTransaction readTx = storage.beginTransaction();
             assertEquals(java.util.Arrays.asList("note-1"),
                     hitIds(storage.find(FtsNote.class, null, "журнал чекпоинт", 50, true, readTx)));
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }
@@ -103,7 +103,7 @@ public class XdStorageFullTextSearchTest {
             final IXdStorageTransaction readTx = storage.beginTransaction();
             assertEquals(2, storage.find(FtsNote.class, null, "журнал", 2, readTx).size(),
                     "limit=2 of 3 matching notes");
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }
@@ -129,7 +129,7 @@ public class XdStorageFullTextSearchTest {
             assertThrows(XdStorageException.class,
                     () -> storage.find(null, null, "журнал", 50, readTx),
                     "the null class = the loud contract refusal");
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }
@@ -144,7 +144,7 @@ public class XdStorageFullTextSearchTest {
             final IXdStorageTransaction readTx = storage.beginTransaction();
             assertEquals(0, storage.find(FtsNote.class, null, "и", 50, readTx).size());
             assertEquals(0, storage.find(FtsNote.class, null, "the and", 50, readTx).size());
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }
@@ -163,7 +163,7 @@ public class XdStorageFullTextSearchTest {
             assertEquals(java.util.Arrays.asList("note-1"),
                     hitIds(storage.find(FtsNote.class, null, "восстановления", 50, readTx)),
                     "the query inflection shares the stem with the document");
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }
@@ -177,7 +177,7 @@ public class XdStorageFullTextSearchTest {
             seedNotes(storage);
             final IXdStorageTransaction readTx = storage.beginTransaction();
             assertEquals(0, storage.find(FtsNote.class, null, "несуществующееслово", 50, readTx).size());
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }
@@ -199,7 +199,7 @@ public class XdStorageFullTextSearchTest {
                             .iterator();
             assertEquals("note-2", hits.next().getObjectId(), "the 3-word match ranks first");
             assertEquals("note-1", hits.next().getObjectId(), "the 1-word match ranks second");
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }

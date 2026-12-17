@@ -224,6 +224,171 @@ public final class XdAgentAccess {
         }
     }
 
+    /** 47 FTS round (2026-12-17): {@code import-data} — the record-level restore of an
+     *  export-data JSON into the open folder. The ids are PRESERVED (the export's id
+     *  feeds the id field — the cross-references survive); every save rides the
+     *  engine save path, so the FTS trie auto-embeds. The operator op (not the agent
+     *  surface): the caller vouches for the folder and the payload. */
+    public static Map<String, Object> importData(final IXdFileStorage storage, final String folder,
+                                                 final Map<String, Object> export) {
+        try {
+            return importDataChecked(storage, folder, export);
+        } catch (final Exception failure) {
+            throw asRuntime(failure);
+        }
+    }
+
+    private static Map<String, Object> importDataChecked(final IXdFileStorage storage, final String folder,
+                                                         final Map<String, Object> export) throws Exception {
+        final Map<String, Object> answer = new HashMap<>();
+        final List<Map<String, Object>> classReports = new ArrayList<>();
+        int total = 0;
+        for (final Map<String, Object> clazz : castList(export.get("classes"))) {
+            final String className = String.valueOf(clazz.get("class"));
+            // THE OPERATOR OP: the MODEL trust gate deliberately BYPASSED — the restore
+            // into a WIPED base is the whole point, and a wiped base declares nothing
+            // (the chicken-and-egg). The payload = the operator-produced export; the
+            // class resolution = the tools' classpath (the entities ship in the jar);
+            // the engine's declare-on-first-save registers the classes in MODEL.yaml.
+            final Class<?> cl;
+            try {
+                cl = Class.forName(className.contains(".")
+                        ? className : "io.github.xdstorage.entities." + className);
+            } catch (final ClassNotFoundException absent) {
+                throw new IllegalArgumentException("import-data: the class '" + className
+                        + "' is not on the tools' classpath — the entities must ship"
+                        + " inside the tools jar (io.github.xdstorage.entities)");
+            }
+            int saved = 0;
+            // the export shape: items = the records list, records = the count
+            for (final Map<String, Object> recordMap : castList(clazz.get("items"))) {
+                final Object record = cl.getDeclaredConstructor().newInstance();
+                // THE EXPORT SHAPE (the live round 2026-12-17): the items = the
+                // wrappers {recordClass, fields:{name: {type, value}|{collection:...}}}
+                // — unwrap both layers; the flat {name: value} tolerated too
+                final Object fieldsRaw = recordMap.get("fields");
+                final Map<String, Object> fields = fieldsRaw instanceof Map
+                        ? (Map<String, Object>) fieldsRaw : recordMap;
+                for (final java.lang.reflect.Field f : cl.getDeclaredFields()) {
+                    if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                        continue;
+                    }
+                    final Object raw = unwrapExportValue(fields.get(f.getName()));
+                    if (raw == null) {
+                        continue;
+                    }
+                    final Object value = typedValue(f.getType(), raw);
+                    final String cap = Character.toUpperCase(f.getName().charAt(0))
+                            + f.getName().substring(1);
+                    final java.lang.reflect.Method setter;
+                    try {
+                        setter = record.getClass().getMethod("set" + cap, f.getType());
+                    } catch (final NoSuchMethodException noSetter) {
+                        throw new IllegalArgumentException("import-data: no setter set" + cap
+                                + " on " + cl.getSimpleName() + " — the entity contract"
+                                + " (the getter/setter pairs) is broken");
+                    }
+                    setter.invoke(record, value);
+                }
+                final IXdStorageTransaction tx = storage.beginTransaction();
+                try {
+                    storage.save(record);
+                    storage.commitTransaction(tx);
+                    saved++;
+                } catch (final Exception saveFailure) {
+                    storage.rollbackTransaction(tx);
+                    throw saveFailure;
+                }
+            }
+            total += saved;
+            final Map<String, Object> report = new HashMap<>();
+            report.put("class", className);
+            report.put("saved", Integer.valueOf(saved));
+            classReports.add(report);
+        }
+        answer.put("folder", folder);
+        answer.put("total", Integer.valueOf(total));
+        answer.put("classes", classReports);
+        return answer;
+    }
+
+    /** The export-value unwrap: {type, value} → the value; {collection:{items:[{value}]}}
+     *  → the list of the values; the flat form passes through. */
+    private static Object unwrapExportValue(final Object raw) {
+        if (!(raw instanceof Map)) {
+            return raw;
+        }
+        final Map<?, ?> m = (Map<?, ?>) raw;
+        if (m.containsKey("collection")) {
+            final Object coll = m.get("collection");
+            final Object items = coll instanceof Map ? ((Map<?, ?>) coll).get("items") : null;
+            final List<Object> out = new ArrayList<>();
+            if (items instanceof List) {
+                for (final Object item : (List<?>) items) {
+                    if (item instanceof Map && ((Map<?, ?>) item).containsKey("value")) {
+                        out.add(((Map<?, ?>) item).get("value"));
+                    }
+                }
+            }
+            return out;
+        }
+        if (m.containsKey("value")) {
+            return m.get("value");
+        }
+        return raw;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> castList(final Object value) {
+        return value instanceof List ? (List<Map<String, Object>>) value
+                : java.util.Collections.<Map<String, Object>>emptyList();
+    }
+
+    /** The export-map value → the typed field value (the scalars native, the
+     *  temporals parsed from the ISO strings, the enums by name, the lists of
+     *  strings copied; the references = out of scope — the import refuses loudly). */
+    private static Object typedValue(final Class<?> type, final Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        if (type == String.class) {
+            return String.valueOf(raw);
+        }
+        if (type == Long.class || type == long.class) {
+            // the export renders the scalars as the strings — accept both
+            return raw instanceof Number ? ((Number) raw).longValue()
+                    : Long.valueOf(String.valueOf(raw));
+        }
+        if (type == Integer.class || type == int.class) {
+            return raw instanceof Number ? ((Number) raw).intValue()
+                    : Integer.valueOf(String.valueOf(raw));
+        }
+        if (type == Boolean.class || type == boolean.class) {
+            return raw;
+        }
+        if (type == java.time.LocalDateTime.class) {
+            return java.time.LocalDateTime.parse(String.valueOf(raw));
+        }
+        if (type == java.time.LocalDate.class) {
+            return java.time.LocalDate.parse(String.valueOf(raw));
+        }
+        if (type.isEnum()) {
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            final Object value = Enum.valueOf((Class<? extends Enum>) type, String.valueOf(raw));
+            return value;
+        }
+        if (java.util.List.class.isAssignableFrom(type)) {
+            final List<String> out = new ArrayList<>();
+            for (final Object item : (java.util.Collection<?>) raw) {
+                out.add(String.valueOf(item));
+            }
+            return out;
+        }
+        throw new IllegalArgumentException("import-data: the unsupported field type "
+                + type.getName() + " (the value " + raw + ") — the references go through"
+                + " the application's write sequences");
+    }
+
     // ── the gated writes (AGENTWRITE, the gated-CRUD posture) ─────────────────────────────
 
     /**
