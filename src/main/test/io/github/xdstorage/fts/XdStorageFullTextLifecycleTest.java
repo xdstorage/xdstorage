@@ -25,6 +25,7 @@ import java.util.Collection;
 import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 47 FTS: the lifecycle pack — the upsert retraction (the before-image diff),
@@ -187,6 +188,30 @@ public class XdStorageFullTextLifecycleTest {
             third.commitTransaction(readTx);
         } finally {
             third.shutdown();
+        }
+    }
+
+    @Test
+    @DisplayName("статус: MISSING на свежей базе → BUILT после save, счётчик честный")
+    public void statusLifecycle() throws Exception {
+        final IXdFileStorage storage = storage("status");
+        try {
+            assertEquals(io.github.xdstorage.fts.XdStorageFullTextStatus.State.MISSING,
+                    storage.fullTextStatus(FtsNote.class).getState(),
+                    "the fresh base = no trie");
+
+            final IXdStorageTransaction tx = storage.beginTransaction();
+            storage.save(new FtsNote("note-1", "журнал"));
+            storage.save(new FtsNote("note-2", "чекпоинт"));
+            storage.commitTransaction(tx);
+
+            final io.github.xdstorage.fts.XdStorageFullTextStatus status =
+                    storage.fullTextStatus(FtsNote.class);
+            assertEquals(io.github.xdstorage.fts.XdStorageFullTextStatus.State.BUILT, status.getState());
+            assertEquals(2, status.getDocumentCount(), "the distinct documents of the class");
+            assertTrue(status.getFields().contains("text"), "the annotated fields listed");
+        } finally {
+            storage.shutdown();
         }
     }
 

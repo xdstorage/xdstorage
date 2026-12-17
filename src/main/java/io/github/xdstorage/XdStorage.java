@@ -1109,6 +1109,17 @@ class XdStorage implements IXdFileStorage {
     }
 
     @Override
+    public io.github.xdstorage.fts.XdStorageFullTextStatus fullTextStatus(final Class<?> clazz)
+            throws XdStorageException {
+        ensureOpen();
+        if (clazz == null)
+            throw new XdStorageException("class cannot be null");
+        // 47 FTS: the read-only status — no transaction, no side effects (the
+        // probe never creates the trie)
+        return ftsManager.statusOf(clazz);
+    }
+
+    @Override
     public io.github.xdstorage.search.query.XdStorageQueryPlan explain(final Class<?> cl, final String indexName,
                                                                        final XdStorageSearchQuery query)
             throws XdStorageException {

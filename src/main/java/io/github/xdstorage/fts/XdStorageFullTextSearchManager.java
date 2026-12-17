@@ -229,7 +229,9 @@ public class XdStorageFullTextSearchManager {
      *  (the reopen served the EMPTY trie — the round-trip reopen pin caught it). */
     private static final String FTS_CATALOGUE_ID = "fts-fulltext-catalogue";
 
-    private XdStorageStringTermsCatalogue getOrCreateTermsCatalogue() throws XdStorageException {
+    /** The read-only catalogue access: the live reference or the load-at-open —
+     *  NEVER creates (the status/search probes stay side-effect-free). */
+    private XdStorageStringTermsCatalogue peekCatalogue() throws XdStorageException {
         XdStorageStringTermsCatalogue catalogue = catalogueReference.get();
         if (catalogue != null) {
             return catalogue;
@@ -242,19 +244,81 @@ public class XdStorageFullTextSearchManager {
             }
             // REBUILD-AT-OPEN (47 FTS): the persisted trie reloads as the whole graph
             // (the children balls, the leaves, the postings) — no empty restart
-            final XdStorageStringTermsCatalogue existing =
-                    storage.load(XdStorageStringTermsCatalogue.class, FTS_CATALOGUE_ID);
-            if (existing != null && catalogueReference.compareAndSet(null, existing)) {
-                return existing;
+            catalogue = storage.load(XdStorageStringTermsCatalogue.class, FTS_CATALOGUE_ID);
+            if (catalogue != null) {
+                catalogueReference.set(catalogue);
             }
-            final XdStorageStringTermsCatalogue fresh = new XdStorageStringTermsCatalogue();
-            fresh.setId(FTS_CATALOGUE_ID);
-            if (catalogueReference.compareAndSet(null, fresh)) {
-                storage.save(fresh);
+            return catalogue;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    private XdStorageStringTermsCatalogue getOrCreateTermsCatalogue() throws XdStorageException {
+        final XdStorageStringTermsCatalogue existing = peekCatalogue();
+        if (existing != null) {
+            return existing;
+        }
+        lock.lock();
+        try {
+            if (catalogueReference.get() == null) {
+                final XdStorageStringTermsCatalogue fresh = new XdStorageStringTermsCatalogue();
+                fresh.setId(FTS_CATALOGUE_ID);
+                if (catalogueReference.compareAndSet(null, fresh)) {
+                    storage.save(fresh);
+                }
             }
             return catalogueReference.get();
         } finally {
             lock.unlock();
+        }
+    }
+
+    /** 47 FTS (the design §2): the class's FTS state for the agents — the fields
+     *  from the class metadata, the state from the catalogue presence, the doc
+     *  count = the distinct postings of the class (the read-only trie walk). */
+    public XdStorageFullTextStatus statusOf(final Class<?> clazz) throws XdStorageException {
+        final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(clazz);
+        final List<String> fields = new ArrayList<>(clInfo.getFtsFields().keySet());
+        // the status serves OUTSIDE the transactions — the catalogue load runs in the
+        // short internal probe tx (the explain pattern), rolled back immediately;
+        // the loaded graph warms the live reference for the following searches
+        XdStorageStringTermsCatalogue catalogue = catalogueReference.get();
+        if (catalogue == null) {
+            final IXdStorageTransaction probeTx = storage.beginTransaction();
+            try {
+                catalogue = storage.load(XdStorageStringTermsCatalogue.class, FTS_CATALOGUE_ID);
+                if (catalogue != null) {
+                    catalogueReference.compareAndSet(null, catalogue);
+                }
+            } finally {
+                storage.rollbackTransaction(probeTx);
+            }
+        }
+        if (fields.isEmpty() || catalogue == null) {
+            return new XdStorageFullTextStatus(clazz.getName(),
+                    XdStorageFullTextStatus.State.MISSING, fields, 0);
+        }
+        final java.util.Set<String> ids = new java.util.HashSet<>();
+        for (final XdStorageStringTermsBall ball : catalogue.getCatalogue().values()) {
+            collectClassDocuments(ball, clazz.getName(), ids);
+        }
+        return new XdStorageFullTextStatus(clazz.getName(),
+                XdStorageFullTextStatus.State.BUILT, fields, ids.size());
+    }
+
+    private void collectClassDocuments(final XdStorageStringTermsBall ball, final String fqcn,
+            final java.util.Set<String> ids) {
+        final XdStorageStringTermsLeaf leaf = ball.getLeaf();
+        if (leaf != null) {
+            for (final Map.Entry<String, String> posting : leaf.getDocuments().entrySet()) {
+                if (fqcn.equals(posting.getValue())) {
+                    ids.add(posting.getKey());
+                }
+            }
+        }
+        for (final XdStorageStringTermsBall child : ball.getChildren().values()) {
+            collectClassDocuments(child, fqcn, ids);
         }
     }
 }

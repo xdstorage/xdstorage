@@ -314,6 +314,32 @@ storage.load(Planet.class, item -> true);
   - if the enum values change on an existing folder, the 2.2.1+ engine detects the old
     misordered layout and heals it at the first find (TME10-12); older versions need the
     re-population (TME9's remedy).
+## 9.1 Full-text search (47 FTS, 2.3.0)
+
+- **The annotation pair**: `@XdStorageFullTextSearchField` on a `String` field or a
+  `String`-element collection (`List<String>`/`Set<String>` — the tags field is the
+  prime case). Anything else annotated **refuses the class registration loudly** —
+  the silent exclusion would be the believed-indexed field serving no searches.
+- **The index = a trie of engine objects** (the Catalogue → the Balls → the Leaves,
+  persisted by the engine's own machinery): every save/update embeds the field's terms
+  automatically (RU/EN tokenization → lowercase → stemming → the stop-core drop);
+  nothing to build, nothing to schedule.
+- **The recall is stem-based, not fuzzy**: «восстановления» finds «восстановление»
+  (the same stem); a typo does NOT match (the Damerau tiers = the phase 2).
+- **The ranking**: OR by default — the documents matching MORE distinct query words
+  rank first; `find(..., requireAllTerms=true)` = the strict AND filter.
+- **The hit shape** (`XdStorageStringTermsHit`): `objectId`, `words` (the matched
+  terms), `object` (the MVCC-consistent load — the deleted documents drop out of the
+  answers naturally).
+- **The lifecycle**: the delete needs no hook (the postings resolve the documents by
+  the id); the re-save of the same id = the engine's first-committer-wins refusal —
+  the change flow = `update()`; the reopen restores the trie (rebuild-at-open, the
+  deterministic catalogue id) — `fullTextStatus(cl)` answers BUILT/MISSING + the
+  document count without creating anything.
+- **The agent surface**: the MCP `storage_fulltext_search`/`storage_fts_status`, the
+  sidecar `/fts`+`/fts-status`, the shell `ft`+`fts-status`; MODEL.yaml carries the
+  `fulltext: fields:` row per class.
+
 - The comparison ladder for the index values: the same runtime type → the natural order;
   the numeric pair → numeric; otherwise the `String.valueOf` fallback. Ranges over
   `Instant`/`Duration` follow time/length, not the text form.

@@ -91,6 +91,11 @@ public abstract class AbstractForeignKeySpecificationTest {
                     }
 
                     @Override
+                    public io.github.xdstorage.fts.XdStorageFullTextStatus fullTextStatus(Class<?> clazz) {
+                        return null;   // 47 FTS: the mock storage — the status = unused here
+                    }
+
+                    @Override
                     public List<IXdStorageStructureUpdater> executeStructureUpdate(Class<?> cl)
                             throws XdStorageException {
                         return null;
