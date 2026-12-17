@@ -13,6 +13,8 @@
 
 package io.github.xdstorage.utils;
 
+import io.github.xdstorage.annotations.XdStorageFullTextSearchField;
+
 /**
  * Immutable shape descriptor of one persistence field: the declared class, whether the field is
  * an array, collection or map, and (for parameterized declarations) the map key class and the
@@ -33,16 +35,20 @@ public class XdStorageObjectFieldInfo {
 
     private Class<?> valueClass;
 
+    private boolean fullTestSearch;
+
+    private String ftsIndexName;
+
     /**
      * Creates the descriptor (registry-builder step).
      *
-     * @param clazz the declared field class
-     * @param isArray {@code true} when the field is array-typed
+     * @param clazz        the declared field class
+     * @param isArray      {@code true} when the field is array-typed
      * @param isCollection {@code true} when the field is {@code Collection}-typed
-     * @param isMap {@code true} when the field is {@code Map}-typed
-     * @param mapKeyClass the raw class of the map key type, {@code null} for non-map fields
-     * @param valueClass the element/value class (component type for arrays, type argument for
-     *                   collections and maps, the declared class otherwise)
+     * @param isMap        {@code true} when the field is {@code Map}-typed
+     * @param mapKeyClass  the raw class of the map key type, {@code null} for non-map fields
+     * @param valueClass   the element/value class (component type for arrays, type argument for
+     *                     collections and maps, the declared class otherwise)
      */
     public XdStorageObjectFieldInfo(final Class<?> clazz, final boolean isArray, final boolean isCollection, final
             boolean isMap, final Class<?> mapKeyClass, final Class<?> valueClass) {
@@ -54,7 +60,31 @@ public class XdStorageObjectFieldInfo {
         this.valueClass = valueClass;
     }
 
-
+    /**
+     * Creates the descriptor (registry-builder step).
+     *
+     * @param clazz        the declared field class
+     * @param isArray      {@code true} when the field is array-typed
+     * @param isCollection {@code true} when the field is {@code Collection}-typed
+     * @param isMap        {@code true} when the field is {@code Map}-typed
+     * @param mapKeyClass  the raw class of the map key type, {@code null} for non-map fields
+     * @param valueClass   the element/value class (component type for arrays, type argument for
+     *                     collections and maps, the declared class otherwise)
+     * @param fullTextSearch field annotated {@link XdStorageFullTextSearchField}
+     * @param ftsIndexName name of full text search index
+     */
+    public XdStorageObjectFieldInfo(final Class<?> clazz, final boolean isArray, final boolean isCollection, final
+            boolean isMap, final Class<?> mapKeyClass, final Class<?> valueClass, boolean fullTextSearch,
+            String ftsIndexName) {
+        this.clazz = clazz;
+        this.isArray = isArray;
+        this.isCollection = isCollection;
+        this.isMap = isMap;
+        this.mapKeyClass = mapKeyClass;
+        this.valueClass = valueClass;
+        this.fullTestSearch = fullTextSearch;
+        this.ftsIndexName = ftsIndexName;
+    }
 
     /**
      * Returns the declared field class.
@@ -108,6 +138,14 @@ public class XdStorageObjectFieldInfo {
      */
     public Class<?> getValueClass() {
         return valueClass;
+    }
+
+    public boolean isFullTestSearch() {
+        return fullTestSearch;
+    }
+
+    public String getFtsIndexName() {
+        return ftsIndexName;
     }
 
     @Override

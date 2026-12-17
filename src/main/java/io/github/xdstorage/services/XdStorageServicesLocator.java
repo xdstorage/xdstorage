@@ -13,12 +13,13 @@
 
 package io.github.xdstorage.services;
 
-import io.github.xdstorage.IXdStorage;
+import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.XdStorageConfig;
 import io.github.xdstorage.foreignkey.IXdStorageForeignKeyEngine;
 import io.github.xdstorage.foreignkey.XdStorageForeignKeyEngine;
 import io.github.xdstorage.foreignkey.XdStorageForeignKeyRegistry;
 import io.github.xdstorage.foreignkey.XdStorageForeignKeyResourcesManager;
+import io.github.xdstorage.fts.XdStorageFullTextSearchManager;
 import io.github.xdstorage.metrics.XdStorageMetrics;
 import io.github.xdstorage.factories.IXdStorageCloner;
 import io.github.xdstorage.factories.IXdStorageReferenceProvider;
@@ -64,7 +65,7 @@ public class XdStorageServicesLocator {
     public XdStorageServicesLocator() {
     }
 
-    private IXdStorage storage;
+    private IXdFileStorage storage;
 
     private ExecutorService executor;
 
@@ -94,6 +95,8 @@ public class XdStorageServicesLocator {
 
     private IXdStorageForeignKeyEngine foreignKeyEngine;
 
+    private XdStorageFullTextSearchManager fullTextSearchManager;
+
     /**
      * Wires a file-backed storage with the default engine configuration.
      *
@@ -102,8 +105,8 @@ public class XdStorageServicesLocator {
      * @param fragmentSize  fragment size for the file-backed resources
      * @param format        on-disk serialization format
      */
-    public void initFileConfiguration(final IXdStorage storage, final String folder, final int fragmentSize, FilesFormat
-            format) {
+    public void initFileConfiguration(final IXdFileStorage storage, final String folder, final int fragmentSize,
+                                      FilesFormat format) {
         initFileConfiguration(storage, folder, fragmentSize, format, XdStorageConfig.defaults());
     }
 
@@ -119,7 +122,7 @@ public class XdStorageServicesLocator {
      * @param format        on-disk serialization format
      * @param config        engine configuration; {@code null} falls back to the defaults
      */
-    public void initFileConfiguration(final IXdStorage storage, final String folder, final int fragmentSize,
+    public void initFileConfiguration(final IXdFileStorage storage, final String folder, final int fragmentSize,
                                       final FilesFormat format, final XdStorageConfig config) {
         // конфиг обязателен ДО создания коллабораторов: ioFactory/кэши читают его при конструировании
         this.storageConfig = config == null ? XdStorageConfig.defaults() : config;
@@ -188,6 +191,7 @@ public class XdStorageServicesLocator {
         this.structureManager = new XdStorageStructureManager(this);
         this.searchManager = new XdStorageSearchManager(this, storageConfig.isReadOnlyMount());
         this.referencesProvider = new XdStorageDefaultReferenceProvider(this.storage);
+        this.fullTextSearchManager = new XdStorageFullTextSearchManager(this.storage);
         this.cloner = new XdStorageSmartCloner(this.referencesProvider);
         XdStorageForeignKeyResourcesManager foreignKeyResourcesManager = new XdStorageForeignKeyResourcesManager(this,
                 resourcesManager);
@@ -475,7 +479,7 @@ public class XdStorageServicesLocator {
      *
      * @return the storage passed to {@code initFileConfiguration}, {@code null} before init
      */
-    public IXdStorage getStorage() {
+    public IXdFileStorage getStorage() {
         return storage;
     }
 

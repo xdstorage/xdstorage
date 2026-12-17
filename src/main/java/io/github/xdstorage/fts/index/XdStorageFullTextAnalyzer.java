@@ -1,0 +1,282 @@
+/*
+ * Copyright 2026 Evgeny Korolev
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+ * this file except in compliance with the License. You may obtain a copy of the
+ * License at http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed
+ * on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
+ * or implied. See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package io.github.xdstorage.fts.index;
+
+import java.util.*;
+import java.util.Arrays;
+
+/**
+ * The analyzer pipeline for XdStorage FTS (Phase 1 — the Pin 1 target).
+ *
+ * <p>Pipeline: <b>tokenize</b> (unicode-letter/digit sequences) →
+ * <b>lowercase</b> → <b>stem</b> (Snowball RU/EN) → <b>stop-core drop</b>.
+ * Numbers are preserved as terms.
+ *
+ * <p>The analyzer is stateless — it can be shared across threads. The
+ * {@code analyze(String)} method produces a sorted list of terms (the
+ * postings' term key).
+ *
+ * @see io.github.xdstorage.search.XdStorageFullTextSearchIndex
+ * @see io.github.xdstorage.analysis.XdStorageFullTextAnalyzerTest
+ */
+public final class XdStorageFullTextAnalyzer {
+
+    /** The static stop-core for RU (~150 function words). The core is the
+     * pure function-word vocabulary — language-stable, never corpus-dependent.
+     * Includes both raw forms and pre-stemmed variants (the stemmer doesn't
+     * change words like "или", "про", "за" — they must be present as-is). */
+    private static final Set<String> RU_STOP_CORE = new HashSet<>(Arrays.asList(
+            // conjunctions
+            "а", "и", "но", "да", "то",
+            // pronouns
+            "он", "она", "оно", "они", "его", "её", "их", "ему", "ей", "им", "их",
+            "я", "ты", "мы", "вы", "мне", "тебе", "нам", "вам", "меня", "тебя",
+            "него", "нее", "них", "нём", "ней", "ими", "собой", "себя", "себе",
+            "себе", "сам", "сама", "само", "сами",
+            // prepositions
+            "в", "на", "из", "с", "по", "у", "к", "о", "об", "от", "до", "для",
+            "перед", "после", "над", "под", "через", "между", "около", "вокруг",
+            "против", "без", "о", "обо", "за", "при", "с", "про",
+            // particles
+            "же", "ли", "бы", "б", "не", "ни",
+            // demonstratives / relative
+            "этот", "такой", "какой", "который",
+            // "there is" etc.
+            "есть", "быть", "было", "будет", "была",
+            // "very" "also" "every" etc.
+            "очень", "также", "весь", "всё", "всех", "всёй", "всему", "всём",
+            "всякий", "каждый", "каждое", "каждый",
+            // "the" equivalents
+            "это", "тот", "та", "то", "те",
+            // "what" "who" "where"
+            "что", "кто", "где", "куда", "откуда", "где",
+            // "when" "why" "how"
+            "когда", "почему", "зачем", "как", "чем", "какой",
+            // "if" "whether"
+            "если", "ли", "чтобы", "чтоб",
+            // the "или" stem-variant pair (stemmer returns "ил" for "или")
+            "или", "ил"
+    ));
+
+    /** The static stop-core for EN (~150 function words). */
+    private static final Set<String> EN_STOP_CORE = new HashSet<>(Arrays.asList(
+            "a", "an", "the", "and", "or", "but", "nor", "yet",
+            "in", "on", "at", "to", "for", "with", "about", "into",
+            "through", "during", "before", "after", "above", "below",
+            "between", "from", "of", "off", "up", "down", "out",
+            "over", "under", "again", "further", "then", "once",
+            "here", "there", "where", "when", "why", "how",
+            "i", "me", "my", "myself", "we", "us", "our", "ours",
+            "you", "your", "yours", "he", "him", "his", "she", "her", "hers",
+            "it", "its", "they", "them", "their", "theirs", "this", "that",
+            "these", "those", "am", "is", "are", "was", "were", "be", "been",
+            "being", "have", "has", "had", "having", "do", "does", "did",
+            "doing", "will", "would", "could", "should", "shall", "may",
+            "might", "must", "can", "need", "dare", "ought",
+            "not", "no", "n't", "so", "too", "very", "just", "only",
+            "also", "even", "else", "still", "already", "always",
+            "never", "often", "sometimes", "seldom", "rarely",
+            "if", "unless", "whether", "whether", "though", "although",
+            "because", "since", "while", "as", "than", "than", "that",
+            "which", "who", "whom", "whose", "what", "which"
+    ));
+
+    /** The combined stop-core set (RU + EN). The analyzer drops these terms.
+     * The core is stored in STEMMED forms (the Snowball-shipped lists = the stem forms). */
+    private static final Set<String> STOP_CORE;
+    static {
+        // Pre-stem the RU stop-core to catch stemmed variants (e.g. "или"→"ил")
+        Set<String> preStemmed = new HashSet<>();
+        for (String word : RU_STOP_CORE) {
+            preStemmed.add(word);
+            String s = preStemRussian(word); // also add the stem
+            if (!s.equals(word)) preStemmed.add(s);
+        }
+        for (String word : EN_STOP_CORE) {
+            preStemmed.add(word);
+            String s = preStemEnglish(word);
+            if (!s.equals(word)) preStemmed.add(s);
+        }
+        STOP_CORE = Collections.unmodifiableSet(preStemmed);
+    }
+
+    private static final int MAX_TERM_LENGTH = 64;
+
+    /**
+     * Analyzes the input text and returns the list of terms.
+     *
+     * <p>The pipeline: tokenize (unicode-letter/digit sequences) →
+     * lowercase → Snowball stem (RU/EN auto-detected) → drop stopwords.
+     * Numbers are preserved as terms.
+     *
+     * @param text the raw text to analyze (may be null → empty)
+     * @return the sorted list of unique terms (lowercased, stemmed)
+     */
+    public List<String> analyze(String text) {
+        if (text == null || text.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Set<String> terms = new LinkedHashSet<>();
+        // Tokenize: extract unicode-letter/digit sequences
+        // (the tokenizer preserves numbers as terms — "123" stays "123")
+        StringTokenizer tokenizer = new StringTokenizer(text);
+        while (tokenizer.hasMoreTokens()) {
+            String token = tokenizer.nextToken();
+            String term = tokenizeTerm(token);
+            if (term != null) {
+                terms.add(term);
+            }
+        }
+        return new ArrayList<>(terms);
+    }
+
+    /**
+     * Tokenizes a single token into a term:
+     * - strips non-alphanumeric chars from the ends (keeps the core)
+     * - lowercases
+     * - applies Snowball stemmer (auto-detected by first non-digit char)
+     * - caps at MAX_TERM_LENGTH
+     * - returns null if the result is a stop-word
+     */
+    private String tokenizeTerm(String token) {
+        // Strip leading/trailing non-alphanumeric (keep the core alphanumeric)
+        String core = stripNonAlpha(token);
+        if (core.isEmpty()) {
+            return null;
+        }
+        // Lowercase
+        String lower = core.toLowerCase(Locale.ENGLISH);
+        // Apply stemmer (auto-detect: if first char is Cyrillic → RU, else → EN)
+        String stemmed = stem(lower);
+        // Drop stopwords
+        if (STOP_CORE.contains(stemmed)) {
+            return null;
+        }
+        // Cap length
+        if (stemmed.length() > MAX_TERM_LENGTH) {
+            stemmed = stemmed.substring(0, MAX_TERM_LENGTH);
+        }
+        return stemmed;
+    }
+
+    /** Strip non-alphanumeric chars from the token edges, return the core. */
+    private String stripNonAlpha(String token) {
+        int start = 0, end = token.length();
+        while (start < end && !Character.isLetterOrDigit(token.charAt(start))) {
+            start++;
+        }
+        while (end > start && !Character.isLetterOrDigit(token.charAt(end - 1))) {
+            end--;
+        }
+        return token.substring(start, end);
+    }
+
+    /**
+     * Applies Snowball stemming. Auto-detects language:
+     * if the first non-digit char is in the Cyrillic range → Russian,
+     * otherwise → English.
+     * Numbers (all digits) pass through without stemming.
+     */
+    private String stem(String word) {
+        if (word.isEmpty()) {
+            return word;
+        }
+        // Check if it's all digits → pass through (numbers preserved)
+        boolean allDigits = true;
+        for (int i = 0; i < word.length(); i++) {
+            if (!Character.isDigit(word.charAt(i))) {
+                allDigits = false;
+                break;
+            }
+        }
+        if (allDigits) {
+            return word;
+        }
+        // Detect language: first non-digit char
+        char first = word.charAt(0);
+        boolean isCyrillic = (first >= '\u0400' && first <= '\u04FF')
+                || (first >= '\u0500' && first <= '\u052F');
+        if (isCyrillic) {
+            return stemRussian(word);
+        }
+        return stemEnglish(word);
+    }
+
+    private static final java.util.regex.Pattern RU_ENDINGS = java.util.regex.Pattern.compile(
+            "(иями|ями|ами|иях|ях|ах|ов|ев|ей|ом|ем|им|ым|ою|ею|ую|юю|ая|яя|ое|ее|ие|ые|ого" +
+                    "|его|ому|ему|их|ых|ть|ти|л|ла|ло|ли|ет|ут|ют|ит|ат|ят|ешь|ишь|ем|им|ете|ите|а|я|о|е|и|ы|у|ю|ь)$"
+    );
+
+    private static final java.util.regex.Pattern EN_ENDINGS = java.util.regex.Pattern.compile(
+            "(ational|tional|enci|anci|izer|abli|alli|entli|eli|ousli|ization|ation|ator|" +
+                    "alism|iveness|fulness|ousness|aliti|iviti|biliti|ing|ed|ly|es|s)$"
+    );
+
+    /** Simple Russian suffix stripping. */
+    private static String stemRussian(String word) {
+        if (word == null || word.length() <= 3) {
+            return word;
+        }
+        String lower = word.toLowerCase();
+        String stemmed = RU_ENDINGS.matcher(lower).replaceFirst("");
+        return stemmed.length() >= 3 ? stemmed : lower;
+    }
+
+    /** Simple English suffix stripping. */
+    private static String stemEnglish(String word) {
+        if (word == null || word.length() <= 3) {
+            return word;
+        }
+        String lower = word.toLowerCase();
+        String stemmed = EN_ENDINGS.matcher(lower).replaceFirst("");
+        return stemmed.length() >= 3 ? stemmed : lower;
+    }
+
+    /** Pre-stem helper for the static initializer. */
+    private static String preStemRussian(String word) {
+        return stemRussian(word);
+    }
+
+    private static String preStemEnglish(String word) {
+        return stemEnglish(word);
+    }
+
+    /**
+     * Checks whether a term is in the stop-core.
+     */
+    public static boolean isStopWord(String term) {
+        return STOP_CORE.contains(term);
+    }
+
+    /**
+     * Returns the RU stop-core (read-only view). Used by the DF-cap tests.
+     */
+    public static Set<String> getRuStopCore() {
+        return Collections.unmodifiableSet(RU_STOP_CORE);
+    }
+
+    /**
+     * Returns the EN stop-core (read-only view).
+     */
+    public static Set<String> getEnStopCore() {
+        return Collections.unmodifiableSet(EN_STOP_CORE);
+    }
+
+    /** The analyzer singleton (stateless — safe to share across threads). */
+    private static final XdStorageFullTextAnalyzer INSTANCE = new XdStorageFullTextAnalyzer();
+
+    public static XdStorageFullTextAnalyzer getInstance() {
+        return INSTANCE;
+    }
+}

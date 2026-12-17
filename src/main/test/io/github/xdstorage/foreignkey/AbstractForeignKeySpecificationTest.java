@@ -13,20 +13,25 @@
 
 package io.github.xdstorage.foreignkey;
 
-import io.github.xdstorage.IXdStorage;
-import io.github.xdstorage.XdStorageConfig;
+import io.github.xdstorage.*;
 import io.github.xdstorage.btree.XdStorageBTree;
 import io.github.xdstorage.btree.XdStorageBTreeId;
+import io.github.xdstorage.exceptions.XdStorageException;
+import io.github.xdstorage.fts.XdStorageStringTermsHit;
 import io.github.xdstorage.resource.XdStorageAbstractResourcesManager;
 import io.github.xdstorage.resource.XdStorageCanonicalInstanceRegistry;
 import io.github.xdstorage.resource.XdStorageResourceNamingService;
+import io.github.xdstorage.search.query.XdStorageQueryPlan;
+import io.github.xdstorage.search.query.XdStorageSearchQuery;
 import io.github.xdstorage.services.XdStorageServicesLocator;
+import io.github.xdstorage.structure.update.IXdStorageStructureUpdater;
 import io.github.xdstorage.transaction.IXdStorageTransaction;
 import io.github.xdstorage.transaction.XdStorageTransaction;
 import io.github.xdstorage.utils.XdStorageClassMetadataRegistry;
 import org.junit.jupiter.api.BeforeEach;
 
 import java.lang.reflect.Field;
+import java.nio.file.Path;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -78,8 +83,126 @@ public abstract class AbstractForeignKeySpecificationTest {
         final XdStorageAbstractResourcesManager[] managerHolder = new XdStorageAbstractResourcesManager[1];
         XdStorageServicesLocator services = new XdStorageServicesLocator() {
             @Override
-            public IXdStorage getStorage() {
-                return new IXdStorage() {
+            public IXdFileStorage getStorage() {
+                return new IXdFileStorage() {
+                    @Override
+                    public void registerStructureUpdater(IXdStorageStructureUpdater updater) {
+
+                    }
+
+                    @Override
+                    public List<IXdStorageStructureUpdater> executeStructureUpdate(Class<?> cl)
+                            throws XdStorageException {
+                        return null;
+                    }
+
+                    @Override
+                    public <T> Collection<T> load(Class<T> cl, IXdStoragePredicate<T> predicate)
+                            throws XdStorageException {
+                        return null;
+                    }
+
+                    @Override
+                    public <T> Collection<T> load(Class<T> cl, IXdStoragePredicate<T> predicate,
+                                                  IXdStorageTransaction transaction) throws XdStorageException {
+                        return null;
+                    }
+
+                    @Override
+                    public <T> Collection<T> load(Class<T> cl, String indexName, XdStorageSearchQuery query)
+                            throws XdStorageException {
+                        return null;
+                    }
+
+                    @Override
+                    public <T> Collection<T> load(Class<T> cl, String indexName, XdStorageSearchQuery query,
+                                                  IXdStorageTransaction transaction) throws XdStorageException {
+                        return null;
+                    }
+
+                    @Override
+                    public <T> Collection<XdStorageStringTermsHit> find(Class<T> cl, String indexName,
+                                                                        String searchText, int limit)
+                            throws XdStorageException {
+                        return null;
+                    }
+
+                    @Override
+                    public <T> Collection<XdStorageStringTermsHit> find(Class<T> cl, String indexName,
+                                                                        String searchText, int limit,
+                                                                        IXdStorageTransaction transaction)
+                            throws XdStorageException {
+                        return null;
+                    }
+
+                    @Override
+                    public <T> Collection<XdStorageStringTermsHit> find(Class<T> cl, String indexName,
+                                                                        String searchText, int limit,
+                                                                        boolean requireAllTerms)
+                            throws XdStorageException {
+                        return null;
+                    }
+
+                    @Override
+                    public <T> Collection<XdStorageStringTermsHit> find(Class<T> cl, String indexName,
+                                                                        String searchText, int limit,
+                                                                        boolean requireAllTerms,
+                                                                        IXdStorageTransaction transaction)
+                            throws XdStorageException {
+                        return null;
+                    }
+
+                    @Override
+                    public long count(Class<?> cl, String indexName, XdStorageSearchQuery query)
+                            throws XdStorageException {
+                        return 0;
+                    }
+
+                    @Override
+                    public void rebuildSearchIndex(Class<?> cl, String indexName) throws XdStorageException {
+
+                    }
+
+                    @Override
+                    public IndexVerifyReport verifySearchIndex(Class<?> cl, String indexName)
+                            throws XdStorageException {
+                        return null;
+                    }
+
+                    @Override
+                    public XdStorageQueryPlan explain(Class<?> cl, String indexName, XdStorageSearchQuery query)
+                            throws XdStorageException {
+                        return null;
+                    }
+
+                    @Override
+                    public XdStorageQueryPlan explain(Class<?> cl, String indexName, XdStorageSearchQuery query,
+                                                      IXdStorageTransaction transaction) throws XdStorageException {
+                        return null;
+                    }
+
+                    @Override
+                    public long count(Class<?> cl, String indexName, XdStorageSearchQuery query,
+                                      IXdStorageTransaction transaction) throws XdStorageException {
+                        return 0;
+                    }
+
+                    @Override
+                    public <T> void watch(Class<T> cl, IXdStorageWatcher<T> watcher) throws XdStorageException {
+
+                    }
+
+                    @Override
+                    public <T> void watch(Class<T> cl, IXdStorageWatcher<T> watcher, IXdStorageTransaction transaction)
+                            throws XdStorageException {
+
+                    }
+
+                    @Override
+                    public void backupTo(Path destination) throws XdStorageException {
+
+                    }
+
                     @Override public String getName() { return "InMemoryTestStorage"; }
                     @Override public io.github.xdstorage.metrics.XdStorageMetrics getMetrics() { return null; }
                     @Override public <T> void registerTrigger(io.github.xdstorage.trigger.IXdStorageTrigger<T> t) {}

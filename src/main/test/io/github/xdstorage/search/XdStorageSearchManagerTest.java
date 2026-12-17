@@ -14,7 +14,7 @@
 package io.github.xdstorage.search;
 
 import io.github.xdstorage.AbstractXdStorageTest;
-import io.github.xdstorage.IXdStorage;
+import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.IXdStorageWatcher;
 import io.github.xdstorage.btree.XdStorageBTree;
 import io.github.xdstorage.btree.XdStorageBTreeId;
@@ -290,7 +290,7 @@ public class XdStorageSearchManagerTest extends AbstractXdStorageTest {
     @DisplayName("search при отсутствии дерева в хранилище возвращает пустую коллекцию")
     public void testSearchWithoutTreeReturnsEmpty() throws Exception {
         final XdStorageSearchManager manager = new XdStorageSearchManager(mockServices);
-        final IXdStorage mockDb = mock(IXdStorage.class);
+        final IXdFileStorage mockDb = mock(IXdFileStorage.class);
         when(mockServices.getStorage()).thenReturn(mockDb);
         when(mockDb.load(eq(XdStorageBTree.class), any(XdStorageBTreeId.class), eq(mockTx))).thenReturn(null);
 
@@ -307,7 +307,7 @@ public class XdStorageSearchManagerTest extends AbstractXdStorageTest {
     @DisplayName("search EQUALS: записи из дерева читаются по resourceId (StoreAsClassObjects) и дедуплицируются по ид")
     public void testSearchEqualsPathLoadsByResourceId() throws Exception {
         final XdStorageSearchManager manager = new XdStorageSearchManager(mockServices);
-        final IXdStorage mockDb = mock(IXdStorage.class);
+        final IXdFileStorage mockDb = mock(IXdFileStorage.class);
         when(mockServices.getStorage()).thenReturn(mockDb);
 
         final XdStorageBTree tree = mock(XdStorageBTree.class);
@@ -350,7 +350,7 @@ public class XdStorageSearchManagerTest extends AbstractXdStorageTest {
     @DisplayName("search EQUALS: дополнительный критерий фильтрует записи дерева")
     public void testSearchEqualsWithFilteringCriterion() throws Exception {
         final XdStorageSearchManager manager = new XdStorageSearchManager(mockServices);
-        final IXdStorage mockDb = mock(IXdStorage.class);
+        final IXdFileStorage mockDb = mock(IXdFileStorage.class);
         when(mockServices.getStorage()).thenReturn(mockDb);
 
         final XdStorageBTree tree = mock(XdStorageBTree.class);
@@ -392,7 +392,7 @@ public class XdStorageSearchManagerTest extends AbstractXdStorageTest {
     @DisplayName("search NOT_EQUALS (сканирующий путь): primary-фильтр и критерий записи")
     public void testSearchNotEqualsScanPath() throws Exception {
         final XdStorageSearchManager manager = new XdStorageSearchManager(mockServices);
-        final IXdStorage mockDb = mock(IXdStorage.class);
+        final IXdFileStorage mockDb = mock(IXdFileStorage.class);
         when(mockServices.getStorage()).thenReturn(mockDb);
         when(mockDb.load(eq(XdStorageBTree.class), any(XdStorageBTreeId.class), eq(mockTx)))
                 .thenReturn(mock(XdStorageBTree.class));
@@ -438,7 +438,7 @@ public class XdStorageSearchManagerTest extends AbstractXdStorageTest {
     @DisplayName("search без primary-критерия: сканирование с фильтром по полю записи")
     public void testSearchNullPrimaryScanPath() throws Exception {
         final XdStorageSearchManager manager = new XdStorageSearchManager(mockServices);
-        final IXdStorage mockDb = mock(IXdStorage.class);
+        final IXdFileStorage mockDb = mock(IXdFileStorage.class);
         when(mockServices.getStorage()).thenReturn(mockDb);
         when(mockDb.load(eq(XdStorageBTree.class), any(XdStorageBTreeId.class), eq(mockTx)))
                 .thenReturn(mock(XdStorageBTree.class));

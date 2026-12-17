@@ -13,7 +13,7 @@
 
 package io.github.xdstorage.index.btree;
 
-import io.github.xdstorage.IXdStorage;
+import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.idgeneration.IXdStorageIdGenerator;
 import io.github.xdstorage.resource.IXdStorageDaoResource;
 import io.github.xdstorage.resource.XdStorageAbstractResourcesManager;
@@ -37,7 +37,7 @@ public abstract class AbstractBTreeIndexResourceTest {
 
     protected XdStorageServicesLocator mockServices;
     protected XdStorageAbstractResourcesManager mockManager;
-    protected IXdStorage mockStorage;
+    protected IXdFileStorage mockStorage;
     protected IXdStorageDaoResource mockDaoResource;
     protected IXdStorageIdGenerator mockIdGenerator;
 
@@ -54,7 +54,7 @@ public abstract class AbstractBTreeIndexResourceTest {
     public void setUp() throws Exception {
         mockServices = mock(XdStorageServicesLocator.class);
         mockManager = mock(XdStorageAbstractResourcesManager.class); // Возвращаем чистый мок
-        mockStorage = mock(IXdStorage.class);
+        mockStorage = mock(IXdFileStorage.class);
         mockDaoResource = mock(IXdStorageDaoResource.class);
         mockIdGenerator = mock(IXdStorageIdGenerator.class);
 

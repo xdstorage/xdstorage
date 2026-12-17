@@ -13,6 +13,7 @@
 
 package io.github.xdstorage.performance;
 
+import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.IXdStorage;
 import io.github.xdstorage.IXdStoragePredicate;
 import io.github.xdstorage.factories.IXdStorageCloner;
@@ -68,7 +69,7 @@ public class XdStorageResourceCacheBenchmark {
     public void setup() throws Exception {
         XdStorageServicesLocator mockLocator = mock(XdStorageServicesLocator.class);
         IXdStorageCloner mockCloner = mock(IXdStorageCloner.class);
-        IXdStorage mockStorage = mock(IXdStorage.class);
+        IXdFileStorage mockStorage = mock(IXdFileStorage.class);
         XdStorageObjectIdField mockField = mock(XdStorageObjectIdField.class);
 
         // Быстрый, потокобезопасный транзакционный анонимный стаб

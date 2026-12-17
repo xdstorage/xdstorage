@@ -38,7 +38,7 @@ public class BTreeIndexResourceOperationsTest extends AbstractBTreeIndexResource
         when(mockIdGenerator.generate(eq(TestEntity.class), any(), eq(tx))).thenReturn(42L);
 
         XdStorageBTree mockTree = mock(XdStorageBTree.class);
-        when(mockStorage.load(eq(XdStorageBTree.class), any(), eq(tx))).thenReturn(mockTree);
+        when(mockStorage.load(eq(XdStorageBTree.class), any(Object.class), eq(tx))).thenReturn(mockTree);
 
         // Запуск операции — теперь mockManager гарантированно вернет mockDaoResource из нашего стаба!
         assertDoesNotThrow(() -> indexResource.insert(entity, tx));
@@ -58,7 +58,7 @@ public class BTreeIndexResourceOperationsTest extends AbstractBTreeIndexResource
         // но программируем его метод find() на возврат ПУСТOГO списка (result.isEmpty() == true),
         // имитируя, что запись уже вырезана каскадной очисткой. Это уберет XdStorageException о несуществовании дерева!
         XdStorageBTree mockTree = mock(XdStorageBTree.class);
-        when(mockStorage.load(eq(XdStorageBTree.class), any(), eq(tx))).thenReturn(mockTree);
+        when(mockStorage.load(eq(XdStorageBTree.class), any(Object.class), eq(tx))).thenReturn(mockTree);
         when(mockTree.find(eq(555L), any(), eq(tx))).thenReturn(Collections.emptyList());
 
         // Верифицируем наше критическое fail-safe исправление каскадной очистки:
