@@ -1,6 +1,7 @@
 package io.github.xdstorage.entities;
 
 import io.github.xdstorage.XdStoragePolicy;
+import io.github.xdstorage.annotations.XdStorageFullTextSearchField;
 import io.github.xdstorage.annotations.XdStorageObjectId;
 import io.github.xdstorage.annotations.XdStorageObjectPolicy;
 import io.github.xdstorage.annotations.XdStorageObjectSearchIndex;
@@ -40,18 +41,21 @@ public class MemoryEntry {
     private String slug;
 
     /** The one-line recall hook: when this note matters. */
+    @XdStorageFullTextSearchField
     private String description;
 
     /** user | feedback | project | reference — the note's kind. */
     private String type;
 
     /** The full markdown note (the traps, the recipes, the state). */
+    @XdStorageFullTextSearchField
     private String body;
 
     /** The [[slugs]] this note references. */
     private List<String> links;
 
     /** The facets + the free keywords (the orientation index; the harness filters by them). */
+    @XdStorageFullTextSearchField
     private List<String> tags;
 
     /** WHO wrote this: zcode-main | dbms-dev | qwen | owner (the multi-role attribution). */

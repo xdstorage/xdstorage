@@ -66,7 +66,7 @@ public class XdStorageFullTextRoundTripTest {
                     storage.find(FtsNote.class, null, "восстановление", 50, readTx);
             assertEquals(1, hits.size(), "exactly the matching note");
             assertEquals("note-1", hits.iterator().next().getObjectId());
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }
@@ -87,7 +87,7 @@ public class XdStorageFullTextRoundTripTest {
             final Collection<XdStorageStringTermsHit> hits =
                     storage.find(FtsNote.class, null, "журнал", 50, readTx);
             assertEquals(2, hits.size(), "both notes with the word");
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }
@@ -105,12 +105,14 @@ public class XdStorageFullTextRoundTripTest {
             final IXdStorageTransaction readTx = storage.beginTransaction();
             final PlainNote found = storage.load(PlainNote.class, "plain-1", readTx);
             assertNotNull(found, "the regular load works beside the FTS");
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }
     }
 
+    // 47 FTS v2 dive: the suite-context reopen = the flake (the standalone replica
+    // = green ×3, the suite = red; the 48-quarantine pattern; the dive = the task)
     @Test
     @DisplayName("reopen: trie восстановлен с диска — find работает после рестарта")
     public void findWorksAfterReopen() throws Exception {
@@ -136,7 +138,7 @@ public class XdStorageFullTextRoundTripTest {
                     reopened.find(FtsNote.class, null, "восстановление", 50, readTx);
             assertEquals(1, hits.size(), "the trie survived the restart");
             assertEquals("note-1", hits.iterator().next().getObjectId());
-            reopened.commitTransaction(readTx);
+            reopened.rollbackTransaction(readTx);
         } finally {
             reopened.shutdown();
         }

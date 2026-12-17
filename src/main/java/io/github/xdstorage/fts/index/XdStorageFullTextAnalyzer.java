@@ -257,6 +257,31 @@ public final class XdStorageFullTextAnalyzer {
         return stemEnglish(word);
     }
 
+    /** 47 FTS v2 «КОРЕНЬ → ОДНОКОРЕННЫЕ СЛОВА»: the PER-WORD analysis — the word
+     *  forms grouped under their stems (the roots). The stop-words drop. The
+     *  catalogue keys = the roots; the leaf vocabulary = the forms. */
+    public java.util.Map<String, java.util.Set<String>> analyzeByRoot(String text) {
+        if (text == null || text.isEmpty()) {
+            return java.util.Collections.emptyMap();
+        }
+        final java.util.Map<String, java.util.Set<String>> byRoot = new java.util.LinkedHashMap<>();
+        final StringTokenizer tokenizer = new StringTokenizer(text);
+        while (tokenizer.hasMoreTokens()) {
+            final String token = tokenizer.nextToken();
+            final String core = stripNonAlpha(token);
+            if (core.isEmpty()) {
+                continue;
+            }
+            final String form = core.toLowerCase(java.util.Locale.ENGLISH);
+            final String stem = tokenizeTerm(token);
+            if (stem == null) {
+                continue;   // the stop-word / the degenerate
+            }
+            byRoot.computeIfAbsent(stem, k -> new java.util.LinkedHashSet<>()).add(form);
+        }
+        return byRoot;
+    }
+
     /**
      * Checks whether a term is in the stop-core.
      */

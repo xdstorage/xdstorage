@@ -67,7 +67,7 @@ public class XdStorageFullTextLifecycleTest {
                     "the old text's terms must be retracted");
             assertEquals(java.util.Arrays.asList("note-1"),
                     hitIds(storage.find(FtsNote.class, null, "чекпоинт", 50, readTx)));
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }
@@ -91,13 +91,13 @@ public class XdStorageFullTextLifecycleTest {
             assertEquals(java.util.Arrays.asList("note-2"),
                     hitIds(storage.find(FtsNote.class, null, "журнал", 50, readTx)),
                     "the deleted note's posting resolves to nothing");
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }
     }
 
-    @Test
+            @Test
     @DisplayName("reopen после upsert: новый текст жив, старый не воскресает")
     public void reopenAfterUpsert() throws Exception {
         final IXdFileStorage storage = storage("reopen-upsert");
@@ -120,7 +120,7 @@ public class XdStorageFullTextLifecycleTest {
             assertEquals(java.util.Arrays.asList(),
                     hitIds(reopened.find(FtsNote.class, null, "журнал", 50, readTx)),
                     "the retracted terms must not resurrect across the restart");
-            reopened.commitTransaction(readTx);
+            reopened.rollbackTransaction(readTx);
         } finally {
             reopened.shutdown();
         }
@@ -133,7 +133,7 @@ public class XdStorageFullTextLifecycleTest {
         try {
             final IXdStorageTransaction readTx = storage.beginTransaction();
             assertEquals(0, storage.find(FtsNote.class, null, "журнал", 50, readTx).size());
-            storage.commitTransaction(readTx);
+            storage.rollbackTransaction(readTx);
         } finally {
             storage.shutdown();
         }
@@ -152,14 +152,14 @@ public class XdStorageFullTextLifecycleTest {
             final IXdStorageTransaction readTx = second.beginTransaction();
             assertEquals(0, second.find(FtsNote.class, null, "журнал", 50, readTx).size(),
                     "the per-instance manager must not leak across the storages");
-            second.commitTransaction(readTx);
+            second.rollbackTransaction(readTx);
         } finally {
             first.shutdown();
             second.shutdown();
         }
     }
 
-    @Test
+            @Test
     @DisplayName("двойной reopen: rebuild-at-open идемпотентен")
     public void reopenTwiceStable() throws Exception {
         final IXdFileStorage first = storage("twice");
@@ -175,7 +175,7 @@ public class XdStorageFullTextLifecycleTest {
         try {
             final IXdStorageTransaction readTx = second.beginTransaction();
             assertEquals(1, second.find(FtsNote.class, null, "восстановление", 50, readTx).size());
-            second.commitTransaction(readTx);
+            second.rollbackTransaction(readTx);
         } finally {
             second.shutdown();
         }
@@ -185,7 +185,7 @@ public class XdStorageFullTextLifecycleTest {
             final IXdStorageTransaction readTx = third.beginTransaction();
             assertEquals(1, third.find(FtsNote.class, null, "восстановление", 50, readTx).size(),
                     "the reopen idempotent: no phantom, no loss");
-            third.commitTransaction(readTx);
+            third.rollbackTransaction(readTx);
         } finally {
             third.shutdown();
         }

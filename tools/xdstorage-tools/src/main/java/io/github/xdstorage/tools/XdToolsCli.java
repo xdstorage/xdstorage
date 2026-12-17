@@ -75,6 +75,8 @@ public final class XdToolsCli {
                     return inspect(positional, json);
                 case "describe":
                     return describe(positional, json);
+                case "import-data":
+                    return importData(positional);
                 case "export-data":
                     return exportData(positional);
                 case "export-json":
@@ -189,6 +191,52 @@ public final class XdToolsCli {
         final String json = XdAgentStore.inspectJson(Paths.get(positional.get(0)));
         java.nio.file.Files.write(Paths.get(positional.get(1)),
                 json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        return 0;
+    }
+
+    /** 47 FTS round (2026-12-17): {@code import-data <folder> <export-json>} — the
+     *  record-level restore of an export-data snapshot. The ids are preserved, the
+     *  saves ride the engine path (the FTS auto-embeds). The folder must be writable
+     *  and NOT open elsewhere (the exclusive lock = the engine's). */
+    private int importData(final List<String> positional) throws Exception {
+        if (positional.size() != 2) {
+            System.err.println("usage: import-data <folder> <export-json>");
+            return 2;
+        }
+        final String json = new String(java.nio.file.Files.readAllBytes(
+                java.nio.file.Paths.get(positional.get(1))), java.nio.charset.StandardCharsets.UTF_8);
+        @SuppressWarnings("unchecked")
+        final Map<String, Object> export = (Map<String, Object>) io.github.xdstorage.agent.XdAgentJson.parse(json);
+        if (export == null || export.get("classes") == null) {
+            System.err.println("import-data: the file carries no classes — not an export-data JSON");
+            return 2;
+        }
+        IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage(
+                "tools-import-" + System.nanoTime(), positional.get(0), 128,
+                io.github.xdstorage.serialization.FilesFormat.YAML);
+        try {
+            final Map<String, Object> report = XdAgentAccess.importData(storage, positional.get(0), export);
+            System.out.println("import-data done: " + report.get("total") + " record(s) — "
+                    + report.get("classes"));
+            // 47 FTS self-check: the saves must have built the trie — the honest
+            // per-class verdict right in the import output
+            for (final Map<String, Object> clazz : castList(export.get("classes"))) {
+                final String className = String.valueOf(clazz.get("class"));
+                try {
+                    final Class<?> cl = Class.forName(className.contains(".")
+                            ? className : "io.github.xdstorage.entities." + className);
+                    final io.github.xdstorage.fts.XdStorageFullTextStatus status = storage.fullTextStatus(cl);
+                    System.out.println("fts: " + className + " → " + status.getState()
+                            + " documents=" + status.getDocumentCount()
+                            + " fields=" + status.getFields());
+                } catch (final Exception statusFailure) {
+                    System.out.println("fts: " + className + " → the status failed: "
+                            + statusFailure.getMessage());
+                }
+            }
+        } finally {
+            storage.shutdown();
+        }
         return 0;
     }
 
@@ -331,6 +379,8 @@ public final class XdToolsCli {
         System.err.println("  describe <folder>          the model metadata (MODEL.yaml: the classes, the"
                 + " fields, the enums, the relations) - 1 = no model yet");
         System.err.println("  export-data <folder> <out> the RECORDS as JSON (per class, a snapshot read)");
+        System.err.println("  import-data <folder> <export-json> the record-level restore"
+                + " (the ids preserved, the FTS embeds)");
         System.err.println("  export-json <folder> <out> the inspection as a JSON file");
         System.err.println("  backup <src> <dest>        the quiesced self-contained copy");
         System.err.println("  recipe <folder>            the recovery recipe for the detected state");
