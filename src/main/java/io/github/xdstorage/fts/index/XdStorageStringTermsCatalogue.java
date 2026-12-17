@@ -39,8 +39,8 @@ public class XdStorageStringTermsCatalogue {
 
     public XdStorageStringTermsBall getOrCreateTermsBall(IXdFileStorage storage, Character ch)
             throws XdStorageException {
-        XdStorageStringTermsBall result = catalogue.putIfAbsent(ch, new XdStorageStringTermsBall(ch, this));
+        catalogue.putIfAbsent(ch, new XdStorageStringTermsBall(String.valueOf(ch), this));
         storage.update(this);
-        return result;
+        return catalogue.get(ch);
     }
 }

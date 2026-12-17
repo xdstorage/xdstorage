@@ -58,6 +58,13 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 class XdStorage implements IXdFileStorage {
 
+    /** 47 FTS: the trie-based full-text index manager (the trie = the engine-objects:
+     *  the Catalogue/Ball/Leaf = the persisted engine entities — the durability, the
+     *  AutoSave cascade and the recovery = the engine's own machinery). */
+    private final io.github.xdstorage.fts.XdStorageFullTextSearchManager ftsManager =
+            new io.github.xdstorage.fts.XdStorageFullTextSearchManager(this);
+
+
     private static final Logger log = LoggerFactory.getLogger(XdStorage.class);
 
     private final String name;
@@ -380,6 +387,13 @@ class XdStorage implements IXdFileStorage {
             services.getForeignKeyEngine().process(object, XdStorageForeignKeyObjectChangeType.INSERT, tx);
 
             refreshModelYamlIfNeeded(cl);
+
+            // 47 FTS (docs/tasks/2.3.0/47): the trie embedding on the save path —
+            // the no-FTS-fields guard lives in the manager. The update/delete hooks
+            // = TODO: the manager's delete walks with getOrCreate (the node creation
+            // on delete) and the update needs the old copy — the wiring lands with
+            // the manager fixes (the stale-tokens TODO in the manager).
+            ftsManager.insert(object);
         } finally {
             txManager.decrementActiveThreads(transaction.getTransactionId());
             txManager.leaveStagedWrite();
@@ -1034,9 +1048,7 @@ class XdStorage implements IXdFileStorage {
         if (transaction == null)
             throw new XdStorageException("transaction cannot be null");
 
-        // TODO implement search logic
-
-        return null;
+        return find(cl, indexName, searchText, limit, false, transaction);
     }
 
     @Override
@@ -1063,9 +1075,21 @@ class XdStorage implements IXdFileStorage {
         if (transaction == null)
             throw new XdStorageException("transaction cannot be null");
 
-        // TODO implement search logic
-
-        return null;
+        // 47 FTS: THE TRIE WALK (the owner's prototype; the glue = zcode). The
+        // indexName = reserved for the multi-index future (v1 = the single global
+        // FTS index per storage). The hits = the trie leaves' objects (the live
+        // entity instances); the FTS = the in-memory live index — the MVCC
+        // snapshot semantics do NOT apply to the FTS answers (the disclosure).
+        final java.util.Collection<io.github.xdstorage.fts.XdStorageStringTermsHit> hits =
+                ftsManager.find(cl, searchText, limit, requireAllTerms, transaction);
+        final java.util.List<io.github.xdstorage.fts.XdStorageStringTermsHit> out =
+                new java.util.ArrayList<>();
+        for (final io.github.xdstorage.fts.XdStorageStringTermsHit hit : hits) {
+            if (cl == null || cl.isInstance(hit.getObject())) {
+                out.add(hit);
+            }
+        }
+        return out;
     }
 
     @Override

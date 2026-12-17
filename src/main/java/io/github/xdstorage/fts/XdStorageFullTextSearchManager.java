@@ -1,6 +1,7 @@
 package io.github.xdstorage.fts;
 
 import io.github.xdstorage.IXdFileStorage;
+import io.github.xdstorage.transaction.IXdStorageTransaction;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.fts.index.XdStorageFullTextAnalyzer;
 import io.github.xdstorage.fts.index.XdStorageStringTermsBall;
@@ -10,6 +11,7 @@ import io.github.xdstorage.utils.XdStorageClassInfo;
 import io.github.xdstorage.utils.XdStorageObjectField;
 import io.github.xdstorage.utils.XdStorageObjectUtils;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -27,6 +29,42 @@ public class XdStorageFullTextSearchManager {
         this.storage = storage;
     }
 
+    /**
+     * 47 FTS: the class-scoped search — the trie walk per the query terms, the
+     * results filtered to the class's instances, the OR-RANKED default (the
+     * builder = the matched-words dedupe per object) or the strict AND (the hits
+     * with ALL the query words matched).
+     *
+     * @param cl               the entity class filter (null = all the classes)
+     * @param searchText       the raw search text (the analyzer processes it)
+     * @param limit            the max hits
+     * @param requireAllTerms  true = the strict AND (all the query terms must match)
+     * @param transaction      the current transaction (the FTS = the live in-memory
+     *                         index — the MVCC snapshot semantics do not apply; the
+     *                         parameter = the interface contract)
+     */
+    public List<XdStorageStringTermsHit> find(final Class<?> cl, final String searchText,
+            final int limit, final boolean requireAllTerms, final IXdStorageTransaction transaction)
+            throws XdStorageException {
+        final List<XdStorageStringTermsHit> hits = search(searchText, limit);
+        final List<XdStorageStringTermsHit> out = new ArrayList<>();
+        final XdStorageFullTextAnalyzer analyzer = XdStorageFullTextAnalyzer.getInstance();
+        final List<String> queryWords = analyzer.analyze(searchText);
+        for (final XdStorageStringTermsHit hit : hits) {
+            if (cl != null && !cl.isInstance(hit.getObject())) {
+                continue;   // the class filter
+            }
+            if (requireAllTerms && !hit.getWords().containsAll(queryWords)) {
+                continue;   // the strict AND: all the query terms must match
+            }
+            out.add(hit);
+            if (out.size() >= limit) {
+                break;
+            }
+        }
+        return out;
+    }
+
     public List<XdStorageStringTermsHit> search(String searchText, int limit) throws XdStorageException {
         XdStorageFullTextAnalyzer analyzer = XdStorageFullTextAnalyzer.getInstance();
         XdStorageStringTermsCatalogue catalogue = getOrCreateTermsCatalogue();
@@ -34,44 +72,55 @@ public class XdStorageFullTextSearchManager {
         XdStorageStringTermsHit.Builder hitsBuilder = XdStorageStringTermsHit.builder();
         if (catalogue != null) {
             List<String> words = analyzer.analyze(searchText);
-            XdStorageStringTermsBall termsBall = null;
 
+            // 47 FTS: the walk mirrors the insert's chain exactly — root[c0] → the
+            // children c1..c(n-2) → the leaf AT ball[c(n-2)] (the leaf id = the full
+            // term). The previous walk re-resolved the catalogue root on every null
+            // descent (the silent restart per char) and landed on the WRONG leaves
+            // (the round-trip revealer: "журна" returned an unrelated note).
             for (String word : words) {
-                for (int i = 0; i < word.length(); ++i) {
-                    Character ch = word.charAt(i);
-
-                    if (termsBall == null) {
-                        termsBall = catalogue.getCatalogue().get(ch);
-                    }
-
+                XdStorageStringTermsBall termsBall = catalogue.getCatalogue().get(word.charAt(0));
+                if (termsBall == null) {
+                    continue;
+                }
+                for (int i = 1; i < word.length() - 1; ++i) {
+                    termsBall = termsBall.getChildren().get(word.charAt(i));
                     if (termsBall == null) {
                         break;
-                    } else if (i == word.length() - 1) {
-                        XdStorageStringTermsLeaf leaf = termsBall.getLeaf();
-                        if (leaf != null) {
-                            for (Map.Entry<Object, Object> entry : leaf.getObjects().entrySet()) {
-                                hitsBuilder.addObject(entry.getKey(), word, entry.getValue());
-                            }
-                        }
-                    } else {
-                        termsBall = termsBall.getChildren().get(ch);
                     }
                 }
-
-                termsBall = null;
+                if (termsBall == null) {
+                    continue;
+                }
+                XdStorageStringTermsLeaf leaf = termsBall.getLeaf();
+                if (leaf != null) {
+                    for (Map.Entry<String, String> entry : leaf.getDocuments().entrySet()) {
+                        // the postings = id → the class FQCN; the document resolves by
+                        // the MVCC-consistent load (the deleted docs drop out naturally)
+                        final Object document = resolveDocument(storage, entry.getKey(), entry.getValue());
+                        if (document != null) {
+                            hitsBuilder.addObject(entry.getKey(), word, document);
+                        }
+                    }
+                }
             }
         }
         return hitsBuilder.build();
     }
 
-    // TODO(47-FTS, HIGH): update/delete = the EMPTY stubs — the stale tokens stay
-    //  in the trie FOREVER (the deleted/changed words = searchable = the false
-    //  positives = the F5-saga's stale-postings poison, the design §5.2: the old
-    //  OUT + the new IN). The trie removal = the char-by-char walk to the leaf +
-    //  the tf decrement, the empty-node pruning at zero.
+    // TODO(47-FTS, next increment): update/delete = the WORKING methods (the
+    //  walk-only delete, no node creation) but NOT wired into XdStorage — the
+    //  facade hooks land with the old-copy handling for update (the engine's
+    //  update has no the-before-image at hand) and the leaf pruning at zero
+    //  postings (the empty leaves = harmless but the trie grows).
 
     public void insert(Object object) throws XdStorageException {
         XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(object.getClass());
+        if (clInfo.getFtsFields().isEmpty()) {
+            // 47 FTS: the no-FTS classes must not create/persist the Catalogue —
+            // the guard keeps the plain saves Catalogue-free
+            return;
+        }
         Object objectId = clInfo.getIdField().get(object);
 
         XdStorageFullTextAnalyzer analyzer = XdStorageFullTextAnalyzer.getInstance();
@@ -113,6 +162,9 @@ public class XdStorageFullTextSearchManager {
 
     public void delete(Object object) throws XdStorageException {
         XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(object.getClass());
+        if (clInfo.getFtsFields().isEmpty()) {
+            return;   // the no-FTS classes: nothing to remove
+        }
         Object objectId = clInfo.getIdField().get(object);
 
         XdStorageFullTextAnalyzer analyzer = XdStorageFullTextAnalyzer.getInstance();
@@ -120,46 +172,76 @@ public class XdStorageFullTextSearchManager {
 
         for (XdStorageObjectField field : clInfo.getFtsFields().values()) {
 
-            XdStorageStringTermsBall termsBall = null;
-
             // split text to tokens
             List<String> words = analyzer.analyze(field.get(object));
             for (String word : words) {
-                // check each token
-                for (int i = 0; i < word.length(); ++i) {
-                    Character ch = word.charAt(i);
+                // 47 FTS: the WALK-ONLY removal — the previous walk used the
+                // getOrCreate variants and CREATED the trie nodes for the removed
+                // words (the deletion as the pollution source)
+                XdStorageStringTermsBall termsBall = catalogue.getCatalogue().get(word.charAt(0));
+                if (termsBall == null) {
+                    continue;
+                }
+                for (int i = 1; i < word.length() - 1; ++i) {
+                    termsBall = termsBall.getChildren().get(word.charAt(i));
                     if (termsBall == null) {
-                        termsBall = catalogue.getOrCreateTermsBall(storage, ch);
-                        continue;
-                    }
-
-                    // unregister document
-                    if (i == word.length() - 1) {
-                        XdStorageStringTermsLeaf termsLeaf = termsBall.getOrCreateTermsLeaf(storage, ch);
-                        termsLeaf.removeObject(storage, objectId, object);
-                    } else {
-                        termsBall = termsBall.getOrCreateTermsBall(storage, ch);
+                        break;
                     }
                 }
-
-                termsBall = null;
+                if (termsBall == null) {
+                    continue;
+                }
+                XdStorageStringTermsLeaf termsLeaf = termsBall.getLeaf();
+                if (termsLeaf != null) {
+                    termsLeaf.removeObject(storage, objectId, object);
+                }
             }
         }
     }
 
-    private XdStorageStringTermsCatalogue getOrCreateTermsCatalogue() throws XdStorageException {
-        if (catalogueReference.get() == null) {
-            lock.lock();
-            try {
-                if (catalogueReference.get() == null) {
-                    if (catalogueReference.compareAndSet(null, new XdStorageStringTermsCatalogue())) {
-                        storage.save(catalogueReference.get());
-                    }
-                }
-            } finally {
-                lock.unlock();
-            }
+    /** 47 FTS: the posting resolution — the class FQCN from the posting, the load by
+     *  the id in the current (thread-bound) transaction; the absent/deleted = null. */
+    private Object resolveDocument(final IXdFileStorage storage, final String objectId,
+            final String className) throws XdStorageException {
+        try {
+            final Class<?> cl = Class.forName(className);
+            return storage.load(cl, objectId);
+        } catch (final ClassNotFoundException e) {
+            throw new XdStorageException("the FTS posting names an unloadable class " + className, e);
         }
-        return catalogueReference.get();
+    }
+
+    /** 47 FTS: the deterministic root id — the load-at-open key. The previous code
+     *  left the catalogue id unset = the engine assigned a UUID = unloadable by id
+     *  (the reopen served the EMPTY trie — the round-trip reopen pin caught it). */
+    private static final String FTS_CATALOGUE_ID = "fts-fulltext-catalogue";
+
+    private XdStorageStringTermsCatalogue getOrCreateTermsCatalogue() throws XdStorageException {
+        XdStorageStringTermsCatalogue catalogue = catalogueReference.get();
+        if (catalogue != null) {
+            return catalogue;
+        }
+        lock.lock();
+        try {
+            catalogue = catalogueReference.get();
+            if (catalogue != null) {
+                return catalogue;
+            }
+            // REBUILD-AT-OPEN (47 FTS): the persisted trie reloads as the whole graph
+            // (the children balls, the leaves, the postings) — no empty restart
+            final XdStorageStringTermsCatalogue existing =
+                    storage.load(XdStorageStringTermsCatalogue.class, FTS_CATALOGUE_ID);
+            if (existing != null && catalogueReference.compareAndSet(null, existing)) {
+                return existing;
+            }
+            final XdStorageStringTermsCatalogue fresh = new XdStorageStringTermsCatalogue();
+            fresh.setId(FTS_CATALOGUE_ID);
+            if (catalogueReference.compareAndSet(null, fresh)) {
+                storage.save(fresh);
+            }
+            return catalogueReference.get();
+        } finally {
+            lock.unlock();
+        }
     }
 }

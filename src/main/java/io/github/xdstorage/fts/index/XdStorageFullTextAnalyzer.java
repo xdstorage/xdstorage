@@ -92,6 +92,21 @@ public final class XdStorageFullTextAnalyzer {
             "which", "who", "whom", "whose", "what", "which"
     ));
 
+    /** The stemmer suffix patterns — declared BEFORE the STOP_CORE static block:
+     *  the block pre-stems the stop-core, which calls the stemmers; a later
+     *  declaration left the patterns null at that moment (the static-init-order
+     *  NPE — the ExceptionInInitializerError on ANY first analyzer use; the
+     *  round-trip revealer caught it). */
+    private static final java.util.regex.Pattern RU_ENDINGS = java.util.regex.Pattern.compile(
+            "(иями|ями|ами|иях|ях|ах|ов|ев|ей|ом|ем|им|ым|ою|ею|ую|юю|ая|яя|ое|ее|ие|ые|ого" +
+                    "|его|ому|ему|их|ых|ть|ти|л|ла|ло|ли|ет|ут|ют|ит|ат|ят|ешь|ишь|ем|им|ете|ите|а|я|о|е|и|ы|у|ю|ь)$"
+    );
+
+    private static final java.util.regex.Pattern EN_ENDINGS = java.util.regex.Pattern.compile(
+            "(ational|tional|enci|anci|izer|abli|alli|entli|eli|ousli|ization|ation|ator|" +
+                    "alism|iveness|fulness|ousness|aliti|iviti|biliti|ing|ed|ly|es|s)$"
+    );
+
     /** The combined stop-core set (RU + EN). The analyzer drops these terms.
      * The core is stored in STEMMED forms (the Snowball-shipped lists = the stem forms). */
     private static final Set<String> STOP_CORE;
@@ -212,16 +227,6 @@ public final class XdStorageFullTextAnalyzer {
         }
         return stemEnglish(word);
     }
-
-    private static final java.util.regex.Pattern RU_ENDINGS = java.util.regex.Pattern.compile(
-            "(иями|ями|ами|иях|ях|ах|ов|ев|ей|ом|ем|им|ым|ою|ею|ую|юю|ая|яя|ое|ее|ие|ые|ого" +
-                    "|его|ому|ему|их|ых|ть|ти|л|ла|ло|ли|ет|ут|ют|ит|ат|ят|ешь|ишь|ем|им|ете|ите|а|я|о|е|и|ы|у|ю|ь)$"
-    );
-
-    private static final java.util.regex.Pattern EN_ENDINGS = java.util.regex.Pattern.compile(
-            "(ational|tional|enci|anci|izer|abli|alli|entli|eli|ousli|ization|ation|ator|" +
-                    "alism|iveness|fulness|ousness|aliti|iviti|biliti|ing|ed|ly|es|s)$"
-    );
 
     /** Simple Russian suffix stripping. */
     private static String stemRussian(String word) {
