@@ -320,16 +320,19 @@ storage.load(Planet.class, item -> true);
   `String`-element collection (`List<String>`/`Set<String>` — the tags field is the
   prime case). Anything else annotated **refuses the class registration loudly** —
   the silent exclusion would be the believed-indexed field serving no searches.
-- **The index = a trie of engine objects** (the Catalogue → the Balls → the Leaves,
-  persisted by the engine's own machinery): every save/update embeds the field's terms
-  automatically (RU/EN tokenization → lowercase → stemming → the stop-core drop);
-  nothing to build, nothing to schedule.
-- **The recall is stem-based, not fuzzy**: «восстановления» finds «восстановление»
-  (the same stem); a typo does NOT match (the Damerau tiers = the phase 2).
+- **The index = THE ROOT CATALOGUE (пословесный, v2.1)**: one document — the stem →
+  the same-root word forms + the postings (the maintainer's directive «корень →
+  однокоренные слова; каталог строится по корням слов»). Every save/update embeds
+  the field's terms automatically (RU/EN tokenization → lowercase → stemming → the
+  stop-core drop); nothing to build, nothing to schedule.
+- **The recall is root-based, not fuzzy**: «восстановления» finds «восстановление»
+  (the same root); a typo does NOT match (the Damerau tiers = the phase 2). The
+  tokens split on ANY punctuation run — the paths/refs/versions search by parts
+  («id=1613» → id + 1613).
 - **The ranking**: OR by default — the documents matching MORE distinct query words
   rank first; `find(..., requireAllTerms=true)` = the strict AND filter.
 - **The hit shape** (`XdStorageStringTermsHit`): `objectId`, `words` (the matched
-  terms), `object` (the MVCC-consistent load — the deleted documents drop out of the
+  roots), `object` (the MVCC-consistent load — the deleted documents drop out of the
   answers naturally).
 - **The lifecycle**: the delete needs no hook (the postings resolve the documents by
   the id); the re-save of the same id = the engine's first-committer-wins refusal —
