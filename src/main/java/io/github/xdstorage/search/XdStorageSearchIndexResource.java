@@ -817,7 +817,7 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
                 // durability matrix
                 io.github.xdstorage.serialization.search.XdStorageSearchIndexJournal.append(
                         searchIndexJournalFile, -1, records,
-                        services.getStorageConfig().isDurableWrites());
+                        services.getStorageConfig().isJournalFsync());
             } finally {
                 journalLock.unlock();
             }

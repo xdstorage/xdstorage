@@ -550,7 +550,7 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
                 try {
                     io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.appendRedo(indexJournalFile,
                             transaction.getCommitSerial(), transaction.getTransactionId(), record.getChangesObjects(),
-                            services, yamlJournalFactory, services.getStorageConfig().isDurableWrites());
+                            services, yamlJournalFactory, services.getStorageConfig().isJournalFsync());
                 } catch (final Throwable e) {
             if (e instanceof io.github.xdstorage.exceptions.XdStorageClasspathException) {
                 throw (io.github.xdstorage.exceptions.XdStorageClasspathException) e;
@@ -615,7 +615,7 @@ public class XdStorageHashIndexResource extends XdStorageAbstractHashIndexResour
             // torn redo from the failed phase-1 cannot resurrect a rolled-back transaction.
             try {
                 io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.appendCompensation(indexJournalFile,
-                        changes, services, yamlJournalFactory, services.getStorageConfig().isDurableWrites());
+                        changes, services, yamlJournalFactory, services.getStorageConfig().isJournalFsync());
             } catch (final Throwable e) {
                 throw new XdStorageException("I/O error appending index journal compensation of resource " +
                         resourceId, e);
