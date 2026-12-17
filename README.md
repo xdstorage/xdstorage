@@ -210,7 +210,7 @@ honestly in BENCHMARKS.md § the honest delta).
 [docs/history/W4-DESIGN.md](docs/history/W4-DESIGN.md),
 [docs/perf/w4a-write-scaling.md](docs/perf/w4a-write-scaling.md), the full before/after
 canonical delta in [docs/BENCHMARKS.md](docs/BENCHMARKS.md). Also know before adopting:
-power-loss safety is opt-in (`durableWrites(true)`, ~95× write cost on the canonical shape —
+**by default the base = process-crash-safe only: a power loss loses the recent commits** (the power-loss safety = opt-in, `durableWrites(true)`, ~95× write cost on the canonical shape —
 fsync binds; by default commits are process-crash-safe, and a clean shutdown checkpoints every
 journal). Every limit, with numbers:
 DECISION-GUIDE § ["Where XdStorage loses today"](docs/DECISION-GUIDE.md#where-xdstorage-loses-today-read-before-committing).
