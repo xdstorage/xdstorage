@@ -93,6 +93,12 @@ public class XdStorageForeignKeyEngine implements IXdStorageForeignKeyEngine {
 
         XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(object.getClass());
 
+        // 53 MACHINEOBJ (docs/tasks/2.3.0/53): the machine object's lifecycle =
+        // the explicit saves; the FK enforcement skips it (the relations are not
+        // registered anyway — the registry skip is the primary gate, this one is
+        // the defense in depth for the re-entrant/legacy shapes)
+        if (clInfo.isMachineObject()) return;
+
         Collection<XdStorageForeignKeyRelation> incomeRelations = foreignKeyRegistry.getIncomeRelations(clInfo);
         if (!incomeRelations.isEmpty()) {
             processIncomeRelations(clInfo, object, type, incomeRelations, transaction);

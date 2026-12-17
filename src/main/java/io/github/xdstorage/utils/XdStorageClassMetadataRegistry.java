@@ -492,6 +492,12 @@ public final class XdStorageClassMetadataRegistry {
             });
             newInfo.setFtsFields(ftsFields);
 
+            // 53 MACHINEOBJ (docs/tasks/2.3.0/53): the machine-object flag — the
+            // engine-internal machinery classes (the FTS catalogue, ...) opt out of
+            // the cascade and the FK enforcement; the wrapper is resolved to the
+            // entity above, so the annotation is read from the ENTITY class
+            newInfo.setMachineObject(cl.isAnnotationPresent(XdStorageMachineObject.class));
+
             // 47 FTS: the LOUD registration refusal for the annotated-but-unsupported
             // shapes — the raw-field scan, independent of the reflection scanner's
             // silent per-field catches (a swallowed refusal = the silent exclusion =

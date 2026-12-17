@@ -113,6 +113,11 @@ public final class XdStorageAutoSaveCascadeEngine {
         }
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(
                 XdStorageObjectUtils.getEntityClass(unwrapped.getClass()));
+        // 53 MACHINEOBJ (docs/tasks/2.3.0/53): the machine class is the cascade
+        // boundary — the engine-internal machinery's own fields are never walked
+        if (clInfo.isMachineObject()) {
+            return;
+        }
         for (final XdStorageAutoSaveFieldInfo info : clInfo.getAutoSaveFields()) {
             for (final Object child : info.childrenOf(unwrapped)) {
                 final Object childUnwrapped = XdStorageObjectUtils.getWrappedObjectOrSameObject(child);
@@ -142,6 +147,14 @@ public final class XdStorageAutoSaveCascadeEngine {
                 }
                 final Class<?> childClass = XdStorageObjectUtils.getEntityClass(childUnwrapped.getClass());
                 final XdStorageClassInfo childInfo = XdStorageObjectUtils.getClassInfo(childClass);
+                // 53 MACHINEOBJ (docs/tasks/2.3.0/53): the cascade boundary in the
+                // child direction too — a machine child is the engine's own
+                // machinery (its lifecycle = the explicit saves), so the cascade
+                // neither upserts nor descends into it
+                if (childInfo.isMachineObject()) {
+                    visited.add(childUnwrapped);
+                    continue;
+                }
                 if (childInfo.getPolicy() == XdStoragePolicy.StoreWithParentObject) {
                     // the parent's own write already embeds StoreWithParentObject children —
                     // a cascade upsert would fail (no independent resource); WARN once per class

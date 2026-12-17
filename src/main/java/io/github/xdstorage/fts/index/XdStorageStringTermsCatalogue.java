@@ -2,6 +2,7 @@ package io.github.xdstorage.fts.index;
 
 import io.github.xdstorage.XdStoragePolicy;
 import io.github.xdstorage.annotations.XdStorageObjectId;
+import io.github.xdstorage.annotations.XdStorageMachineObject;
 import io.github.xdstorage.annotations.XdStorageObjectPolicy;
 
 import java.util.Map;
@@ -20,6 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *  The pre-v2 bases carry the old char-trie resources — their field shape
  *  ({@code catalogue}) does not match {@code roots}, so the old index is
  *  ignored and rebuilt from the writes (the clean seam). */
+@XdStorageMachineObject
 @XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsSingleObject)
 public class XdStorageStringTermsCatalogue {
 

@@ -48,6 +48,11 @@ public class XdStorageClassInfo {
 
     private Map<String, XdStorageObjectField> ftsFields = new LinkedHashMap<>();
 
+    // 53 MACHINEOBJ (docs/tasks/2.3.0/53): the class is the engine-internal machinery
+    // (@XdStorageMachineObject) — the cascade does not descend from/to it and the
+    // FK enforcement skips its relations; set by the metadata registry at the build
+    private boolean machineObject;
+
     // AUTOSAVE (docs/tasks/2.1.0/22): the @XdStorageAutoSave annotated fields of this class,
     // built by the metadata registry from the scanned fields (inherited included)
     private final java.util.List<XdStorageAutoSaveFieldInfo> autoSaveFields = new java.util.ArrayList<>();
@@ -197,6 +202,26 @@ public class XdStorageClassInfo {
 
     public void setFtsFields(Map<String, XdStorageObjectField> ftsFields) {
         this.ftsFields = ftsFields;
+    }
+
+    /**
+     * 53 MACHINEOBJ: whether the class is the engine-internal machinery
+     * ({@code @XdStorageMachineObject}) — the cascade and the FK enforcement
+     * skip it in both directions.
+     *
+     * @return true when the class carries the machine-object annotation
+     */
+    public boolean isMachineObject() {
+        return machineObject;
+    }
+
+    /**
+     * 53 MACHINEOBJ: sets the machine-object flag (the metadata registry builder).
+     *
+     * @param machineObject true when the class carries the machine-object annotation
+     */
+    public void setMachineObject(final boolean machineObject) {
+        this.machineObject = machineObject;
     }
 
     @Override

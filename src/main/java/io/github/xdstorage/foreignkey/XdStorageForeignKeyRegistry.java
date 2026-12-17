@@ -75,10 +75,29 @@ public class XdStorageForeignKeyRegistry {
             return;
         }
 
+        // 53 MACHINEOBJ (docs/tasks/2.3.0/53): the machine class declares no relations
+        // at all — the engine-internal machinery stays out of the FK enforcement (the
+        // idempotence guard above bounds the WARN to one per class)
+        if (classInfo.isMachineObject()) {
+            log.warn("53 MACHINEOBJ: the relation registration for {} skipped — "
+                    + "the class is a machine object", classInfo.getClazz().getSimpleName());
+            return;
+        }
+
         classInfo.getAutoSaveFields().forEach(field -> {
             Class<?> childClass = field.getAccessor().getFieldInfo().getValueClass();
             if (childClass != null && !childClass.isPrimitive()) {
                 XdStorageClassInfo childClassInfo = XdStorageObjectUtils.getClassInfo(childClass);
+
+                // 53 MACHINEOBJ (docs/tasks/2.3.0/53): the machine child — the relation
+                // (both the canonical and the reverse side) is NOT registered: no FK
+                // pairs, no FK B-trees; the machine's lifecycle = the explicit saves
+                if (childClassInfo.isMachineObject()) {
+                    log.warn("53 MACHINEOBJ: the @XdStorageAutoSave relation {} -> {} skipped — "
+                            + "the child class is a machine object", classInfo.getClazz().getSimpleName(),
+                            childClass.getSimpleName());
+                    return;
+                }
 
                 relations.computeIfAbsent(classInfo.getClazz(), cl -> new ConcurrentHashMap<>())
                         .putIfAbsent(field.getAccessor(), new XdStorageForeignKeyRelation(
@@ -98,6 +117,15 @@ public class XdStorageForeignKeyRegistry {
                 Class<?> parentClass = field.getFieldInfo().getValueClass();
                 if (parentClass != null) {
                     XdStorageClassInfo parentClassInfo = XdStorageObjectUtils.getClassInfo(parentClass);
+
+                    // 53 MACHINEOBJ (docs/tasks/2.3.0/53): the machine parent — the
+                    // declaration is NOT registered (no FK pairs, no FK B-trees)
+                    if (parentClassInfo.isMachineObject()) {
+                        log.warn("53 MACHINEOBJ: the parent relation {} -> {} skipped — "
+                                + "the parent class is a machine object", classInfo.getClazz().getSimpleName(),
+                                parentClass.getSimpleName());
+                        return;
+                    }
 
                     // FNKEY (docs/tasks/2.1.0/42): каноническая not-reverse связь
                     // ПРИНАДЛЕЖИТ AutoSave-стороне родителя. Ребенок может зарегистрироваться
