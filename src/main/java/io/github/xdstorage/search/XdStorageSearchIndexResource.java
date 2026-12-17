@@ -282,6 +282,42 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
      */
     private void replaySearchIndexJournal(final IXdStorage storage)
             throws XdStorageException {
+        // 31-IDXCONC (the fold-window mitigation, 2026-12-18): the WRITER folds
+        // (settles/checkpoints) the search-index journal by the atomic replace —
+        // but the MOUNT's cached path can catch the transient window (the entry
+        // replaced/renamed mid-read) and fail the read. The fold = fast: the
+        // MOUNT (read-only) retries a few times before the loud refusal — the
+        // false «cannot be replayed» (the 48- IDXJREPLAY CI finding) disappears.
+        final boolean mount = services.getStorageConfig() != null
+                && services.getStorageConfig().isReadOnlyMount();
+        final int attempts = mount ? 3 : 1;
+        java.io.IOException last = null;
+        for (int attempt = 0; attempt < attempts; attempt++) {
+            try {
+                replaySearchIndexJournalOnce(storage);
+                return;
+            } catch (final java.io.IOException readFailure) {
+                last = readFailure;
+                if (mount && attempt + 1 < attempts) {
+                    log.warn("search-index resource {} journal read failed ({}; the writer fold window?) "
+                            + "— the mount retry {}/{}", getFileName(), readFailure.getMessage(),
+                            attempt + 2, attempts);
+                    try {
+                        Thread.sleep(100);
+                    } catch (final InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                        throw new XdStorageException("interrupted during the journal retry", ie);
+                    }
+                }
+            }
+        }
+        throw new XdStorageException("search-index journal of resource " + resourceId
+                + " cannot be replayed", last);
+    }
+
+    /** The single replay pass (the retry body — see replaySearchIndexJournal). */
+    private void replaySearchIndexJournalOnce(final IXdStorage storage)
+            throws java.io.IOException, XdStorageException {
         final XdStorageBTreeId searchBTreeId = new XdStorageBTreeId(objectClInfo.getClazz(), indexName);
         final XdStorageBTreeId keyBTreeId = new XdStorageBTreeId(objectClInfo.getClazz(), "key_" + indexName);
 
@@ -357,8 +393,7 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
             checkpointSearchIndexJournalIfTooBig();
 
         } catch (final java.io.IOException e) {
-            throw new XdStorageException("search-index journal of resource " + resourceId + " cannot be replayed",
-                    e);
+            throw e;   // the wrapper's retry loop classifies (the fold-window retry)
         }
     }
 
