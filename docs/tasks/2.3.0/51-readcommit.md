@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][READCOMMIT] The read-COMMIT mine: commitTransaction of a read-only tx silently corrupts touched resources at the next open (found live on the FTS probe-ledger; the FTS case closed by v2.1's one-document catalogue — the GENERAL mine is open, the diagnosis belongs to the 2PC/commit layer)"
 labels: [2.3.0-train, engine, transactions, mvcc, reliability, p0]
-status: open (filed 2026-12-17 from the FTS live-round probe-ledger: the commit-therapy probe REPRODUCED it on the FTS graph; the fix belongs to the commit layer)
+status: done (PROBED-REFUTED) (2026-12-18, feature/readcommit-51): the repro ladder S1–S4 = ALL GREEN on the plain AutoSave graph (the parent + the lazy kids: the parent-only read-commit, the lazy-walk read-commit, the direct-children read-commit, the write-in-read-tx = the honest first-committer-wins refusal — the contract, pinned). THE MINE = NOT confirmed beyond the FTS-v2-era shape (the catalogue getOrCreate-write inside the read-tx = the closed v2.1 case). The ladder = the CONTRACT PINS landed (the regression guard: the read-commit must keep the lazy graphs intact — XdStorageReadCommitLazyGraphProbeTest 5/0). THE WATCH STAYS: the real kill-9-during-commit windows = the separate hardware-level drill (the 2.2.0 release protocol precedent «kill-9 380/380»); the fix directions A/B/C = on hold until a red shape appears. Filed 2026-12-17
 
 ## Summary
 
