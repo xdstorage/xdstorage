@@ -74,34 +74,107 @@ public class XdStorageFullTextSearchManager {
         final XdStorageStringTermsCatalogue catalogue = peekCatalogue();
 
         final XdStorageStringTermsHit.Builder hitsBuilder = XdStorageStringTermsHit.builder();
+        final Map<String, Boolean> stemFuzzy = new java.util.LinkedHashMap<>();   // the stem → the fuzzy match?
         if (catalogue != null) {
             // the matched forms per stem — the card material (v3)
             final Map<String, java.util.Set<String>> matchedForms = new java.util.LinkedHashMap<>();
             for (final String stem : analyzer.analyze(searchText)) {
-                final XdStorageStringTermsLeaf leaf = catalogue.getRoot(stem);
+                XdStorageStringTermsLeaf leaf = catalogue.getRoot(stem);
+                boolean fuzzyMatch = false;
+                String matchedKey = stem;   // the displayed root = the real catalogue key
+                if (leaf == null) {
+                    // PHASE-2 (D-TYPO): the exact miss → the Damerau scan over the
+                    // root keys with the length tiers (≤4 = exact only, 5–7 = 1
+                    // edit, ≥8 = 2 edits); all the matching roots = the hits
+                    final int tier = XdStorageFullTextAnalyzer.typoTier(stem);
+                    if (tier > 0) {
+                        for (final String key : catalogue.getRoots().keySet()) {
+                            if (XdStorageFullTextAnalyzer.damerauLevenshtein(key, stem) <= tier) {
+                                leaf = catalogue.getRoot(key);
+                                matchedKey = key;   // the card shows the REAL root, not the typo
+                                fuzzyMatch = true;
+                                break;   // the best-effort single root per the tier (v1: no BK-tree)
+                            }
+                        }
+                    }
+                }
                 if (leaf == null) {
                     continue;
                 }
+                stemFuzzy.put(matchedKey, fuzzyMatch);
                 if (!leaf.getWords().isEmpty()) {
-                    matchedForms.put(stem, leaf.getWords());
+                    matchedForms.put(matchedKey, leaf.getWords());
                 }
                 for (final Map.Entry<String, String> entry : leaf.getDocuments().entrySet()) {
                     final Object document = resolveDocument(storage, entry.getKey(), entry.getValue());
                     if (document != null) {
-                        hitsBuilder.addObject(entry.getKey(), stem, document);
+                        hitsBuilder.addObject(entry.getKey(), matchedKey, document);
                     }
                 }
             }
-            // v3 «карточка знаний»: the id + the title (the slug) + the matched words
-            // with the per-document counts + the tags + the sentences — the compact
-            // hit for the context-limited models (the maintainer's format)
+            // v3 «карточка знаний» + phase-2 (the score, the fuzzy, the field)
             final List<XdStorageStringTermsHit> hits = hitsBuilder.build();
             for (final XdStorageStringTermsHit hit : hits) {
                 enrichCard(hit, hit.getObject(), matchedForms);
+                enrichPhase2(hit, catalogue, matchedForms);
+                boolean anyFuzzy = false;
+                for (final String w : hit.getWords()) {
+                    if (Boolean.TRUE.equals(stemFuzzy.get(w))) {
+                        anyFuzzy = true;
+                    }
+                }
+                hit.setFuzzy(anyFuzzy);
             }
-            return hits;
+            // THE TWO-LEVEL RANK (D-RANK §7.1): (1) the distinct matched roots DESC,
+            // (2) the BM25 score DESC (the builder's list = unmodifiable → the copy)
+            final List<XdStorageStringTermsHit> ranked = new ArrayList<>(hits);
+            ranked.sort((x, y) -> {
+                final int byCount = Integer.compare(y.getWords().size(), x.getWords().size());
+                return byCount != 0 ? byCount : Double.compare(y.getScore(), x.getScore());
+            });
+            return ranked;
         }
         return hitsBuilder.build();
+    }
+
+    /** phase-2: the BM25 score (k1=1.2; the length normalization b = deferred) +
+     *  the best-field attribution. The corpus N + the per-stem df = from the
+     *  catalogue (the leaf postings sizes; the union-walk for N). */
+    private void enrichPhase2(final XdStorageStringTermsHit hit,
+            final XdStorageStringTermsCatalogue catalogue,
+            final Map<String, java.util.Set<String>> matchedForms) {
+        // N = the distinct documents across the matched roots' leaves (the honest
+        // local corpus = the union of the matched stems' postings)
+        final java.util.Set<String> corpus = new java.util.HashSet<>();
+        double score = 0;
+        for (final String stem : matchedForms.keySet()) {
+            final XdStorageStringTermsLeaf leaf = catalogue.getRoot(stem);
+            if (leaf == null) {
+                continue;
+            }
+            corpus.addAll(leaf.getDocuments().keySet());
+            // the per-doc tf for this stem = already counted in the card (wordCounts
+            // = per form; the stem's tf = Σ its forms' counts)
+        }
+        final int n = Math.max(1, corpus.size());
+        final double k1 = 1.2;
+        for (final String stem : matchedForms.keySet()) {
+            final XdStorageStringTermsLeaf leaf = catalogue.getRoot(stem);
+            if (leaf == null) {
+                continue;
+            }
+            final double df = Math.max(1, leaf.getDocuments().size());
+            final double idf = Math.log(1 + (n - df + 0.5) / (df + 0.5));
+            int tf = 0;
+            for (final String form : matchedForms.get(stem)) {
+                final Integer c = hit.getWordCounts().get(form);
+                if (c != null) {
+                    tf += c;
+                }
+            }
+            score += idf * (tf * (k1 + 1)) / (tf + k1);
+        }
+        hit.setScore(score);
     }
 
     /** The hit-card enrichment (v3): the title = the slug (the getter probe), the
@@ -139,6 +212,26 @@ public class XdStorageFullTextSearchManager {
             }
         }
         hit.setWordCounts(counts);
+        // phase-2: THE BEST-FIELD attribution — where did the matches land
+        int bestCount = -1;
+        String bestField = null;
+        for (final XdStorageObjectField field : clInfo.getFtsFields().values()) {
+            final Object fieldValue = field.get(document);   // the Object: the collection fields!
+            if (fieldValue == null) {
+                continue;
+            }
+            int fieldCount = 0;
+            for (final java.util.Set<String> forms : matchedForms.values()) {
+                for (final String form : forms) {
+                    fieldCount += countForm(String.valueOf(fieldValue), form);
+                }
+            }
+            if (fieldCount > bestCount) {
+                bestCount = fieldCount;
+                bestField = field.getName();
+            }
+        }
+        hit.setField(bestField);
         // the sentences: the matched-form sentences, deduped, capped at 5
         final java.util.Set<String> sentences = new java.util.LinkedHashSet<>();
         for (final String text : texts) {
