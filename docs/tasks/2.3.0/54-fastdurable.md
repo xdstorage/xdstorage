@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][FASTDURABLE] «Подумать»: как сделать durableWrites=true БЫСТРО — от 95× за коммит к ~1–2 fsync на коммит: одна точка барьера (fsync tx-journal COMMITTED) вместо fsync каждого файла; журнал = истина, базы = производный кэш (WAL-философия уже встроена в tx-journal-v2 — нужен только режим fsync-стратегии)"
 labels: [2.3.0-train, engine, durability, design, performance, p1]
-status: open (filed 2026-12-17 from the durability audit: the power-loss safety = opt-in за ~95× — цена = НЕ fsync как таковой, а fsync-КАЖДОГО-файла-в-коммите; задача = дизайно-измерительный раунд «как должно быть быстро»)
+status: LANDED-DEFAULT-OFF (2026-12-18, feature/fastdurable-54, 65373db8): the durableJournal flag = landed — the journal-fsync sites = the tx commit journal + the v2 COMMITTED + the search-key journal + the yaml-journal factories (isJournalFsync); the resource BASE-file rewrites = durableWrites-only (the derived cache). THE PINS 4/0 (the semantics matrix, the marker-immediate, the W2/W3 windows, the FULL parity). THE BENCHMARK SURPRISE: the per-record-commit profile = the modes DO NOT differ (OFF 25.8 / JOURNAL 27.6 / FULL 26.9 rec/s — the wall = the ~38 ms/commit serial-file bookkeeping, NOT the fsync) → JOURNAL = FREE on the agent profile. THE STRESS REFEREE REFUTED THE DEFAULT-CANDIDATE: the concurrent writers = the journal force = the serialized disk barrier (the 60 s window red) → THE DEFAULT = OFF, the JOURNAL = opt-in (the single-writer/embedded); the group-commit = the follow-up. Filed 2026-12-17
 
 ## Summary
 
