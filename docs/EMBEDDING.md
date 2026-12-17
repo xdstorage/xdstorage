@@ -430,6 +430,18 @@ observers fire as for explicit saves, and a failed cascade aborts the save. Remo
 are NOT deleted; re-save re-upserts every annotated child. Full contract:
 GUIDE (docs/GUIDE.md) § Cascade save; executable proof: `XdStorageAutoSaveCascadeTest`.
 
+**The machine-object boundary** (`@XdStorageMachineObject`, docs/tasks/2.3.0/53): a class
+marked with it is the engine-internal MACHINERY, not the user graph. The cascade does not
+descend from it (its own `@XdStorageAutoSave` fields are never walked) nor into it (a
+machine child is neither upserted nor descended — its lifecycle = the explicit saves), and
+the FK engine registers none of its relations and skips its objects (no FK pairs, no FK
+B-trees; the skip logs one WARN). Mark the classes the engine itself persists and updates
+as internal machinery (the FTS root catalogue carries the flag); a user graph referencing
+a machine object is unaffected — the machine field behaves as a plain serialized field
+(the id-reference in the parent's record, the full record loads by its own id). Motivation:
+the measured per-node cascade+FK-diff non-linearity on the engine-objects graphs (52 min of
+CPU in the FK overlay on one FTS import). Executable proof: `XdStorageMachineObjectPinTest`.
+
 **The foreign-key operational contract** (the pair `@XdStorageAutoSave` + `@XdStorageParentObject`):
 
 - Each relation is TWO persistent B+trees — the **front** tree (parent id → child ids) and the

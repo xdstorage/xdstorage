@@ -45,11 +45,20 @@ engine objects) = missing.
 
 ## Acceptance
 
-- [ ] The annotation + the engine skips (the cascade, the FK) + the pins 1–4 green.
-- [ ] The perf smoke number recorded (before/after).
-- [ ] The FTS classes carry the flag (the belt-and-suspenders over the v2.1 shape).
-- [ ] The estate ×3 green.
-- [ ] EMBEDDING.md gains the machine-object row (when to mark, what it changes).
+- [x] The annotation + the engine skips (the cascade, the FK) + the pins 1–4 green —
+  the red-before proven first (noFkFiles: the 2 FK pair trees found; noCascadeDescend:
+  the machine data file mtime delta proven), then the skips landed (the cascade boundary
+  both ways, the registry 3-way skip + the engine early-return) — 4/4 green
+  (branch feature/machineobj-53: f088a634 pins red, deed487b annotation+engine).
+- [x] The perf smoke number recorded (before/after) — the 500-owners×1-machine bulk shape
+  (the throwaway perf main, the same folder protocol): BEFORE saveMs=748 updateMs=53
+  fkFiles=2 → AFTER saveMs=614 updateMs=40 fkFiles=0 (the update phase ×1.3; the effect
+  scales with the relations-per-node depth — the FTS case was the deep-graph extreme).
+- [x] The FTS classes carry the flag (the belt-and-suspenders over the v2.1 shape) —
+  XdStorageStringTermsCatalogue annotated; the FTS pack 47/0/0 green with the flag.
+- [ ] The estate ×3 green. (×1 = this session's run; ×3 = the zcode review.)
+- [x] EMBEDDING.md gains the machine-object row (when to mark, what it changes) —
+  § Cascade save, the machine-object boundary paragraph.
 
 ## References
 
