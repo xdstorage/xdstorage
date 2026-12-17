@@ -133,6 +133,67 @@ public final class XdAgentAccess {
         }
     }
 
+    /** 47 FTS: the ranked full-text search over the class's
+     * {@code @XdStorageFullTextSearchField} fields (the trie, the OR default;
+     * requireAllTerms = the strict AND). Read-only: the tx rolls back. */
+    public static Map<String, Object> fullTextSearch(final IXdFileStorage storage, final String folder,
+                                                     final String className, final String queryText,
+                                                     final int limit, final boolean requireAllTerms) {
+        try {
+            final Class<?> cl = trustedClass(folder, className);
+            final IXdStorageTransaction tx = storage.beginTransaction();
+            try {
+                final java.util.Collection<io.github.xdstorage.fts.XdStorageStringTermsHit> hits =
+                        storage.find(cl, null, queryText, limit, requireAllTerms, tx);
+                final List<Map<String, Object>> out = new ArrayList<>();
+                for (final io.github.xdstorage.fts.XdStorageStringTermsHit hit : hits) {
+                    final Map<String, Object> h = new HashMap<>();
+                    h.put("id", String.valueOf(hit.getObjectId()));
+                    h.put("words", hit.getWords());
+                    out.add(h);
+                }
+                final Map<String, Object> answer = new HashMap<>();
+                answer.put("class", className);
+                answer.put("query", queryText);
+                answer.put("mode", requireAllTerms ? "and" : "or");
+                answer.put("total", Long.valueOf(out.size()));
+                answer.put("hits", out);
+                if (out.isEmpty()) {
+                    answer.put("hint", "no matches — check the spelling (the stem search is"
+                            + " inflection-aware, not fuzzy) and the field annotations"
+                            + " (storage_fts_status)");
+                }
+                return answer;
+            } finally {
+                storage.rollbackTransaction(tx);
+            }
+        } catch (final Exception failure) {
+            throw asRuntime(failure);
+        }
+    }
+
+    /** 47 FTS: the class's full-text state (BUILT/MISSING, the fields, the doc count). */
+    public static Map<String, Object> fullTextStatus(final IXdFileStorage storage, final String folder,
+                                                     final String className) {
+        try {
+            final Class<?> cl = trustedClass(folder, className);
+            final io.github.xdstorage.fts.XdStorageFullTextStatus status = storage.fullTextStatus(cl);
+            final Map<String, Object> answer = new HashMap<>();
+            answer.put("class", className);
+            answer.put("state", status.getState().name());
+            answer.put("fields", status.getFields());
+            answer.put("documentCount", Integer.valueOf(status.getDocumentCount()));
+            if (status.getState() == io.github.xdstorage.fts.XdStorageFullTextStatus.State.MISSING
+                    && status.getFields().isEmpty()) {
+                answer.put("hint", "the class carries no @XdStorageFullTextSearchField fields —"
+                        + " annotate a String or a String-collection field");
+            }
+            return answer;
+        } catch (final Exception failure) {
+            throw asRuntime(failure);
+        }
+    }
+
     /** Every record of the class, shallow. */
     public static Map<String, Object> exportClass(final IXdFileStorage storage, final String folder,
                                                   final String className) {

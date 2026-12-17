@@ -226,6 +226,19 @@ public interface IXdFileStorage extends IXdStorage {
             throws XdStorageException;
 
     /**
+     * 47 FTS (the design §2): the agent-visible full-text state of a class — the
+     * annotated field names, BUILT/MISSING (the trie = the incremental index: every
+     * write embeds, the reopen restores the graph; STALE = the phase-2 analyzer
+     * stamp), the DISTINCT document count of the class. Read-only: no transaction,
+     * no side effects (never creates the trie).
+     *
+     * @param clazz the entity class
+     * @return the status (never null)
+     * @throws XdStorageException on a storage-level I/O failure or a null class
+     */
+    io.github.xdstorage.fts.XdStorageFullTextStatus fullTextStatus(Class<?> clazz) throws XdStorageException;
+
+    /**
      * FP-1b (docs/tasks/2.1.0/10): record-level count of the query's snapshot-visible matches,
      * without building the result collection. Ignores the query's ORDER BY / LIMIT / OFFSET
      * (SQL COUNT semantics); runs in the current transaction when one is open.

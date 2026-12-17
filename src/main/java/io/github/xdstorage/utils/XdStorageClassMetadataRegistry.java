@@ -492,6 +492,12 @@ public final class XdStorageClassMetadataRegistry {
             });
             newInfo.setFtsFields(ftsFields);
 
+            // 47 FTS: the LOUD registration refusal for the annotated-but-unsupported
+            // shapes — the raw-field scan, independent of the reflection scanner's
+            // silent per-field catches (a swallowed refusal = the silent exclusion =
+            // the field believed indexed, the searches answered from the others)
+            validateFullTextShapes(cl);
+
             classesInfo.put(cl, newInfo);
             // TRUSTBDY/AGELIFE-57 (docs/tasks/2.2.0/57): the application NAMED this class
             // through the public API — it vouches for its own object graph. The entity
@@ -683,6 +689,32 @@ public final class XdStorageClassMetadataRegistry {
         return new XdStorageObjectFieldInfo(
                 fieldClass, isArray, isCollection, isMap, mapKeyClass, valueClass, isFullTextSearch, ftsIndexName
         );
+    }
+
+    /** 47 FTS: the annotated field shapes must be the String or the String-element
+     *  collection — anything else refuses the class registration loudly. */
+    private static void validateFullTextShapes(final Class<?> cl) {
+        for (Class<?> c = cl; !c.equals(Object.class); c = c.getSuperclass()) {
+            for (final java.lang.reflect.Field raw : c.getDeclaredFields()) {
+                if (!raw.isAnnotationPresent(XdStorageFullTextSearchField.class)) {
+                    continue;
+                }
+                final Class<?> t = raw.getType();
+                boolean supported = t == String.class;
+                if (!supported && java.util.Collection.class.isAssignableFrom(t)
+                        && raw.getGenericType() instanceof java.lang.reflect.ParameterizedType) {
+                    final java.lang.reflect.Type element =
+                            ((java.lang.reflect.ParameterizedType) raw.getGenericType()).getActualTypeArguments()[0];
+                    supported = element == String.class;
+                }
+                if (!supported) {
+                    throw new IllegalArgumentException(
+                            "47 FTS: @XdStorageFullTextSearchField supports the String fields and the"
+                                    + " String-element collections only — the field '" + raw.getName()
+                                    + "' of " + cl.getName() + " is " + raw.getGenericType());
+                }
+            }
+        }
     }
 
     private static void setIndexInformation(final XdStorageClassInfo info, final Class<?> cl) {

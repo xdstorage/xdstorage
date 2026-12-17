@@ -211,6 +211,42 @@ public final class XdShell {
                                 ? "" : "   (the context: " + useContext.getSimpleName() + ")"));
                     }
                     return;
+                case "ft":
+                    if (!requireOpen(out)) {
+                        return;
+                    }
+                    if (words.size() < 2) {
+                        out.add("usage: ft <terms...> [--and]"
+                                + (useContext == null ? "" : "   (the context: "
+                                + useContext.getSimpleName() + ")"));
+                    } else {
+                        final List<String> terms = new java.util.ArrayList<>();
+                        boolean andMode = false;
+                        for (final String w : words.subList(1, words.size())) {
+                            if ("--and".equalsIgnoreCase(w)) {
+                                andMode = true;
+                            } else {
+                                terms.add(w);
+                            }
+                        }
+                        if (useContext != null) {
+                            fts(useContext, String.join(" ", terms), andMode, out);
+                        } else {
+                            out.add("no context — use: use <Class> (the full-text search runs"
+                                    + " over the context's class)");
+                        }
+                    }
+                    return;
+                case "fts-status":
+                    if (!requireOpen(out)) {
+                        return;
+                    }
+                    if (useContext != null) {
+                        ftsStatus(useContext, out);
+                    } else {
+                        out.add("no context — use: use <Class>");
+                    }
+                    return;
                 case "verify":
                     verify(out);
                     return;
@@ -247,6 +283,40 @@ public final class XdShell {
                     return;
                 default:
                     out.add("unknown command '" + command + "' — try help");
+            }
+        }
+
+        /** 47 FTS: the ranked full-text search over the context class (the tx-free
+         *  read pattern: begin, search, rollback). */
+        private void fts(final Class<?> cl, final String query, final boolean andMode,
+                final List<String> out) {
+            try {
+                final IXdStorageTransaction tx = storage.beginTransaction();
+                try {
+                    final java.util.Collection<io.github.xdstorage.fts.XdStorageStringTermsHit> hits =
+                            storage.find(cl, null, query, 30, andMode, tx);
+                    out.add("ft '" + query + "'" + (andMode ? " [and]" : "") + " → " + hits.size()
+                            + " hit(s):");
+                    for (final io.github.xdstorage.fts.XdStorageStringTermsHit hit : hits) {
+                        out.add("  id=" + hit.getObjectId() + "  words=" + hit.getWords());
+                    }
+                } finally {
+                    storage.rollbackTransaction(tx);
+                }
+            } catch (final Exception failure) {
+                out.add("ft failed: " + failure.getMessage());
+            }
+        }
+
+        /** 47 FTS: the one-line index state of the context class. */
+        private void ftsStatus(final Class<?> cl, final List<String> out) {
+            try {
+                final io.github.xdstorage.fts.XdStorageFullTextStatus status = storage.fullTextStatus(cl);
+                out.add("fts " + cl.getSimpleName() + ": " + status.getState()
+                        + " fields=" + status.getFields()
+                        + " documents=" + status.getDocumentCount());
+            } catch (final Exception failure) {
+                out.add("fts-status failed: " + failure.getMessage());
             }
         }
 

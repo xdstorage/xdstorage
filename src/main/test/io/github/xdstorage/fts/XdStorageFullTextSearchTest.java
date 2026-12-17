@@ -27,6 +27,7 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * 47 FTS: the search semantics pack on the real storage — the OR/AND query
@@ -180,6 +181,66 @@ public class XdStorageFullTextSearchTest {
         } finally {
             storage.shutdown();
         }
+    }
+
+    @Test
+    @DisplayName("D-RANK: больше совпавших термов = выше в выдаче")
+    public void orRankingPutsMoreMatchesFirst() throws Exception {
+        final IXdFileStorage storage = storage();
+        try {
+            final IXdStorageTransaction tx = storage.beginTransaction();
+            storage.save(new FtsNote("note-1", "журнал"));
+            storage.save(new FtsNote("note-2", "журнал чекпоинт восстановление"));
+            storage.commitTransaction(tx);
+
+            final IXdStorageTransaction readTx = storage.beginTransaction();
+            final java.util.Iterator<XdStorageStringTermsHit> hits =
+                    storage.find(FtsNote.class, null, "журнал чекпоинт восстановление", 50, readTx)
+                            .iterator();
+            assertEquals("note-2", hits.next().getObjectId(), "the 3-word match ranks first");
+            assertEquals("note-1", hits.next().getObjectId(), "the 1-word match ranks second");
+            storage.commitTransaction(readTx);
+        } finally {
+            storage.shutdown();
+        }
+    }
+
+    @Test
+    @DisplayName("громкий отказ регистрации: аннотация на не-String/не-коллекции-строк")
+    public void loudRefusalForUnsupportedFieldType() throws Exception {
+        final IXdFileStorage storage = storage();
+        try {
+            final IXdStorageTransaction tx = storage.beginTransaction();
+            final Exception refused = assertThrows(Exception.class,
+                    () -> storage.save(new BadTypeNote("bad-1", java.util.Arrays.asList(1, 2, 3))));
+            assertTrue(refused.getMessage().contains("XdStorageFullTextSearchField"),
+                    "the refusal names the annotation: " + refused.getMessage());
+            storage.commitTransaction(tx);
+        } finally {
+            storage.shutdown();
+        }
+    }
+
+    /** The unsupported-shape fixture: the annotation on the non-String collection. */
+    @XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsSingleObject)
+    public static class BadTypeNote {
+        @XdStorageObjectId
+        private String id;
+        @XdStorageFullTextSearchField
+        private java.util.List<Integer> numbers;
+
+        public BadTypeNote() {
+        }
+
+        public BadTypeNote(final String id, final java.util.List<Integer> numbers) {
+            this.id = id;
+            this.numbers = numbers;
+        }
+
+        public String getId() { return id; }
+        public void setId(final String id) { this.id = id; }
+        public java.util.List<Integer> getNumbers() { return numbers; }
+        public void setNumbers(final java.util.List<Integer> numbers) { this.numbers = numbers; }
     }
 
     /** The FTS-entity fixture: the annotated String field. */

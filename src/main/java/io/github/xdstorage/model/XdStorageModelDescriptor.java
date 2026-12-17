@@ -281,6 +281,9 @@ public final class XdStorageModelDescriptor {
                         + ", engine-generated)'");
         }
         appendIndexes(lines, cl);
+        // 47 FTS (the design §2): the agent-readable fulltext inventory — the FTS
+        // availability without the classpath
+        appendFullText(lines, cl);
         lines.add("  fields:");
         final Map<String, XdStorageObjectField> fields = new TreeMap<>();
         for (final XdStorageObjectField field : info.getFields().values()) {
@@ -309,6 +312,17 @@ public final class XdStorageModelDescriptor {
                 lines.add("    unique: true");
             }
         }
+    }
+
+    /** 47 FTS: the class's fulltext block — the annotated field names only (the
+     *  classes without the FTS fields carry no block). */
+    private static void appendFullText(final List<String> lines, final Class<?> cl) {
+        final XdStorageClassInfo info = XdStorageObjectUtils.getClassInfo(cl);
+        if (info.getFtsFields().isEmpty()) {
+            return;
+        }
+        lines.add("  fulltext:");
+        lines.add("    fields: '" + String.join(", ", info.getFtsFields().keySet()) + "'");
     }
 
     private static void appendField(final List<String> lines, final XdStorageObjectField field) {

@@ -183,6 +183,16 @@ public final class XdMcp {
             tools.add(tool("storage_inspect", "the survey: the per-class counts and the index entries", null));
             tools.add(tool("storage_query", "the indexed search (EQUALS, or IN over the comma-separated values)",
                     new String[] {"class", "index", "op", "value"}));
+            // 47 FTS: the full-text family — the search + the state probe
+            tools.add(tool("storage_fulltext_search", "THE FULL-TEXT search (47 FTS): the ranked hits"
+                    + " over the class's @XdStorageFullTextSearchField fields — the words, the RU/EN"
+                    + " stemming (the inflections share the stem), the OR ranking (the more distinct"
+                    + " query words matched = the higher); mode=and = every word must match;"
+                    + " {class, query, limit?, mode?}",
+                    new String[] {"class", "query", "limit", "mode"}));
+            tools.add(tool("storage_fts_status", "the full-text index state of a class: BUILT/MISSING,"
+                    + " the annotated fields, the document count — check before"
+                    + " storage_fulltext_search", new String[] {"class"}));
             // MEMORY-MCP: NO storage_export on the agent surface — the full-class dump
             // floods the context; the memory_* family + storage_query serve the
             // questions with the small answers.
@@ -376,6 +386,15 @@ public final class XdMcp {
                     answer = XdAgentAccess.query(storage, folder, require(arguments, "class"),
                             require(arguments, "index"), String.valueOf(arguments.getOrDefault("op", "EQUALS")),
                             require(arguments, "value"));
+                    break;
+                case "storage_fulltext_search":
+                    answer = XdAgentAccess.fullTextSearch(storage, folder, require(arguments, "class"),
+                            require(arguments, "query"),
+                            intArgument(arguments, "limit", 30),
+                            "and".equalsIgnoreCase(String.valueOf(arguments.getOrDefault("mode", "or"))));
+                    break;
+                case "storage_fts_status":
+                    answer = XdAgentAccess.fullTextStatus(storage, folder, require(arguments, "class"));
                     break;
                 case "memory_update":
                     if (!writeUnlocked) {

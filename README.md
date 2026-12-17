@@ -163,7 +163,7 @@ generate them while the application is built — the `xdstorage-codegen-maven-pl
 - You need **>10³ writes/s sustained**, multi-GB or heap-independent datasets → RocksDB / MapDB.
 - **Multiple processes** must share one store (a folder is exclusively locked) → Chronicle Map, or put a
   server in front.
-- You need **SQL, joins, analytics or full-text search** → H2 / SQLite / Lucene.
+- You need **SQL, joins, analytics** → H2 / SQLite. (The full-text = the word-level trie search landed in 2.3.0; for the phrase/proximity/BM25 rank, stay with Lucene.)
 - You run **Graal native-image** — not tested: the wrappers can be generated at build time since
   2.2.0, which removes the compiler from the picture, but the native-image leg has not been run
   ([2.2.0/08](docs/tasks/2.2.0/08-fp3-jre-aot.md)). **JRE-only containers are fine**: generate the

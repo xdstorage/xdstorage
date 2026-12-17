@@ -61,8 +61,12 @@ public final class XdStorageStringTermsHit {
             collector.forEach((objectId, objectData) -> result.add(
                     new XdStorageStringTermsHit(objectId, new ArrayList<>(objectData.words), objectData.object)));
 
+            // 47 FTS D-RANK (§7.1): the OR-ranked primary = the DISTINCT matched-term
+            // count DESC — the documents matching more query words rank first; the
+            // previous sort was ASCENDING (the weakest first — the anti-ranking)
             return Collections.unmodifiableList(
-                    result.stream().sorted(Comparator.comparingInt(h -> h.words.size())).collect(Collectors.toList())
+                    result.stream().sorted(Comparator.comparingInt((XdStorageStringTermsHit h) -> h.words.size())
+                                    .reversed()).collect(Collectors.toList())
             );
         }
     }
