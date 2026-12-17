@@ -65,7 +65,7 @@ The MCP server exposes the read family always and the write family behind
 | `memory_by_id_range` | `class`, `from_id`, `to_id` | the id window |
 | `storage_describe` / `storage_inspect` / `storage_health` | — | the model / the counts / the open state |
 | `storage_query` | `class`, `index`, `op`, `value` | the indexed seek (EQUALS / IN) |
-| `storage_fulltext_search` *(47 FTS)* | `class`, `query`, `limit?`, `mode?` (`or`\|`and`) | the ranked full-text over the class's `@XdStorageFullTextSearchField` fields (the trie, the RU/EN stemming — the inflections share the stem, the OR ranking: the more distinct words matched = the higher); the hits = `{id, words}`; a zero-hit answer carries the routing hint |
+| `storage_fulltext_search` *(47 FTS)* | `class`, `query`, `limit?`, `mode?` (`or`\|`and`) | the ranked full-text over the class's `@XdStorageFullTextSearchField` fields (the root catalogue «пословесно», the RU/EN stemming — the inflections share the stem, the OR ranking: the more distinct words matched = the higher); the hits = **the knowledge cards**: `{id, title, words:{form:count}, tags, sentences[≤5]}` — the compact format: the body never rides the answer, the deep read = `memory_read`/`storage_query` by the id; a zero-hit answer carries the routing hint |
 | `storage_fts_status` *(47 FTS)* | `class` | `{state: BUILT\|MISSING, fields, documentCount}` — check before the search; MISSING + empty fields = the class carries no FTS annotations |
 | `memory_update` *(behind `--write`)* | `slug`, `append_body`, `status` | the semantic append to YOUR OWN note |
 | `storage_write` *(behind `--write`)* | `op`, `class`, `id`, `fields` | the gated save/update/delete |
