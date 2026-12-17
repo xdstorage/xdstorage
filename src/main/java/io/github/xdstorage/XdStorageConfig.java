@@ -47,6 +47,8 @@ import io.github.xdstorage.resource.XdStorageIsolationLevel;
 public final class XdStorageConfig {
 
     private final boolean durableWrites;
+    /** 54-FASTDURABLE: see the builder field javadoc — the JOURNAL mode marker-fsync. */
+    private final boolean durableJournal;
     private final boolean acceptMissingEofSentinel;
 
     /** MULTIREAD: the no-seat, no-write mount (docs/tasks/2.3.0/28). */
@@ -81,6 +83,7 @@ public final class XdStorageConfig {
 
     private XdStorageConfig(final Builder builder) {
         this.durableWrites = builder.durableWrites;
+        this.durableJournal = builder.durableJournal;
         this.acceptMissingEofSentinel = builder.acceptMissingEofSentinel;
         this.readOnlyMount = builder.readOnlyMount;
         this.daemonWorkerThreads = builder.daemonWorkerThreads;
@@ -121,6 +124,20 @@ public final class XdStorageConfig {
      * @return whether commits fsync (power-loss safe, measured ~95x write cost on the
      *         canonical shape — docs/BENCHMARKS.md; the FS/shape dependent). Default {@code false} */
     public boolean isDurableWrites() {
+        return durableWrites;
+    }
+
+    /** 54-FASTDURABLE: the tx-journal fsync mode — the COMMITTED marker (and the
+     *  journal entries) are fsynced in the JOURNAL mode (durableJournal=true, the
+     *  default) and in the FULL mode (durableWrites=true). */
+    public boolean isJournalFsync() {
+        return durableJournal || durableWrites;
+    }
+
+    /** 54-FASTDURABLE: the per-RESOURCE-file fsync (the strict FULL mode) —
+     *  the durableWrites flag alone: the JOURNAL mode deliberately skips it
+     *  (the atomic renames stay, the crash = the REDO replay restores). */
+    public boolean isResourceFsync() {
         return durableWrites;
     }
 
@@ -288,6 +305,19 @@ public final class XdStorageConfig {
         }
 
         private boolean durableWrites = false;
+        /** 54-FASTDURABLE (2026-12-17): the tx-journal COMMITTED marker = fsynced
+         *  even when the per-file durableWrites = off — the ONE fdatasync barrier
+         *  per commit: the journal = the truth, the bases = the derived cache, the
+         *  crash = the REDO-only replay (the power-loss safety at ~1 fsync/commit
+         *  instead of the per-file 95×).
+         *  ⚠️ DEFAULT = FALSE — the STRESS-REFETER verdict (2026-12-18): under the
+         *  CONCURRENT writers the per-commit journal force = the serialized disk
+         *  barrier = the throughput collapse (the 60 s window exceeded — the
+         *  XdStorageStressTest red). THE JOURNAL MODE = OPT-IN for the
+         *  single-writer / embedded deployments (there it is FREE: the bench
+         *  OFF ≈ JOURNAL ≈ FULL on the per-record profile). The concurrent
+         *  power-loss durability = the group-commit design = the follow-up. */
+        private boolean durableJournal = false;
         private boolean acceptMissingEofSentinel = false;
         /** S-4 (flipped to TRUE, 2026-12-17): the forgotten shutdown() no longer
          *  hangs the plain embedded main (the live-run finding: the plain main
@@ -327,6 +357,13 @@ public final class XdStorageConfig {
          */
         public Builder durableWrites(final boolean value) {
             this.durableWrites = value;
+            return this;
+        }
+
+        /** 54-FASTDURABLE: the journal-fsync switch (the JOURNAL mode when the
+         *  durableWrites = off). See the field javadoc. */
+        public Builder durableJournal(final boolean value) {
+            this.durableJournal = value;
             return this;
         }
 

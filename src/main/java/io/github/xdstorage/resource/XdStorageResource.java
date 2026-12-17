@@ -622,7 +622,7 @@ public class XdStorageResource extends XdStorageAbstractResource implements IXdS
                     io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.appendRedo(journalFile,
                             transaction.getCommitSerial(), transaction.getTransactionId(),
                             record.getChangesObjects(), services, yamlJournalFactory,
-                            services.getStorageConfig().isDurableWrites());
+                            services.getStorageConfig().isJournalFsync());
                 } catch (final Throwable e) {
                     throw new XdStorageRuntimeException("invalid state of database: error by appending commit " +
                             "journal of resource " + resourceId, e);
@@ -782,7 +782,7 @@ public class XdStorageResource extends XdStorageAbstractResource implements IXdS
             // реплее.
             try {
                 io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.appendCompensation(journalFile,
-                        changes, services, yamlJournalFactory, services.getStorageConfig().isDurableWrites());
+                        changes, services, yamlJournalFactory, services.getStorageConfig().isJournalFsync());
             } catch (final Throwable e) {
                 throw new XdStorageRuntimeException("invalid state of database: error by appending commit journal " +
                         "compensation of resource " + resourceId, e);
