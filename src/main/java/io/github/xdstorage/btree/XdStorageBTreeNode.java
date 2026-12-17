@@ -50,6 +50,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *
  * <p>Engine-internal — not part of the public API.</p>
  */
+// 53 MACHINEOBJ: the B+tree node = the engine-internal machinery (see XdStorageBTree)
+@XdStorageMachineObject
 @XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsSingleObject)
 public class XdStorageBTreeNode implements IXdStorageBTreeNode, io.github.xdstorage.serialization
         .IXdStorageSerializationGuard,

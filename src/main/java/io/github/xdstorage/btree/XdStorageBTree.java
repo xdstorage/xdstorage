@@ -15,6 +15,7 @@ package io.github.xdstorage.btree;
 
 import io.github.xdstorage.IXdStorage;
 import io.github.xdstorage.XdStoragePolicy;
+import io.github.xdstorage.annotations.XdStorageMachineObject;
 import io.github.xdstorage.annotations.XdStorageObjectId;
 import io.github.xdstorage.annotations.XdStorageObjectPolicy;
 import org.slf4j.LoggerFactory;
@@ -63,6 +64,10 @@ import java.util.concurrent.atomic.AtomicLong;
  *
  * <p>Engine-internal — not part of the public API.</p>
  */
+// 53 MACHINEOBJ (the maintainer's «пометь движковые объекты: дерево и полнотекстовый
+// поиск»): the B+tree = the engine-internal machinery — the cascade and the FK
+// enforcement skip it (the tree's lifecycle = the engine's own explicit saves)
+@XdStorageMachineObject
 @XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsSingleObject)
 public class XdStorageBTree implements IXdStorageBTreeNode, io.github.xdstorage.serialization
         .IXdStorageSerializationGuard {
