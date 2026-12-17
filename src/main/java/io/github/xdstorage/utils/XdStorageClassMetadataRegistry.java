@@ -482,10 +482,11 @@ public final class XdStorageClassMetadataRegistry {
                     newInfo.addAutoSaveField(XdStorageAutoSaveFieldInfo.of(field));
                 }
             }
-            // collection full test search fields
+            // collection full test search fields (47 FTS: the flag = set for the
+            // annotated String fields AND the String collections — the flag alone decides)
             Map<String, XdStorageObjectField> ftsFields = new LinkedHashMap<>();
             fields.forEach((key, value) -> {
-                if (value.isStringField() && value.getFieldInfo().isFullTestSearch()) {
+                if (value.getFieldInfo().isFullTestSearch()) {
                     ftsFields.put(key, value);
                 }
             });
@@ -643,12 +644,6 @@ public final class XdStorageClassMetadataRegistry {
     public static XdStorageObjectFieldInfo buildFieldInfo(final Field field, final Method getter) {
         Class<?> fieldClass = field.getType(), mapKeyClass = null, valueClass;
         boolean isArray = false, isCollection = false, isMap = false;
-        boolean isFullTextSearch = fieldClass == String.class
-                && field.isAnnotationPresent(XdStorageFullTextSearchField.class);
-        String ftsIndexName = null;
-        if (isFullTextSearch) {
-            ftsIndexName = field.getAnnotation(XdStorageFullTextSearchField.class).index();
-        }
 
         if (fieldClass.isArray()) {
             isArray = true;
@@ -674,6 +669,17 @@ public final class XdStorageClassMetadataRegistry {
         } else {
             valueClass = fieldClass;
         }
+
+        // 47 FTS (2026-12-17): the annotation marks the String fields AND the String
+        // collections — the maintainer's spec «строка или коллекция строк» (the tags
+        // field = the prime case); the element must be String. The previous check ran
+        // BEFORE the shape resolution and silently excluded every collection.
+        final boolean isFullTextSearch = field.isAnnotationPresent(XdStorageFullTextSearchField.class)
+                && (fieldClass == String.class
+                || (isCollection && valueClass == String.class));
+        final String ftsIndexName = isFullTextSearch
+                ? field.getAnnotation(XdStorageFullTextSearchField.class).index() : null;
+
         return new XdStorageObjectFieldInfo(
                 fieldClass, isArray, isCollection, isMap, mapKeyClass, valueClass, isFullTextSearch, ftsIndexName
         );

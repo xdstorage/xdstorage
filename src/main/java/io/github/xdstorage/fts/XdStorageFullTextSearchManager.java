@@ -12,6 +12,7 @@ import io.github.xdstorage.utils.XdStorageObjectField;
 import io.github.xdstorage.utils.XdStorageObjectUtils;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
@@ -123,17 +124,14 @@ public class XdStorageFullTextSearchManager {
         }
         Object objectId = clInfo.getIdField().get(object);
 
-        XdStorageFullTextAnalyzer analyzer = XdStorageFullTextAnalyzer.getInstance();
         XdStorageStringTermsCatalogue catalogue = getOrCreateTermsCatalogue();
 
         for (XdStorageObjectField field : clInfo.getFtsFields().values()) {
+            // 47 FTS: the String field or the String collection (the tags) —
+            // the elements index per-element
+            for (String word : analyzeFieldValue(field.get(object))) {
+                XdStorageStringTermsBall termsBall = null;
 
-            XdStorageStringTermsBall termsBall = null;
-
-            // split text to tokens
-            List<String> words = analyzer.analyze(field.get(object));
-            for (String word : words) {
-                // check each token
                 for (int i = 0; i < word.length(); ++i) {
                     Character ch = word.charAt(i);
                     if (termsBall == null) {
@@ -149,8 +147,6 @@ public class XdStorageFullTextSearchManager {
                         termsBall = termsBall.getOrCreateTermsBall(storage, ch);
                     }
                 }
-
-                termsBall = null;
             }
         }
     }
@@ -160,6 +156,24 @@ public class XdStorageFullTextSearchManager {
         insert(newObject);
     }
 
+    /** 47 FTS: the field value → the terms — the String or the String collection
+     *  (each element analyzed separately; the null/empty = no terms). */
+    private List<String> analyzeFieldValue(final Object value) {
+        if (value == null) {
+            return java.util.Collections.emptyList();
+        }
+        if (value instanceof Collection) {
+            final List<String> words = new ArrayList<>();
+            for (final Object element : (Collection<?>) value) {
+                if (element != null) {
+                    words.addAll(XdStorageFullTextAnalyzer.getInstance().analyze(element.toString()));
+                }
+            }
+            return words;
+        }
+        return XdStorageFullTextAnalyzer.getInstance().analyze(value.toString());
+    }
+
     public void delete(Object object) throws XdStorageException {
         XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(object.getClass());
         if (clInfo.getFtsFields().isEmpty()) {
@@ -167,13 +181,12 @@ public class XdStorageFullTextSearchManager {
         }
         Object objectId = clInfo.getIdField().get(object);
 
-        XdStorageFullTextAnalyzer analyzer = XdStorageFullTextAnalyzer.getInstance();
         XdStorageStringTermsCatalogue catalogue = getOrCreateTermsCatalogue();
 
         for (XdStorageObjectField field : clInfo.getFtsFields().values()) {
 
-            // split text to tokens
-            List<String> words = analyzer.analyze(field.get(object));
+            // 47 FTS: the String field or the String collection
+            List<String> words = analyzeFieldValue(field.get(object));
             for (String word : words) {
                 // 47 FTS: the WALK-ONLY removal — the previous walk used the
                 // getOrCreate variants and CREATED the trie nodes for the removed

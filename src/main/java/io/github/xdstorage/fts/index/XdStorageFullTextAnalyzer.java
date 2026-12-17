@@ -98,7 +98,7 @@ public final class XdStorageFullTextAnalyzer {
      *  NPE — the ExceptionInInitializerError on ANY first analyzer use; the
      *  round-trip revealer caught it). */
     private static final java.util.regex.Pattern RU_ENDINGS = java.util.regex.Pattern.compile(
-            "(иями|ями|ами|иях|ях|ах|ов|ев|ей|ом|ем|им|ым|ою|ею|ую|юю|ая|яя|ое|ее|ие|ые|ого" +
+            "(иями|ями|ами|иях|ях|ах|ов|ев|ей|ом|ем|им|ым|ою|ею|ую|юю|ая|яя|ое|ее|ие|ия|ий|ые|ого" +
                     "|его|ому|ему|их|ых|ть|ти|л|ла|ло|ли|ет|ут|ют|ит|ат|ят|ешь|ишь|ем|им|ете|ите|а|я|о|е|и|ы|у|ю|ь)$"
     );
 
