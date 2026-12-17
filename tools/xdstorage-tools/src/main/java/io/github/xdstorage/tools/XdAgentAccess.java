@@ -157,6 +157,10 @@ public final class XdAgentAccess {
                     h.put("words", hit.getWordCounts());
                     h.put("tags", hit.getTags());
                     h.put("sentences", hit.getSentences());
+                    // phase-2: the BM25 score, the fuzzy marker, the best-field
+                    h.put("score", Double.valueOf(hit.getScore()));
+                    h.put("fuzzy", Boolean.valueOf(hit.isFuzzy()));
+                    h.put("field", hit.getField());
                     out.add(h);
                 }
                 final Map<String, Object> answer = new HashMap<>();

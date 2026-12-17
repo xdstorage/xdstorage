@@ -160,6 +160,44 @@ public final class XdStorageFullTextAnalyzer {
     private static final java.util.regex.Pattern TOKEN_BOUNDARY =
             java.util.regex.Pattern.compile("[^\\p{L}\\p{N}]+");
 
+    /** 47 FTS phase-2 (D-TYPO): the Damerau-Levenshtein distance (the insertions,
+     *  the deletions, the substitutions + the transpositions). The typo tiers use
+     *  it over the catalogue root keys. */
+    public static int damerauLevenshtein(final String a, final String b) {
+        final int la = a.length(), lb = b.length();
+        final int[][] d = new int[la + 1][lb + 1];
+        for (int i = 0; i <= la; i++) {
+            d[i][0] = i;
+        }
+        for (int j = 0; j <= lb; j++) {
+            d[0][j] = j;
+        }
+        for (int i = 1; i <= la; i++) {
+            for (int j = 1; j <= lb; j++) {
+                final int cost = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                d[i][j] = Math.min(Math.min(
+                        d[i - 1][j] + 1,          // the deletion
+                        d[i][j - 1] + 1),         // the insertion
+                        d[i - 1][j - 1] + cost);  // the substitution
+                if (i > 1 && j > 1
+                        && a.charAt(i - 1) == b.charAt(j - 2)
+                        && a.charAt(i - 2) == b.charAt(j - 1)) {
+                    d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); // the transposition
+                }
+            }
+        }
+        return d[la][lb];
+    }
+
+    /** The typo tier per the stem length (D-TYPO): ≤4 = exact only (0), 5–7 = 1
+     *  edit, ≥8 = 2 edits. */
+    public static int typoTier(final String stem) {
+        if (stem.length() <= 4) {
+            return 0;
+        }
+        return stem.length() <= 7 ? 1 : 2;
+    }
+
     /** The token splitter — THE PUBLIC utility (the hit-v3 cards reuse it for the
      *  word counts and the sentence matching: the same boundaries everywhere). */
     public static List<String> splitTokens(final String text) {

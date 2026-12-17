@@ -313,6 +313,14 @@ public final class XdShell {
                         if (!hit.getTags().isEmpty()) {
                             card.append("  tags=" + hit.getTags());
                         }
+                        card.append("  score=").append(String.format(java.util.Locale.ROOT, "%.2f",
+                                hit.getScore()));
+                        if (hit.isFuzzy()) {
+                            card.append("  [fuzzy]");
+                        }
+                        if (hit.getField() != null) {
+                            card.append("  field=").append(hit.getField());
+                        }
                         out.add(card.toString());
                         for (final String sentence : hit.getSentences()) {
                             out.add("      › " + sentence);

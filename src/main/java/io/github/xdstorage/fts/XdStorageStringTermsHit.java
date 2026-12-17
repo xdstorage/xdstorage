@@ -20,6 +20,14 @@ public final class XdStorageStringTermsHit {
     private List<String> tags = new ArrayList<>();
     private List<String> sentences = new ArrayList<>();
 
+    /** 47 FTS phase-2: the BM25 score (Σ idf × tf-saturation; the ranking
+     *  secondary after the matched-root count). */
+    private double score;
+    /** phase-2: true when ANY matched root = the fuzzy (Damerau) match, not the exact. */
+    private boolean fuzzy;
+    /** phase-2: THE FIELD where the match landed (the best-field by the counts). */
+    private String field;
+
     public static Builder builder() {
         return new Builder();
     }
@@ -71,6 +79,30 @@ public final class XdStorageStringTermsHit {
 
     public void setSentences(List<String> sentences) {
         this.sentences = sentences;
+    }
+
+    public double getScore() {
+        return score;
+    }
+
+    public void setScore(double score) {
+        this.score = score;
+    }
+
+    public boolean isFuzzy() {
+        return fuzzy;
+    }
+
+    public void setFuzzy(boolean fuzzy) {
+        this.fuzzy = fuzzy;
+    }
+
+    public String getField() {
+        return field;
+    }
+
+    public void setField(String field) {
+        this.field = field;
     }
 
     public static final class Builder {

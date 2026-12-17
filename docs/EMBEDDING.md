@@ -294,6 +294,15 @@ repeated on the outermost line, where a log shows it.
 
 ## Files and durability
 
+> **⚠️ THE DURABILITY CONTRACT — READ BEFORE TRUSTING «DURABLE»:** by default
+> (`durableWrites=false`) commits are **PROCESS-CRASH-SAFE ONLY** — the OS page
+> cache survives the process kill, but **a POWER LOSS / kernel panic loses the
+> recent commits** (the journals are in the same page cache — they do NOT protect
+> against the power loss). The power-loss safety = strictly opt-in:
+> `durableWrites(true)` = the fsync per written file (~95× write cost on the
+> canonical shape). The fast-durable design round = docs/tasks/2.3.0/54-fastdurable.md
+> (the single journal-barrier strategy — the target ≤ 2–3× OFF).
+
 - The storage folder is engine-owned: `structure/*.yaml`, `data/<Class>/*.yaml` (YAML default),
   `indexes/<Class>/<Class>.yaml` (id-index / B+Tree heads and nodes — see the layout migration,
   docs/tasks/2.1.0/51, EMBEDDING § Upgrade from 2.0.0 below);
