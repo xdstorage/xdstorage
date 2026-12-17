@@ -8,14 +8,18 @@ import io.github.xdstorage.idgeneration.XdStorageIdGeneratorType;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicReference;
 
 @XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsClassObjects)
 public class XdStorageStringTermsBall {
 
+    /** 47 FTS: the id = THE PATH PREFIX ("в", "во", "вос"...), not a single Character —
+     *  the engine's identity = (class, id), so the per-level Character ids collided
+     *  ACROSS the trie levels (every 'о' ball of every term = ONE resource, the last
+     *  write won) and the persisted/live tries cross-wired (the round-trip revealer
+     *  caught it: one Leaf-а file for the whole base). */
     @XdStorageObjectId()
     @XdStorageObjectFieldProperties(idGeneratorType = XdStorageIdGeneratorType.CUSTOM_GENERATOR)
-    private Character id;
+    private String id;
 
     @XdStorageParentObject
     private XdStorageStringTermsCatalogue catalogue;
@@ -24,24 +28,28 @@ public class XdStorageStringTermsBall {
     @XdStorageLoadByGetMethod
     private Map<Character, XdStorageStringTermsBall> children = new ConcurrentHashMap<>();
 
+    // 47 FTS: the PLAIN field, not AtomicReference — the engine's field-shape model
+    // knows field/collection/map/array only; an AtomicReference-typed AutoSave field
+    // registered the FK relation to AtomicReference.class (no id field) and the FK
+    // enforcement NPE'd on getIdField().get(child) (the round-trip revealer caught it).
     @XdStorageAutoSave
     @XdStorageLoadByGetMethod
-    private final AtomicReference<XdStorageStringTermsLeaf> leaf = new AtomicReference<>();
+    private XdStorageStringTermsLeaf leaf;
 
     public XdStorageStringTermsBall() {
 
     }
 
-    public XdStorageStringTermsBall(Character id, XdStorageStringTermsCatalogue catalogue) {
+    public XdStorageStringTermsBall(String id, XdStorageStringTermsCatalogue catalogue) {
         this.id = id;
         this.catalogue = catalogue;
     }
 
-    public Character getId() {
+    public String getId() {
         return id;
     }
 
-    public void setId(Character id) {
+    public void setId(String id) {
         this.id = id;
     }
 
@@ -54,11 +62,11 @@ public class XdStorageStringTermsBall {
     }
 
     public XdStorageStringTermsLeaf getLeaf() {
-        return leaf.get();
+        return leaf;
     }
 
     public void setLeaf(XdStorageStringTermsLeaf leaf) {
-        this.leaf.compareAndSet(null, leaf);
+        this.leaf = leaf;
     }
 
     public Map<Character, XdStorageStringTermsBall> getChildren() {
@@ -71,15 +79,18 @@ public class XdStorageStringTermsBall {
 
     public XdStorageStringTermsBall getOrCreateTermsBall(IXdFileStorage storage, Character ch)
             throws XdStorageException {
-        XdStorageStringTermsBall result = children.putIfAbsent(ch, new XdStorageStringTermsBall(ch, catalogue));
+        children.putIfAbsent(ch, new XdStorageStringTermsBall(this.id + ch, catalogue));
         storage.update(this);
-        return result;
+        return children.get(ch);
     }
 
     public XdStorageStringTermsLeaf getOrCreateTermsLeaf(IXdFileStorage storage, Character ch)
             throws XdStorageException {
-        this.leaf.compareAndSet(null, new XdStorageStringTermsLeaf(ch, this));
-        storage.update(this);
-        return this.leaf.get();
+        if (leaf == null) {
+            // the leaf id = the FULL term (the path + the last char) — unique per node
+            leaf = new XdStorageStringTermsLeaf(this.id + ch, this);
+            storage.update(this);
+        }
+        return leaf;
     }
 }

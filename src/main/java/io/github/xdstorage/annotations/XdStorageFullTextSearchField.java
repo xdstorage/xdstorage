@@ -14,5 +14,9 @@ import java.lang.annotation.Target;
 //  indexed per-element (the maintainer's spec — the tags field is the prime case).
 public @interface XdStorageFullTextSearchField {
 
-    String index();
+    /** 47 FTS: the reserved name slot for the multi-index future (v1 = the single
+     *  global FTS index per storage; the facade ignores it). The default "" = the
+     *  annotation is usable bare — the revealer test caught the missing default
+     *  (the annotation was unusable without the explicit index). */
+    String index() default "";
 }
