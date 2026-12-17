@@ -154,7 +154,7 @@ public class XdStorageReadCommitLazyGraphProbeTest {
             // the FTS-v2-era shape: the lazy-triggered write inside the read tx
             // (the getOrCreate analog: a NEW kid lands under the read-tx)
             fam.getKids().add(new RcKid("kid-3", "третий"));
-            s.save(fam);
+            s.update(fam);   // the change flow (the re-save = the first-committer-wins refusal)
             s.commitTransaction(tx);
         } finally {
             s.shutdown();
