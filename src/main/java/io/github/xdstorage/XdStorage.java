@@ -352,6 +352,18 @@ class XdStorage implements IXdFileStorage {
 
             final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
 
+            // 47 FTS: the before-image for the trie diff — the upsert of the same id
+            // with the changed text must retract the old terms (the stale-token
+            // hygiene). The read = the committed/own-tx state BEFORE the staged
+            // insert; the no-FTS classes skip the load entirely.
+            java.lang.Object ftsOldImage = null;
+            if (!clInfo.getFtsFields().isEmpty()) {
+                final java.lang.Object ftsObjectId = clInfo.getIdField().get(object);
+                if (ftsObjectId != null) {
+                    ftsOldImage = load(cl, ftsObjectId);
+                }
+            }
+
             final XdStorageAbstractResourcesManager resourcesManager = services.getResourcesManager();
             final IXdStorageSearchManager searchManager = services.getSearchManager();
 
@@ -388,12 +400,16 @@ class XdStorage implements IXdFileStorage {
 
             refreshModelYamlIfNeeded(cl);
 
-            // 47 FTS (docs/tasks/2.3.0/47): the trie embedding on the save path —
-            // the no-FTS-fields guard lives in the manager. The update/delete hooks
-            // = TODO: the manager's delete walks with getOrCreate (the node creation
-            // on delete) and the update needs the old copy — the wiring lands with
-            // the manager fixes (the stale-tokens TODO in the manager).
-            ftsManager.insert(object);
+            // 47 FTS (docs/tasks/2.3.0/47): the trie embedding on the save path — the
+            // diff retraction (the old terms OUT via the before-image, the new IN) or
+            // the plain embed for the fresh id. The delete flow needs no hook: the
+            // postings resolve the documents by the MVCC-consistent load, the deleted
+            // ids drop out of the answers naturally.
+            if (ftsOldImage != null) {
+                ftsManager.update(ftsOldImage, object);
+            } else {
+                ftsManager.insert(object);
+            }
         } finally {
             txManager.decrementActiveThreads(transaction.getTransactionId());
             txManager.leaveStagedWrite();
@@ -1334,6 +1350,16 @@ class XdStorage implements IXdFileStorage {
 
             final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
 
+            // 47 FTS: the before-image BEFORE the staged update (the committed/own-tx
+            // state) for the trie diff; the no-FTS classes skip the load entirely
+            java.lang.Object ftsOldImage = null;
+            if (!clInfo.getFtsFields().isEmpty()) {
+                final java.lang.Object ftsObjectId = clInfo.getIdField().get(object);
+                if (ftsObjectId != null) {
+                    ftsOldImage = load(cl, ftsObjectId);
+                }
+            }
+
             final XdStoragePolicy policy = clInfo.getPolicy();
             if (policy == XdStoragePolicy.StoreAsClassObjects) {
                 final IXdStorageIndexDaoResource resource = resourcesManager.lockIndexResource(clInfo, tx);
@@ -1361,6 +1387,16 @@ class XdStorage implements IXdFileStorage {
             XdStorageAutoSaveCascadeEngine.cascadeAfterPersist(object, tx, services, this);
 
             services.getForeignKeyEngine().process(object, XdStorageForeignKeyObjectChangeType.UPDATE, tx);
+
+            // 47 FTS: the trie diff on the canonical change flow — the old terms OUT,
+            // the new IN (the trie objects themselves carry no FTS fields = skipped)
+            if (!clInfo.getFtsFields().isEmpty()) {
+                if (ftsOldImage != null) {
+                    ftsManager.update(ftsOldImage, object);
+                } else {
+                    ftsManager.insert(object);
+                }
+            }
         } finally {
             txManager.decrementActiveThreads(transaction.getTransactionId());
             txManager.leaveStagedWrite();
