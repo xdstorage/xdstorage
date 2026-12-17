@@ -44,6 +44,15 @@ mvn -f tools/xdstorage-tools package
 mvn -f examples/task-manager package
 ```
 
+**THE RECOVERY RECIPE (the durability-audit live-heal, 47 FTS):** the base
+carrying the ghost-index layer (the index entries without the object files — the
+import/crash legacy) heals as: (1) `verify <folder>` — the verdict names the
+findings; (2) `rebuild-index <folder> <fqcn> <index>` per the declared index of
+each finding class (the atomic rebuild from the records — the ghost entries and
+the orphaned journals absorb); (3) `verify` again = OK. The executed example: the
+production base WARNINGS → the 7 rebuilds (MemoryEntry.by_slug 417, TaskEntry
+175×3, TaskLink 327×2) → OK 133 files 0 findings.
+
 **THE BUILD DISCIPLINE (the stale-shade trap, 47 FTS):** after ANY engine change =
 `mvn install` FIRST, then the tools `clean package` — the tools jar SHADES the
 engine classes, and a non-clean package silently keeps the OLD engine inside (the
