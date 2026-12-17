@@ -930,6 +930,8 @@ findings, 2 = usage error, 3 = storage/generation failure):
 | `inspect <folder>` | the folder | the read-only survey: per-class counts, findings — no locks, no writes |
 | `describe <folder>` | the folder | the model metadata (MODEL.yaml): the classes, the fields with the types/roles, the enum values, the relations, the indexes (DATACLI 83) — exit 1 = no model yet |
 | `export-data <folder> <out>` | the folder, the out file | the RECORDS as JSON, per class, the fields as stored — a snapshot read (DATACLI 83) |
+| `import-data <folder> <export-json> [--batch=N]` | the folder, the export file | the record-level restore: the ids preserved, one tx per batch, the failures reported — the FTS auto-embeds on the saves (47 FTS) |
+| `fts-rebuild <folder> [--batch=N]` | the folder | the bulk re-embed of the FTS-declaring classes — the analyzer-change migration / the stale-index heal (47 FTS) |
 | `export-json <folder> <out>` | the folder, the out file | the SURVEY as a JSON file (the counts/verdict — the records live in `export-data`) |
 | `backup <src> <dest>` | the src, the dest | the quiesced self-contained copy |
 | `recipe <folder>` | the folder | the recovery recipe for the detected state |

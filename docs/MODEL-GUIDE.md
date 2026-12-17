@@ -331,9 +331,12 @@ storage.load(Planet.class, item -> true);
   («id=1613» → id + 1613).
 - **The ranking**: OR by default — the documents matching MORE distinct query words
   rank first; `find(..., requireAllTerms=true)` = the strict AND filter.
-- **The hit shape** (`XdStorageStringTermsHit`): `objectId`, `words` (the matched
-  roots), `object` (the MVCC-consistent load — the deleted documents drop out of the
-  answers naturally).
+- **The hit = THE KNOWLEDGE CARD (v3)**: `objectId`, `title` (the slug), `wordCounts`
+  (the matched word forms with the per-document counts), `tags`, `sentences` (the
+  matched-form quotes, the cap 5). **The body never rides the answer** — the card =
+  the compact material for the context-limited models; the deep read = the explicit
+  load by the id. The MVCC-consistent resolution — the deleted documents drop out of
+  the answers naturally.
 - **The lifecycle**: the delete needs no hook (the postings resolve the documents by
   the id); the re-save of the same id = the engine's first-committer-wins refusal —
   the change flow = `update()`; the reopen restores the trie (rebuild-at-open, the

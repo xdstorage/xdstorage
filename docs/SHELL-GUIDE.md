@@ -49,7 +49,7 @@ folder) only the folder-level commands answer, and the shell says so.
 | `get [Class] <id>` | `g` | one record by id, printed field by field |
 | `count [Class] [<predicates>]` | `c` | the matching count (no predicates = match-all) |
 | `export <Class>` | | every record, printed in the record form |
-| `ft <terms...> [--and]` | | **the full-text search (47 FTS)** over the context class's `@XdStorageFullTextSearchField` fields — the ranked hits (`id=… words=[…]`), the RU/EN stemming (the inflections share the stem), the OR default, `--and` = every word must match |
+| `ft <terms...> [--and]` | | **the full-text search (47 FTS)** over the context class's `@XdStorageFullTextSearchField` fields — the ranked KNOWLEDGE CARDS: `id=… [slug] слово(N)… tags=[…]` + the `›`-quoted matched sentences (the cap 5); the RU/EN stemming (the inflections share the root), the OR default, `--and` = every word must match |
 | `fts-status` | | the context class's index state: `BUILT/MISSING fields=[…] documents=N` |
 | `verify` | | the folder integrity walk (the same as the tools' `verify`) |
 | `backup <dest>` | | the quiesced self-contained copy (the same as `backupTo`) |
