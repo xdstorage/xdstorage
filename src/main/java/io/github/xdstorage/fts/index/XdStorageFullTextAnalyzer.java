@@ -160,7 +160,9 @@ public final class XdStorageFullTextAnalyzer {
     private static final java.util.regex.Pattern TOKEN_BOUNDARY =
             java.util.regex.Pattern.compile("[^\\p{L}\\p{N}]+");
 
-    private static List<String> splitTokens(final String text) {
+    /** The token splitter — THE PUBLIC utility (the hit-v3 cards reuse it for the
+     *  word counts and the sentence matching: the same boundaries everywhere). */
+    public static List<String> splitTokens(final String text) {
         final List<String> tokens = new ArrayList<>();
         for (final String token : TOKEN_BOUNDARY.split(text)) {
             if (!token.isEmpty()) {

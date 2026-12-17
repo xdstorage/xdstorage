@@ -298,7 +298,25 @@ public final class XdShell {
                     out.add("ft '" + query + "'" + (andMode ? " [and]" : "") + " → " + hits.size()
                             + " hit(s):");
                     for (final io.github.xdstorage.fts.XdStorageStringTermsHit hit : hits) {
-                        out.add("  id=" + hit.getObjectId() + "  words=" + hit.getWords());
+                        final StringBuilder card = new StringBuilder("  id=" + hit.getObjectId());
+                        if (hit.getTitle() != null) {
+                            card.append("  [" + hit.getTitle() + "]");
+                        }
+                        final StringBuilder words = new StringBuilder();
+                        for (final Map.Entry<String, Integer> wc : hit.getWordCounts().entrySet()) {
+                            words.append(words.length() == 0 ? "" : " ")
+                                    .append(wc.getKey()).append("(").append(wc.getValue()).append(")");
+                        }
+                        if (words.length() > 0) {
+                            card.append("  " + words);
+                        }
+                        if (!hit.getTags().isEmpty()) {
+                            card.append("  tags=" + hit.getTags());
+                        }
+                        out.add(card.toString());
+                        for (final String sentence : hit.getSentences()) {
+                            out.add("      › " + sentence);
+                        }
                     }
                 } finally {
                     storage.rollbackTransaction(tx);
