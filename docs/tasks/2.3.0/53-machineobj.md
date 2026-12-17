@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][MACHINEOBJ] The machine-object flag: @XdStorageMachineObject — the engine-internal machinery classes (the FTS catalogue, the B+trees) opt out of the cascade and the FK enforcement; the measured non-linearity of the per-node cascade/FK diff (52 min of pure CPU in overlayForeignKeyReads on the v2 FTS probe) gets a general structural remedy"
 labels: [2.3.0-train, engine, embedding, foreignkey, performance, p1]
-status: open (filed 2026-12-17 from the FTS live-round: the v2 probe caught the cascade+FK walking the whole subtree per node update — the FTS case dissolved by v2.1's one-document catalogue, the general structural remedy is still missing for any engine-internal machinery)
+status: done (2026-12-18, QWEN's feature/machineobj-53 (the clone ~/Java/projects/qwen/xdstorage, f088a634→791fe78c) cherry-picked to feature/machineobj-53-qwen and merged to main by zcode's review: the annotation + the ClassInfo flag (the wrapper resolved to the entity — the annotation read from the entity class), the cascade boundary BOTH directions, the FK registry 3-way skip (the machine class/child/parent — one WARN each, the idempotence guard), the FK engine early-return = the defense in depth; the FTS catalogue carries the flag; the pins XdStorageMachineObjectPinTest 4/0 (the RED-before proven: the 2 FK pair trees on disk + the machine data mtime delta from the cascade upsert); the perf A/B (500×1: update 53→40 ms, fkFiles 2→0); the gate ×3 green 2294/0/0 + tools 63/0/0. Filed 2026-12-17
 
 ## Summary
 
@@ -56,7 +56,7 @@ engine objects) = missing.
   scales with the relations-per-node depth — the FTS case was the deep-graph extreme).
 - [x] The FTS classes carry the flag (the belt-and-suspenders over the v2.1 shape) —
   XdStorageStringTermsCatalogue annotated; the FTS pack 47/0/0 green with the flag.
-- [ ] The estate ×3 green. (×1 = this session's run; ×3 = the zcode review.)
+- [x] The estate ×3 green (2294/0/0 + tools 63/0/0). (×1 = this session's run; ×3 = the zcode review.)
 - [x] EMBEDDING.md gains the machine-object row (when to mark, what it changes) —
   § Cascade save, the machine-object boundary paragraph.
 
