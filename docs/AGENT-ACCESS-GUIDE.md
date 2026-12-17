@@ -44,6 +44,13 @@ mvn -f tools/xdstorage-tools package
 mvn -f examples/task-manager package
 ```
 
+**THE BUILD DISCIPLINE (the stale-shade trap, 47 FTS):** after ANY engine change =
+`mvn install` FIRST, then the tools `clean package` — the tools jar SHADES the
+engine classes, and a non-clean package silently keeps the OLD engine inside (the
+zip dates lie; the services would run the old code). `run_all.sh` carries the
+tripwire (the engine-vs-tools jar mtime comparison; `STALE_SHADE_ALLOW=1` = the
+operator hatch). The health-check of the whole chain = `scripts/mcp-ping.sh [base]`.
+
 ### 2. Pick the access style
 
 **The launchers (the recommended)** — pass the APPLICATION FOLDER; the classpath
