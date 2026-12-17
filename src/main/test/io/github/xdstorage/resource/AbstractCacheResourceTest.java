@@ -13,7 +13,7 @@
 
 package io.github.xdstorage.resource;
 
-import io.github.xdstorage.IXdStorage;
+import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.factories.IXdStorageCloner;
 import io.github.xdstorage.services.XdStorageServicesLocator;
 import io.github.xdstorage.transaction.XdStorageTransaction;
@@ -27,7 +27,7 @@ public abstract class AbstractCacheResourceTest {
     protected XdStorageServicesLocator mockServices;
     protected IXdStorageCloner mockCloner;
     protected XdStorageObjectIdField mockIdField;
-    protected IXdStorage mockStorage;
+    protected IXdFileStorage mockStorage;
     protected XdStorageResourceCache resourceCache;
 
     @BeforeEach
@@ -35,7 +35,7 @@ public abstract class AbstractCacheResourceTest {
         mockServices = mock(XdStorageServicesLocator.class);
         mockCloner = mock(IXdStorageCloner.class);
         mockIdField = mock(XdStorageObjectIdField.class);
-        mockStorage = mock(IXdStorage.class);
+        mockStorage = mock(IXdFileStorage.class);
 
         // =========================================================================
         // ИСПРАВЛЕНИЕ: Создаем и обучаем мок менеджера транзакций СУБД.

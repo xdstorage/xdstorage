@@ -14,6 +14,7 @@
 package io.github.xdstorage;
 
 import io.github.xdstorage.exceptions.XdStorageException;
+import io.github.xdstorage.fts.XdStorageStringTermsHit;
 import io.github.xdstorage.search.query.XdStorageSearchQuery;
 import io.github.xdstorage.structure.update.IXdStorageStructureUpdater;
 import io.github.xdstorage.transaction.IXdStorageTransaction;
@@ -140,6 +141,89 @@ public interface IXdFileStorage extends IXdStorage {
      */
     <T> Collection<T> load(Class<T> cl, String indexName, XdStorageSearchQuery query,
                            IXdStorageTransaction transaction) throws XdStorageException;
+
+    /**
+     * Loads objects through a declared search index
+     * ({@code @XdStorageObjectSearchIndex}): the query's criteria evaluate against the
+     * index records; equality and the FP-1a range operators use the index tree when one
+     * applies and degrade to an indexed scan otherwise. The result honors the query's
+     * ORDER BY / LIMIT / OFFSET shaping; {@code count(cl, indexName, query)} answers the
+     * same matches without materializing them. Requires an open transaction — see
+     * {@link #save(Object)}.
+     *
+     * @param <T>       the entity class
+     * @param cl        the entity class
+     * @param indexName the {@code indexName} of one of the class's declared search indexes
+     * @param searchText the searchable text
+     * @return the matching objects, shaped by the query
+     * @throws XdStorageException           when no transaction is bound to the thread, the
+     *                                      class/index pair is unknown, or a criterion is
+     *                                      malformed (e.g. a non-{@code Comparable} range
+     *                                      comparison — mixed types fail loudly)
+     * @throws XdStorageException on a storage-level I/O failure
+     */
+    <T> Collection<XdStorageStringTermsHit> find(Class<T> cl, String indexName, String searchText, int limit)
+            throws XdStorageException;
+
+    /**
+     * Loads objects through a declared full text search index inside the given transaction — see
+     * {@link #find(Class, String, String)}.
+     *
+     * @param <T>         the entity class
+     * @param cl          the entity class
+     * @param indexName   the {@code indexName} of one of the class's declared search indexes
+     * @param searchText  the searchable text
+     * @param transaction the transaction to read in (must be alive)
+     * @return the matching objects, shaped by the query
+     * @throws XdStorageException           when the transaction is not alive, the
+     *                                      class/index pair is unknown, or a criterion is
+     *                                      malformed
+     * @throws XdStorageException on a storage-level I/O failure
+     */
+    <T> Collection<XdStorageStringTermsHit> find(Class<T> cl, String indexName, String searchText, int limit,
+                           IXdStorageTransaction transaction) throws XdStorageException;
+
+    /**
+     * Loads objects through a declared search index
+     * ({@code @XdStorageObjectSearchIndex}): the query's criteria evaluate against the
+     * index records; equality and the FP-1a range operators use the index tree when one
+     * applies and degrade to an indexed scan otherwise. The result honors the query's
+     * ORDER BY / LIMIT / OFFSET shaping; {@code count(cl, indexName, query)} answers the
+     * same matches without materializing them. Requires an open transaction — see
+     * {@link #save(Object)}.
+     *
+     * @param <T>       the entity class
+     * @param cl        the entity class
+     * @param indexName the {@code indexName} of one of the class's declared search indexes
+     * @param searchText the searchable text
+     * @return the matching objects, shaped by the query
+     * @throws XdStorageException           when no transaction is bound to the thread, the
+     *                                      class/index pair is unknown, or a criterion is
+     *                                      malformed (e.g. a non-{@code Comparable} range
+     *                                      comparison — mixed types fail loudly)
+     * @throws XdStorageException on a storage-level I/O failure
+     */
+    <T> Collection<XdStorageStringTermsHit> find(Class<T> cl, String indexName, String searchText, int limit,
+                                              boolean requireAllTerms) throws XdStorageException;
+
+    /**
+     * Loads objects through a declared full text search index inside the given transaction — see
+     * {@link #find(Class, String, String)}.
+     *
+     * @param <T>         the entity class
+     * @param cl          the entity class
+     * @param indexName   the {@code indexName} of one of the class's declared search indexes
+     * @param searchText  the searchable text
+     * @param transaction the transaction to read in (must be alive)
+     * @return the matching objects, shaped by the query
+     * @throws XdStorageException           when the transaction is not alive, the
+     *                                      class/index pair is unknown, or a criterion is
+     *                                      malformed
+     * @throws XdStorageException on a storage-level I/O failure
+     */
+    <T> Collection<XdStorageStringTermsHit> find(Class<T> cl, String indexName, String searchText, int limit,
+                                              boolean requireAllTerms, IXdStorageTransaction transaction)
+            throws XdStorageException;
 
     /**
      * FP-1b (docs/tasks/2.1.0/10): record-level count of the query's snapshot-visible matches,

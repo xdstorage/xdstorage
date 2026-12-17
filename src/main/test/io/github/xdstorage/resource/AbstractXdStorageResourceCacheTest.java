@@ -13,7 +13,7 @@
 
 package io.github.xdstorage.resource;
 
-import io.github.xdstorage.IXdStorage;
+import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.factories.IXdStorageCloner;
 import io.github.xdstorage.services.XdStorageServicesLocator;
 import io.github.xdstorage.transaction.IXdStorageTransactionManager;
@@ -28,7 +28,7 @@ public abstract class AbstractXdStorageResourceCacheTest {
 
     protected XdStorageServicesLocator mockLocator;
     protected IXdStorageCloner mockCloner;
-    protected IXdStorage mockStorage;
+    protected IXdFileStorage mockStorage;
     protected XdStorageObjectIdField mockField;
     protected IXdStorageTransactionManager mockTxManager;
     protected XdStorageResourceCache resourceCache;
@@ -61,7 +61,7 @@ public abstract class AbstractXdStorageResourceCacheTest {
     public void setUp() throws Exception {
         mockLocator = mock(XdStorageServicesLocator.class);
         mockCloner = mock(IXdStorageCloner.class);
-        mockStorage = mock(IXdStorage.class);
+        mockStorage = mock(IXdFileStorage.class);
         mockField = mock(XdStorageObjectIdField.class);
         mockTxManager = mock(IXdStorageTransactionManager.class);
 

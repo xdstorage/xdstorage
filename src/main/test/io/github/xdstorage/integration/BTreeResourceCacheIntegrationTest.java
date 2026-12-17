@@ -13,6 +13,7 @@
 
 package io.github.xdstorage.integration;
 
+import io.github.xdstorage.IXdFileStorage;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import io.github.xdstorage.IXdStorage;
@@ -45,7 +46,7 @@ public class BTreeResourceCacheIntegrationTest {
 
     private static final Logger log = LogManager.getLogger(BTreeResourceCacheIntegrationTest.class);
 
-    private IXdStorage mockStorage;
+    private IXdFileStorage mockStorage;
     private XdStorageServicesLocator mockServices;
     private XdStorageObjectIdField mockIdField;
     private XdStorageResourceCache resourceCache;
@@ -53,7 +54,7 @@ public class BTreeResourceCacheIntegrationTest {
 
     @BeforeEach
     public void setUp() throws Exception {
-        mockStorage = mock(IXdStorage.class);
+        mockStorage = mock(IXdFileStorage.class);
         mockServices = mock(XdStorageServicesLocator.class);
 
         // =========================================================================

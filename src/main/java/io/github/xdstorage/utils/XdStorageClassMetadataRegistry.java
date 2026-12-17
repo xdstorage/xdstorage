@@ -482,6 +482,14 @@ public final class XdStorageClassMetadataRegistry {
                     newInfo.addAutoSaveField(XdStorageAutoSaveFieldInfo.of(field));
                 }
             }
+            // collection full test search fields
+            Map<String, XdStorageObjectField> ftsFields = new LinkedHashMap<>();
+            fields.forEach((key, value) -> {
+                if (value.isStringField() && value.getFieldInfo().isFullTestSearch()) {
+                    ftsFields.put(key, value);
+                }
+            });
+            newInfo.setFtsFields(ftsFields);
 
             classesInfo.put(cl, newInfo);
             // TRUSTBDY/AGELIFE-57 (docs/tasks/2.2.0/57): the application NAMED this class
@@ -635,6 +643,12 @@ public final class XdStorageClassMetadataRegistry {
     public static XdStorageObjectFieldInfo buildFieldInfo(final Field field, final Method getter) {
         Class<?> fieldClass = field.getType(), mapKeyClass = null, valueClass;
         boolean isArray = false, isCollection = false, isMap = false;
+        boolean isFullTextSearch = fieldClass == String.class
+                && field.isAnnotationPresent(XdStorageFullTextSearchField.class);
+        String ftsIndexName = null;
+        if (isFullTextSearch) {
+            ftsIndexName = field.getAnnotation(XdStorageFullTextSearchField.class).index();
+        }
 
         if (fieldClass.isArray()) {
             isArray = true;
@@ -660,7 +674,9 @@ public final class XdStorageClassMetadataRegistry {
         } else {
             valueClass = fieldClass;
         }
-        return new XdStorageObjectFieldInfo(fieldClass, isArray, isCollection, isMap, mapKeyClass, valueClass);
+        return new XdStorageObjectFieldInfo(
+                fieldClass, isArray, isCollection, isMap, mapKeyClass, valueClass, isFullTextSearch, ftsIndexName
+        );
     }
 
     private static void setIndexInformation(final XdStorageClassInfo info, final Class<?> cl) {

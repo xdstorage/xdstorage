@@ -13,7 +13,7 @@
 
 package io.github.xdstorage.resource;
 
-import io.github.xdstorage.IXdStorage;
+import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.factories.IXdStorageCloner;
 import io.github.xdstorage.factories.IXdStorageReferenceProvider;
 import io.github.xdstorage.factories.XdStorageDefaultReferenceProvider;
@@ -67,13 +67,13 @@ public class XdStorageResourceCacheCollectionTest {
     }
 
     private XdStorageResourceCache cache;
-    private IXdStorage storage;
+    private IXdFileStorage storage;
 
     @BeforeEach
     public void setUp() throws Exception {
         final io.github.xdstorage.services.XdStorageServicesLocator locator =
                 mock(io.github.xdstorage.services.XdStorageServicesLocator.class);
-        storage = mock(IXdStorage.class);
+        storage = mock(IXdFileStorage.class);
         when(locator.getStorage()).thenReturn(storage);
 
         final io.github.xdstorage.transaction.IXdStorageTransactionManager txManager =

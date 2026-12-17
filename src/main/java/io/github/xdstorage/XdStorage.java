@@ -14,6 +14,7 @@
 package io.github.xdstorage;
 
 import io.github.xdstorage.foreignkey.XdStorageForeignKeyObjectChangeType;
+import io.github.xdstorage.fts.XdStorageStringTermsHit;
 import org.slf4j.LoggerFactory;
 import org.slf4j.Logger;
 import io.github.xdstorage.exceptions.XdStorageException;
@@ -1008,6 +1009,63 @@ class XdStorage implements IXdFileStorage {
         } finally {
             txManager.decrementActiveThreads(transaction.getTransactionId());
         }
+    }
+
+    @Override
+    public <T> Collection<XdStorageStringTermsHit> find(Class<T> cl, String indexName, String searchText, int limit)
+            throws XdStorageException {
+        ensureOpen();
+        if (!checkIsInTransaction())
+            throw new XdStorageException("method must be executed in transaction");
+
+        final IXdStorageTransaction transaction = services.getTransactionsManager().getCurrentTransaction();
+
+        return find(cl, indexName, searchText, limit, transaction);
+    }
+
+    @Override
+    public <T> Collection<XdStorageStringTermsHit> find(Class<T> cl, String indexName, String searchText, int limit,
+                                                     IXdStorageTransaction transaction) throws XdStorageException {
+        ensureOpen();
+        if (cl == null)
+            throw new XdStorageException("class cannot be null");
+        if (searchText == null)
+            throw new XdStorageException("search text cannot be null");
+        if (transaction == null)
+            throw new XdStorageException("transaction cannot be null");
+
+        // TODO implement search logic
+
+        return null;
+    }
+
+    @Override
+    public <T> Collection<XdStorageStringTermsHit> find(Class<T> cl, String indexName, String searchText, int limit,
+                                                     boolean requireAllTerms) throws XdStorageException {
+        ensureOpen();
+        if (!checkIsInTransaction())
+            throw new XdStorageException("method must be executed in transaction");
+
+        final IXdStorageTransaction transaction = services.getTransactionsManager().getCurrentTransaction();
+
+        return find(cl, indexName, searchText, limit, requireAllTerms, transaction);
+    }
+
+    @Override
+    public <T> Collection<XdStorageStringTermsHit> find(Class<T> cl, String indexName, String searchText, int limit,
+                                                     boolean requireAllTerms, IXdStorageTransaction transaction)
+            throws XdStorageException {
+        ensureOpen();
+        if (cl == null)
+            throw new XdStorageException("class cannot be null");
+        if (searchText == null)
+            throw new XdStorageException("search text cannot be null");
+        if (transaction == null)
+            throw new XdStorageException("transaction cannot be null");
+
+        // TODO implement search logic
+
+        return null;
     }
 
     @Override

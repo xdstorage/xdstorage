@@ -46,6 +46,8 @@ public class XdStorageClassInfo {
 
     private Map<String, XdStorageSearchIndex> indexes = new HashMap<>();
 
+    private Map<String, XdStorageObjectField> ftsFields = new LinkedHashMap<>();
+
     // AUTOSAVE (docs/tasks/2.1.0/22): the @XdStorageAutoSave annotated fields of this class,
     // built by the metadata registry from the scanned fields (inherited included)
     private final java.util.List<XdStorageAutoSaveFieldInfo> autoSaveFields = new java.util.ArrayList<>();
@@ -187,6 +189,14 @@ public class XdStorageClassInfo {
 
     void setIndexes(Map<String, XdStorageSearchIndex> indexes) {
         this.indexes = indexes;
+    }
+
+    public Map<String, XdStorageObjectField> getFtsFields() {
+        return ftsFields;
+    }
+
+    public void setFtsFields(Map<String, XdStorageObjectField> ftsFields) {
+        this.ftsFields = ftsFields;
     }
 
     @Override

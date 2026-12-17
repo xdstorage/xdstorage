@@ -13,6 +13,7 @@
 
 package io.github.xdstorage.performance;
 
+import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.IXdStorage;
 import io.github.xdstorage.IXdStoragePredicate;
 import io.github.xdstorage.exceptions.XdStorageException;
@@ -48,7 +49,7 @@ public class XdStorageResourceCacheDeleteReadStressTest {
     private XdStorageServicesLocator mockLocator;
     private IXdStorageTransactionManager mockTxManager;
     private IXdStorageCloner mockCloner;
-    private IXdStorage mockStorage;
+    private IXdFileStorage mockStorage;
     private XdStorageObjectIdField mockField;
     private XdStorageResourceCache resourceCache;
 
@@ -79,7 +80,7 @@ public class XdStorageResourceCacheDeleteReadStressTest {
     public void setUp() throws Exception {
         mockLocator = mock(XdStorageServicesLocator.class);
         mockCloner = mock(IXdStorageCloner.class);
-        mockStorage = mock(IXdStorage.class);
+        mockStorage = mock(IXdFileStorage.class);
         mockField = mock(XdStorageObjectIdField.class);
 
         // Потокобезопасный анонимный стаб менеджера транзакций

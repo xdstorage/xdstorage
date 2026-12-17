@@ -16,6 +16,9 @@ package io.github.xdstorage.resource;
 import io.github.xdstorage.XdStoragePolicy;
 import io.github.xdstorage.btree.XdStorageBTree;
 import io.github.xdstorage.btree.XdStorageBTreeNode;
+import io.github.xdstorage.fts.index.XdStorageStringTermsBall;
+import io.github.xdstorage.fts.index.XdStorageStringTermsCatalogue;
+import io.github.xdstorage.fts.index.XdStorageStringTermsLeaf;
 import io.github.xdstorage.utils.XdStorageObjectIdField;
 import io.github.xdstorage.utils.XdStorageObjectUtils;
 import io.github.xdstorage.utils.XdStorageRecordedPaths;
@@ -140,7 +143,7 @@ public class XdStorageResourceNamingService implements IXdStorageResourceNamingS
             String fragmentId) {
         Object resourceName = null;
 
-        if (cl == XdStorageBTree.class || cl == XdStorageBTreeNode.class) {
+        if (isIndexStructureClass(cl)) {
             if (XdStorageStringUtils.isBlank(objectId)) {
                 resourceName = INDEX_DIR + "/" + cl.getSimpleName() + "/" + cl.getSimpleName() + "-" + fragmentId
                         + "." + fileSuffix;
@@ -166,6 +169,12 @@ public class XdStorageResourceNamingService implements IXdStorageResourceNamingS
         }
 
         return resourceName;
+    }
+
+    private static boolean isIndexStructureClass(Class<?> cl) {
+        return cl == XdStorageBTree.class || cl == XdStorageBTreeNode.class
+                || cl == XdStorageStringTermsCatalogue.class || cl == XdStorageStringTermsBall.class
+                || cl == XdStorageStringTermsLeaf.class;
     }
 
     private String castObjectIdToString(final Object objectId) {
