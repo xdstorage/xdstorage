@@ -368,9 +368,28 @@ class XdStorage implements IXdFileStorage {
             final IXdStorageSearchManager searchManager = services.getSearchManager();
 
             final XdStoragePolicy policy = clInfo.getPolicy();
+            // THE AUTO-ID COLLISION RETRY (47 FTS round, 2026-12-17): the bases
+            // restored with the app-set ids (import-data) carry the ids WITHOUT the
+            // Hi-Lo bookkeeping — the first auto-id saves propose the occupied ids
+            // and the index refuses («id X is exists»). For the AUTO-id saves
+            // (the id = null at the entry) the collision = regenerated and retried
+            // (the bound 5) — the stale bookkeeping self-heals on the fly.
+            final boolean autoId = clInfo.getIdField().get(object) == null;
+            int idAttempts = 0;
+            while (true) {
             if (policy == XdStoragePolicy.StoreAsClassObjects) {
                 final IXdStorageIndexDaoResource resource = resourcesManager.lockIndexResource(clInfo, tx);
-                resource.insert(object, tx);
+                try {
+                    resource.insert(object, tx);
+                } catch (final XdStorageException dup) {
+                    if (autoId && idAttempts < 5 && String.valueOf(dup.getMessage()).contains("is exists")) {
+                        idAttempts++;
+                        clInfo.getIdField().set(object, services.getIdGenerator()
+                                .generate(cl, services.getStorage(), tx));
+                        continue;
+                    }
+                    throw dup;
+                }
 
                 if (searchManager.hasIndex(object)) {
                     searchManager.insert(object, tx);
@@ -380,6 +399,8 @@ class XdStorage implements IXdFileStorage {
                 referencesResource.insertReference(object, tx);
 
                 final IXdStorageDaoResource resource = resourcesManager.lockObjectResource(object, tx);
+                // the retry = ONLY the ClassObjects branch (the references entry above
+                // = already inserted; the re-run = the duplicate references entry)
                 resource.insert(object, tx);
 
                 if (searchManager.hasIndex(object)) {
@@ -389,6 +410,9 @@ class XdStorage implements IXdFileStorage {
                 throw new XdStorageException("class " + cl.getName() + " must have policy " + XdStoragePolicy
                         .StoreAsClassObjects + " or "
                         + XdStoragePolicy.StoreAsSingleObject);
+            }
+            break;   // the saved: the retry loop exit
+
             }
 
             log.debug("saved {} by tx {}", cl.getSimpleName(), transaction.getTransactionId());

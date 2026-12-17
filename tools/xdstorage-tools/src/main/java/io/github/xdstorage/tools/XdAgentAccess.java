@@ -483,6 +483,22 @@ public final class XdAgentAccess {
                 }
                 final Object record = cl.getDeclaredConstructor().newInstance();
                 applyFields(cl, record, fields);
+                // THE EXPLICIT-ID HONORING (the storage-engineer's report, 2026-12-17):
+                // the save previously IGNORED the id param always — on the
+                // import-restored bases (the occupied 1..N without the Hi-Lo
+                // bookkeeping) the auto-allocation = the collision wall. Now: the
+                // id passed and non-zero = SET on the record (the engine preserves
+                // the app-set ids); the id zero/absent = the engine allocation
+                // (the collision-aware since this round).
+                if (id != null) {
+                    final Object coerced = coerceTo(modelIdField(cl).getType(), String.valueOf(id));
+                    final boolean zero = coerced instanceof Number && ((Number) coerced).longValue() == 0L;
+                    if (!zero) {
+                        final java.lang.reflect.Field f = modelIdField(cl);
+                        f.setAccessible(true);
+                        f.set(record, coerced);
+                    }
+                }
                 storage.save(record, tx);
                 storage.commitTransaction(tx);
                 final Object newId = readId(cl, record);
