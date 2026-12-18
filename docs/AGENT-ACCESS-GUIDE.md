@@ -177,6 +177,24 @@ Behind `--write` (both the sidecar and the MCP) exactly one write surface exists
   pure protocol);
 - the reversibility recommendation: `backup` before an agent session with the writes.
 
+**The batch shape** (45 SIDEBATCH): the `records` array = ONE engine transaction —
+the whole batch commits or the whole batch refuses (an in-batch unique duplicate
+vetoes ALL; the honest refusal names the index and the value):
+
+```json
+{"op": "save", "class": "Task",
+ "records": [{"title": "…", "priority": 2}, {"title": "…", "priority": 3}]}
+```
+
+- `save`-only — the update/delete stay single-record;
+- the answer carries `saved`, the `ids` and `tookMs` (the server-side wall);
+- the per-record identity guard = the single shape's rules (the slug/title, the
+  TaskLink pair) — a flat record refuses the WHOLE batch loudly;
+- the optional per-record `"id"` honors the explicit id (the import-restored bases);
+- the audit = ONE line per batch (`batch save: N records of Class`);
+- the search indexes build ONCE for the batch (the A-6 deferred path — the
+  per-index lock hoisted out of the loop).
+
 **THE WRITE WALLS (43 SIDEWALL, measured 2026-12-15, the nodelay launchers):**
 one transaction per request, the atomic-commit durability INCLUDED —
 sequential **~520 ops/s** (p50 = 1 ms), **~600 ops/s at 8–16 parallel writers**
@@ -189,8 +207,14 @@ first-committer-wins refusals (the designed semantics — retry). The agent
 bursts = withstood with the margin of hundreds. The mass imports: the
 single-stream ≈ 31k records/minute (524/s) — enough for the agent-scale
 imports; the very large loads = the batch endpoint
-([45 SIDEBATCH](tasks/2.3.0/45-sidebatch-optimization.md), the planned; the
-in-process reference = 21.5k records/s) or the application's write sequences.
+([45 SIDEBATCH](tasks/2.3.0/45-sidebatch-optimization.md) — LANDED, measured
+2026-12-18, the same driver, 1 client, the small shape, 12 s windows:
+**904 rec/s at batch=50, 2783 at 200, 4541 at 500** — the ~43 ms per-request
+fixed cost (HTTP + tx + the commit fsync) amortizes over the batch, so the
+batch size = the knob (the driver's args[6]); the single-stream asymptote
+≈ 8.3k rec/s at the default durability — or the application's write sequences.
+The MODEL.yaml re-read per request = gone: the parsed model caches by the file
+mtime (the edit = picked up; the 45 SIDEBATCH free win).
 The launchers carry `-Dsun.net.httpserver.nodelay=true` (the transport fix —
 without it the keep-alive clients stall ~40 ms per request on the delayed-ACK
 timer; the history: [43 SIDEWALL](tasks/2.3.0/43-sidecar-write-throughput.md)).
