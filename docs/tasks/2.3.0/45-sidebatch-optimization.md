@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][SIDEBATCH] The sidecar write optimizations — the batch /write endpoint (the array payload → ONE tx → the deferred-index batch save, the 21.5k records/s in-process path) + the MODEL.yaml request cache"
 labels: [2.3.0-train, sidecar, agents, performance, optimization, p2]
-status: open (filed 2026-12-15 from the SIDEWALL 43 verdict: the sequential wall 20-21 ops/s = BELOW the import-script needs (the thousands-of-records loads); the concurrency helps (334 ops/s @16) but the batch = the designed cure; the MODEL.yaml re-reads per request = the free win)
+status: done (2026-12-18, QWEN's feature/sidebatch-45 (5 commits) merged to main by zcode's review (888ab1b6): the batch /write endpoint (the records array = ONE tx through the A-6 deferred-index batch save, the all-or-nothing contract — the in-batch duplicate vetoes ALL), the MODEL.yaml mtime cache, the driver batch mode; the honest walls: 904/2783/4541 rec/s @ batch 50/200/500 (the ~43ms per-request fixed cost; ~8.3k single-stream asymptote — the ≥10k target = the concurrency/group-commit follow-up); the pins 5/0, the tools 68/0/0. Filed 2026-12-15
 
 ## Summary
 
