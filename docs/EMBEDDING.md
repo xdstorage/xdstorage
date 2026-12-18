@@ -197,6 +197,12 @@ What the entity classes themselves must satisfy is unchanged:
 
 ## Running on a JRE
 
+> **THE TOOLS JAR (2.3.0) SHIPS THE WRAPPERS AUTOMATICALLY**: the tools build runs
+> GenerateWrappers at `prepare-package` — the entity classes bundled into the jar
+> (the KB model, the legacy entities) carry their wrappers INSIDE the artifact; the
+> bare-JRE runtime needs nothing extra. For YOUR OWN application's classes see the
+> Maven plugin / the manual command below (the build needs a JDK — the artifact does not).
+
 Since 2.2.0 ([task 2.2.0/08](tasks/2.2.0/08-fp3-jre-aot.md)). Three steps: generate the wrappers
 when the application is built, ship a runtime without the compiler, run. The quickstart does
 all three without Docker in

@@ -197,7 +197,8 @@ public final class XdKbOps {
                 final java.util.regex.Matcher occupied = java.util.regex.Pattern
                         .compile("with id (\\d+)").matcher(message);
                 final boolean collision = message.contains("concurrent modification")
-                        || message.contains("is exists");
+                        || message.contains("is exists")
+                        || message.contains("double insert");
                 try {
                     storage.rollbackTransaction(tx);
                 } catch (final Exception ignored) {

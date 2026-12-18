@@ -99,6 +99,56 @@
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.6.1</version>
+                <executions>
+                    <execution>
+                        <!-- the engine + its runtime deps land on disk: the exec:java JVM
+                             (the maven classworlds) carries neither the project deps nor
+                             the engine, and the generator needs BOTH to link against -->
+                        <id>copy-engine-for-wrappers</id>
+                        <phase>prepare-package</phase>
+                        <goals><goal>copy-dependencies</goal></goals>
+                        <configuration>
+                            <includeScope>runtime</includeScope>
+                            <outputDirectory>${project.build.directory}/wrapper-deps</outputDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.1.0</version>
+                <executions>
+                    <execution>
+                        <!-- THE BARE-JRE GUARANTEE (FP-3, docs/EMBEDDING.md): the build-time
+                             wrapper generation — the entity classes (the KB model, the legacy
+                             entities) ship their wrappers INSIDE the jar, so the runtime needs
+                             NO JDK (the lazy LoadByGetMethod access would otherwise compile the
+                             wrapper at the first use — javax.tools is a JDK-only API). The build
+                             itself needs a JDK; the published artifact does not. The REAL java
+                             process (exec:exec, not exec:java): the maven classworlds classpath
+                             carries neither the project deps nor the engine, and the classpath
+                             wildcard (dir/*) is expanded by the java launcher itself. -->
+                        <id>generate-wrappers</id>
+                        <phase>prepare-package</phase>
+                        <goals><goal>exec</goal></goals>
+                        <configuration>
+                            <executable>${java.home}/bin/java</executable>
+                            <arguments>
+                                <argument>-cp</argument>
+                                <argument>${project.build.outputDirectory}${path.separator}${project.build.directory}/wrapper-deps/*</argument>
+                                <argument>io.github.xdstorage.tools.GenerateWrappers</argument>
+                                <argument>${project.build.outputDirectory}</argument>
+                                <argument>${project.build.directory}/wrapper-deps/xdstorage-${project.version}.jar</argument>
+                            </arguments>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-shade-plugin</artifactId>
                 <version>3.5.1</version>
                 <executions>

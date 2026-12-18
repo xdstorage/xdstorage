@@ -186,6 +186,11 @@ generate them while the application is built — the `xdstorage-codegen-maven-pl
 The full table (LMDB, Chronicle Map, H2 MVStore), the sourced order-of-magnitude numbers and the
 "where it wins / where it loses" analysis: [docs/DECISION-GUIDE.md](docs/DECISION-GUIDE.md).
 
+**Deploying / enabling / configuring (for the evaluating teams)**: the full operational
+guide — [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md): the artifacts and the bare-JRE
+guarantees, the embedded quick start, the tools jar (CLI/sidecar/MCP/shell), the agent
+ecosystem (run_all), the KB bootstrap, the prod checklist.
+
 ## The honest limitation: write throughput
 
 Writes were the project's known weak spot — measured, and **the fix has landed in 2.1.0**
