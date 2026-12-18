@@ -31,7 +31,6 @@ import java.util.concurrent.locks.ReentrantLock;
  */
 public final class XdStorageClassMetadataRegistry {
     private static final Map<Class<?>, XdStorageClassInfo> classesInfo = new ConcurrentHashMap<>();
-
     /**
      * BUG-B (docs/tasks/2.1.0/16): the LAST registered Class per FQCN — the application's
      * current live generation. {@link #findLoadedClassByName} consults this before the

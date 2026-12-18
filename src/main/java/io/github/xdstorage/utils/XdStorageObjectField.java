@@ -23,6 +23,8 @@ import io.github.xdstorage.annotations.XdStorageParentObject;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.List;
+import java.util.Set;
 
 /**
  * A persistence field accessor of an entity: the reflection field bound with its getter and
@@ -130,6 +132,34 @@ public class XdStorageObjectField {
         try {
             setter.invoke(obj, value);
         } catch (final IllegalAccessException | IllegalArgumentException | InvocationTargetException e) {
+            // THE LIST→SET CONVERSION (2026-12-19, the silent-loss round): the reader's
+            // non-instantiable-collection fallback lands a LIST where the field holds a
+            // SET (the recorded concrete class like ConcurrentHashMap$KeySetView has no
+            // usable constructor — the old writer's shape; the writer now canonicalizes
+            // to HashSet) and the plain set refuses — the field silently stays at its
+            // construction default (the empty set) and the DATA IS LOST on every
+            // reload. Convert instead: the setter's declared type decides.
+            if (value instanceof List
+                    && setter.getReturnType() == void.class) {
+                for (final Class<?> p : setter.getParameterTypes()) {
+                    if (Set.class.isAssignableFrom(p)) {
+                        final java.util.LinkedHashSet<Object> converted =
+                                new java.util.LinkedHashSet<>((List<?>) value);
+                        try {
+                            setter.invoke(obj, converted);
+                            log.warn("property {} of {} — the recorded collection shape was"
+                                            + " incompatible with the field's Set type; the items"
+                                            + " converted into a LinkedHashSet (the old-writer"
+                                            + " shape; the writer now canonicalizes to HashSet)",
+                                    getName(), obj != null ? obj.getClass() : "null object");
+                            return;
+                        } catch (final Exception conversionFailure) {
+                            throw new XdStorageRuntimeException("cannot set property " + getName()
+                                    + (obj != null ? " of " + obj.getClass() : ""), conversionFailure);
+                        }
+                    }
+                }
+            }
             // LOUDFAILURES (docs/tasks/2.2.0/02): inside a STRICT graph fill (the read
             // materialization, the rollback restore) a failing setter is the
             // quiet-wrong-result class — PROPAGATE; the log-and-continue stays for the

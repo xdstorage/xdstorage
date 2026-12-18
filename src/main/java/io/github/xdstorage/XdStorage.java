@@ -382,7 +382,12 @@ class XdStorage implements IXdFileStorage {
                 try {
                     resource.insert(object, tx);
                 } catch (final XdStorageException dup) {
-                    if (autoId && idAttempts < 5 && String.valueOf(dup.getMessage()).contains("is exists")) {
+                    // the retry family: «is exists» (the index veto) AND the
+                    // «concurrent modification» (the cache mutator's insert refusal —
+                    // the same collision seen through the object cache; 2026-12-19,
+                    // the sparse migrated spaces)
+                    if (autoId && idAttempts < 5 && (String.valueOf(dup.getMessage()).contains("is exists")
+                            || String.valueOf(dup.getMessage()).contains("concurrent modification"))) {
                         idAttempts++;
                         clInfo.getIdField().set(object, services.getIdGenerator()
                                 .generate(cl, services.getStorage(), tx));
