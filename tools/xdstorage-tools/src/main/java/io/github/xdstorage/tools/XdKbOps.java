@@ -166,21 +166,60 @@ public final class XdKbOps {
             paragraph.setBody(String.valueOf(body));
             doc.getParagraphs().add(paragraph);
         }
-        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
-        try {
-            // THE COMMON-PROJECT GUARANTEE: the document's parent = the well-known
-            // 'common' record — a dangling reference would poison every later lazy
-            // access (the project/paragraphs loads mark the tx rollback-only). The
-            // first doc write creates it (the explicit id honored, the re-save = the
-            // same-record update).
-            if (storage.load(ProjectEntry.class, "common", tx) == null) {
-                storage.save(ProjectEntry.COMMON_PROJECT, tx);
+        // THE SPARSE-SPACE COLLISION RETRY (the live KB base, 2026-12-18): the
+        // allocator's Hi-Lo block lands INSIDE the migrated legacy ids on this
+        // base and the engine's save retry covers the «is exists» family only —
+        // the cache insert refuses with «concurrent modification» and the
+        // SingleObject branch has no retry loop at all (the references entry
+        // stages first). THE TOOLS-LAYER RETRY: EACH ATTEMPT = ITS OWN
+        // TRANSACTION — the collision rolls the attempt back cleanly (no staged
+        // litter for the refused id) and the id bumps from the refusal's number.
+        // The engine round = filed (62 plan).
+        // the user-chosen id never auto-retries (the honest veto surfaces); the
+        // AUTO path retries — the engine BACKFILLS the generated id into the
+        // instance BEFORE the insert refuses, so doc.getId() is NOT null by the
+        // catch time (the trap caught live 2026-12-19)
+        final boolean userChosen = doc.getId() != null;
+        int attempt = 0;
+        while (true) {
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            try {
+                // the common-project guarantee rides INSIDE the attempt (the
+                // idempotent: the re-save = the same-record update)
+                if (storage.load(ProjectEntry.class, "common", tx) == null) {
+                    storage.save(ProjectEntry.COMMON_PROJECT, tx);
+                }
+                storage.save(doc, tx);
+                storage.commitTransaction(tx);
+                break;
+            } catch (final Exception failure) {
+                final String message = String.valueOf(failure.getMessage());
+                final java.util.regex.Matcher occupied = java.util.regex.Pattern
+                        .compile("with id (\\d+)").matcher(message);
+                final boolean collision = message.contains("concurrent modification")
+                        || message.contains("is exists");
+                try {
+                    storage.rollbackTransaction(tx);
+                } catch (final Exception ignored) {
+                    // the dead tx rolls itself
+                }
+                if (collision && attempt < 8 && !userChosen && occupied.find()) {
+                    attempt++;
+                    // THE KB-ERA FLOOR (the kb-playbook convention): the migrated
+                    // legacy ids are DENSE in 1..~1806 — a +1 step walks the occupied
+                    // range forever. The first collision JUMPS to the free KB-era
+                    // zone (2000+) and walks it; on a clean base (the max below the
+                    // floor) the step stays +1.
+                    doc.setId(Math.max(Long.parseLong(occupied.group(1)) + 1, 2000L) + attempt);
+                    continue;
+                }
+                // the exhausted-retry marker: the caller sees HOW the write died
+                // (the allocator gaps on the sparse legacy id spaces — the engine
+                // round filed; this tools-layer retry = the self-healing shim)
+                throw new io.github.xdstorage.exceptions.XdStorageException(
+                        "[doc-write retry " + attempt + " exhausted, last id "
+                                + doc.getId() + "] " + message, failure);
             }
-            storage.save(doc, tx);
-            storage.commitTransaction(tx);
-        } catch (final Exception failure) {
-            storage.rollbackTransaction(tx);
-            throw failure;
         }
         final Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("ok", Boolean.TRUE);

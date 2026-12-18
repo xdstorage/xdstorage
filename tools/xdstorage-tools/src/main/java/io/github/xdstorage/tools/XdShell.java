@@ -22,6 +22,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -155,6 +156,27 @@ public final class XdShell {
                     return;
                 case "help":
                     help(out);
+                    return;
+                case "docs":
+                    docs(words.size() > 1 ? words.get(1) : "5", out);
+                    return;
+                case "doc":
+                    doc(words.size() > 1 ? words.get(1) : null, out);
+                    return;
+                case "labels":
+                    labels(words.size() > 1 ? words.get(1) : "1", out);
+                    return;
+                case "note":
+                    note(words, out);
+                    return;
+                case "append":
+                    append(words, out);
+                    return;
+                case "link":
+                    link(words, out);
+                    return;
+                case "accept":
+                    accept(words, out);
                     return;
                 case "history":
                     for (int i = 0; i < history.size(); i++) {
@@ -360,9 +382,199 @@ public final class XdShell {
             out.add("c[ount] [<Class>] [<predicates>]            —   <=, >=, ~ (contains); the AND of all;");
             out.add("g[et] [<Class>] <id> | export <Class>       —   the first indexed '=' = the seek, the rest");
             out.add("                                              = the client-side filter (the plan is printed)");
+            out.add("docs [n] | doc <slug|id> | labels [min]      — THE KB VIEW (60): the recent documents,");
+            out.add("                                              the deep read with the paragraphs, the");
+            out.add("                                              label counts map");
+            out.add("ft <terms...> [--and] [--index=<fts-index>]  — the full-text knowledge cards (47/58)");
+            out.add("fts-status                                   — the context class's index state");
+            out.add("note <slug> \"<descr>\" \"<body>\" [tags]       — the KB writes, --write only:");
+            out.add("append <slug> <text...>                      —   the document create / the semantic");
+            out.add("link <from> <to> [toKind] [kind]             —   append / the edge / the acceptance");
+            out.add("accept <slug> <criteria> | <slug> <i> done   —   checklist (add | toggle)");
             out.add("verify | backup <folder>                    — in-session operations");
             out.add("edit [<Class>] <id> <field>=<value>         — the write path, --write only, the scalar fields");
             out.add("the entity classes of f/g/c/edit/export must be on the classpath; see docs/SHELL-GUIDE.md");
+        }
+
+        // ── THE KB COMMANDS (60-KBSHELLDOCS): the thin wrappers over XdKbOps — the same
+        // ── verbs the MCP and the sidecar serve, the operator's third surface.
+
+        /** docs [n] — the recent documents (the id order = the recency proxy). */
+        private void docs(final String n, final List<String> out) throws Exception {
+            int limit = 5;
+            try {
+                limit = Math.min(Math.max(Integer.parseInt(n), 1), 50);
+            } catch (final NumberFormatException ignored) {
+                // the default stands
+            }
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> answer = XdMemoryOps.recent(storage, folder, XdKbOps.DOCS, limit);
+            @SuppressWarnings("unchecked")
+            final List<Map<String, Object>> records = (List<Map<String, Object>>) answer.get("records");
+            out.add("documents (the newest first, " + records.size() + "):");
+            for (final Map<String, Object> r : records) {
+                out.add("  " + r.get("id") + "  " + r.get("slug") + " — "
+                        + head(String.valueOf(r.get("description")), 70));
+            }
+        }
+
+        /** doc <slug|id> — THE DEEP READ: the record + the paragraphs, readable. */
+        private void doc(final String key, final List<String> out) throws Exception {
+            if (key == null || key.isBlank()) {
+                out.add("usage: doc <slug|id>");
+                return;
+            }
+            Long id = null;
+            String slug = null;
+            try {
+                id = Long.parseLong(key);
+            } catch (final NumberFormatException notAnId) {
+                slug = key;
+            }
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> answer = XdKbOps.readDocument(storage, folder, slug, id);
+            if (!Boolean.TRUE.equals(answer.get("found"))) {
+                out.add(String.valueOf(answer.get("hint")));
+                return;
+            }
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> record = (Map<String, Object>) answer.get("record");
+            out.add("id=" + record.get("id") + "  slug=" + record.get("slug")
+                    + "  type=" + record.get("type") + "  author=" + record.get("author"));
+            out.add("  description: " + record.get("description"));
+            out.add("  labels: " + record.get("labels"));
+            @SuppressWarnings("unchecked")
+            final List<Map<String, Object>> paragraphs =
+                    (List<Map<String, Object>>) record.get("paragraphs");
+            for (final Map<String, Object> p : paragraphs) {
+                out.add("  ¶ " + p.get("title") + ":");
+                for (final String line : String.valueOf(p.get("body")).split("\n", -1)) {
+                    out.add("    " + line);
+                }
+            }
+        }
+
+        /** labels [min] — the orientation map (the label counts). */
+        private void labels(final String min, final List<String> out) throws Exception {
+            int minCount = 1;
+            try {
+                minCount = Math.max(Integer.parseInt(min), 1);
+            } catch (final NumberFormatException ignored) {
+                // the default stands
+            }
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> answer = XdMemoryOps.tagCounts(storage, folder,
+                    XdKbOps.DOCS, minCount);
+            out.add("labels (count >= " + minCount + "): " + answer.get("tags"));
+        }
+
+        /** note <slug> "<description>" "<body>" [tags,csv] — the document create (--write). */
+        private void note(final List<String> words, final List<String> out) throws Exception {
+            if (!writeUnlocked) {
+                out.add("note is a write — the shell is read-only by default; restart with --write");
+                return;
+            }
+            if (words.size() < 4) {
+                out.add("usage: note <slug> \"<description>\" \"<body>\" [tags,csv]");
+                return;
+            }
+            final Map<String, Object> args = new HashMap<>();
+            args.put("slug", words.get(1));
+            args.put("description", words.get(2));
+            args.put("body", words.get(3));
+            if (words.size() > 4) {
+                args.put("tags", words.get(4));
+            }
+            args.put("author", "operator");
+            final Map<String, Object> answer = XdKbOps.docWrite(storage, folder, args);
+            out.add("created: id=" + answer.get("id") + " slug=" + answer.get("slug")
+                    + " paragraphs=" + answer.get("paragraphs"));
+        }
+
+        /** append <slug> <text...> — the semantic append (--write). */
+        private void append(final List<String> words, final List<String> out) throws Exception {
+            if (!writeUnlocked) {
+                out.add("append is a write — the shell is read-only by default; restart with --write");
+                return;
+            }
+            if (words.size() < 3) {
+                out.add("usage: append <slug> <text...>");
+                return;
+            }
+            final String text = String.join(" ", words.subList(2, words.size()));
+            final Map<String, Object> answer = XdKbOps.docUpdate(storage, folder, words.get(1),
+                    text, null);
+            out.add("appended: " + answer.get("slug") + " paragraphs=" + answer.get("paragraphs"));
+        }
+
+        /** link <from> <to> [toKind] [kind] — the edge (--write). */
+        private void link(final List<String> words, final List<String> out) throws Exception {
+            if (!writeUnlocked) {
+                out.add("link is a write — the shell is read-only by default; restart with --write");
+                return;
+            }
+            if (words.size() < 3) {
+                out.add("usage: link <from> <to> [toKind] [kind]   (the defaults DOC + RELATES_TO)");
+                return;
+            }
+            final Map<String, Object> args = new HashMap<>();
+            args.put("from", words.get(1));
+            args.put("to", words.get(2));
+            if (words.size() > 3) {
+                args.put("to_kind", words.get(3));
+            }
+            if (words.size() > 4) {
+                args.put("kind", words.get(4));
+            }
+            final Map<String, Object> answer = XdKbOps.linkAdd(storage, folder, args);
+            out.add("linked: id=" + answer.get("id") + " " + answer.get("from") + " → "
+                    + answer.get("to") + " (" + answer.get("kind") + ")");
+        }
+
+        /** accept <slug> <criteria> | accept <slug> <index> done|undone — the checklist (--write). */
+        private void accept(final List<String> words, final List<String> out) throws Exception {
+            if (!writeUnlocked) {
+                out.add("accept is a write — the shell is read-only by default; restart with --write");
+                return;
+            }
+            if (words.size() < 3) {
+                out.add("usage: accept <slug> <criteria...>  |  accept <slug> <index> done|undone");
+                return;
+            }
+            final Map<String, Object> args = new HashMap<>();
+            args.put("slug", words.get(1));
+            if (words.size() >= 4 && isNumeric(words.get(2))) {
+                args.put("op", "toggle");
+                args.put("index", words.get(2));
+                args.put("done", "done".equalsIgnoreCase(words.get(3)));
+            } else {
+                args.put("op", "add");
+                args.put("criteria", String.join(" ", words.subList(2, words.size())));
+            }
+            final Map<String, Object> answer = XdKbOps.acceptance(storage, folder, args);
+            out.add("acceptance " + answer.get("op") + ":");
+            @SuppressWarnings("unchecked")
+            final List<Map<String, Object>> items = (List<Map<String, Object>>) answer.get("acceptances");
+            for (final Map<String, Object> item : items) {
+                out.add("  [" + (Boolean.TRUE.equals(item.get("done")) ? "x" : " ") + "] "
+                        + item.get("index") + "  " + item.get("criteria"));
+            }
+        }
+
+        private static boolean isNumeric(final String value) {
+            try {
+                Integer.parseInt(value);
+                return true;
+            } catch (final NumberFormatException notANumber) {
+                return false;
+            }
+        }
+
+        private static String head(final String text, final int max) {
+            if (text == null || "null".equals(text)) {
+                return "";
+            }
+            return text.length() <= max ? text : text.substring(0, max) + "…";
         }
 
         // ── the session commands ───────────────────────────────────────────────────────────────

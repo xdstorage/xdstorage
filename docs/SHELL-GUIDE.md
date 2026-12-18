@@ -51,6 +51,13 @@ folder) only the folder-level commands answer, and the shell says so.
 | `export <Class>` | | every record, printed in the record form |
 | `ft <terms...> [--and] [--index=<fts-index>]` | | **the full-text search (47 FTS)** over the context class's `@XdStorageFullTextSearchField` fields — the ranked KNOWLEDGE CARDS: `id=… [slug] слово(N)… tags=[…]` + the `›`-quoted matched sentences (the cap 5); the RU/EN stemming (the inflections share the root), the OR default, `--and` = every word must match; `--index=` = the FTS-index scope (the annotation's `index` attribute) — a hit stays only when the document matches in a field of that index, unknown name = empty |
 | `fts-status` | | the context class's index state: `BUILT/MISSING fields=[…] documents=N` |
+| `docs [n]` | | **THE KB VIEW (60)** — the n newest documents: `id slug — description…` |
+| `doc <slug>` (или id) | | **THE DEEP READ** — the record + the paragraphs printed readable (`¶ title:` + the body lines) |
+| `labels [min]` | | the orientation map: the label counts of the documents |
+| `note <slug> "<descr>" "<body>" [tags,csv]` | | **the KB writes — `--write` only**: creates the document (the body = paragraphs[0], the FTS embeds); the auto-id collision on the migrated bases self-heals by the KB-era jump (id ≥ 2000, the kb-playbook convention) |
+| `append <slug> <text...>` | | the semantic append — lands at the end of the last paragraph (`--write` only) |
+| `link <from> <to> [toKind] [kind]` | | saves ONE graph edge (the defaults DOC + RELATES_TO; `--write` only) |
+| `accept <slug> <criteria...>` / `accept <slug> <i> done\|undone` | | the acceptance checklist: the add appends, the toggle flips one; the answer echoes the whole checklist (`--write` only) |
 | `verify` | | the folder integrity walk (the same as the tools' `verify`) |
 | `backup <dest>` | | the quiesced self-contained copy (the same as `backupTo`) |
 | `edit [Class] <id> <field>=<value>` | | **the write path** — `--write` only, the scalar fields |
