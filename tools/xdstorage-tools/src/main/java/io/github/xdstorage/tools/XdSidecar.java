@@ -310,12 +310,12 @@ public final class XdSidecar {
                 }
             } else if ("/fts".equals(path)) {
                 // 47 FTS: the ranked full-text search (the trie; the OR default,
-                // mode=and = every word must match)
+                // mode=and = every word must match; index = the FTS-index scope)
                 final String className = params.get("class");
                 final String q = params.get("q");
                 if (className == null || q == null) {
                     status = 400;
-                    reply = error("/fts needs class + q [limit=N] [mode=and|or]");
+                    reply = error("/fts needs class + q [limit=N] [mode=and|or] [index=<fts-index>]");
                 } else {
                     int limit = 30;
                     try {
@@ -325,7 +325,7 @@ public final class XdSidecar {
                     }
                     final boolean and = "and".equalsIgnoreCase(params.getOrDefault("mode", "or").trim());
                     reply = XdAgentStore.toJson(XdAgentAccess.fullTextSearch(storage, folder,
-                            className, q, Math.min(Math.max(limit, 1), 200), and));
+                            className, params.get("index"), q, Math.min(Math.max(limit, 1), 200), and));
                 }
             } else if ("/fts-status".equals(path)) {
                 // 47 FTS: the class's full-text state (BUILT/MISSING, the fields)
