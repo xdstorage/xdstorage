@@ -318,6 +318,37 @@ records, the trust gate, the no-seat reads beside the owner's application.
 - **The control run**: the memory's value = measured against the same questions
   without the memory — never asserted, always measured.
 
+### The KB cycle — the live knowledge base (60-KBMCP)
+
+The production base `~/xdstore-kb` runs the KB domain model (DocumentEntry /
+TaskEntry / TaskLinkEntry) — the memory_* family serves it under the same tool
+names. THE FIRST READ for any newly connected agent: `memory_read
+{slug:"kb-playbook"}` — the base carries its own playbook (id 2000) with the
+route, the conventions and the honest pitfalls; this section = the short form.
+
+1. **Orient**: `memory_tags {min_count}` — the label counts map; pick a facet.
+2. **Find**: `memory_search {tags|text}` — the scalars/labels (the contains);
+   the BODY search = `storage_fulltext_search {class:"DocumentEntry", query}`
+   — the knowledge cards (the body never rides them, the context stays small);
+   `index:"document-index"` scopes to the document family.
+3. **Read**: `memory_read {slug|id}` — THE DEEP READ: the record + the hydrated
+   paragraphs (the body rides here deliberately).
+4. **Write**: `memory_write {slug, description, body, tags, author}` — the body =
+   paragraphs[0], the FTS embeds automatically, the duplicate slug = the loud
+   veto (the slugs are unique — a new fact = a new slug).
+5. **Extend**: `memory_update {slug, append_body, add_labels}` — the append lands
+   at the end of the last paragraph (the review-report style: «СДЕЛАНО: …»).
+6. **Link**: `memory_link_add {from, to, to_kind, kind, note}` — ONE small edge
+   per call; do not know the relation → RELATES_TO; the replacement → SUPERSEDES;
+   the backlinks = `memory_links {slug, dir:"to"}`.
+7. **Tasks**: `memory_tasks {status, train}` + `memory_acceptance {op, slug, …}`
+   — the acceptance checklist as data.
+
+The HTTP twins (the scripts): `GET /document` (the deep read), `POST /document`,
+`POST /link`, `POST /acceptance` — the same verbs over the sidecar. The legacy
+flat-note world (MemoryEntry, the old `~/xdstore-memory` folder) = the archive:
+read-only history, no writes.
+
 ## The MCP reference
 
 The agent runtimes mount the server by config (the shape every MCP client accepts;

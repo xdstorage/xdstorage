@@ -122,6 +122,21 @@ public final class XdKbOps {
             throw new IllegalArgumentException("doc write needs the slug (the unique identity)");
         }
         final DocumentEntry doc = new DocumentEntry();
+        // THE EXPLICIT-ID HONORING (the same contract as the generic write): the
+        // id passed and non-zero = set verbatim (the sparse id spaces need the
+        // operator-chosen ids — the allocator's Hi-Lo block can land inside the
+        // migrated legacy ids); absent/zero = the engine allocation.
+        final Object explicitId = args.get("id");
+        if (explicitId != null) {
+            try {
+                final long value = Long.parseLong(String.valueOf(explicitId).trim());
+                if (value != 0L) {
+                    doc.setId(value);
+                }
+            } catch (final NumberFormatException ignored) {
+                // the non-numeric id = the engine allocation (the tolerant coercion)
+            }
+        }
         doc.setProject(ProjectEntry.COMMON_PROJECT);
         doc.setSlug(slug.trim());
         doc.setType(io.github.xdstorage.model.DocumentType.NOTE);
