@@ -229,24 +229,48 @@ public final class XdSidecar {
                     if (className == null) {
                         throw new IllegalArgumentException("the write body needs class");
                     }
-                    @SuppressWarnings("unchecked")
-                    // MEMORY-MCP: the same tolerant fields coercion as the MCP server —
-                    // a string-encoded JSON object parses; the empty-map substitution is
-                    // gone (it made the guard's refusal misleading for the string clients).
-                    Object rawFields = body.get("fields");
-                    if (rawFields instanceof String && !((String) rawFields).isBlank()) {
+                    // SIDEBATCH 45 (docs/tasks/2.3.0/45): the batch form — the
+                    // "records" array = ONE engine transaction (the A-6 deferred-index
+                    // batch save); the single-record shape falls through below unchanged.
+                    // The same tolerant coercion as the fields (a string-encoded array
+                    // parses for the string clients).
+                    Object rawRecords = body.get("records");
+                    if (rawRecords instanceof String && !((String) rawRecords).isBlank()) {
                         try {
-                            rawFields = io.github.xdstorage.agent.XdAgentJson.parse((String) rawFields);
+                            rawRecords = XdAgentJson.parse((String) rawRecords);
                         } catch (final Exception ignored) {
                             // the honest refusal below names the shape
                         }
                     }
-                    final Map<String, Object> fields = rawFields instanceof Map
-                            ? (Map<String, Object>) rawFields : new HashMap<String, Object>();
-                    reply = XdAgentStore.toJson(XdAgentAccess.write(storage, folder, op, className,
-                            body.get("id"), fields));
-                    System.err.println("[SW-TIME] parse=" + (__t1 - __t0) / 1_000_000 + "ms"
-                            + " write=" + (System.nanoTime() - __t1) / 1_000_000 + "ms");
+                    if (rawRecords instanceof List) {
+                        if (!"save".equals(op) && !"create".equals(op)) {
+                            throw new IllegalArgumentException(
+                                    "the batch form supports op=save only, got: " + op);
+                        }
+                        reply = XdAgentStore.toJson(XdAgentAccess.writeBatch(storage, folder, className,
+                                batchRecords(rawRecords)));
+                        System.err.println("[SW-TIME] parse=" + (__t1 - __t0) / 1_000_000 + "ms"
+                                + " batch-write=" + (System.nanoTime() - __t1) / 1_000_000 + "ms");
+                    } else {
+                        @SuppressWarnings("unchecked")
+                        // MEMORY-MCP: the same tolerant fields coercion as the MCP server —
+                        // a string-encoded JSON object parses; the empty-map substitution is
+                        // gone (it made the guard's refusal misleading for the string clients).
+                        Object rawFields = body.get("fields");
+                        if (rawFields instanceof String && !((String) rawFields).isBlank()) {
+                            try {
+                                rawFields = io.github.xdstorage.agent.XdAgentJson.parse((String) rawFields);
+                            } catch (final Exception ignored) {
+                                // the honest refusal below names the shape
+                            }
+                        }
+                        final Map<String, Object> fields = rawFields instanceof Map
+                                ? (Map<String, Object>) rawFields : new HashMap<String, Object>();
+                        reply = XdAgentStore.toJson(XdAgentAccess.write(storage, folder, op, className,
+                                body.get("id"), fields));
+                        System.err.println("[SW-TIME] parse=" + (__t1 - __t0) / 1_000_000 + "ms"
+                                + " write=" + (System.nanoTime() - __t1) / 1_000_000 + "ms");
+                    }
                 }
             } else if ("/tags".equals(path)) {
                 final String className = params.get("class");
@@ -637,6 +661,21 @@ public final class XdSidecar {
             }
         }
         return null;
+    }
+
+    /** SIDEBATCH 45: the batch payload's "records" entries coerced to the field
+     * maps — a non-object entry refuses loudly, naming the shape. */
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> batchRecords(final Object rawRecords) {
+        final List<Map<String, Object>> records = new ArrayList<>();
+        for (final Object item : (List<?>) rawRecords) {
+            if (!(item instanceof Map)) {
+                throw new IllegalArgumentException(
+                        "the batch 'records' entries must be JSON objects (the field maps)");
+            }
+            records.add((Map<String, Object>) item);
+        }
+        return records;
     }
 
     private static String error(final String message) {

@@ -34,14 +34,19 @@ import java.util.concurrent.atomic.LongAdder;
  *
  * <p>Usage: XdSidecarWriteDriver &lt;url&gt; &lt;mode&gt; &lt;seconds&gt; &lt;clients&gt;
  * &lt;shape&gt; [idfile]
- * — the mode = save | update | delete | fill; the shape = small (a ~200-byte
+ * — the mode = save | update | delete | fill | batch; the shape = small (a ~200-byte
  * note) | wide (a ~2 KB note); the fill mode = the saves collecting the ids into
- * idfile (the pre-fill for the update/delete phases).</p>
+ * idfile (the pre-fill for the update/delete phases). SIDEBATCH 45: the batch
+ * mode = the "records" array payload (BATCH_SIZE records per request, ONE server
+ * transaction); the RESULT-BATCH line carries the records and the records/s.</p>
  */
 public final class XdSidecarWriteDriver {
 
     private XdSidecarWriteDriver() {
     }
+
+    /** SIDEBATCH 45: the records per batch request (the batch-mode shape). */
+    private static final int BATCH_SIZE = 50;
 
     public static void main(final String[] args) throws Exception {
         final String url = args[0];
@@ -50,6 +55,12 @@ public final class XdSidecarWriteDriver {
         final int clients = Integer.parseInt(args[3]);
         final String shape = args[4];
         final String idFile = args.length > 5 ? args[5] : null;
+        // SIDEBATCH 45: the batch mode's records-per-request knob (args[6]; the
+        // idfile slot stays unused in batch mode) — the per-request fixed cost
+        // (HTTP + tx + the commit fsync) amortizes over the batch, so the wall
+        // grows with the batch size until the payload dominates
+        final int batchSize = "batch".equals(mode) && args.length > 6
+                ? Integer.parseInt(args[6]) : BATCH_SIZE;
 
         final String bodySmall = System.getProperty("sw.ascii") != null
                 ? "the sidewall measurement note - the small shape, the agent-note realism:"
@@ -68,6 +79,22 @@ public final class XdSidecarWriteDriver {
         }
         final String savePayload = "{\"op\":\"save\",\"class\":\"MemoryEntry\",\"fields\":"
                 + fields.replace("IDX", "%IDX%") + "}";
+        // SIDEBATCH 45: the batch payload — BATCH_SIZE field maps in the "records"
+        // array, each with its own %IDX<r>% slug placeholder (the unique-slug shape)
+        final String batchPayload;
+        if ("batch".equals(mode)) {
+            final StringBuilder recs = new StringBuilder();
+            for (int r = 0; r < batchSize; r++) {
+                if (r > 0) {
+                    recs.append(',');
+                }
+                recs.append(fields.replace("IDX", "%IDX" + r + "%"));
+            }
+            batchPayload = "{\"op\":\"save\",\"class\":\"MemoryEntry\",\"records\":["
+                    + recs + "]}";
+        } else {
+            batchPayload = null;
+        }
 
         final HttpClient client = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofSeconds(5)).build();
@@ -99,6 +126,13 @@ public final class XdSidecarWriteDriver {
                     String payload;
                     if ("save".equals(mode) || "fill".equals(mode)) {
                         payload = savePayload.replace("%IDX%", prefix + idCounter.incrementAndGet());
+                    } else if ("batch".equals(mode)) {
+                        // SIDEBATCH 45: one request = batchSize records, ONE tx
+                        payload = batchPayload;
+                        for (int r = 0; r < batchSize; r++) {
+                            payload = payload.replace("%IDX" + r + "%",
+                                    prefix + idCounter.incrementAndGet());
+                        }
                     } else if ("update".equals(mode)) {
                         final String id = prefillIds.get((int) (idCounter.incrementAndGet()
                                 % prefillIds.size()));
@@ -164,6 +198,14 @@ public final class XdSidecarWriteDriver {
                 + " p50=" + pct(latencies, 50) + " p90=" + pct(latencies, 90)
                 + " p99=" + pct(latencies, 99) + " max="
                 + (latencies.isEmpty() ? -1 : latencies.get(latencies.size() - 1)) + "ms");
+        if ("batch".equals(mode)) {
+            // SIDEBATCH 45: the records wall — the ops are the BATCHES, the records
+            // are the payload (the import scripts live in records, not requests)
+            final long records = total * batchSize;
+            System.out.println("[DRV] RESULT-BATCH mode=batch records=" + records
+                    + " recordsPerSec=" + records / Math.max(1, seconds)
+                    + " batchSize=" + batchSize + " errors=" + errors.sum());
+        }
         if (idFile != null && ("save".equals(mode) || "fill".equals(mode))) {
             java.nio.file.Files.write(java.nio.file.Path.of(idFile),
                     String.join("\n", ids).getBytes(java.nio.charset.StandardCharsets.UTF_8));
