@@ -292,11 +292,59 @@ public final class XdAgentStore {
      * @return the parsed model descriptor, or {@code null} when absent
      */
     public static Map<String, Object> describe(final Path folder) {
+        final Long mtime = readModelMtime(folder);
+        final CachedModel cached = DESCRIBE_CACHE.get(folder);
+        if (cached != null && java.util.Objects.equals(cached.mtimeMillis, mtime)) {
+            return cached.model;
+        }
         try {
-            return io.github.xdstorage.model.XdStorageModelDescriptor.describe(folder);
+            final Map<String, Object> model =
+                    io.github.xdstorage.model.XdStorageModelDescriptor.describe(folder);
+            DESCRIBE_CACHE.put(folder, new CachedModel(model, mtime));
+            return model;
         } catch (final java.io.IOException readFailure) {
+            // the unreadable model refuses every call — the cache holds no failures
             throw new IllegalStateException("MODEL.yaml exists but cannot be read: "
                     + readFailure.getMessage(), readFailure);
+        }
+    }
+
+    // SIDEBATCH 45 (docs/tasks/2.3.0/45): the parsed-model cache — describe() is the
+    // write path's per-request re-read (the trust gate's trustedClass calls it on EVERY
+    // write, the SIDEPROF profile pinned the share); the cache keys the parsed model
+    // by the file mtime: the unchanged file = the SAME instance (the re-read +
+    // re-parse share gone), the edit = picked up (the mtime changed). The lifetime
+    // = the JVM (the sidecar's). THE SHARED INSTANCE CONTRACT: the returned map is
+    // the cache's own — callers treat it as READ-ONLY (the trust gate and the
+    // renderers only read it).
+    private static final java.util.concurrent.ConcurrentHashMap<Path, CachedModel> DESCRIBE_CACHE =
+            new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** The cache entry: the parsed model (null = the file absent) + the mtime at the
+     * read (null = the file absent — the appearing file changes the mtime and
+     * invalidates). The mtime mismatch = the invalidation. */
+    private static final class CachedModel {
+
+        private final Map<String, Object> model;
+
+        private final Long mtimeMillis;
+
+        private CachedModel(final Map<String, Object> model, final Long mtimeMillis) {
+            this.model = model;
+            this.mtimeMillis = mtimeMillis;
+        }
+    }
+
+    /** The MODEL.yaml mtime at the read; null when the file is absent (the cache's
+     * absent marker). The mtime granularity = milliseconds — an edit within the
+     * same millisecond as the read stays cached until the next invalidation
+     * (the sidecar holds the seat; the practical exposure = none, disclosed). */
+    private static Long readModelMtime(final Path folder) {
+        try {
+            return java.nio.file.Files.getLastModifiedTime(folder.resolve(
+                    io.github.xdstorage.model.XdStorageModelDescriptor.MODEL_FILE_NAME)).toMillis();
+        } catch (final java.io.IOException absent) {
+            return null;
         }
     }
 
