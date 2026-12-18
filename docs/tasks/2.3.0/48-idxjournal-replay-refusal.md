@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][IDXJREPLAY] The index-journal replay refusal under the mount+fold concurrency — the F5 sibling caught by the dive instrument on CI: the left-edge write refused with «commit journal of index resource indexes/LeafDoc/index.yaml cannot be replayed» instead of the node conflict"
 labels: [2.3.0-train, engine, reliability, mvcc, index, p1, reproduced-on-ci]
-status: open (filed 2026-12-16 from the nightly ×3 run: the runs 1-2 green, the run 3 caught the repro — the dive instrument XdStorageMvccF5FirstLeafConflictTest.leftEdgeInsertsAfterFreshOpen failed exactly as designed: the caught refusal ≠ the node family, it = THE INDEX JOURNAL REPLAY REFUSAL — the different family member of the F5 event shape)
+status: done (2026-12-18, COVERED BY 31-IDXCONC fold-window mitigation): the replay refusal was the mount catching a transient IOException when the writer's fold replaced the search-index journal mid-read. The mitigation = the mount-mode retry 3×100ms in replaySearchIndexJournal (the fold = fast, the retry rides the window). The deterministic pins: XdStorageFoldWindowRetryPinTest cells A–D (the missing journal = the mount serves by the base file, the restored = serves, the torn tail = discarded safely per W-2, the corrupt record = skipped by the tolerant reader). The loud «cannot be replayed» = only for the genuine IO failures (the retry exhausted). Filed 2026-12-16
 
 ## Summary
 
