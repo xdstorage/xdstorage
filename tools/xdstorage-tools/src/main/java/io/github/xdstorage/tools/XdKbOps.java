@@ -1,0 +1,347 @@
+package io.github.xdstorage.tools;
+
+import io.github.xdstorage.IXdFileStorage;
+import io.github.xdstorage.model.DocumentEntry;
+import io.github.xdstorage.model.DocumentParagraphEntry;
+import io.github.xdstorage.model.ProjectEntry;
+import io.github.xdstorage.model.TaskAcceptanceEntry;
+import io.github.xdstorage.model.TaskEntry;
+import io.github.xdstorage.model.TaskLinkEntry;
+import io.github.xdstorage.search.query.IXdStorageCriterionOperator;
+import io.github.xdstorage.search.query.XdStoragePrimaryCriterion;
+import io.github.xdstorage.search.query.XdStorageSearchQuery;
+import io.github.xdstorage.transaction.IXdStorageTransaction;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * 60-KBMCP: THE KB MODEL OPS — the ergonomic write/read verbs over the KB domain
+ * model (model.DocumentEntry / TaskEntry / TaskLinkEntry), the shared engine for
+ * the agent surfaces (the MCP tools in {@link XdMcp}, the sidecar routes in
+ * {@link XdSidecar}). The RETARGET of the memory_* family: the flat notes became
+ * the documents — the same tool names keep the agents' habits, the semantics grow
+ * (the paragraphs, the labels, the graph edges, the acceptances).
+ *
+ * <p>THE CONTRACTS: the deep read hydrates the lazy paragraphs INSIDE its own
+ * transaction (the getter resolves through the thread-bound tx — outside it the
+ * load fails rollback-only); the writes ride ONE transaction each (the load →
+ * the mutate → the cascade update = the tool pattern); the unique slugs veto the
+ * duplicates loudly (the engine's by_slug/by_title uniques); the identity of an
+ * edge = the from/to pair (no slug of its own).</p>
+ */
+public final class XdKbOps {
+
+    /** The KB class names — the single source for every agent surface. */
+    public static final String DOCS = "DocumentEntry";
+    public static final String TASKS = "TaskEntry";
+    public static final String LINKS = "TaskLinkEntry";
+
+    private XdKbOps() {
+    }
+
+    private static XdStorageSearchQuery eq(final Object value) {
+        return new XdStorageSearchQuery(
+                new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, value), null);
+    }
+
+    /** THE DEEP READ: the document by slug (or the id — the direct) with the
+     *  paragraphs hydrated. The miss = the honest hint, never a guess. The LENIENT
+     *  class resolution: an undeclared class (the fresh base) answers found:false
+     *  with the hint — the reads never throw the trust-gate error at the agent. */
+    public static Map<String, Object> readDocument(final IXdFileStorage storage, final String folder,
+                                                   final String slug, final Long id) throws Exception {
+        final Class<?> cl;
+        try {
+            cl = XdAgentAccess.trustedClass(folder, DOCS);
+        } catch (final Exception undeclared) {
+            final Map<String, Object> answer = new LinkedHashMap<>();
+            answer.put("found", Boolean.FALSE);
+            answer.put("hint", DOCS + " is not declared in this base yet (nothing saved) —"
+                    + " memory_write creates the first document");
+            return answer;
+        }
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        try {
+            DocumentEntry doc = null;
+            if (id != null && id != 0L) {
+                final Object loaded = storage.load(cl, id, tx);
+                doc = loaded instanceof DocumentEntry ? (DocumentEntry) loaded : null;
+            } else if (slug != null && !slug.isBlank()) {
+                final Collection<?> found = storage.load(cl, "by_slug", eq(slug), tx);
+                doc = found.isEmpty() ? null : (DocumentEntry) found.iterator().next();
+            }
+            if (doc == null) {
+                storage.rollbackTransaction(tx);
+                final Map<String, Object> answer = new LinkedHashMap<>();
+                answer.put("found", Boolean.FALSE);
+                answer.put("hint", "no " + DOCS + " with slug '" + slug + "' — use memory_search"
+                        + " (by tags or text) to find the slug first");
+                return answer;
+            }
+            final Map<String, Object> answer = new LinkedHashMap<>();
+            answer.put("found", Boolean.TRUE);
+            answer.put("record", deepMap(doc, tx));
+            storage.rollbackTransaction(tx);
+            return answer;
+        } catch (final Exception failure) {
+            storage.rollbackTransaction(tx);
+            throw failure;
+        }
+    }
+
+    /** The shallow recordMap + THE PARAGRAPHS hydrated (the title+body maps) — the
+     *  lazy getter fires inside the caller's tx (the thread-bound contract). */
+    private static Map<String, Object> deepMap(final DocumentEntry doc,
+                                               final IXdStorageTransaction tx) throws Exception {
+        final Map<String, Object> map = XdAgentAccess.recordMap(DocumentEntry.class, doc);
+        final List<Map<String, Object>> paragraphs = new ArrayList<>();
+        for (final DocumentParagraphEntry p : doc.getParagraphs()) {
+            final Map<String, Object> pm = new LinkedHashMap<>();
+            pm.put("id", p.getId());
+            pm.put("title", p.getTitle());
+            pm.put("body", p.getBody());
+            paragraphs.add(pm);
+        }
+        map.put("paragraphs", paragraphs);
+        return map;
+    }
+
+    /** THE DOC WRITE (gated): {slug, description?, body?, tags?, author?} → the
+     *  document in the common project, the body = paragraphs[0]. The unique-slug
+     *  veto refuses the duplicates (the engine's by_slug unique). */
+    public static Map<String, Object> docWrite(final IXdFileStorage storage, final String folder,
+                                               final Map<String, Object> args) throws Exception {
+        final String slug = String.valueOf(args.get("slug"));
+        if (slug == null || slug.isBlank() || "null".equals(slug)) {
+            throw new IllegalArgumentException("doc write needs the slug (the unique identity)");
+        }
+        final DocumentEntry doc = new DocumentEntry();
+        doc.setProject(ProjectEntry.COMMON_PROJECT);
+        doc.setSlug(slug.trim());
+        doc.setType(io.github.xdstorage.model.DocumentType.NOTE);
+        doc.setTitle(slug.trim());
+        final Object description = args.get("description");
+        if (description != null && !"null".equals(String.valueOf(description))) {
+            doc.setDescription(String.valueOf(description));
+        }
+        final LinkedHashSet<String> labels = new LinkedHashSet<>();
+        final Object tags = args.get("tags");
+        if (tags != null && !String.valueOf(tags).isBlank()) {
+            for (final String tag : String.valueOf(tags).split(",")) {
+                if (!tag.isBlank()) {
+                    labels.add(tag.trim());
+                }
+            }
+        }
+        doc.setLabels(new ArrayList<>(labels));
+        final Object author = args.get("author");
+        if (author != null && !"null".equals(String.valueOf(author))) {
+            doc.setAuthor(String.valueOf(author));
+        }
+        final Object body = args.get("body");
+        if (body != null && !String.valueOf(body).isBlank()) {
+            final DocumentParagraphEntry paragraph = new DocumentParagraphEntry();
+            paragraph.setTitle("body");
+            paragraph.setBody(String.valueOf(body));
+            doc.getParagraphs().add(paragraph);
+        }
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        try {
+            // THE COMMON-PROJECT GUARANTEE: the document's parent = the well-known
+            // 'common' record — a dangling reference would poison every later lazy
+            // access (the project/paragraphs loads mark the tx rollback-only). The
+            // first doc write creates it (the explicit id honored, the re-save = the
+            // same-record update).
+            if (storage.load(ProjectEntry.class, "common", tx) == null) {
+                storage.save(ProjectEntry.COMMON_PROJECT, tx);
+            }
+            storage.save(doc, tx);
+            storage.commitTransaction(tx);
+        } catch (final Exception failure) {
+            storage.rollbackTransaction(tx);
+            throw failure;
+        }
+        final Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("ok", Boolean.TRUE);
+        answer.put("op", "doc-write");
+        answer.put("class", DOCS);
+        answer.put("id", doc.getId());
+        answer.put("slug", doc.getSlug());
+        answer.put("paragraphs", doc.getParagraphs().size());
+        return answer;
+    }
+
+    /** THE SEMANTIC UPDATE: append_body lands at the END of the last paragraph (the
+     *  review-report style, the QWEN contract); add_labels = the comma names into
+     *  labels. The whole-record cascade update, one tx. */
+    public static Map<String, Object> docUpdate(final IXdFileStorage storage, final String folder,
+                                                final String slug, final String appendBody,
+                                                final String addLabelsCsv) throws Exception {
+        if ((appendBody == null || appendBody.isBlank()) && (addLabelsCsv == null || addLabelsCsv.isBlank())) {
+            throw new IllegalArgumentException("nothing to update — pass append_body and/or add_labels");
+        }
+        final Class<?> cl = XdAgentAccess.trustedClass(folder, DOCS);
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        try {
+            final Collection<?> found = storage.load(cl, "by_slug", eq(slug), tx);
+            if (found.isEmpty()) {
+                storage.rollbackTransaction(tx);
+                throw new IllegalArgumentException("no " + DOCS + " with slug '" + slug
+                        + "' — nothing to update; save it first with memory_write");
+            }
+            final DocumentEntry doc = (DocumentEntry) found.iterator().next();
+            final List<DocumentParagraphEntry> paragraphs = doc.getParagraphs();
+            if (appendBody != null && !appendBody.isBlank()) {
+                if (paragraphs.isEmpty()) {
+                    final DocumentParagraphEntry paragraph = new DocumentParagraphEntry();
+                    paragraph.setTitle("body");
+                    paragraph.setBody(appendBody);
+                    paragraphs.add(paragraph);
+                } else {
+                    final DocumentParagraphEntry last = paragraphs.get(paragraphs.size() - 1);
+                    last.setBody(last.getBody() == null || last.getBody().isEmpty()
+                            ? appendBody : last.getBody() + "\n\n" + appendBody);
+                }
+            }
+            if (addLabelsCsv != null && !addLabelsCsv.isBlank()) {
+                final List<String> labels = doc.getLabels() == null
+                        ? new ArrayList<>() : new ArrayList<>(doc.getLabels());
+                for (final String label : addLabelsCsv.split(",")) {
+                    if (!label.isBlank()) {
+                        labels.add(label.trim());
+                    }
+                }
+                doc.setLabels(labels);
+            }
+            doc.setUpdated(java.time.LocalDateTime.now());
+            storage.update(doc, tx);
+            storage.commitTransaction(tx);
+            final Map<String, Object> answer = new LinkedHashMap<>();
+            answer.put("ok", Boolean.TRUE);
+            answer.put("op", "doc-update");
+            answer.put("class", DOCS);
+            answer.put("slug", slug);
+            answer.put("paragraphs", paragraphs.size());
+            answer.put("labels", doc.getLabels());
+            return answer;
+        } catch (final Exception failure) {
+            storage.rollbackTransaction(tx);
+            throw failure;
+        }
+    }
+
+    /** THE EDGE (gated): {from, to, to_kind?, kind?, note?} → the TaskLinkEntry
+     *  record (the identity = the from/to pair). The defaults: DOC + RELATES_TO
+     *  (the honest extractor default — the LinkKind contract). */
+    public static Map<String, Object> linkAdd(final IXdFileStorage storage, final String folder,
+                                              final Map<String, Object> args) throws Exception {
+        final String from = String.valueOf(args.get("from"));
+        final String to = String.valueOf(args.get("to"));
+        if (from == null || from.isBlank() || "null".equals(from)
+                || to == null || to.isBlank() || "null".equals(to)) {
+            throw new IllegalArgumentException("the edge needs from + to (the identity = the pair)");
+        }
+        final TaskLinkEntry edge = new TaskLinkEntry();
+        edge.setFromSlug(from.trim());
+        edge.setToSlug(to.trim());
+        final Object toKind = args.get("to_kind");
+        edge.setToKind(toKind == null ? io.github.xdstorage.model.TargetKind.DOC
+                : io.github.xdstorage.model.TargetKind.valueOf(String.valueOf(toKind)
+                        .trim().toUpperCase(Locale.ROOT)));
+        final Object kind = args.get("kind");
+        edge.setKind(kind == null ? io.github.xdstorage.model.LinkKind.RELATES_TO
+                : io.github.xdstorage.model.LinkKind.valueOf(String.valueOf(kind)
+                        .trim().toUpperCase(Locale.ROOT)));
+        final Object note = args.get("note");
+        if (note != null && !"null".equals(String.valueOf(note))) {
+            edge.setNote(String.valueOf(note));
+        }
+        edge.setAuthor("agent");
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        try {
+            storage.save(edge, tx);
+            storage.commitTransaction(tx);
+        } catch (final Exception failure) {
+            storage.rollbackTransaction(tx);
+            throw failure;
+        }
+        final Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("ok", Boolean.TRUE);
+        answer.put("op", "link-add");
+        answer.put("class", LINKS);
+        answer.put("id", edge.getId());
+        answer.put("from", edge.getFromSlug());
+        answer.put("to", edge.getToSlug());
+        answer.put("to_kind", edge.getToKind() == null ? null : edge.getToKind().name());
+        answer.put("kind", edge.getKind() == null ? null : edge.getKind().name());
+        return answer;
+    }
+
+    /** THE ACCEPTANCE (gated): op=add {slug, criteria} appends the checklist item;
+     *  op=toggle {slug, index, done} flips one (the id-addressed child). The whole
+     *  task cascade update, one tx. */
+    public static Map<String, Object> acceptance(final IXdFileStorage storage, final String folder,
+                                                 final Map<String, Object> args) throws Exception {
+        final String slug = String.valueOf(args.get("slug"));
+        final String op = String.valueOf(args.getOrDefault("op", "add"));
+        final Class<?> cl = XdAgentAccess.trustedClass(folder, TASKS);
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        try {
+            final Collection<?> found = storage.load(cl, "by_slug", eq(slug), tx);
+            if (found.isEmpty()) {
+                storage.rollbackTransaction(tx);
+                throw new IllegalArgumentException("no " + TASKS + " with slug '" + slug + "'");
+            }
+            final TaskEntry task = (TaskEntry) found.iterator().next();
+            final List<TaskAcceptanceEntry> acceptances = task.getAcceptances();
+            if ("add".equalsIgnoreCase(op)) {
+                final Object criteria = args.get("criteria");
+                if (criteria == null || String.valueOf(criteria).isBlank()) {
+                    storage.rollbackTransaction(tx);
+                    throw new IllegalArgumentException("acceptance add needs the criteria text");
+                }
+                final TaskAcceptanceEntry item = new TaskAcceptanceEntry();
+                item.setCriteria(String.valueOf(criteria));
+                acceptances.add(item);
+            } else if ("toggle".equalsIgnoreCase(op)) {
+                final int index = Integer.parseInt(String.valueOf(args.get("index")));
+                final boolean done = Boolean.parseBoolean(String.valueOf(args.getOrDefault("done", "true")));
+                if (index < 0 || index >= acceptances.size()) {
+                    storage.rollbackTransaction(tx);
+                    throw new IllegalArgumentException("index " + index + " out of range: the task has "
+                            + acceptances.size() + " acceptance(s)");
+                }
+                acceptances.get(index).setDone(done);
+            } else {
+                storage.rollbackTransaction(tx);
+                throw new IllegalArgumentException("the op must be add or toggle, got: " + op);
+            }
+            storage.update(task, tx);
+            storage.commitTransaction(tx);
+            final List<Map<String, Object>> rendered = new ArrayList<>();
+            int i = 0;
+            for (final TaskAcceptanceEntry item : acceptances) {
+                final Map<String, Object> im = new LinkedHashMap<>();
+                im.put("index", i++);
+                im.put("done", item.isDone());
+                im.put("criteria", item.getCriteria());
+                rendered.add(im);
+            }
+            final Map<String, Object> answer = new LinkedHashMap<>();
+            answer.put("ok", Boolean.TRUE);
+            answer.put("op", "acceptance-" + op.toLowerCase(Locale.ROOT));
+            answer.put("slug", slug);
+            answer.put("acceptances", rendered);
+            return answer;
+        } catch (final Exception failure) {
+            storage.rollbackTransaction(tx);
+            throw failure;
+        }
+    }
+}

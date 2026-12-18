@@ -352,6 +352,38 @@ public final class XdSidecar {
                         reply = error("the 'id' must be a number, got: " + id);
                     }
                 }
+            } else if ("/doc-read".equals(path)) {
+                // 60-KBMCP: THE DEEP READ — the document by slug/id with the paragraphs
+                // hydrated (the shallow renders = the paragraph shells, the deep = the
+                // title+body maps; the body rides the answer deliberately).
+                final String slug = params.get("slug");
+                final String id = params.get("id");
+                if (slug == null && id == null) {
+                    status = 400;
+                    reply = error("/doc-read needs slug or id");
+                } else {
+                    reply = XdAgentStore.toJson(XdKbOps.readDocument(storage, folder, slug,
+                            id == null ? null : Long.valueOf(id.trim())));
+                }
+            } else if ("/doc-write".equals(path) || "/kb-link".equals(path) || "/kb-accept".equals(path)) {
+                // 60-KBMCP: the KB write verbs — the gated POSTs (the twins of the
+                // memory_write / memory_link_add / memory_acceptance MCP tools).
+                if (!writeUnlocked) {
+                    status = 403;
+                    reply = error("the write surface is locked — restart the sidecar with --write");
+                } else if (!"POST".equals(method)) {
+                    status = 405;
+                    reply = error("POST only");
+                } else {
+                    final Map<String, Object> body = readBody(exchange);
+                    if ("/doc-write".equals(path)) {
+                        reply = XdAgentStore.toJson(XdKbOps.docWrite(storage, folder, body));
+                    } else if ("/kb-link".equals(path)) {
+                        reply = XdAgentStore.toJson(XdKbOps.linkAdd(storage, folder, body));
+                    } else {
+                        reply = XdAgentStore.toJson(XdKbOps.acceptance(storage, folder, body));
+                    }
+                }
             } else if ("/range".equals(path)) {
                 // MEMORY-MCP: the id window — the overview slice without the full export.
                 final String className = params.get("class");

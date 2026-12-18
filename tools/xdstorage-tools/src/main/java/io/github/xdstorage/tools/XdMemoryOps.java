@@ -75,7 +75,7 @@ public final class XdMemoryOps {
         if (fields.isEmpty()) {
             fields.add("slug");
             fields.add("description");
-            fields.add("body");
+            fields.add("labels");
         }
         final List<Map<String, Object>> candidates;
         if (tagsCsv != null && !tagsCsv.isBlank()) {
@@ -210,7 +210,7 @@ public final class XdMemoryOps {
             throw new IllegalArgumentException("dir must be 'from' or 'to', got: " + dir);
         }
         final String index = "to".equals(direction) ? "by_to" : "by_from";
-        final List<Map<String, Object>> records = queryRecords(storage, folder, "TaskLink",
+        final List<Map<String, Object>> records = queryRecords(storage, folder, "TaskLinkEntry",
                 index, slug);
         final Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("slug", slug);

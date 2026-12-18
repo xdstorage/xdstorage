@@ -13,6 +13,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -50,17 +51,28 @@ public class XdMcpTest {
                 db.toString(), 128, FilesFormat.YAML);
         try {
             final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            // the common project = the documents' parent (the dangling reference
+            // would poison the lazy loads)
+            storage.save(io.github.xdstorage.model.ProjectEntry.COMMON_PROJECT, tx);
             storage.save(new ShellRecord(1L, "alpha", 10L), tx);
             storage.save(new ShellRecord(2L, "beta", 20L), tx);
-            // THE SCHEMA SEED: MemoryEntry declared for the memory_update tests
-            // (declare-on-first-save — the direct open = the seed between the gates)
-            final io.github.xdstorage.entities.MemoryEntry probe =
-                    new io.github.xdstorage.entities.MemoryEntry();
+            // THE SCHEMA SEED (60-KBMCP): the KB model classes declare for the memory
+            // tests (declare-on-first-save — the direct open = the seed between the
+            // gates). The note = the document (the body = paragraphs[0], the facets
+            // = the labels).
+            final io.github.xdstorage.model.DocumentEntry probe =
+                    new io.github.xdstorage.model.DocumentEntry();
+            probe.setProject(io.github.xdstorage.model.ProjectEntry.COMMON_PROJECT);
             probe.setSlug("seed-probe");
-            probe.setDescription("declares MemoryEntry for the tests");
-            probe.setBody("the schema seed probe");
+            probe.setDescription("declares DocumentEntry for the tests");
+            probe.setTitle("seed-probe");
             probe.setAuthor("test");
-            probe.setTags(java.util.Arrays.asList("seed-tag"));
+            probe.setLabels(new ArrayList<>(java.util.Arrays.asList("seed-tag")));
+            final io.github.xdstorage.model.DocumentParagraphEntry seedBody =
+                    new io.github.xdstorage.model.DocumentParagraphEntry();
+            seedBody.setTitle("body");
+            seedBody.setBody("the schema seed probe");
+            probe.setParagraphs(new ArrayList<>(java.util.Arrays.asList(seedBody)));
             storage.save(probe, tx);
             storage.commitTransaction(tx);
             seedNoteId = probe.getId();
@@ -190,9 +202,9 @@ public class XdMcpTest {
     @DisplayName("memory_update: finds by slug, appends to the body; the miss refuses honestly; behind --write")
     public void memoryUpdateAppendsBySlugAndRefusesTheMiss() {
         final XdMcp.Session s = new XdMcp.Session(db.toString(), true);
-        s.process("{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"storage_write\","
-                + "\"arguments\":{\"op\":\"save\",\"class\":\"MemoryEntry\",\"fields\":{\"slug\":\"mcp-update-probe\","
-                + "\"description\":\"the probe\",\"body\":\"the base text\",\"author\":\"qwen\"}}}}");
+        s.process("{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_write\","
+                + "\"arguments\":{\"slug\":\"mcp-update-probe\","
+                + "\"description\":\"the probe\",\"body\":\"the base text\",\"author\":\"qwen\"}}}");
 
         final Map<String, Object> reply = XdMcpTest.parse(s.process(
                 "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_update\","
@@ -204,9 +216,8 @@ public class XdMcpTest {
                 String.valueOf(result.get("content")));
 
         final Map<String, Object> read = XdMcpTest.parse(s.process(
-                "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"tools/call\",\"params\":{\"name\":\"storage_query\","
-                        + "\"arguments\":{\"class\":\"MemoryEntry\",\"index\":\"by_slug\",\"op\":\"EQUALS\","
-                        + "\"value\":\"mcp-update-probe\"}}}"));
+                "{\"jsonrpc\":\"2.0\",\"id\":12,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_read\","
+                        + "\"arguments\":{\"slug\":\"mcp-update-probe\"}}}"));
         @SuppressWarnings("unchecked")
         final Map<String, Object> readResult = (Map<String, Object>) read.get("result");
         final String readText = String.valueOf(((List<?>) readResult.get("content")).get(0));
@@ -242,11 +253,12 @@ public class XdMcpTest {
                 + UUID.randomUUID(), db.toString(), 128, FilesFormat.YAML);
         try {
             final IXdStorageTransaction tx = seedStorage.beginTransaction(60_000L);
-            final io.github.xdstorage.entities.TaskLink seed = new io.github.xdstorage.entities.TaskLink();
+            final io.github.xdstorage.model.TaskLinkEntry seed =
+                    new io.github.xdstorage.model.TaskLinkEntry();
             seed.setFromSlug("task-a");
             seed.setToSlug("task-b");
-            seed.setKind(io.github.xdstorage.entities.LinkKind.RELATES_TO);
-            seed.setToKind(io.github.xdstorage.entities.TargetKind.TASK);
+            seed.setKind(io.github.xdstorage.model.LinkKind.RELATES_TO);
+            seed.setToKind(io.github.xdstorage.model.TargetKind.TASK);
             seed.setAuthor("test");
             seedStorage.save(seed, tx);
             seedStorage.commitTransaction(tx);
@@ -256,15 +268,15 @@ public class XdMcpTest {
 
         final XdMcp.Session s = new XdMcp.Session(db.toString(), true);
 
-        // (1) THE PAIR-LESS TaskLink payload refuses — the flat/empty catch still
+        // (1) THE PAIR-LESS TaskLinkEntry payload refuses — the flat/empty catch still
         // fires, naming the pair the class saves by (the class-aware message).
         final Map<String, Object> pairless = XdMcpTest.parse(s.process(
                 "{\"jsonrpc\":\"2.0\",\"id\":20,\"method\":\"tools/call\",\"params\":{\"name\":\"storage_write\","
-                        + "\"arguments\":{\"op\":\"save\",\"class\":\"TaskLink\",\"fields\":{\"note\":\"x\"}}}}"));
+                        + "\"arguments\":{\"op\":\"save\",\"class\":\"TaskLinkEntry\",\"fields\":{\"note\":\"x\"}}}}"));
         @SuppressWarnings("unchecked")
         final Map<String, Object> pairlessResult = (Map<String, Object>) pairless.get("result");
         assertTrue(Boolean.TRUE.equals(pairlessResult.get("isError")),
-                "the pair-less TaskLink save refuses");
+                "the pair-less TaskLinkEntry save refuses");
         assertTrue(String.valueOf(((List<?>) pairlessResult.get("content")).get(0)).contains("fromSlug"),
                 "the refusal names the fromSlug/toSlug identity");
 
@@ -272,17 +284,17 @@ public class XdMcpTest {
         // it — found live when the task-graph projection imported a new edge).
         final Map<String, Object> edge = XdMcpTest.parse(s.process(
                 "{\"jsonrpc\":\"2.0\",\"id\":21,\"method\":\"tools/call\",\"params\":{\"name\":\"storage_write\","
-                        + "\"arguments\":{\"op\":\"save\",\"class\":\"TaskLink\",\"fields\":{\"fromSlug\":\"task-a\","
+                        + "\"arguments\":{\"op\":\"save\",\"class\":\"TaskLinkEntry\",\"fields\":{\"fromSlug\":\"task-a\","
                         + "\"toSlug\":\"task-c\",\"kind\":\"RELATES_TO\",\"toKind\":\"TASK\",\"author\":\"test\"}}}}"));
         @SuppressWarnings("unchecked")
         final Map<String, Object> edgeResult = (Map<String, Object>) edge.get("result");
         assertFalse(Boolean.TRUE.equals(edgeResult.get("isError")),
-                "the pair TaskLink save passes the guard: " + edgeResult.get("content"));
+                "the pair TaskLinkEntry save passes the guard: " + edgeResult.get("content"));
 
-        // (3) THE SHIPPED RULE stands for the notes: the slug-less MemoryEntry refuses.
+        // (3) THE SHIPPED RULE stands for the documents: the slug-less DocumentEntry refuses.
         final Map<String, Object> slugless = XdMcpTest.parse(s.process(
                 "{\"jsonrpc\":\"2.0\",\"id\":22,\"method\":\"tools/call\",\"params\":{\"name\":\"storage_write\","
-                        + "\"arguments\":{\"op\":\"save\",\"class\":\"MemoryEntry\","
+                        + "\"arguments\":{\"op\":\"save\",\"class\":\"DocumentEntry\","
                         + "\"fields\":{\"description\":\"no slug here\",\"body\":\"x\",\"author\":\"test\"}}}}"));
         @SuppressWarnings("unchecked")
         final Map<String, Object> sluglessResult = (Map<String, Object>) slugless.get("result");
@@ -331,7 +343,7 @@ public class XdMcpTest {
         // answer carries the memory_tags hint (Part 3's recommendation rules).
         final Map<String, Object> textSearch = XdMcpTest.parse(s.process(
                 "{\"jsonrpc\":\"2.0\",\"id\":33,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_search\","
-                        + "\"arguments\":{\"text\":\"schema seed\",\"fields\":\"body\",\"limit\":\"10\"}}}"));
+                        + "\"arguments\":{\"text\":\"declares\",\"fields\":\"description\",\"limit\":\"10\"}}}"));
         assertTrue(XdMcpTest.contentText(textSearch).contains("seed-probe"),
                 "the scoped text search finds the note");
         final Map<String, Object> emptySearch = XdMcpTest.parse(s.process(
@@ -379,18 +391,24 @@ public class XdMcpTest {
                 + UUID.randomUUID(), db.toString(), 128, FilesFormat.YAML);
         try {
             final IXdStorageTransaction tx = seedStorage.beginTransaction(60_000L);
-            final io.github.xdstorage.entities.TaskEntry task = new io.github.xdstorage.entities.TaskEntry();
+            final io.github.xdstorage.model.TaskEntry task = new io.github.xdstorage.model.TaskEntry();
+            task.setProject(io.github.xdstorage.model.ProjectEntry.COMMON_PROJECT);
             task.setSlug("task-2.3.0-99-memory-mcp");
             task.setTrain("2.3.0");
             task.setStatus(io.github.xdstorage.entities.TaskStatus.OPEN);
             task.setTitle("the memory mcp pin task");
-            task.setBody("the pin body");
+            final io.github.xdstorage.model.TaskParagraphEntry taskBody =
+                    new io.github.xdstorage.model.TaskParagraphEntry();
+            taskBody.setTitle("body");
+            taskBody.setBody("the pin body");
+            task.setParagraphs(new ArrayList<>(java.util.Arrays.asList(taskBody)));
             seedStorage.save(task, tx);
-            final io.github.xdstorage.entities.TaskLink link = new io.github.xdstorage.entities.TaskLink();
+            final io.github.xdstorage.model.TaskLinkEntry link =
+                    new io.github.xdstorage.model.TaskLinkEntry();
             link.setFromSlug("task-2.3.0-99-memory-mcp");
             link.setToSlug("task-2.3.0-26-mcpgate");
-            link.setKind(io.github.xdstorage.entities.LinkKind.RELATES_TO);
-            link.setToKind(io.github.xdstorage.entities.TargetKind.TASK);
+            link.setKind(io.github.xdstorage.model.LinkKind.RELATES_TO);
+            link.setToKind(io.github.xdstorage.model.TargetKind.TASK);
             seedStorage.save(link, tx);
             seedStorage.commitTransaction(tx);
         } finally {
@@ -423,11 +441,10 @@ public class XdMcpTest {
         final java.util.Map<String, Object> fieldsString = new java.util.HashMap<>();
         fieldsString.put("slug", "string-fields-probe");
         fieldsString.put("description", "the string-encoded save");
-        fieldsString.put("body", "via the tolerant coercion");
         fieldsString.put("author", "test");
         final java.util.Map<String, Object> args = new java.util.HashMap<>();
         args.put("op", "save");
-        args.put("class", "MemoryEntry");
+        args.put("class", "DocumentEntry");
         args.put("fields", XdAgentStore.toJson(fieldsString));
         final java.util.Map<String, Object> params = new java.util.HashMap<>();
         params.put("name", "storage_write");
@@ -475,19 +492,16 @@ public class XdMcpTest {
             final XdMcp.Session s = new XdMcp.Session(db.toString(), false,
                     "http://127.0.0.1:" + seatPort + "/write");
 
-            // (b) THE FRESH WRITE through the seat-holder (the true relay path).
-            final java.util.Map<String, Object> fields = new java.util.HashMap<>();
-            fields.put("slug", "fresh-after-mount-open");
-            fields.put("description", "written through the seat after the mount opened");
-            fields.put("body", "the fresh body");
-            fields.put("author", "test");
-            fields.put("tags", java.util.Arrays.asList("fresh-tag"));
-            final java.util.Map<String, Object> writePayload = new LinkedHashMap<>();
-            writePayload.put("op", "save");
-            writePayload.put("class", "MemoryEntry");
-            writePayload.put("fields", fields);
+            // (b) THE FRESH WRITE through the seat-holder (the true relay path): the
+            // KB doc-write verb (the body = paragraphs[0] server-side).
+            final java.util.Map<String, Object> writePayload = new java.util.LinkedHashMap<>();
+            writePayload.put("slug", "fresh-after-mount-open");
+            writePayload.put("description", "written through the seat after the mount opened");
+            writePayload.put("body", "the fresh body");
+            writePayload.put("author", "test");
+            writePayload.put("tags", "fresh-tag");
             final java.net.HttpURLConnection conn = (java.net.HttpURLConnection)
-                    new java.net.URL("http://127.0.0.1:" + seatPort + "/write").openConnection();
+                    new java.net.URL("http://127.0.0.1:" + seatPort + "/doc-write").openConnection();
             conn.setRequestMethod("POST");
             conn.setDoOutput(true);
             conn.setRequestProperty("Content-Type", "application/json");

@@ -207,20 +207,22 @@ public final class XdMcp {
                     + " the tags with the record counts (min_count filters the noise), pick a tag,"
                     + " then memory_search {tags} ",
                     new String[] {"min_count"}));
-            tools.add(tool("memory_search", "the notes by tags (ANY-of, the indexed path) and/or free text"
-                    + " over the chosen fields (fields=slug,description,body; the default) with the limit;"
-                    + " the answer names the id + the slug of every hit — read the whole note with"
-                    + " memory_read {id|slug}",
+            tools.add(tool("memory_search", "the documents by tags/labels (ANY-of, the indexed path)"
+                    + " and/or free text over the chosen fields (fields=slug,description,labels; the"
+                    + " default — the BODY search = storage_fulltext_search, the ranked cards) with"
+                    + " the limit; the answer names the id + the slug of every hit —"
+                    + " read the whole document with memory_read {id|slug}",
                     new String[] {"tags", "text", "fields", "limit"}));
-            tools.add(tool("memory_read", "the WHOLE note by slug (or by id — the direct read,"
-                    + " no scan). The miss = the honest hint, never a guess",
+            tools.add(tool("memory_read", "the WHOLE document by slug (or by id — the direct read,"
+                    + " no scan): the record + the PARAGRAPHS hydrated (the title+body maps) —"
+                    + " the deep read rides the body. The miss = the honest hint, never a guess",
                     new String[] {"slug", "id"}));
-            tools.add(tool("memory_recent", "the n newest notes (the id order), n = 1..50, the default 5",
+            tools.add(tool("memory_recent", "the n newest documents (the id order), n = 1..50, the default 5",
                     new String[] {"n"}));
             tools.add(tool("memory_tasks", "the task graph: by status and/or train; no arguments"
                     + " = the OPEN working set",
                     new String[] {"status", "train"}));
-            tools.add(tool("memory_links", "the task edges by slug: dir=from (the forward links)"
+            tools.add(tool("memory_links", "the edges by slug: dir=from (the forward links)"
                     + " or dir=to (THE BACKLINKS — who references this slug)",
                     new String[] {"slug", "dir"}));
             tools.add(tool("memory_by_id_range", "the id window of a class (from_id..to_id, the cap 200)"
@@ -230,10 +232,25 @@ public final class XdMcp {
                 tools.add(tool("storage_write", "the GATED write (the server spawned with --write):"
                         + " op = save|update|delete; the scalar fields only, through the engine",
                         new String[] {"op", "class", "id", "fields"}));
-                tools.add(tool("memory_update", "the SEMANTIC update of a memory note (QWEN's proposal):"
-                        + " finds the note by the slug and appends to the body (the review-report style),"
-                        + " optionally sets the status — the field-level update, no whole-body rewrite",
-                        new String[] {"slug", "append_body", "status"}));
+                tools.add(tool("memory_write", "THE DOC WRITE (the gated, the KB model): creates the"
+                        + " document in the common project — {slug (the unique identity), description?,"
+                        + " body?, tags?(csv), author?}; the body = paragraphs[0], the search embeds"
+                        + " automatically; the duplicate slug = the loud veto",
+                        new String[] {"slug", "description", "body", "tags", "author"}));
+                tools.add(tool("memory_update", "THE SEMANTIC UPDATE of a document (gated): append_body"
+                        + " lands at the end of the last paragraph (the review-report style),"
+                        + " add_labels = the comma names into the labels — the field-level update,"
+                        + " no whole-body rewrite",
+                        new String[] {"slug", "append_body", "add_labels"}));
+                tools.add(tool("memory_link_add", "THE EDGE (gated): links a slug to a slug —"
+                        + " {from, to, to_kind?(TASK|DOC|TEST|COMMIT), kind?(BLOCKS|RELATES_TO|"
+                        + "SUPERSEDES|IMPLEMENTS), note?}; the defaults DOC + RELATES_TO; the edges"
+                        + " = one small record each, the backlinks = memory_links dir=to",
+                        new String[] {"from", "to", "to_kind", "kind", "note"}));
+                tools.add(tool("memory_acceptance", "THE ACCEPTANCE CHECKLIST (gated): op=add"
+                        + " {slug, criteria} appends the task's checklist item; op=toggle"
+                        + " {slug, index, done} flips one — the machine-checkable progress",
+                        new String[] {"op", "slug", "criteria", "index", "done"}));
             }
             final Map<String, Object> result = new HashMap<>();
             result.put("tools", tools);
@@ -293,37 +310,6 @@ public final class XdMcp {
         /** THE SEMANTIC UPDATE (QWEN's proposal): find the note by the slug, append to the
          *  body (the review-report style), optionally set the status — the field-level
          *  gated write, no whole-body rewrite by the caller. The miss = the honest error. */
-        private Map<String, Object> memoryUpdate(final Map<String, Object> arguments) {
-            final String slug = require(arguments, "slug");
-            final String appendBody = arguments.get("append_body") == null ? ""
-                    : String.valueOf(arguments.get("append_body"));
-            final String status = arguments.get("status") == null ? ""
-                    : String.valueOf(arguments.get("status"));
-            final Map<String, Object> found = XdAgentAccess.query(storage, folder,
-                    "MemoryEntry", "by_slug", "EQUALS", slug);
-            @SuppressWarnings("unchecked")
-            final List<Map<String, Object>> records =
-                    (List<Map<String, Object>>) found.get("records");
-            if (records == null || records.isEmpty()) {
-                throw new IllegalArgumentException("no memory note with slug '" + slug
-                        + "' — nothing to update; save it first with storage_write");
-            }
-            final Object id = records.get(0).get("id");
-            final String oldBody = records.get(0).get("body") == null ? ""
-                    : String.valueOf(records.get(0).get("body"));
-            final Map<String, Object> fields = new HashMap<>();
-            if (!appendBody.isEmpty()) {
-                fields.put("body", oldBody.isEmpty() ? appendBody : oldBody + "\n\n" + appendBody);
-            }
-            if (!status.isEmpty()) {
-                fields.put("status", status);
-            }
-            if (fields.isEmpty()) {
-                throw new IllegalArgumentException("nothing to update — pass append_body and/or status");
-            }
-            return XdAgentAccess.write(storage, folder, "update", "MemoryEntry", id, fields);
-        }
-
         private Map<String, Object> toolsCall(final Object rawParams) throws Exception {
             if (!(rawParams instanceof Map)) {
                 throw new IllegalArgumentException("tools/call needs params {name, arguments}");
@@ -341,7 +327,8 @@ public final class XdMcp {
             // broken» while their writes landed safely behind the relay). The
             // seat-holder = always fresh.
             if (writeProxyUrl != null && !writeProxyUrl.isEmpty() && name.startsWith("memory_")
-                    && !"memory_update".equals(name)) {
+                    && !"memory_update".equals(name) && !"memory_write".equals(name)
+                    && !"memory_link_add".equals(name) && !"memory_acceptance".equals(name)) {
                 final String base = writeProxyUrl.endsWith("/write")
                         ? writeProxyUrl.substring(0, writeProxyUrl.length() - "/write".length())
                         : writeProxyUrl;
@@ -410,45 +397,63 @@ public final class XdMcp {
                         lockedRefusal.put("isError", Boolean.TRUE);
                         return lockedRefusal;
                     }
-                    answer = memoryUpdate(arguments);
+                    answer = XdKbOps.docUpdate(storage, folder, require(arguments, "slug"),
+                            arguments.get("append_body") == null ? null
+                                    : String.valueOf(arguments.get("append_body")),
+                            arguments.get("add_labels") == null ? null
+                                    : String.valueOf(arguments.get("add_labels")));
+                    break;
+                case "memory_write":
+                    if (!writeUnlocked) {
+                        final Map<String, Object> lockedRefusal = new HashMap<>();
+                        lockedRefusal.put("content", java.util.Collections.singletonList(java.util.Collections
+                                .singletonMap("text", "memory_write is locked — the server must be"
+                                        + " spawned with --write")));
+                        lockedRefusal.put("isError", Boolean.TRUE);
+                        return lockedRefusal;
+                    }
+                    answer = XdKbOps.docWrite(storage, folder, arguments);
+                    break;
+                case "memory_link_add":
+                    if (!writeUnlocked) {
+                        final Map<String, Object> lockedRefusal = new HashMap<>();
+                        lockedRefusal.put("content", java.util.Collections.singletonList(java.util.Collections
+                                .singletonMap("text", "memory_link_add is locked — the server must be"
+                                        + " spawned with --write")));
+                        lockedRefusal.put("isError", Boolean.TRUE);
+                        return lockedRefusal;
+                    }
+                    answer = XdKbOps.linkAdd(storage, folder, arguments);
+                    break;
+                case "memory_acceptance":
+                    if (!writeUnlocked) {
+                        final Map<String, Object> lockedRefusal = new HashMap<>();
+                        lockedRefusal.put("content", java.util.Collections.singletonList(java.util.Collections
+                                .singletonMap("text", "memory_acceptance is locked — the server must be"
+                                        + " spawned with --write")));
+                        lockedRefusal.put("isError", Boolean.TRUE);
+                        return lockedRefusal;
+                    }
+                    answer = XdKbOps.acceptance(storage, folder, arguments);
                     break;
                 case "memory_tags":
-                    answer = XdMemoryOps.tagCounts(storage, folder, "MemoryEntry",
+                    answer = XdMemoryOps.tagCounts(storage, folder, XdKbOps.DOCS,
                             intArgument(arguments, "min_count", 1));
                     break;
                 case "memory_search":
-                    answer = XdMemoryOps.search(storage, folder, "MemoryEntry",
+                    answer = XdMemoryOps.search(storage, folder, XdKbOps.DOCS,
                             arguments.get("tags") == null ? null : String.valueOf(arguments.get("tags")),
                             arguments.get("text") == null ? null : String.valueOf(arguments.get("text")),
                             arguments.get("fields") == null ? null : String.valueOf(arguments.get("fields")),
                             intArgument(arguments, "limit", 30));
                     break;
                 case "memory_read":
-                    if (arguments.get("id") != null) {
-                        answer = XdMemoryOps.readById(storage, folder, "MemoryEntry",
-                                intArgument(arguments, "id", 0));
-                    } else {
-                        // the slug read = the indexed seek, the whole record back
-                        @SuppressWarnings("unchecked")
-                        final Map<String, Object> found = XdAgentAccess.query(storage, folder,
-                                "MemoryEntry", "by_slug", "EQUALS", require(arguments, "slug"));
-                        @SuppressWarnings("unchecked")
-                        final List<Map<String, Object>> records =
-                                (List<Map<String, Object>>) found.get("records");
-                        if (records == null || records.isEmpty()) {
-                            answer = new HashMap<>();
-                            answer.put("found", Boolean.FALSE);
-                            answer.put("hint", "no note with slug '" + require(arguments, "slug")
-                                    + "' — use memory_search (by tags or text) to find the right slug");
-                        } else {
-                            answer = new HashMap<>();
-                            answer.put("found", Boolean.TRUE);
-                            answer.put("record", records.get(0));
-                        }
-                    }
+                    answer = XdKbOps.readDocument(storage, folder,
+                            arguments.get("slug") == null ? null : String.valueOf(arguments.get("slug")),
+                            arguments.get("id") == null ? null : Long.valueOf(intArgument(arguments, "id", 0)));
                     break;
                 case "memory_recent":
-                    answer = XdMemoryOps.recent(storage, folder, "MemoryEntry",
+                    answer = XdMemoryOps.recent(storage, folder, XdKbOps.DOCS,
                             Math.min(Math.max(intArgument(arguments, "n", 5), 1), 50));
                     break;
                 case "memory_tasks":
@@ -462,7 +467,7 @@ public final class XdMcp {
                     break;
                 case "memory_by_id_range":
                     answer = XdMemoryOps.readRange(storage, folder,
-                            arguments.get("class") == null ? "MemoryEntry" : require(arguments, "class"),
+                            arguments.get("class") == null ? XdKbOps.DOCS : require(arguments, "class"),
                             intArgument(arguments, "from_id", 0),
                             intArgument(arguments, "to_id", Integer.MAX_VALUE),
                             Math.min(Math.max(intArgument(arguments, "limit", 50), 1), 200));
@@ -554,8 +559,8 @@ public final class XdMcp {
 
         /** MEMORY-MCP FRESHNESS: the memory_* tool → the seat-holder's HTTP query.
          *  null = this tool has no direct endpoint (the caller falls back to the local
-         *  ops). The class is pinned to MemoryEntry/TaskEntry/TaskLink = the knowledge
-         *  family. */
+         *  ops). The class is pinned to the KB model = DocumentEntry/TaskEntry/
+         *  TaskLinkEntry (60-KBMCP retarget). */
         private static String memoryRelayQuery(final String name, final Map<String, Object> a)
                 throws Exception {
             switch (name) {
@@ -563,10 +568,10 @@ public final class XdMcp {
                     final String min = a.get("min_count") == null ? "" :
                             "&min_count=" + java.net.URLEncoder.encode(String.valueOf(a.get("min_count")),
                                     java.nio.charset.StandardCharsets.UTF_8);
-                    return "/tags?class=MemoryEntry" + min;
+                    return "/tags?class=DocumentEntry" + min;
                 }
                 case "memory_search": {
-                    final StringBuilder q = new StringBuilder("/search?class=MemoryEntry");
+                    final StringBuilder q = new StringBuilder("/search?class=DocumentEntry");
                     appendParam(q, "tags", a.get("tags"));
                     appendParam(q, "text", a.get("text"));
                     appendParam(q, "fields", a.get("fields"));
@@ -575,15 +580,14 @@ public final class XdMcp {
                 }
                 case "memory_read": {
                     if (a.get("id") != null) {
-                        return "/read?class=MemoryEntry&id=" + java.net.URLEncoder.encode(
+                        return "/doc-read?id=" + java.net.URLEncoder.encode(
                                 String.valueOf(a.get("id")), java.nio.charset.StandardCharsets.UTF_8);
                     }
-                    return "/query?class=MemoryEntry&index=by_slug&op=EQUALS&value="
-                            + java.net.URLEncoder.encode(String.valueOf(a.get("slug")),
-                                    java.nio.charset.StandardCharsets.UTF_8);
+                    return "/doc-read?slug=" + java.net.URLEncoder.encode(
+                            String.valueOf(a.get("slug")), java.nio.charset.StandardCharsets.UTF_8);
                 }
                 case "memory_recent":
-                    return "/recent?class=MemoryEntry&n="
+                    return "/recent?class=DocumentEntry&n="
                             + (a.get("n") == null ? "5" : java.net.URLEncoder.encode(
                                     String.valueOf(a.get("n")), java.nio.charset.StandardCharsets.UTF_8));
                 case "memory_tasks": {
@@ -597,14 +601,14 @@ public final class XdMcp {
                 }
                 case "memory_links": {
                     final String dir = String.valueOf(a.getOrDefault("dir", "from"));
-                    return "/query?class=TaskLink&index=" + ("to".equals(dir) ? "by_to" : "by_from")
+                    return "/query?class=TaskLinkEntry&index=" + ("to".equals(dir) ? "by_to" : "by_from")
                             + "&op=EQUALS&value=" + java.net.URLEncoder.encode(
                                     String.valueOf(a.get("slug")), java.nio.charset.StandardCharsets.UTF_8);
                 }
                 case "memory_by_id_range": {
                     final StringBuilder q = new StringBuilder("/range?class="
                             + java.net.URLEncoder.encode(
-                                    String.valueOf(a.getOrDefault("class", "MemoryEntry")),
+                                    String.valueOf(a.getOrDefault("class", "DocumentEntry")),
                                     java.nio.charset.StandardCharsets.UTF_8));
                     appendParam(q, "from_id", a.get("from_id"));
                     appendParam(q, "to_id", a.get("to_id"));

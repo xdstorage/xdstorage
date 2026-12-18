@@ -85,6 +85,17 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.0.0-M4</version>
+                <configuration>
+                    <!-- 60-KBMCP: ONE JVM PER TEST CLASS. The engine keys the class
+                         resources by the SIMPLE NAME (data/TaskEntry/), so the legacy
+                         entities.TaskEntry tests and the KB model.TaskEntry tests
+                         poison each other's static registry when they share a JVM
+                         (the same-simple-name gap — the engine round is filed). The
+                         fork-per-class isolates the registries until the engine keys
+                         by the FQCN. -->
+                    <forkCount>1</forkCount>
+                    <reuseForks>false</reuseForks>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

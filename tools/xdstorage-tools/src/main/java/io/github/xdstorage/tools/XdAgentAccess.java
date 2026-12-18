@@ -627,14 +627,14 @@ public final class XdAgentAccess {
      * new edge). The batch path (SIDEBATCH 45) rides the same guard per record.
      */
     private static void requireIdentity(final Class<?> cl, final Map<String, Object> fields) {
-        final boolean taskLink = "TaskLink".equals(cl.getSimpleName());
+        final boolean taskLink = cl.getSimpleName().startsWith("TaskLink");
         final boolean identityPresent = taskLink
                 ? (fields != null && fields.containsKey("fromSlug") && fields.containsKey("toSlug"))
                 : (fields != null && (fields.containsKey("slug") || fields.containsKey("title")));
         if (fields == null || fields.isEmpty() || !identityPresent) {
             throw new IllegalArgumentException(taskLink
-                    ? "the TaskLink save needs the fields wrapper with the fromSlug and toSlug"
-                      + " pair — the empty/flat payload refuses: {\"op\":\"save\",\"fields\":"
+                    ? "the " + cl.getSimpleName() + " save needs the fields wrapper with the fromSlug"
+                      + " and toSlug pair — the empty/flat payload refuses: {\"op\":\"save\",\"fields\":"
                       + "{\"fromSlug\":..., \"toSlug\":..., ...}}"
                     : "the save needs the fields wrapper"
                     + " with at least the slug (or title) — the empty/flat payload"
@@ -860,20 +860,36 @@ public final class XdAgentAccess {
                 final Method tags = record.getClass().getMethod("getTags");
                 final Object value = tags.invoke(record);
                 if (value instanceof List) {
-                    final List<String> names = new ArrayList<>();
-                    for (final Object item : (List<?>) value) {
-                        if (!(item instanceof String)) {
-                            return java.util.Collections.emptyList();
-                        }
-                        names.add((String) item);
-                    }
-                    return names;
+                    return stringItems(value);
                 }
             } catch (final Exception noTags) {
-                // neither schema — no tags
+                // the KB model (60-KBMCP): the facets live in the LABELS field —
+                // the same extractor answers the orientation map over the documents
+                try {
+                    final Method labels = record.getClass().getMethod("getLabels");
+                    final Object value = labels.invoke(record);
+                    if (value instanceof List) {
+                        return stringItems(value);
+                    }
+                } catch (final Exception noLabels) {
+                    // none of the schemas — no tags
+                }
             }
             return java.util.Collections.emptyList();
         }
+    }
+
+    /** The String-only list extraction (the non-String item = the empty answer —
+     *  the resolved-object shells are not the truth, the stored names are). */
+    private static List<String> stringItems(final Object value) {
+        final List<String> names = new ArrayList<>();
+        for (final Object item : (List<?>) value) {
+            if (!(item instanceof String)) {
+                return java.util.Collections.emptyList();
+            }
+            names.add((String) item);
+        }
+        return names;
     }
 
     public static Map<String, Object> recordMap(final Class<?> modelClass, final Object record) {
