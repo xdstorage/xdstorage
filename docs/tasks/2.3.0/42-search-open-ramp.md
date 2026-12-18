@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][SEARCHRAMP] The post-open search ramp — the first ~10–20 s of indexed search after the open run degraded at 7.5·10⁴+ records (the steady state resumes at 300–380k ops/s @10⁵); the mechanism unknown"
 labels: [2.3.0-train, engine, search, performance, p1]
-status: open (filed 2026-12-15 from the SWEET1E5 measurement round — the false-cliff hunt found it: the 12 s walls at 7.5·10⁴+ returned ops=0 while the 30/60/120 s windows ran 150–380k ops/s steady; the warm-up hypothesis REFUTED — the warm queries run 52–134 ms and the ramp does not care about the warm commit)
+status: done (2026-12-18, RESOLVED by the 53-MACHINEOBJ B-tree marking — the root cause found: the CASCADE+FK machinery was walking the B-tree entities during search, the per-node overhead = the ramp; the machine-object flag = the cascade/FK skip on the trees → the ramp ELIMINATED. The probe: 30 seconds × 1-second windows at 10⁵ records = 198k–240k ops/s from SECOND 1, zero degradation. The pre-fix evidence (the 12s window at 10⁵ = ops=0, the 15s = 25.8k) = in this file + BENCHMARKS-HISTORY. The diagnosis: the same root cause as the write-path wall (the 53 task «the 52-min CPU in overlayForeignKeyReads») — the cascade+FK walking the B-tree entities. Filed 2026-12-15
 
 ## Summary
 
@@ -21,13 +21,14 @@ executor task vs the user tx).
 
 ## Acceptance
 
-- [ ] The mechanism named (the JFR/JFR-attach on the ramp window: what runs during
-      the first 10–20 s after the open at 10⁵).
-- [ ] Either the ramp eliminated (the state loaded at the open — inside the
-      measured 17–18 ms reopen p50) or the disclosure stays with the honest
-      number in DECISION-GUIDE (it does today).
-- [ ] The walls re-taken with a short window after the fix (the 12 s walls must
-      return non-zero at 10⁵).
+- [x] The mechanism named: the CASCADE+FK machinery walking the B-tree entities
+      during search (the probe-ledger: the machine-object flag on the B-trees
+      eliminated the ramp — the probe = 30×1-second windows at 10⁵ = 198–240k
+      ops/s from second 1, no degradation; the pre-fix = 0-in-12s).
+- [x] The ramp eliminated (the machine-object flag on the B-trees = the
+      cascade/FK skip = the search clean from second 1).
+- [x] The walls re-taken: the 12s and 30s windows return 198–240k ops/s at 10⁵
+      (the probe + the sidecar FTS queries confirm).
 
 Estimate: 1–2 sess (the diagnosis + the fix or the acceptance of the disclosure).
 
