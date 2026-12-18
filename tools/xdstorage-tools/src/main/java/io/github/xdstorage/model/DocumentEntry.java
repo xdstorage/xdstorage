@@ -33,8 +33,15 @@ public class DocumentEntry {
     @XdStorageFullTextSearchField(index = "document-index")
     private String title;
 
+    /** The free one-liner summary (the search-prime field; the migrated notes' description). */
+    @XdStorageFullTextSearchField(index = "document-index")
+    private String description;
+
     @XdStorageFullTextSearchField(index = "document-index")
     private List<String> labels;
+
+    /** WHO filed it: zcode-main | dbms-dev | qwen | owner | importer. */
+    private String author;
 
     @XdStorageAutoSave
     @XdStorageLoadByGetMethod
@@ -90,6 +97,22 @@ public class DocumentEntry {
 
     public void setLabels(List<String> labels) {
         this.labels = labels;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
+    public String getAuthor() {
+        return author;
+    }
+
+    public void setAuthor(String author) {
+        this.author = author;
     }
 
     public List<DocumentParagraphEntry> getParagraphs() {

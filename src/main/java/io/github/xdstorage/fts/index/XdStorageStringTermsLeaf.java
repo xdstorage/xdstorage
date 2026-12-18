@@ -1,5 +1,6 @@
 package io.github.xdstorage.fts.index;
 
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -15,8 +16,12 @@ public class XdStorageStringTermsLeaf {
 
     /** The same-root word forms observed (the lowercased originals) — the root's
      *  vocabulary, the honest display material (the owner's structure: корень →
-     *  однокоренные слова). */
-    private Set<String> words = ConcurrentHashMap.newKeySet();
+     *  однокоренные слова). THE PLAIN HASHSET, NOT newKeySet(): the serializer
+     *  records the concrete class (ConcurrentHashMap$KeySetView) and the reader
+     *  silently drops it on load — the cold-reopen catalogue rode empty words
+     *  (the v2.1 latent bug, surfaced by the 58 index-scope filter which reads
+     *  the words on the cold path). The mutations run under the manager's lock. */
+    private Set<String> words = new HashSet<>();
 
     /** The postings = objectId → the document class FQCN (the plain String map —
      *  the cascade-contract compliant; the documents resolve by the MVCC-consistent

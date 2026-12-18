@@ -82,13 +82,17 @@ public class XdStorageFullTextSearchManager {
     }
 
     /** true when the hit's matched fields intersect the named index's fields of the
-     *  hit's own class. The class metadata = cached by the registry (cheap per hit). */
+     *  hit's own class. The class metadata = cached by the registry (cheap per hit).
+     *  THE UNWRAP: the hit's object = the generated wrapper on a cold find —
+     *  getEntityClass does NOT strip the SimpleWrapper naming, so the class info of
+     *  a wrapper class has EMPTY getFtsFields() and the filter would refuse
+     *  everything; unwrap to the delegate first (the enrichCard pattern). */
     private static boolean hitMatchesIndex(final XdStorageStringTermsHit hit, final String indexName) {
         if (hit.getObject() == null) {
             return false;
         }
-        final XdStorageClassInfo hitInfo = XdStorageObjectUtils.getClassInfo(
-                XdStorageObjectUtils.getEntityClass(hit.getObject().getClass()));
+        final Object owner = XdStorageObjectUtils.getWrappedObjectOrSameObject(hit.getObject());
+        final XdStorageClassInfo hitInfo = XdStorageObjectUtils.getClassInfo(owner.getClass());
         for (final XdStorageObjectField field : hitInfo.getFtsFields().values()) {
             if (indexName.equals(field.getFieldInfo().getFtsIndexName())
                     && hit.getMatchedFields().contains(field.getName())) {
@@ -223,10 +227,24 @@ public class XdStorageFullTextSearchManager {
         if (tags != null) {
             hit.setTags(tags);
         }
+        // THE COLD-RESOLVE FIX (2026-12-18, the live KB base): a resolved document =
+        // the generated WRAPPER — its state lives in the DELEGATE, the reflection
+        // field.get on the wrapper reads NULL (the getters delegate, the fields do
+        // not). Unwrap first — the same pattern the cascade engine uses. The warm
+        // path (the same-JVM cache hit = the raw saved POJO) masked this: the cards
+        // rode empty wordCounts/sentences/best-field on every cold find until now.
+        final Object unwrapped = XdStorageObjectUtils.getWrappedObjectOrSameObject(document);
         final List<String> texts = new ArrayList<>();
-        final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(document.getClass());
+        // the metadata = from the UNWRAPPED object's class: the generated wrapper
+        // carries no FTS annotations, and getEntityClass does NOT strip the
+        // SimpleWrapper naming — getClassInfo of a wrapper class has EMPTY
+        // getFtsFields(), which zeroed the whole enrichment on every cold
+        // (post-reopen) find: the cards rode empty wordCounts/sentences/matched
+        // fields until now (the warm same-JVM path masked it — the cache returns
+        // the raw saved POJO)
+        final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(unwrapped.getClass());
         for (final XdStorageObjectField field : clInfo.getFtsFields().values()) {
-            for (final String text : textsOf(field.get(document))) {
+            for (final String text : textsOf(field.get(unwrapped))) {
                 texts.add(text);
             }
         }
@@ -250,7 +268,7 @@ public class XdStorageFullTextSearchManager {
         String bestField = null;
         final java.util.Set<String> matchedFields = new java.util.LinkedHashSet<>();
         for (final XdStorageObjectField field : clInfo.getFtsFields().values()) {
-            final Object fieldValue = field.get(document);   // the Object: the collection fields!
+            final Object fieldValue = field.get(unwrapped);   // the Object: the collection fields!
             if (fieldValue == null) {
                 continue;
             }
