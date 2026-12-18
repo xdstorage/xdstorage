@@ -22,6 +22,11 @@ engineer-written doc drifts in isolation — sync them as one story.
 | `docs/history/FLAKY.md` | The flake ledger + the excluded-by-decision section + conventions (verdict rule, grouping contract, unique-storage rule) | Any flake family changes state (fixed/residual/excluded) |
 | `docs/history/RELEASE-PLAN.md` | The release procedure: quality bar (RC protocol vs tag pipeline), the step-by-step, standing recommendations | The release procedure changes |
 | `docs/history/ANALYSIS-ARCHITECTURE.md` | The full engine specification (architecture, modules, transaction model, indexes, serialization, FK, migration, codegen, cache) | Major architectural changes; keep synchronized with the code it describes |
+| `docs/MODEL-GUIDE.md` | The data-model guide: the annotations one-by-one, the relations three shapes, the collections contract (§6), the search integration (§9 + §9.1 the FTS root catalogue), the exception surface (§10) | The annotations/model contract changes; a new FTS/phase behavior |
+| `docs/AGENTS-GUIDE.md` | The multi-agent base workflow: the tasks/notes base conventions, the CLI table (incl. `import-data`/`fts-rebuild`), the board contract | The agent-surface changes (the tools CLI rows) |
+| `docs/AGENT-ACCESS-GUIDE.md` | The agent access surface: the sidecar endpoints (incl. `/fts` + `/fts-status`), the MCP tools, the gated writes, the recovery recipe | The access-surface changes (a new endpoint/tool) |
+| `docs/SHELL-GUIDE.md` | The interactive shell: the session, the where-language, `ft`/`fts-status` (47 FTS) | The shell command changes |
+| `docs/EXPERIENCE-APPS.md` / `EXPERIENCE-DIRECT.md` / `EXPERIENCE-MODEL.md` / `EXPERIENCE-TOOLS.md` | The four experience lenses: apps / direct / model / tools | The experience lessons graduate |
 | `docs/tasks/<train>/README.md` | The train's index table, lanes/road maps, provenance, conventions, sync contract | Task statuses change (regenerate the index from the files); new tasks; policy decisions |
 | `docs/tasks/discovery.md` | The maintainer's discovery/planning input | Annotated per direction after each compilation (inline [brackets] + the acceptance boxes) |
 | `docs/proposals/*.md` + `*-ANALYSIS.md` | External proposals and the architect's mapping responses | Each proposal mapped to (planned / new / rejected-with-reasons) |
