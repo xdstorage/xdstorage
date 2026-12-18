@@ -1,0 +1,118 @@
+package io.github.xdstorage.model;
+
+import io.github.xdstorage.XdStoragePolicy;
+import io.github.xdstorage.annotations.*;
+import io.github.xdstorage.idgeneration.XdStorageIdGeneratorType;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsSingleObject)
+@XdStorageObjectSearchIndex(indexName = "by_slug", indexFieldNames = {"slug"}, unique = true)
+@XdStorageObjectSearchIndex(indexName = "by_type", indexFieldNames = {"type"})
+@XdStorageObjectSearchIndex(indexName = "by_labels", indexFieldNames = {"labels"})
+public class DocumentEntry {
+
+    @XdStorageObjectId
+    @XdStorageObjectFieldProperties(idGeneratorType = XdStorageIdGeneratorType.DATABASE_GENERATOR)
+    private Long id;
+
+    @XdStorageParentObject
+    @XdStorageLoadByGetMethod
+    private ProjectEntry project = ProjectEntry.COMMON_PROJECT;
+
+    /**
+     * The unique handle the TargetKind.DOC links speak: &lt;kebab-name&gt; (a base note)
+     * or the repo path ("docs/GUIDE.md").
+     */
+    private String slug;
+
+    private DocumentType type;
+
+    @XdStorageFullTextSearchField(index = "document-index")
+    private String title;
+
+    @XdStorageFullTextSearchField(index = "document-index")
+    private List<String> labels;
+
+    @XdStorageAutoSave
+    @XdStorageLoadByGetMethod
+    private List<DocumentParagraphEntry> paragraphs = new ArrayList<>();
+
+    private LocalDateTime created;
+
+    private LocalDateTime updated;
+
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public ProjectEntry getProject() {
+        return project;
+    }
+
+    public void setProject(ProjectEntry project) {
+        this.project = project;
+    }
+
+    public String getSlug() {
+        return slug;
+    }
+
+    public void setSlug(String slug) {
+        this.slug = slug;
+    }
+
+    public DocumentType getType() {
+        return type;
+    }
+
+    public void setType(DocumentType type) {
+        this.type = type;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public List<String> getLabels() {
+        return labels;
+    }
+
+    public void setLabels(List<String> labels) {
+        this.labels = labels;
+    }
+
+    public List<DocumentParagraphEntry> getParagraphs() {
+        return paragraphs;
+    }
+
+    public void setParagraphs(List<DocumentParagraphEntry> paragraphs) {
+        this.paragraphs = paragraphs;
+    }
+
+    public LocalDateTime getCreated() {
+        return created;
+    }
+
+    public void setCreated(LocalDateTime created) {
+        this.created = created;
+    }
+
+    public LocalDateTime getUpdated() {
+        return updated;
+    }
+
+    public void setUpdated(LocalDateTime updated) {
+        this.updated = updated;
+    }
+}
