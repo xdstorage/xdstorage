@@ -27,6 +27,9 @@ public final class XdStorageStringTermsHit {
     private boolean fuzzy;
     /** phase-2: THE FIELD where the match landed (the best-field by the counts). */
     private String field;
+    /** THE FTS INDEX SCOPE (2026-12-18): the FTS fields of THIS document where ANY
+     *  matched form occurs — the carrier for the find(cl, indexName, ...) filter. */
+    private Set<String> matchedFields = new LinkedHashSet<>();
 
     public static Builder builder() {
         return new Builder();
@@ -103,6 +106,15 @@ public final class XdStorageStringTermsHit {
 
     public void setField(String field) {
         this.field = field;
+    }
+
+    /** The FTS field names of THIS document holding at least one matched form. */
+    public Set<String> getMatchedFields() {
+        return matchedFields;
+    }
+
+    public void setMatchedFields(Set<String> matchedFields) {
+        this.matchedFields = matchedFields != null ? matchedFields : new LinkedHashSet<>();
     }
 
     public static final class Builder {

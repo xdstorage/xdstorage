@@ -331,6 +331,12 @@ storage.load(Planet.class, item -> true);
   («id=1613» → id + 1613).
 - **The ranking**: OR by default — the documents matching MORE distinct query words
   rank first; `find(..., requireAllTerms=true)` = the strict AND filter.
+- **The index-name scope (2026-12-18)**: the annotation's `index` attribute names an
+  FTS index (`@XdStorageFullTextSearchField(index = "task-index")`); `find(cl,
+  indexName, ...)` keeps a hit only when the document matches in a field BELONGING
+  to that index; `null`/blank = all the indexes (the legacy behavior); an unknown
+  name answers empty. Query-time filter over the resolved documents — no
+  catalogue-format change, no rebuild.
 - **The hit = THE KNOWLEDGE CARD (v3)**: `objectId`, `title` (the slug), `wordCounts`
   (the matched word forms with the per-document counts), `tags`, `sentences` (the
   matched-form quotes, the cap 5). **The body never rides the answer** — the card =

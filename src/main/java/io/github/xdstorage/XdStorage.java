@@ -1116,12 +1116,15 @@ class XdStorage implements IXdFileStorage {
             throw new XdStorageException("transaction cannot be null");
 
         // 47 FTS: THE TRIE WALK (the owner's prototype; the glue = zcode). The
-        // indexName = reserved for the multi-index future (v1 = the single global
-        // FTS index per storage). The hits = the trie leaves' objects (the live
-        // entity instances); the FTS = the in-memory live index — the MVCC
-        // snapshot semantics do NOT apply to the FTS answers (the disclosure).
+        // indexName SCOPES the answers (2026-12-18): a hit stays only when the
+        // document matches in a field of that @XdStorageFullTextSearchField index;
+        // null/blank = all the indexes. Query-time filter over the resolved
+        // documents — no catalogue-format change. The hits = the trie leaves'
+        // objects (the live entity instances); the FTS = the in-memory live
+        // index — the MVCC snapshot semantics do NOT apply to the FTS answers
+        // (the disclosure).
         final java.util.Collection<io.github.xdstorage.fts.XdStorageStringTermsHit> hits =
-                ftsManager.find(cl, searchText, limit, requireAllTerms, transaction);
+                ftsManager.find(cl, indexName, searchText, limit, requireAllTerms, transaction);
         final java.util.List<io.github.xdstorage.fts.XdStorageStringTermsHit> out =
                 new java.util.ArrayList<>();
         for (final io.github.xdstorage.fts.XdStorageStringTermsHit hit : hits) {

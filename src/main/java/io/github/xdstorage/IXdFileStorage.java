@@ -153,7 +153,9 @@ public interface IXdFileStorage extends IXdStorage {
      *
      * @param <T>       the entity class
      * @param cl        the entity class
-     * @param indexName the {@code indexName} of one of the class's declared search indexes
+     * @param indexName the {@code index} name of the class's {@code @XdStorageFullTextSearchField}
+     *                  fields to scope the answers (a hit stays only when the document matches in
+     *                  a field of that index); null/blank = all the indexes
      * @param searchText the searchable text
      * @return the matching objects, shaped by the query
      * @throws XdStorageException           when no transaction is bound to the thread, the
@@ -171,7 +173,9 @@ public interface IXdFileStorage extends IXdStorage {
      *
      * @param <T>         the entity class
      * @param cl          the entity class
-     * @param indexName   the {@code indexName} of one of the class's declared search indexes
+     * @param indexName   the {@code index} name of the class's {@code @XdStorageFullTextSearchField}
+     *                    fields to scope the answers (null/blank = all the indexes); the filter is
+     *                    query-time by the matched fields
      * @param searchText  the searchable text
      * @param transaction the transaction to read in (must be alive)
      * @return the matching objects, shaped by the query
@@ -184,23 +188,18 @@ public interface IXdFileStorage extends IXdStorage {
                            IXdStorageTransaction transaction) throws XdStorageException;
 
     /**
-     * Loads objects through a declared search index
-     * ({@code @XdStorageObjectSearchIndex}): the query's criteria evaluate against the
-     * index records; equality and the FP-1a range operators use the index tree when one
-     * applies and degrade to an indexed scan otherwise. The result honors the query's
-     * ORDER BY / LIMIT / OFFSET shaping; {@code count(cl, indexName, query)} answers the
-     * same matches without materializing them. Requires an open transaction — see
-     * {@link #save(Object)}.
+     * Full-text search scoped to a declared FTS index inside the current thread's
+     * transaction — see {@link #find(Class, String, String, int, boolean,
+     * IXdStorageTransaction)}.
      *
      * @param <T>       the entity class
      * @param cl        the entity class
-     * @param indexName the {@code indexName} of one of the class's declared search indexes
+     * @param indexName the {@code index} name of the class's {@code @XdStorageFullTextSearchField}
+     *                  fields to scope the answers (null/blank = all the indexes)
      * @param searchText the searchable text
      * @return the matching objects, shaped by the query
-     * @throws XdStorageException           when no transaction is bound to the thread, the
-     *                                      class/index pair is unknown, or a criterion is
-     *                                      malformed (e.g. a non-{@code Comparable} range
-     *                                      comparison — mixed types fail loudly)
+     * @throws XdStorageException           when no transaction is bound to the thread or
+     *                                      the class/index pair is unknown
      * @throws XdStorageException on a storage-level I/O failure
      */
     <T> Collection<XdStorageStringTermsHit> find(Class<T> cl, String indexName, String searchText, int limit,
@@ -212,7 +211,9 @@ public interface IXdFileStorage extends IXdStorage {
      *
      * @param <T>         the entity class
      * @param cl          the entity class
-     * @param indexName   the {@code indexName} of one of the class's declared search indexes
+     * @param indexName   the {@code index} name of the class's {@code @XdStorageFullTextSearchField}
+     *                    fields to scope the answers (a hit stays only when the document matches in
+     *                    a field of that index); null/blank = all the indexes
      * @param searchText  the searchable text
      * @param transaction the transaction to read in (must be alive)
      * @return the matching objects, shaped by the query

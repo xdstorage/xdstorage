@@ -47,13 +47,28 @@ public class XdStorageFullTextSearchManager {
     public List<XdStorageStringTermsHit> find(final Class<?> cl, final String searchText,
             final int limit, final boolean requireAllTerms, final IXdStorageTransaction transaction)
             throws XdStorageException {
+        return find(cl, null, searchText, limit, requireAllTerms, transaction);
+    }
+
+    /** The class- AND index-scoped search (2026-12-18 «FTS по конкретному индексу»):
+     *  indexName (the @XdStorageFullTextSearchField index attribute) keeps a hit only
+     *  when the document has a match in a field BELONGING to that index; null/blank =
+     *  all the indexes (the legacy behavior). Query-time filter over the resolved
+     *  documents — no catalogue-format change. */
+    public List<XdStorageStringTermsHit> find(final Class<?> cl, final String indexName,
+            final String searchText, final int limit, final boolean requireAllTerms,
+            final IXdStorageTransaction transaction) throws XdStorageException {
         final List<XdStorageStringTermsHit> hits = search(searchText, limit);
         final List<XdStorageStringTermsHit> out = new ArrayList<>();
+        final boolean scopeByIndex = indexName != null && !indexName.trim().isEmpty();
         final List<String> queryWords =
                 XdStorageFullTextAnalyzer.getInstance().analyze(searchText);
         for (final XdStorageStringTermsHit hit : hits) {
             if (cl != null && !cl.isInstance(hit.getObject())) {
                 continue;   // the class filter
+            }
+            if (scopeByIndex && !hitMatchesIndex(hit, indexName)) {
+                continue;   // the index filter: the match must live in the index's field
             }
             if (requireAllTerms && !hit.getWords().containsAll(queryWords)) {
                 continue;   // the strict AND: all the query roots must match
@@ -64,6 +79,23 @@ public class XdStorageFullTextSearchManager {
             }
         }
         return out;
+    }
+
+    /** true when the hit's matched fields intersect the named index's fields of the
+     *  hit's own class. The class metadata = cached by the registry (cheap per hit). */
+    private static boolean hitMatchesIndex(final XdStorageStringTermsHit hit, final String indexName) {
+        if (hit.getObject() == null) {
+            return false;
+        }
+        final XdStorageClassInfo hitInfo = XdStorageObjectUtils.getClassInfo(
+                XdStorageObjectUtils.getEntityClass(hit.getObject().getClass()));
+        for (final XdStorageObjectField field : hitInfo.getFtsFields().values()) {
+            if (indexName.equals(field.getFieldInfo().getFtsIndexName())
+                    && hit.getMatchedFields().contains(field.getName())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The flat root lookup per query stem. The MVCC-consistent document loads;
@@ -212,9 +244,11 @@ public class XdStorageFullTextSearchManager {
             }
         }
         hit.setWordCounts(counts);
-        // phase-2: THE BEST-FIELD attribution — where did the matches land
+        // phase-2: THE BEST-FIELD attribution — where did the matches land;
+        // THE INDEX SCOPE: every field with a match lands in matchedFields
         int bestCount = -1;
         String bestField = null;
+        final java.util.Set<String> matchedFields = new java.util.LinkedHashSet<>();
         for (final XdStorageObjectField field : clInfo.getFtsFields().values()) {
             final Object fieldValue = field.get(document);   // the Object: the collection fields!
             if (fieldValue == null) {
@@ -226,12 +260,16 @@ public class XdStorageFullTextSearchManager {
                     fieldCount += countForm(String.valueOf(fieldValue), form);
                 }
             }
+            if (fieldCount > 0) {
+                matchedFields.add(field.getName());
+            }
             if (fieldCount > bestCount) {
                 bestCount = fieldCount;
                 bestField = field.getName();
             }
         }
         hit.setField(bestField);
+        hit.setMatchedFields(matchedFields);
         // the sentences: the matched-form sentences, deduped, capped at 5
         final java.util.Set<String> sentences = new java.util.LinkedHashSet<>();
         for (final String text : texts) {

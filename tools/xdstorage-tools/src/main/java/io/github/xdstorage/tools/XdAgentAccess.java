@@ -135,16 +135,19 @@ public final class XdAgentAccess {
 
     /** 47 FTS: the ranked full-text search over the class's
      * {@code @XdStorageFullTextSearchField} fields (the trie, the OR default;
-     * requireAllTerms = the strict AND). Read-only: the tx rolls back. */
+     * requireAllTerms = the strict AND; indexName = the FTS-index scope — the hit
+     * stays only when the document matches in a field of that index, null = all).
+     * Read-only: the tx rolls back. */
     public static Map<String, Object> fullTextSearch(final IXdFileStorage storage, final String folder,
-                                                     final String className, final String queryText,
+                                                     final String className, final String indexName,
+                                                     final String queryText,
                                                      final int limit, final boolean requireAllTerms) {
         try {
             final Class<?> cl = trustedClass(folder, className);
             final IXdStorageTransaction tx = storage.beginTransaction();
             try {
                 final java.util.Collection<io.github.xdstorage.fts.XdStorageStringTermsHit> hits =
-                        storage.find(cl, null, queryText, limit, requireAllTerms, tx);
+                        storage.find(cl, indexName, queryText, limit, requireAllTerms, tx);
                 final List<Map<String, Object>> out = new ArrayList<>();
                 for (final io.github.xdstorage.fts.XdStorageStringTermsHit hit : hits) {
                     // v3 «карточка знаний» (the maintainer's format): the id, the title,
@@ -166,6 +169,8 @@ public final class XdAgentAccess {
                 final Map<String, Object> answer = new HashMap<>();
                 answer.put("class", className);
                 answer.put("query", queryText);
+                answer.put("index", indexName != null && !indexName.trim().isEmpty()
+                        ? indexName : "all");
                 answer.put("mode", requireAllTerms ? "and" : "or");
                 answer.put("total", Long.valueOf(out.size()));
                 answer.put("hits", out);

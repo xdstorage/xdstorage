@@ -216,21 +216,25 @@ public final class XdShell {
                         return;
                     }
                     if (words.size() < 2) {
-                        out.add("usage: ft <terms...> [--and]"
+                        out.add("usage: ft <terms...> [--and] [--index=<fts-index>]"
                                 + (useContext == null ? "" : "   (the context: "
                                 + useContext.getSimpleName() + ")"));
                     } else {
                         final List<String> terms = new java.util.ArrayList<>();
                         boolean andMode = false;
+                        String indexName = null;
                         for (final String w : words.subList(1, words.size())) {
                             if ("--and".equalsIgnoreCase(w)) {
                                 andMode = true;
+                            } else if (w.toLowerCase(java.util.Locale.ENGLISH)
+                                    .startsWith("--index=")) {
+                                indexName = w.substring("--index=".length());
                             } else {
                                 terms.add(w);
                             }
                         }
                         if (useContext != null) {
-                            fts(useContext, String.join(" ", terms), andMode, out);
+                            fts(useContext, String.join(" ", terms), andMode, indexName, out);
                         } else {
                             out.add("no context — use: use <Class> (the full-text search runs"
                                     + " over the context's class)");
@@ -287,16 +291,18 @@ public final class XdShell {
         }
 
         /** 47 FTS: the ranked full-text search over the context class (the tx-free
-         *  read pattern: begin, search, rollback). */
+         *  read pattern: begin, search, rollback); indexName = the FTS-index scope
+         *  (null = all the indexes). */
         private void fts(final Class<?> cl, final String query, final boolean andMode,
-                final List<String> out) {
+                final String indexName, final List<String> out) {
             try {
                 final IXdStorageTransaction tx = storage.beginTransaction();
                 try {
                     final java.util.Collection<io.github.xdstorage.fts.XdStorageStringTermsHit> hits =
-                            storage.find(cl, null, query, 30, andMode, tx);
-                    out.add("ft '" + query + "'" + (andMode ? " [and]" : "") + " → " + hits.size()
-                            + " hit(s):");
+                            storage.find(cl, indexName, query, 30, andMode, tx);
+                    out.add("ft '" + query + "'" + (andMode ? " [and]" : "")
+                            + (indexName == null ? "" : " [index=" + indexName + "]")
+                            + " → " + hits.size() + " hit(s):");
                     for (final io.github.xdstorage.fts.XdStorageStringTermsHit hit : hits) {
                         final StringBuilder card = new StringBuilder("  id=" + hit.getObjectId());
                         if (hit.getTitle() != null) {
