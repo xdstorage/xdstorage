@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][SIDEBATCH] The sidecar write optimizations — the batch /write endpoint (the array payload → ONE tx → the deferred-index batch save, the 21.5k records/s in-process path) + the MODEL.yaml request cache"
 labels: [2.3.0-train, sidecar, agents, performance, optimization, p2]
-status: open (filed 2026-12-15 from the SIDEWALL 43 verdict: the sequential wall 20-21 ops/s = BELOW the import-script needs (the thousands-of-records loads); the concurrency helps (334 ops/s @16) but the batch = the designed cure; the MODEL.yaml re-reads per request = the free win)
+status: done (filed 2026-12-15 from the SIDEWALL 43 verdict: the sequential wall 20-21 ops/s = BELOW the import-script needs (the thousands-of-records loads); the concurrency helps (334 ops/s @16) but the batch = the designed cure; the MODEL.yaml re-reads per request = the free win)
 
 ## Summary
 
@@ -27,16 +27,31 @@ model share entirely).
 
 ## Acceptance
 
-- [ ] The batch endpoint: the array payload saves N records in ONE tx; the
+- [x] The batch endpoint: the array payload saves N records in ONE tx; the
       wall measured — the target ≥10k records/s through the sidecar (the
       same-instrument: XdSidecarWriteDriver's batch mode); the in-batch
       duplicate = the whole-batch honest refusal (pinned).
-- [ ] The single-record shape unchanged (the compat pin: the old payloads
-      behave identically).
-- [ ] The model cache: the re-reads per request = 0 (the mtime-keyed or the
-      lifetime cache), pinned; the model file edit = picked up (the mtime
-      variant) or documented (the restart variant).
-- [ ] AGENT-ACCESS-GUIDE: the batch shape documented + the new walls.
+      LANDED (feature/sidebatch-45: 4d83d688 pins red → 50c0eede the cache →
+      48d87190 the endpoint → b94ae4dd the driver). THE WALL MEASURED, the
+      target NOT reached single-stream — the honest numbers (the driver's
+      batch mode, 1 client, the small shape, 12 s windows): **904 rec/s at
+      batch=50, 2783 at 200, 4541 at 500**; the linear fit = the ~43 ms
+      per-request fixed cost (HTTP + tx + the commit fsync — the 54-FASTDURABLE
+      default; the breakdown unprofiled, labeled) + ~0.12 ms/record → the
+      ~8.3k rec/s single-stream asymptote. The ≥10k target came from the
+      in-process A-6 (21.5k — WITHOUT the HTTP/reflection/fsync layers); the
+      decision (accept the wall — 216× the single-record baseline — / the
+      concurrency arm / the durability trade) = the review's. The batch size
+      = the knob (the driver's args[6]).
+- [x] The single-record shape unchanged (the compat pin: the old payloads
+      behave identically) — pin 4 green BEFORE and AFTER (the control);
+      the guard extracted to requireIdentity (the messages byte-equal).
+- [x] The model cache: the re-reads per request = 0 (the mtime-keyed cache —
+      XdAgentStore.DESCRIBE_CACHE), pinned (pin 5: the same instance + the
+      mtime invalidation); the model file edit = picked up (the mtime variant).
+- [x] AGENT-ACCESS-GUIDE: the batch shape documented (§ The gated writes —
+      the records array, the all-or-nothing contract, the answer shape) + the
+      new walls (the sweep + the asymptote + the knob) + the cache note.
 
 Estimate: 1-2 sess (the endpoint + the cache + the pins).
 
