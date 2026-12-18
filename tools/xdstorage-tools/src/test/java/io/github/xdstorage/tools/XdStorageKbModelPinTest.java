@@ -206,4 +206,26 @@ public class XdStorageKbModelPinTest {
             storage.shutdown();
         }
     }
+
+    @Test
+    public void ftsIndexNameScopesKbGraphs() throws Exception {
+        // 58 FTIDXSCOPE over the KB model: the named FTS indexes (task-index /
+        // document-index) are real scopes now — the first live client of the feature
+        seedAndClose();
+        final IXdFileStorage storage = open();
+        try {
+            final IXdStorageTransaction readTx = storage.beginTransaction(60_000L);
+            assertEquals(1, storage.find(TaskParagraphEntry.class, "task-index", BODY_WORD, 10, false, readTx)
+                    .size(), "the task-index scope keeps the task paragraph body");
+            assertEquals(0, storage.find(TaskParagraphEntry.class, "document-index", BODY_WORD, 10, false, readTx)
+                    .size(), "the task body word does not leak into the document-index scope");
+            assertEquals(1, storage.find(DocumentParagraphEntry.class, "document-index", DOC_BODY_WORD, 10, false, readTx)
+                    .size(), "the document-index scope keeps the document paragraph body");
+            assertEquals(0, storage.find(DocumentParagraphEntry.class, "task-index", DOC_BODY_WORD, 10, false, readTx)
+                    .size(), "the doc body word does not leak into the task-index scope");
+            storage.rollbackTransaction(readTx);
+        } finally {
+            storage.shutdown();
+        }
+    }
 }
