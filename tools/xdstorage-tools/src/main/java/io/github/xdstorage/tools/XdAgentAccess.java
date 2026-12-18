@@ -472,19 +472,9 @@ public final class XdAgentAccess {
                 // own: their identity = the from/to slug PAIR (the class-blind guard
                 // blocked the legitimate edge saves — found live 2026-12-14 when the
                 // task-graph projection re-imported a new edge).
-                final boolean taskLink = "TaskLink".equals(cl.getSimpleName());
-                final boolean identityPresent = taskLink
-                        ? (fields != null && fields.containsKey("fromSlug") && fields.containsKey("toSlug"))
-                        : (fields != null && (fields.containsKey("slug") || fields.containsKey("title")));
-                if (fields == null || fields.isEmpty() || !identityPresent) {
-                    throw new IllegalArgumentException(taskLink
-                            ? "the TaskLink save needs the fields wrapper with the fromSlug and toSlug"
-                              + " pair — the empty/flat payload refuses: {\"op\":\"save\",\"fields\":"
-                              + "{\"fromSlug\":..., \"toSlug\":..., ...}}"
-                            : "the save needs the fields wrapper"
-                            + " with at least the slug (or title) — the empty/flat payload"
-                            + " refuses: {\"op\":\"save\",\"fields\":{\"slug\":..., ...}}");
-                }
+                // the guard body moved to the shared requireIdentity (SIDEBATCH 45:
+                // the batch path rides the SAME per-record guard, the messages byte-equal)
+                requireIdentity(cl, fields);
                 final Object record = cl.getDeclaredConstructor().newInstance();
                 applyFields(cl, record, fields);
                 // THE EXPLICIT-ID HONORING (the storage-engineer's report, 2026-12-17):
@@ -545,6 +535,105 @@ public final class XdAgentAccess {
                 // the commit path already closed it
             }
             throw writeFailure;
+        }
+    }
+
+    /**
+     * SIDEBATCH 45: the batch save — the WHOLE records array = ONE engine
+     * transaction through the deferred-index batch save (the A-6 path, docs/tasks/
+     * 2.3.0/12: the data lands, the search indexes build ONCE for the batch — the
+     * per-index lock hoisted out of the loop). THE ALL-OR-NOTHING CONTRACT: the
+     * whole batch commits or the whole batch refuses (the engine's deferred-mode
+     * granularity — an in-batch unique duplicate vetoes ALL, the honest refusal
+     * names the index and the value). The single-record shape stays in
+     * {@link #write}; the per-record identity guard = the single path's rules.
+     *
+     * @param records one field-name → value map per record (an optional "id" key
+     *                honors the explicit id like the single path's id param)
+     * @return the result map (the ok, the op, the class, the saved, the ids, the tookMs)
+     */
+    public static Map<String, Object> writeBatch(final IXdFileStorage storage, final String folder,
+                                                 final String className,
+                                                 final List<Map<String, Object>> records) {
+        try {
+            return writeBatchChecked(storage, folder, className, records);
+        } catch (final Exception failure) {
+            throw asRuntime(failure);
+        }
+    }
+
+    private static Map<String, Object> writeBatchChecked(final IXdFileStorage storage, final String folder,
+                                                         final String className,
+                                                         final List<Map<String, Object>> records)
+            throws Exception {
+        final Class<?> cl = trustedClass(folder, className);
+        if (records == null || records.isEmpty()) {
+            throw new IllegalArgumentException("the batch needs a non-empty 'records' array");
+        }
+        final long started = System.nanoTime();
+        final List<Object> built = new ArrayList<Object>(records.size());
+        final IXdStorageTransaction tx = storage.beginTransaction();
+        try {
+            for (int i = 0; i < records.size(); i++) {
+                final Map<String, Object> fields = records.get(i);
+                // the per-record identity guard (the single path's rules, the same
+                // messages) — a flat/empty record refuses the WHOLE batch loudly
+                requireIdentity(cl, fields);
+                final Object record = cl.getDeclaredConstructor().newInstance();
+                applyFields(cl, record, fields);
+                built.add(record);
+            }
+            storage.save(built, tx, true);
+            storage.commitTransaction(tx);
+            final List<Object> ids = new ArrayList<Object>(built.size());
+            for (final Object record : built) {
+                ids.add(readId(cl, record));
+            }
+            final long tookMs = (System.nanoTime() - started) / 1_000_000L;
+            // THE BATCH AUDIT: one line per batch naming the count (the prompt's shape)
+            System.err.println("[agent-write] batch save: " + built.size() + " records of "
+                    + className + " (" + tookMs + "ms)");
+            final Map<String, Object> answer = new HashMap<>();
+            answer.put("ok", Boolean.TRUE);
+            answer.put("op", "save");
+            answer.put("class", className);
+            answer.put("saved", Integer.valueOf(built.size()));
+            answer.put("ids", ids);
+            answer.put("tookMs", Long.valueOf(tookMs));
+            return answer;
+        } catch (final Exception batchFailure) {
+            try {
+                storage.rollbackTransaction(tx);
+            } catch (final RuntimeException alreadyRolledBack) {
+                // the commit path already closed it
+            }
+            throw batchFailure;
+        }
+    }
+
+    /**
+     * THE EMPTY-SAVE GUARD (the shared identity contract): a flat/empty payload
+     * (the model omitting the fields wrapper) silently created slug-less empty
+     * records — refuse loudly instead; the caller re-sends with the fields wrapper.
+     * The identity contract is PER CLASS: the notes carry the slug (or the title),
+     * the tasks the slug — and the LINKS have no slug of their own: their identity
+     * = the from/to slug PAIR (the class-blind guard blocked the legitimate edge
+     * saves — found live 2026-12-14 when the task-graph projection re-imported a
+     * new edge). The batch path (SIDEBATCH 45) rides the same guard per record.
+     */
+    private static void requireIdentity(final Class<?> cl, final Map<String, Object> fields) {
+        final boolean taskLink = "TaskLink".equals(cl.getSimpleName());
+        final boolean identityPresent = taskLink
+                ? (fields != null && fields.containsKey("fromSlug") && fields.containsKey("toSlug"))
+                : (fields != null && (fields.containsKey("slug") || fields.containsKey("title")));
+        if (fields == null || fields.isEmpty() || !identityPresent) {
+            throw new IllegalArgumentException(taskLink
+                    ? "the TaskLink save needs the fields wrapper with the fromSlug and toSlug"
+                      + " pair — the empty/flat payload refuses: {\"op\":\"save\",\"fields\":"
+                      + "{\"fromSlug\":..., \"toSlug\":..., ...}}"
+                    : "the save needs the fields wrapper"
+                    + " with at least the slug (or title) — the empty/flat payload"
+                    + " refuses: {\"op\":\"save\",\"fields\":{\"slug\":..., ...}}");
         }
     }
 
