@@ -580,10 +580,10 @@ public final class XdMcp {
                 }
                 case "memory_read": {
                     if (a.get("id") != null) {
-                        return "/doc-read?id=" + java.net.URLEncoder.encode(
+                        return "/document?id=" + java.net.URLEncoder.encode(
                                 String.valueOf(a.get("id")), java.nio.charset.StandardCharsets.UTF_8);
                     }
-                    return "/doc-read?slug=" + java.net.URLEncoder.encode(
+                    return "/document?slug=" + java.net.URLEncoder.encode(
                             String.valueOf(a.get("slug")), java.nio.charset.StandardCharsets.UTF_8);
                 }
                 case "memory_recent":

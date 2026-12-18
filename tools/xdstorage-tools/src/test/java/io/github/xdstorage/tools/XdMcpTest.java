@@ -501,7 +501,7 @@ public class XdMcpTest {
             writePayload.put("author", "test");
             writePayload.put("tags", "fresh-tag");
             final java.net.HttpURLConnection conn = (java.net.HttpURLConnection)
-                    new java.net.URL("http://127.0.0.1:" + seatPort + "/doc-write").openConnection();
+                    new java.net.URL("http://127.0.0.1:" + seatPort + "/document").openConnection();
             conn.setRequestMethod("POST");
             conn.setDoOutput(true);
             conn.setRequestProperty("Content-Type", "application/json");

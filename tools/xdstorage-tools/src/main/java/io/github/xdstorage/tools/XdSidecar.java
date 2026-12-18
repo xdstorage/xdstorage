@@ -352,7 +352,7 @@ public final class XdSidecar {
                         reply = error("the 'id' must be a number, got: " + id);
                     }
                 }
-            } else if ("/doc-read".equals(path)) {
+            } else if ("/document".equals(path) && !"POST".equals(method)) {
                 // 60-KBMCP: THE DEEP READ — the document by slug/id with the paragraphs
                 // hydrated (the shallow renders = the paragraph shells, the deep = the
                 // title+body maps; the body rides the answer deliberately).
@@ -360,14 +360,16 @@ public final class XdSidecar {
                 final String id = params.get("id");
                 if (slug == null && id == null) {
                     status = 400;
-                    reply = error("/doc-read needs slug or id");
+                    reply = error("/document needs slug or id (GET = the deep read)");
                 } else {
                     reply = XdAgentStore.toJson(XdKbOps.readDocument(storage, folder, slug,
                             id == null ? null : Long.valueOf(id.trim())));
                 }
-            } else if ("/doc-write".equals(path) || "/kb-link".equals(path) || "/kb-accept".equals(path)) {
+            } else if ("/document".equals(path) || "/link".equals(path) || "/acceptance".equals(path)) {
                 // 60-KBMCP: the KB write verbs — the gated POSTs (the twins of the
                 // memory_write / memory_link_add / memory_acceptance MCP tools).
+                // POST /document = the create; POST /link = the edge; POST
+                // /acceptance = the checklist op {op: add|toggle, ...}.
                 if (!writeUnlocked) {
                     status = 403;
                     reply = error("the write surface is locked — restart the sidecar with --write");
@@ -376,9 +378,9 @@ public final class XdSidecar {
                     reply = error("POST only");
                 } else {
                     final Map<String, Object> body = readBody(exchange);
-                    if ("/doc-write".equals(path)) {
+                    if ("/document".equals(path)) {
                         reply = XdAgentStore.toJson(XdKbOps.docWrite(storage, folder, body));
-                    } else if ("/kb-link".equals(path)) {
+                    } else if ("/link".equals(path)) {
                         reply = XdAgentStore.toJson(XdKbOps.linkAdd(storage, folder, body));
                     } else {
                         reply = XdAgentStore.toJson(XdKbOps.acceptance(storage, folder, body));

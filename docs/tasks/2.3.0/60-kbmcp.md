@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][KBMCP] Ретаргет memory_* семейства на KB-модель + эргономичные глаголы (memory_write / memory_update / memory_link_add / memory_acceptance) + сайдкар-близнецы"
 labels: [2.3.0-train, P0, kb, mcp, agent-surface]
-status: done (2026-12-18: пины 14/0 (XdKbMcpPinTest 2/0 + XdMcpTest 12/0), tools estate 73/0/0, живой смоук на ~/xdstore-kb — doc-write/doc-read/kb-link/бэклинки работают, авто-id продолжил мигрированную последовательность)
+status: done (2026-12-18: пины 14/0 (XdKbMcpPinTest 2/0 + XdMcpTest 12/0), tools estate 73/0/0, живой смоук на ~/xdstore-kb — POST /document, GET /document, POST /link, бэклинки работают, авто-id продолжил мигрированную последовательность)
 
 ## Summary
 
@@ -20,7 +20,7 @@ status: done (2026-12-18: пины 14/0 (XdKbMcpPinTest 2/0 + XdMcpTest 12/0), t
   криптики trust-gate);
 - memory_tasks → model.TaskEntry (suffix-match trustedClass), memory_links →
   TaskLinkEntry;
-- relay-маппинг (proxy-режим) — новые URL: /doc-read, классы в строках.
+- relay-маппинг (proxy-режим) — новые URL: /document, классы в строках.
 
 ## Новые глаголы (gated)
 
@@ -34,8 +34,9 @@ status: done (2026-12-18: пины 14/0 (XdKbMcpPinTest 2/0 + XdMcpTest 12/0), t
   (дефолты DOC + RELATES_TO по контракту LinkKind; identity = пара from/to);
 - **memory_acceptance** {op:add|toggle, slug, criteria?|index+done} — чек-лист
   задачи как данные;
-- сайдкар-близнецы: /doc-read (GET), /doc-write, /kb-link, /kb-accept (POST,
-  gated).
+- сайдкар-близнецы: GET /document (deep read), POST /document (create),
+  POST /link, POST /acceptance (gated) — переименованы из криптичных kb-*/
+  doc-* по указанию владельца (2026-12-18, вечерний раунд).
 
 ## Сопутствующие фиксы
 
@@ -54,9 +55,9 @@ status: done (2026-12-18: пины 14/0 (XdKbMcpPinTest 2/0 + XdMcpTest 12/0), t
 - [x] Пины: XdKbMcpPinTest 2/0 (полный цикл write→deep read→update→backlinks→
       acceptance + gate на новых глаголах), XdMcpTest 12/0 (ретаргнут)
 - [x] Tools estate 73/0/0 (fork-per-class)
-- [x] Живой смоук на ~/xdstore-kb: /doc-write id=85 (авто-id продолжил
-      мигрированную последовательность — head-scan контракт), /doc-read с
-      параграфами, /kb-link id=601, бэклинки count=1
+- [x] Живой смоук на ~/xdstore-kb: POST /document id=85 (авто-id продолжил
+      мигрированную последовательность — head-scan контракт), GET /document с
+      параграфами, POST /link id=601, бэклинки count=1
 - [x] MCP initialize через мост :9901/mcp — xdstorage-mcp 2.3.0
 
 Estimate: 1 sess.
