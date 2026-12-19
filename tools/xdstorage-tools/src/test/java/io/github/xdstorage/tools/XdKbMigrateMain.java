@@ -46,7 +46,7 @@ import java.util.List;
  * folder guard aborts when the target data/model.* exists.
  *
  * <p>Run: java -cp &lt;the tools test classpath&gt; XdKbMigrateMain
- * /home/evgeny/xdstore-memory /home/evgeny/xdstore-kb</p>
+ * <source-base> /home/evgeny/xdstore-kb</p>
  */
 public final class XdKbMigrateMain {
 

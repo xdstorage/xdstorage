@@ -243,7 +243,7 @@ and write the same base — no seat races, no second writer:
   ```json
   {"mcpServers": {"xdstorage-memory": {
       "command": "/home/evgeny/Java/projects/xdstore/scripts/xdmcp.sh",
-      "args": ["memory", "/home/evgeny/xdstore-memory", "--write"]}}}
+      "args": ["memory", "/home/evgeny/xdstore-kb", "--write"]}}}
   ```
   The server mounts the base read-only and relays `storage_write`/`memory_update` to
   the seat-holder's gated `POST /write` — the same audit, the same trust gate.
@@ -346,8 +346,8 @@ route, the conventions and the honest pitfalls; this section = the short form.
 
 The HTTP twins (the scripts): `GET /document` (the deep read), `POST /document`,
 `POST /link`, `POST /acceptance` — the same verbs over the sidecar. The legacy
-flat-note world (MemoryEntry, the old `~/xdstore-memory` folder) = the archive:
-read-only history, no writes.
+flat-note world (MemoryEntry) = superseded: the notes live as the documents
+(the migrated legacy ids ≤ 1806, type NOTE); no legacy base remains.
 
 ## The MCP reference
 

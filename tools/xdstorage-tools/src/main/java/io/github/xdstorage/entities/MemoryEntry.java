@@ -14,7 +14,7 @@ import java.util.List;
  * 2026-12-14: the model goes with the sidecar and xdstorage-tools, no classpath
  * juggling, no seed dance, no trust-gate surprises for the MCP clients).
  *
- * <p>One entry of the agents' shared knowledge base (/home/evgeny/xdstore-memory
+ * <p>One entry of the agents' shared knowledge base (/home/evgeny/xdstore-kb
  * by default): the slug (the unique handle), the description (the recall hook),
  * the type, the markdown body, the [[links]] — plus the tags (the indexed
  * orientation) and the write provenance (the author, the stamps) for the
