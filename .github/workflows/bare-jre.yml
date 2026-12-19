@@ -19,6 +19,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Install the engine into the local .m2 (the tools resolve it as a dependency)
+        run: mvn -B clean install -DskipTests
       - name: Package the tools jar (wrappers generated at prepare-package)
         run: mvn -B -f tools/xdstorage-tools clean package -DskipTests
       - name: Upload the artifact
