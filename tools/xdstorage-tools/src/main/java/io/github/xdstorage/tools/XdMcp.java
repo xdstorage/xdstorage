@@ -326,6 +326,40 @@ public final class XdMcp {
             // AS OF ITS OPEN (the stale reads made the agents conclude «the memory is
             // broken» while their writes landed safely behind the relay). The
             // seat-holder = always fresh.
+            // THE KB WRITE-VERB RELAY (2026-12-20, the UX-probe finding): the four gated
+            // KB verbs in the bridge mode relay to the seat's KB routes — the same
+            // freshness contract as the reads (the agent's mount is read-only; the
+            // writes belong to the seat). Without this the new verbs hit the local
+            // MULTIREAD mount and refuse («the writes belong to the writer process»).
+            if (writeProxyUrl != null && !writeProxyUrl.isEmpty()
+                    && ("memory_write".equals(name) || "memory_link_add".equals(name)
+                    || "memory_acceptance".equals(name) || "memory_update".equals(name))) {
+                final String base = writeProxyUrl.endsWith("/write")
+                        ? writeProxyUrl.substring(0, writeProxyUrl.length() - "/write".length())
+                        : writeProxyUrl;
+                final String route = "memory_write".equals(name) ? "/document"
+                        : "memory_link_add".equals(name) ? "/link"
+                        : "memory_update".equals(name) ? "/doc-update" : "/acceptance";
+                try {
+                    final String seatAnswer = seatPost(base + route, arguments);
+                    final Map<String, Object> contentItem = new HashMap<>();
+                    contentItem.put("type", "text");
+                    contentItem.put("text", seatAnswer);
+                    final Map<String, Object> result = new HashMap<>();
+                    result.put("content", java.util.Collections.singletonList(contentItem));
+                    return result;
+                } catch (final Exception relayFailure) {
+                    final Map<String, Object> errItem = new HashMap<>();
+                    errItem.put("type", "text");
+                    errItem.put("text", "the KB write relay failed (" + relayFailure.getMessage()
+                            + ") — the local mount answer follows");
+                    final Map<String, Object> result = new HashMap<>();
+                    result.put("content", java.util.Collections.singletonList(errItem));
+                    result.put("isError", Boolean.TRUE);
+                    return result;
+                }
+            }
+
             if (writeProxyUrl != null && !writeProxyUrl.isEmpty() && name.startsWith("memory_")
                     && !"memory_update".equals(name) && !"memory_write".equals(name)
                     && !"memory_link_add".equals(name) && !"memory_acceptance".equals(name)) {
@@ -626,6 +660,32 @@ public final class XdMcp {
             }
             q.append('&').append(name).append('=').append(java.net.URLEncoder.encode(
                     String.valueOf(value), java.nio.charset.StandardCharsets.UTF_8));
+        }
+
+        /** The JSON POST to the seat (the KB write verbs' relay carrier). */
+        private String seatPost(final String url, final Map<String, Object> payload) throws Exception {
+            final java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            c.setRequestMethod("POST");
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/json");
+            c.setConnectTimeout(5000);
+            c.setReadTimeout(120_000);
+            try (final java.io.OutputStream os = c.getOutputStream()) {
+                os.write(io.github.xdstorage.agent.XdAgentStore.toJson(payload)
+                        .getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            }
+            final int code = c.getResponseCode();
+            final java.io.InputStream stream = code >= 400 ? c.getErrorStream() : c.getInputStream();
+            final java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+            final byte[] bufBytes = new byte[8192];
+            for (int read; (read = stream.read(bufBytes)) > 0; ) {
+                buf.write(bufBytes, 0, read);
+            }
+            final String body = buf.toString("UTF-8");
+            if (code >= 400) {
+                throw new IllegalStateException("HTTP " + code + ": " + body);
+            }
+            return body;
         }
 
         /** The simple GET: the body text, any non-2xx = the exception with the body. */

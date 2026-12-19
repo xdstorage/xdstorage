@@ -365,6 +365,22 @@ public final class XdSidecar {
                     reply = XdAgentStore.toJson(XdKbOps.readDocument(storage, folder, slug,
                             id == null ? null : Long.valueOf(id.trim())));
                 }
+            } else if ("/doc-update".equals(path)) {
+                // 60-KBMCP: THE SEMANTIC UPDATE (memory_update's twin) — the append to
+                // the last paragraph + the labels; the seat-side route for the bridge.
+                if (!writeUnlocked) {
+                    status = 403;
+                    reply = error("the write surface is locked — restart the sidecar with --write");
+                } else if (!"POST".equals(method)) {
+                    status = 405;
+                    reply = error("POST only");
+                } else {
+                    final Map<String, Object> body = readBody(exchange);
+                    reply = XdAgentStore.toJson(XdKbOps.docUpdate(storage, folder,
+                            String.valueOf(body.getOrDefault("slug", "")),
+                            body.get("append_body") == null ? null : String.valueOf(body.get("append_body")),
+                            body.get("add_labels") == null ? null : String.valueOf(body.get("add_labels"))));
+                }
             } else if ("/document".equals(path) || "/link".equals(path) || "/acceptance".equals(path)) {
                 // 60-KBMCP: the KB write verbs — the gated POSTs (the twins of the
                 // memory_write / memory_link_add / memory_acceptance MCP tools).
