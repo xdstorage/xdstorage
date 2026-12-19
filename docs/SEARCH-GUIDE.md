@@ -1,5 +1,20 @@
 # XdStorage — the search engine guide
 
+## Contents
+
+- [1. The mental model](#1-the-mental-model)
+- [2. The plumbing every example uses](#2-the-plumbing-every-example-uses)
+- [3. The query reference](#3-the-query-reference)
+- [4. The type × criteria matrix — what each answer means](#4-the-type-criteria-matrix-what-each-answer-means)
+- [5. Searching through children](#5-searching-through-children)
+- [6. The enum semantics — read this before indexing an enum](#6-the-enum-semantics-read-this-before-indexing-an-enum)
+- [7. Null values](#7-null-values)
+- [8. The MVCC posture — what a concurrent find may include](#8-the-mvcc-posture-what-a-concurrent-find-may-include)
+- [9. The lifecycle recipes](#9-the-lifecycle-recipes)
+- [10. The worked example — the task manager, end to end](#10-the-worked-example-the-task-manager-end-to-end)
+- [11. The sources — every claim's pin](#11-the-sources-every-claims-pin)
+
+
 How to **search** an XdStorage folder: declare an index, query it correctly, and know
 exactly what every answer means. The semantics documented here are **pinned** — every
 claim cites the test that pins it, and every code example in this guide runs in the
@@ -297,14 +312,14 @@ The matrix (every ✓ cell = the pinned parity with the brute-force filter;
 | **Numeric** (`Long`/`Integer`/`int`) | numeric match ✓ | numeric ✓ | **numeric** bounds; the inclusive/exclusive per-operator contract (§3.2) ✓ |
 | **String field, numeric-looking values** | the string form ✓; a numeric-typed bound **coerces** (the ladder's numeric pair) ✓ | the values' own form ✓ | the tree order is **still lexicographic** — the same-type rule outranks the look |
 | **enum** | ✓ both forms (the constant and its name) | ✓ both forms (ENUMBOUNDS [73](tasks/2.2.0/73-search-enum-bounds.md): the elements compare through the same ladder — the constants and the name strings serve alike) | the **plain forms refuse loudly** (the order unnamed — the message names the API forms); the explicit-order API serves (ENUMRANGE [2.3.0/01](tasks/2.3.0/01-enum-range-api.md)): `XdStorageEnumRange.byName(from, to)` = the name-alphabetical bounded walk, `.byOrdinal(from, to)` = the declaration-ordinal fetch-filter (the scan-shaped plan) — §6 |
-| **null-valued records** | the primary-field null keys sit IN the tree — the `EQUALS(null)` seek answers them (the found contract); the SECONDARY nulls are not carried (§7) | — | the explicit form = `XdStorageNullCriterion` (APPASKS A-5, [2.3.0/12](tasks/2.3.0/12-app-developer-asks.md)): **IS NULL = the honest `NULL_SCAN`** (the class scan — the index cannot see the null-keyed records), **IS NOT NULL over a declared field = the full index walk** — the `explain()` labels the plan; the child join: the absent copies ARE the null (§5) |
+| **null-valued records** | the primary-field null keys sit IN the tree — the `EQUALS(null)` seek answers them (the found contract); the SECONDARY nulls are not carried (§7) | — | the explicit form = `XdStorageNullCriterion` (APPASKS A-5, [2.3.0/12](tasks/2.3.0/12-app-developer-asks.md)): **IS NULL = the `NULL_SCAN`** (the class scan — the index cannot see the null-keyed records), **IS NOT NULL over a declared field = the full index walk** — the `explain()` labels the plan; the child join: the absent copies ARE the null (§5) |
 | **through a child** (`XdStorageChildCriterion`) | `EQUALS` (the deprecated `CONTAINS` alias) — the ladder compare, the SAME normalization as the primary path (§4): the enum ✓ both forms, the numeric ✓, the numeric-typed value coerces | ✓ (CHILDRANGE [2.3.0/02](tasks/2.3.0/02-child-range-in.md)): the ladder membership over the copies | ✓ (the same round): `GT`/`GTE`/`LT`/`LTE`/`BETWEEN` — the per-record filters over the flattened copies (§5: no child-side tree — the scan-shaped semantics; the null copies never pass; both BETWEEN ends inclusive; an enum pair orders by name) |
 
 The null criterion in code (the runner blocks verbatim):
 
 ```java
             // [guide: null-criterion]
-            // IS NULL = the honest scan: the records the index cannot see answer
+            // IS NULL = the scan: the records the index cannot see answer
             assertEquals(1, count(storage, Doc.class, "code_idx",
                     new io.github.xdstorage.search.query.XdStorageNullCriterion("code", false)),
                     "IS NULL reaches the null-valued records (the scan)");
@@ -348,13 +363,13 @@ The cross-type cells, both directions:
 ```java
 assertEquals(0, count(storage, Doc.class, "code_idx",
         new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, 12345L)),
-        "a numeric bound over word-shaped strings matches nothing — the honest empty");
+        "a numeric bound over word-shaped strings matches nothing — the empty");
 assertEquals(1, find(storage, Doc.class, "code_idx",
         new XdStoragePrimaryCriterion(IXdStorageCriterionOperator.EQUALS, "alpha-3")).size(),
         "the exact string match still serves after the numeric miss");
 ```
 
-A foreign-typed bound that shares no numeric form answers the **honest empty** — never
+A foreign-typed bound that shares no numeric form answers the **empty** — never
 an NPE, and the miss does not poison the subsequent seeks
 (`XdStorageMixedTypeSeekPinTest`, both file formats, task [39](tasks/2.2.0/39-multi-index-point-search.md)).
 The coercion direction:
@@ -476,7 +491,7 @@ The operator family expanded beyond EQUALS (CHILDRANGE
 [2.3.0/02](tasks/2.3.0/02-child-range-in.md)): `IN`, `GT`, `GTE`, `LT`, `LTE`,
 `BETWEEN` serve through the join — **the per-record filters over the flattened
 copies**. There is no child-side tree to walk, so the whole family is the
-scan-shaped semantics (labeled honestly by `explain()`: *«child filter over the
+scan-shaped semantics (labeled by `explain()`: *«child filter over the
 flattened copies — the scan, not a walk»*); the contracts mirror the primary range
 family exactly: a **null copy never passes**, a null bound and a foreign-type pair
 fail **loudly**, both `BETWEEN` ends are **inclusive**, `IN` demands a
@@ -660,7 +675,7 @@ the engine never guesses:
   constants of one enum class or two name strings, ONE form per range);
 - `XdStorageEnumRange.byOrdinal(from, to)` — the **declaration-ordinal order**
   (the enum's natural `compareTo`): a per-record fetch-filter over the
-  name-ordered walk — the scan-shaped plan, labeled honestly by `explain()`;
+  name-ordered walk — the scan-shaped plan, labeled by `explain()`;
   both bounds = two constants of ONE class.
 
 ```java
@@ -998,7 +1013,7 @@ The guide and the coverage matrix are two views of one truth. The pins, by claim
 | enum: EQUALS both forms; the name-alphabetical tree order | `XdStorageEnumCriterionReproTest.enumCriterionRepro_BothShapes` · [70](tasks/2.2.0/70-searchfixes.md) (the record) · the runner's `.enumEqualsAnswersBothForms` |
 | enum: IN-constants serve; IN-strings empty; RANGE not served (the loud string-bound refusal) | the runner `.enumRangeBoundsAreNotServed` (fresh) · filed: [73](tasks/2.2.0/73-search-enum-bounds.md) |
 | the mixed ladder: the same-type path → the numeric pair → the string fallback | `XdStorageSearchIndexKey.compareValues` (the 70 fix) · the runner `.numericFormMatchesAcrossTypes` |
-| the foreign-typed seek = the honest empty, both formats | `XdStorageMixedTypeSeekPinTest` (all three) · [39](tasks/2.2.0/39-multi-index-point-search.md) |
+| the foreign-typed seek = the empty, both formats | `XdStorageMixedTypeSeekPinTest` (all three) · [39](tasks/2.2.0/39-multi-index-point-search.md) |
 | null values skip the search, the load serves | `XdStorageSearchCoverageMatrixTest.nullIndexedValues_SkippedFromSearch_TheLoadsServe` |
 | the empty tree answers empty; the first record is indexed | `XdStorageSearchCoverageMatrixTest.emptyTree_FindAnswersEmpty` · the runner `.indexOnEmptyClassAnswersEmpty` |
 | the policies × lifecycle: update/delete no ghosts; the SingleObject contract; rollback; reopen | `XdStorageSearchPolicyLifecycleTest` (all four methods) |

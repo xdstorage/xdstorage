@@ -6,8 +6,8 @@ measured fresh (2026-12-06) on this box: **v2.1.5 (the last 2.1.x release) vs th
 + the tuning sweeps), the same JDK, the same mode, both sides gated on the quiet
 machine. Every historical number (the 2026-10/11 canonical estate, the W-4a
 deltas, the round A/B pairs, the bench220 driver walls) lives on
-[BENCHMARKS-HISTORY.md](BENCHMARKS-HISTORY.md) as ИСТОРИЧЕСКИЕ ДАННЫЕ / historical
-data — the honest BEFORE side of the claims.
+[BENCHMARKS-HISTORY.md](BENCHMARKS-HISTORY.md) as historical
+data — the BEFORE side of the claims.
 
 **From a number to a decision:** these figures reshaped as the adoption filter —
 the per-scale decision table and the boundaries — live in
@@ -47,7 +47,7 @@ the per-scale decision table and the boundaries — live in
 
 `XdStorageProfilingDriver <scenario> <N> 12` — one scenario per JVM, the 12s
 windows ×2 runs, the medians reported; the instrument POST-DATES the v2.1.5 tag —
-no v2.1.5 driver walls exist (recorded honestly; the driver walls are NOT
+no v2.1.5 driver walls exist (recorded; the driver walls are NOT
 head-to-head comparable and are kept on the 2.2.0 side only).
 
 ## The 10⁵/2·10⁵ walls (SWEET1E5, 2026-12-15)
@@ -71,7 +71,7 @@ the warm20 line names the cold cost, the loop = the steady state).
 | full scan cycle (reopen+load+close) | 0.115 s | 1.33 s | **~3.0–3.3 s** | — |
 | heap live-set after load | — | — | **189–215 MB measured** ≈ 1.9 KB/object (the estimate 1.4–2.0 KB confirmed; leak_probe load 3 cycles) | not probed — ≈ 2× the 10⁵ term by the linearity (the recipe: leak_probe load 3) |
 
-The honest conditions: the box carried the standing llama-serve baseline (~0.5
+The conditions: the box carried the standing llama-serve baseline (~0.5
 core, load 1.7–3.6 across the runs — recorded, never mixed with the bench220
 numbers); the fills ran per-JVM (the fresh `./target/profile-*` folder each run);
 the single-tx save's ×2.8 step at 10⁵ = the REAL finding (the small-write flat
@@ -85,9 +85,9 @@ wall (the steady state resumes and holds).
 (the B+tree fanout); the frag ∈ {8,32,128,512,2048,8192} (the fragment size);
 the search sub-suite t ∈ {8,64,500}. One JVM per suite.
 
-## The honesty rules
+## The measurement rules
 
-- The columns = same-instrument only (the JMH-to-JMH honest; the driver-vs-JMH
+- The columns = same-instrument only (the JMH-to-JMH only; the driver-vs-JMH
   forbidden — the driver walls live on the 2.2.0 side, labeled secondary).
 - The historical comparisons (the 2026-10/11 canonical, the round A/B pairs) live
   on the HISTORY page, labeled.
@@ -100,7 +100,7 @@ the search sub-suite t ∈ {8,64,500}. One JVM per suite.
 **2.3.0 vs 2.2.1, the same instrument** (`scripts/run-benchmarks.sh full`, the
 `v2.2.1` tag in a worktree vs the main tree; both JSONs archived in
 [docs/perf/bench-23-vs-221-2026-12/](perf/bench-23-vs-221-2026-12/)). The full
-23-scenario table with the honest reading:
+23-scenario table with the reading:
 [bench-23-vs-221 § h2h-table](perf/bench-23-vs-221-2026-12/h2h-table.md).
 
 **The one-line verdict: the read/search engine = the parity band (±5%); the
@@ -158,7 +158,7 @@ mechanics carried no 2.3.0 changes — recorded, not measured).
 between ×3.0, the IN ×2.6, the paged between ×2.0, the GT ×1.9 (the keyed descent
 + the enum ladder + the search fixes); the writes +6…+24% (the journalless +6%, the
 journalized +23.9%, the durable +22%); the save+delete +15%; the rename +25.6%.
-The honest slower cells: the batchCommit @batchSize=1000 ×0.77 (the batched
+The slower cells: the batchCommit @batchSize=1000 ×0.77 (the batched
 protocol at the 1000/tx shape — the single load path), the scanNotEquals ×0.87
 (the full-scan shape), the durable ×0.68 (the fsync-path change — see
 BENCHMARKS-HISTORY for the 2.1.x durable baseline context). The scans beyond the

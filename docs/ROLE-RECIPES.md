@@ -18,7 +18,7 @@ we actually hit. The shared protocol first; then one section per role.
 4. **The IPO bar**: once the maintainer says «делаем», the fix is full — no
    workaround-instead-of-fix options; red-before pins → the fix → the gates ×3.
 5. **The evidence**: dated dirs under `docs/perf/<name>-<date>/`; every claim cites
-   file:line or an evidence dir; the honest numbers only (a stale number in a title
+   file:line or an evidence dir; the numbers only (a stale number in a title
    can be the invalidated premise — check it before re-running a done task).
 6. **The measurement rules** (when any number is produced): the arms foreground-only
    (the sandboxed background = the cgroup `-Xmx` OOM), no `mvn -q` (it swallows the
@@ -109,7 +109,7 @@ delta assertions are banned as flakes by construction).
 
 **The pin design**: the pin must drive the DEFECT's path (NODESNAP: the ascending
 inserts took the monitored tail append and HID the defect — the descending
-payloads exposed it); red-before is PROVEN (the surgical revert or the honest red
+payloads exposed it); red-before is PROVEN (the surgical revert or the red
 run — «all finds closed by tests?» was answered by reverting one fix and showing
 the pins red); the identity/structure pins over any heap-delta assertion (the
 flake by construction); the retention reality = the probe number in the task file.
@@ -152,7 +152,7 @@ task-file ↔ CHANGELOG ↔ the announcement — NEVER trust the CHANGELOG as co
 
 **The bars**: every number cites its evidence dir; before/after in every table;
 the growth multipliers lead the page; the examples run IN THE SUITE and the guide
-quotes them verbatim (the mechanical check, not the claim); the honest floors
+quotes them verbatim (the mechanical check, not the claim); the floors
 stated as floors; the self-authored labeling (the honesty sweep).
 
 ## R7 — the agent-application developer (the consumer)

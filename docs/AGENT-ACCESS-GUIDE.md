@@ -109,7 +109,7 @@ lock) and owns the writes. The surfaces sit on the seat differently:
 (the examples pin it in their poms). A mixed-version mount (the 2.2.0-written base
 read by the 2.3.0 mount) hits the index-maintenance need at the first search. Since
 2.3.0/31 the mount does not attempt the heal-write (nor refuse outright): it answers
-by the **deferred scan** — the equality queries serve honestly from the class data
+by the **deferred scan** — the equality queries serve from the class data
 with the deferred plan named in the log, the plans the scan cannot carry (the ranges,
 the shaping) refuse loudly, and the writer's first search heals the layout, after
 which the mount serves it by the index again. The snapshot caveat stays: the writer's
@@ -183,7 +183,7 @@ Behind `--write` (both the sidecar and the MCP) exactly one write surface exists
 
 **The batch shape** (45 SIDEBATCH): the `records` array = ONE engine transaction —
 the whole batch commits or the whole batch refuses (an in-batch unique duplicate
-vetoes ALL; the honest refusal names the index and the value):
+vetoes ALL; the refusal names the index and the value):
 
 ```json
 {"op": "save", "class": "Task",
@@ -324,7 +324,7 @@ The production base `~/xdstore-kb` runs the KB domain model (DocumentEntry /
 TaskEntry / TaskLinkEntry) — the memory_* family serves it under the same tool
 names. THE FIRST READ for any newly connected agent: `memory_read
 {slug:"kb-playbook"}` — the base carries its own playbook (id 2000) with the
-route, the conventions and the honest pitfalls; this section = the short form.
+route, the conventions and the pitfalls; this section = the short form.
 
 1. **Orient**: `memory_tags {min_count}` — the label counts map; pick a facet.
 2. **Find**: `memory_search {tags|text}` — the scalars/labels (the contains);

@@ -13,7 +13,7 @@ Compiled from the outside-architect evaluation ([ARCHITECT-EVALUATION.md](histor
 > design point is **10⁴–10⁵ objects per class** with **thousands of journaled
 > write-transactions per second** (the small-write cost is flat 0.13–0.27 ms/tx from 10³ to
 > 5·10⁴ objects — the pre-2.1.0 wall that decayed to tens of tx/s at 10⁵ is gone;
-> [measured](BENCHMARKS-HISTORY.md#design-point--the-n50k-boundary-measurement-n50k-docstasks21020))
+> [measured](BENCHMARKS-HISTORY.md#design-point-the-n50k-boundary-measurement-n50k-docstasks21020))
 > with indexed reads from thousands to hundreds of thousands of ops/s depending on
 > cache residency; beyond that, choose RocksDB/MapDB and build the object layer yourself.
 
@@ -116,7 +116,7 @@ means fighting the design, not tuning it:
   sidecar's job (task 2.3.0/13 AGENTSIDECAR). For shared memory or a server,
   choose Chronicle Map or a database — § Do not choose XdStorage when, below.
 
-## How it compares (order-of-magnitude, the honest framing)
+## How it compares (the order-of-magnitude framing)
 
 Ballpark numbers for the alternatives come from public materials and are workload-dependent;
 XdStorage numbers are its own canonical baseline (BENCHMARKS.md § Canonical baseline, JDK 21,
@@ -157,17 +157,20 @@ quiet machine, generated tables). The point is the *gaps*, not the digits.
    journal): the canonical write shapes now measure **~3,100 tx/s (journal off) and ~8,100
    tx/s (journal on)** on the data-heavy shape, and the small-write cost is FLAT across the
    design point (0.13–0.27 ms/tx from 10³ to 5·10⁴ objects — BENCHMARKS § Canonical +
-   docs/perf/w4a-write-scaling.md). The remaining frontier: the relation-write path (FK
-   maintenance scales linearly with the FK-tree size — see the FK row below) and sustained
-   multi-10³ writes/s; fsync-grade durability costs ~95× on the canonical shape
-   (`writeDurable`, 2026-11-21 baseline).
+   docs/perf/w4a-write-scaling.md). The remaining frontiers: the multi-writer rate (10
+   concurrent writers measure 121–158 tx/s aggregate on the heavy indexed shape — the 2.0.x
+   convoy is fixed, the per-writer cost is the frontier) and the relation-write path — the
+   linear FK growth was removed by the keyed-descent fix (2.2.0/21; the fresh head-to-head
+   pair: cascade-save ×2.2–2.5, child delete ×1.2–1.3, parent update ×1.2–1.4, flat in the
+   tree size — BENCHMARKS § FK A/B), and sustained multi-10³ writes/s; fsync-grade durability
+   costs ~95× on the canonical shape (`writeDurable`, 2026-11-21 baseline).
 2. **Power loss loses recent commits by default.** Default writes are crash-safe, not
    power-loss-safe; flip `durableWrites(true)` (~95× write cost on the canonical shape)
    when fsync-grade durability matters. The verified recovery matrix and the after-a-power-loss recipe:
    [EMBEDDING.md § After a power loss](EMBEDDING.md#after-a-power-loss).
 3. **Heap ≈ working set.** The record cache holds the working set; there is no eviction
    until disk-anchored scans ship (W-4). Measured: **~1.4–2.0 KB heap per object** at
-   N=5k–50k ([design-point probe](BENCHMARKS-HISTORY.md#design-point--the-n50k-boundary-measurement-n50k-docstasks21020))
+   N=5k–50k ([design-point probe](BENCHMARKS-HISTORY.md#design-point-the-n50k-boundary-measurement-n50k-docstasks21020))
    — fine at 10⁴–10⁵ objects/class (≈140–200 MB per 10⁵ objects for typical entities);
    disqualifying beyond that — for now.
 4. **Single process per folder.** The storage folder is exclusively locked
@@ -175,9 +178,11 @@ quiet machine, generated tables). The point is the *gaps*, not the digits.
    except `XdStorageProvider.verify(folder)`, the read-only integrity walk (VERIFY, 2.1.0):
    it takes no lock and reports a live storage as IN USE ("results unreliable") instead of
    refusing, so a folder can be checked before deciding on recovery.
-5. **Runtime wrapper codegen** needs a JDK (not JRE) and a writable `./gencode`
-   (EMBEDDING.md § Codegen requirements). The AOT build-time-generation fix (FP-3) is on the
-   roadmap; until then, containers must ship a JDK.
+5. **Runtime wrapper codegen** is a JDK-only default (EMBEDDING.md § Codegen requirements).
+   The build-time generation fix (FP-3, 2.2.0) has landed: the `xdstorage-codegen-maven-plugin`
+   or the CLI generate the wrappers into the artifact — JRE-only containers and read-only
+   working directories are fine, and the cold start is 2× faster without runtime codegen
+   (EMBEDDING.md § Running on a JRE). Graal native-image stays untested.
 6. **Adoption maturity**: single-maintainer project, first public release 2026-10. Judge the
    docs and the test estate (1,300+ tests, flake ledger, kill-9 recovery suites) on their merits.
 
@@ -230,22 +235,22 @@ criteria engine is the query surface).
 | Paged range (`ORDER BY` + `LIMIT 50`) | ~15.9k ops/s | `searchByPrimaryBetweenPagedLimit50` |
 | Scan path (no selective primary) | ~1.5k ops/s — O(dataset), keep primaries `EQUALS`/selective | `searchByScanNotEqualsPrimary` |
 | Read-only transaction (begin→load→commit) | ~71k ops/s | `readOnlyTx` |
-| Indexed save+delete (entity with children) | ~600 ops/s on the 2026-11-21 set (-24% code-level vs 2026-10-24 — the correctness wave's price on the indexed-write path, tracked in the W-4 ledger; see BENCHMARKS.md § the honest delta) | `saveAndDeleteIndexedShipWithCrew` |
+| Indexed save+delete (entity with children) | ~600 ops/s on the 2026-11-21 set (-24% code-level vs 2026-10-24 — the correctness wave's price on the indexed-write path, tracked in the W-4 ledger; see BENCHMARKS.md § the delta) | `saveAndDeleteIndexedShipWithCrew` |
 | Indexed rename/update | ~1.7k ops/s (the W-4b key-tree journal is in; the -8% code-level residual is attributed to the same correctness wave) | `updateShipRenameSearchKey` |
 | Data-heavy write (journal on/off) | **~8,100 / ~3,100 tx/s** — the O(N) index rewrite removed by W-4a (2.6× journal ratio) | `writeDataHeavy` |
 | `durableWrites=true` | ~82 ops/s — **fsync costs ~95×** on this shape; off by default | `writeDurable` |
-| Batch commit | ~1,400 tx/s @ 10 obj → ~14 tx/s @ 1000 obj; objects/s **flat ~14k–15k** at every batch size (the archived 2026-10-24 set showed ~24k–31k; the same-rev re-run showed the archived batch numbers were machine-state-flattered — the same-code delta is -5%, BENCHMARKS.md § the honest delta) | `commitBatch` |
+| Batch commit | ~1,400 tx/s @ 10 obj → ~14 tx/s @ 1000 obj; objects/s **flat ~14k–15k** at every batch size (the archived 2026-10-24 set showed ~24k–31k; the same-rev re-run showed the archived batch numbers were machine-state-flattered — the same-code delta is -5%, BENCHMARKS.md § the delta) | `commitBatch` |
 | Small write at N=50k | **0.13 ms/tx** (flat from 10³ to 5·10⁴ — was 64.9 ms/tx pre-W-4a) | docs/perf/w4a-write-scaling.md |
-| Concurrent writers (10 tx, heavy indexed shape) | **121–158 tx/s aggregate, p99 84–113 ms** — the 2.0.x lock-timeout convoy (~1 tx/s) is fixed | the TREEOVERLAY stress record (task 53, FKBENCH conditions; the attribution note in BENCHMARKS § the honest delta) |
-| FK-related writes (the honest split) | **parent update 1.25–1.35× — INSIDE the ≤2× band at every size**; cascade-save **19.7–24.2×**, child delete **12.4–19.1×** — the degradation is now FLAT in the FK-tree size (the linear O(relations) scan is fixed by the task-21 keyed descent: 160.3× → 19.7× at 100k relations, 8× faster); the remaining flat constant = the per-op write fanout (the follow-up round); **FK reads are free (~0.8–1.0×)** | `XdStorageForeignKeyBenchmark` (the FK A/B subsection; the post-fix set 2026-11-23) |
+| Concurrent writers (10 tx, heavy indexed shape) | **121–158 tx/s aggregate, p99 84–113 ms** — the 2.0.x lock-timeout convoy (~1 tx/s) is fixed | the TREEOVERLAY stress record (task 53, FKBENCH conditions; the attribution note in BENCHMARKS § the delta) |
+| FK-related writes (the split) | **parent update 1.25–1.35× — INSIDE the ≤2× band at every size**; cascade-save **19.7–24.2×**, child delete **12.4–19.1×** — the degradation is now FLAT in the FK-tree size (the linear O(relations) scan is fixed by the task-21 keyed descent: 160.3× → 19.7× at 100k relations, 8× faster); the remaining flat constant = the per-op write fanout (the follow-up round); **FK reads are free (~0.8–1.0×)** | `XdStorageForeignKeyBenchmark` (the FK A/B subsection; the post-fix set 2026-11-23) |
 
 Conditions: 2026-11-21 (BENCHREFRESH — the full 2.1.0 feature set: W-4b/W-4c, the TREEOVERLAY write path, the commit-time revalidation; the FK engine idles on these entities), JDK 21.0.7, quiet Linux box —
 **AMD Ryzen 9 5900X (12 cores / 24 threads), 64 GB RAM, NVMe SSD (970 EVO Plus), ext4** —
 WARN-console logging, YAML format. The storage pair matters: the durability cost (~95×
 with `durableWrites`) is an NVMe-ext4 fsync cost — an HDD shifts it materially. Full
 manifest + the attribution notes in `docs/perf/canonical-baseline-2026-11-21/` (the
-predecessors: `docs/perf/canonical-baseline-2026-10-24/` and `-2026-10-22/`; the honest
-delta table lives in BENCHMARKS.md § the honest delta vs BOTH predecessors). Re-run:
+predecessors: `docs/perf/canonical-baseline-2026-10-24/` and `-2026-10-22/`; the
+delta table lives in BENCHMARKS.md § the delta vs BOTH predecessors). Re-run:
 `bash scripts/run-benchmarks.sh full`.
 
 Every number above has its field frame and a per-family "in real terms" reading on

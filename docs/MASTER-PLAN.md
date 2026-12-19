@@ -120,9 +120,9 @@ log4j2 (core + binding + config) becomes test-scope only.**
 
 | Option | Verdict | Reason |
 |---|---|---|
-| (a) **`slf4j-api` as a normal compile dependency — CHOSEN** (the industry default: Hibernate, HikariCP) | **CHOSEN** | The standard, well-understood library contract: one 65 KB artifact with no dependencies of its own — the honest minimum of the API approach; the backend choice (logback / log4j2 / JUL / none) stays entirely with the consumer |
+| (a) **`slf4j-api` as a normal compile dependency — CHOSEN** (the industry default: Hibernate, HikariCP) | **CHOSEN** | The standard, well-understood library contract: one 65 KB artifact with no dependencies of its own — the minimum of the API approach; the backend choice (logback / log4j2 / JUL / none) stays entirely with the consumer |
 | (b) `slf4j-api` marked `<optional>true</optional>` | rejected | Clean tree, but a consumer who forgets to declare it gets a bare `NoClassDefFoundError` at the first log call — a 65 KB saving traded for a support channel |
-| (c) Internal zero-dependency logging facade with runtime detection (the Netty `InternalLoggerFactory` pattern) | rejected | ~150 lines of reflective adapter + hand-rolled JUL `{}` formatting re-implement a solved problem — a permanent maintenance and correctness surface (plus SLF4J-present-without-provider edge cases) to save 65 KB. Dependency-count purism loses to honest simplicity here |
+| (c) Internal zero-dependency logging facade with runtime detection (the Netty `InternalLoggerFactory` pattern) | rejected | ~150 lines of reflective adapter + hand-rolled JUL `{}` formatting re-implement a solved problem — a permanent maintenance and correctness surface (plus SLF4J-present-without-provider edge cases) to save 65 KB. Dependency-count purism loses to simplicity here |
 
 | # | Item | What |
 |---|---|---|
@@ -151,7 +151,7 @@ under-covered; `/temp` holds litter (`SpecificTest` + entities).
 
 | # | Item | What |
 |---|---|---|
-| T-1 | **Coverage baseline** (the D-1 instrument, promoted to a track) | JaCoCo in CI, report published as a build artifact; produce the first coverage map and record it (docs or the CI artifact) — **measure and publish, never a percentage gate** (the honest-metrics culture applies to coverage too) |
+| T-1 | **Coverage baseline** (the D-1 instrument, promoted to a track) | JaCoCo in CI, report published as a build artifact; produce the first coverage map and record it (docs or the CI artifact) — **measure and publish, never a percentage gate** (the-metrics culture applies to coverage too) |
 | T-2 | **Formal test groups** | JUnit 5 `@Tag("stress")` / `@Tag("integration")` as the single source of grouping; migrate the 3 legacy-vintage classes (tiny); quick-gate and release profiles switch from filename excludes to tag excludes (filename patterns stay as a backstop); **a lint test enforces the pairing** (a class named `*StressTest` without the tag — or vice versa — fails the build) so a misnamed stress test can never silently join the release gate; the contract is codified in FLAKY.md + RELEASE-PLAN § Quality bar |
 | T-3 | **Gap-filling, prioritized by public surface** | (a) suites for the under-covered packages above (`operation`, `updaters`, `structure`, `trigger`, `observing`, `lock`, `object`, `index`); (b) every `IXdFileStorage` facade method gets at least one happy-path + one failure-path test (the audit is part of the T-1 map); (c) FP-1's boundary-semantics suite (nulls, mixed types, empty/degenerate ranges) lands with the feature — one effort, two tracks; (d) litter audit: dissolve `/temp`, resolve the empty packages, decide `/performance`'s mixed content (stress classes tagged, benchmarks stay surefire-invisible by naming, diagnostics documented) |
 
@@ -236,7 +236,7 @@ grouping is tags, not layout.
     else stays pinned: W-4 + B3 (Step 2 — deep surgery), FP-3 AOT + FP-5 `backupTo` +
     FP-6 CLI (Step 3 — multi-session), FP-7/8/9/10/12 (demand-driven / post-FP-3).
 13. **FIELD-FEEDBACK AMENDMENT (2026-10-23, the evaluator verdict — docs-first, write-path
-    honesty):** the P0 docs track **29 (README landing restructure) → 30 (benchmarks in
+    framing):** the P0 docs track **29 (README landing restructure) → 30 (benchmarks in
     context)** runs before new features; and **the W-4 DESIGN ROUND is pulled into this
     train** as task 31 (P1, ASAP) — profile the write path, ledger the bottlenecks by
     measured share, produce the solution design (index journaling + disk-anchored scans +
@@ -526,7 +526,7 @@ torn-journal recovery, JMH vs the refreshed 2026-11-21 baseline, fresh-clone +
 1. **B1 / FP-4 / F-3 thaw — W-4 IMPLEMENTATION → index journaling + disk-anchored scans +
    record-cache eviction.** Removes the heap ≈ DB ceiling and the index-write amplification;
    the ≥10× write acceptance target lives here. The project's own rule holds: mandatory design
-   doc, kill-9 recovery tests, honest benchmark verdicts — do not let Step 1 enthusiasm pull
+   doc, kill-9 recovery tests, benchmark verdicts — do not let Step 1 enthusiasm pull
    it forward. **AMENDED 2026-10-23: the design round itself was pulled into the 2.1.0 train**
    (task 31, P1 — the field feedback demands the public analysis + fix plan); what Step 2
    implements is the finished design, revisited against fresh numbers.
@@ -549,7 +549,7 @@ torn-journal recovery, JMH vs the refreshed 2026-11-21 baseline, fresh-clone +
    module: Maven 3 refuses `<modules>` in a `jar` project) and the command line; the loud
    failure is a compile-free check when a storage is opened; the demo proven on a jlink
    image from a read-only working directory and inside a read-only-root sandbox. NOT run:
-   the container image, the native-image leg. The cold-start measurement, read honestly:
+   the container image, the native-image leg. The cold-start measurement, read:
    the first save is flat (176 vs 175 ms) — the javac bill sits on the first *load* (+231
    ms); a save-and-read-once process is 2.0× faster with build-time wrappers.
 2. **FP-5 — backup & verify API**: `storage.backupTo(folder)` (consistent point-in-time copy —
@@ -610,7 +610,7 @@ shaded tools jar, the recover --execute automation, the module extraction.
 | Order | Work | Effort | Unlocks | Release |
 |---|---|---|---|---|
 | 0 | Step 0: A2 + E-1..E-6 + D-3 → **2.0.0** — **DONE: shipped 2026-10-21** | 1–2 sess | Everything public | **2.0.0** |
-| 1 | **2.1.0 train:** Track L + T + BENCH + B2 + FP-1 + BUG-A..E + PWRLOSS/JRNLNAME/BACKUP/N50K/DOCSLINT + AUTOSAVE + pulls (25/26/27) + FK + W-4a/b/c + TREEOVERLAY/LOSTUPD-2/MIXEDKEY + LAYOUTMIG/JRNLDATA + FKBENCH/BENCHREFRESH + DOCSWRITER — **SHIPPED: tagged `v2.1.0` 2026-11-22, on Maven Central (54/54 closed)** | ~20 sess actual | Quiet library default; grouped estate; queries + plans; **FK integrity; concurrent writes unlocked; the lost-update window closed; the layout migration; honest costs published** | **2.1.0** |
+| 1 | **2.1.0 train:** Track L + T + BENCH + B2 + FP-1 + BUG-A..E + PWRLOSS/JRNLNAME/BACKUP/N50K/DOCSLINT + AUTOSAVE + pulls (25/26/27) + FK + W-4a/b/c + TREEOVERLAY/LOSTUPD-2/MIXEDKEY + LAYOUTMIG/JRNLDATA + FKBENCH/BENCHREFRESH + DOCSWRITER — **SHIPPED: tagged `v2.1.0` 2026-11-22, on Maven Central (54/54 closed)** | ~20 sess actual | Quiet library default; grouped estate; queries + plans; **FK integrity; concurrent writes unlocked; the lost-update window closed; the layout migration; costs published** | **2.1.0** |
 | 2 | **2.2.0 = the compiled train** (docs/tasks/2.2.0/): consistency core (01) + loud failures (02) + property tests (03) + W-4d memory (05) + WAL txid (06) + **FKWRITE (21) + READSNAP (22)**; platform: AOT/JRE (08), backup (15), CLI (16), schema-diff (17), agent surface (18), recovery automation (19); decisions: server mode (09, design-only), Windows (04), CI policy (10), nested tx (12, optional), facade (13), profiling (14) — **SHIPPED: tagged `v2.2.0` 2026-12-07, on Maven Central (the engine + xdstorage-tools + the codegen plugin, all three stranger-tested; 80/83 closed, 09/20 re-cut to 2.3.0; the wave's closing additions: EXSURF 78, SEARCHFIX2 72-77, CANYAML 53, UTF8COLD 63, BENCH220 79, H2H 81, TOOLSCLI 56, DURABILITY 48/55, TRUSTBDY 61, PORTREL 52, SHUTCKPT 51, NODEBIN 82, TMEFIX 06 + the task-manager/task-board examples, TME9 07 — the enum-index order fixed pre-release per the maintainer's P0 call)** | per-task | Operability; JRE deployments; the FK band; the memory profile; the consistency estate; the exception surface; the model metadata for agents | **2.2.0** |
 | 3 | FP-3 AOT + FP-5/FP-6 ops tooling | 2–3 sess | JRE/native-image deployments; operability | 2.3.0 |
 | 4 | FP-2/7/8/9/10/12/13 ecosystem train | 1–2 sess each | Mainstream adoption surface | 2.x→3.0 |

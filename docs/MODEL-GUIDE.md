@@ -540,7 +540,7 @@ IXdStorageTransaction tx = storage.beginTransaction();
 
 Book b = new Book();
 b.setTitle("XdStorage in Action");
-b.setSummary("the embedded store with full text search and honest walls");
+b.setSummary("the embedded store with full text search and walls");
 b.getReviews().add(review(5, "the YAML readability is the killer feature"));
 storage.save(b, tx);                    // the cascade upserts the review in the same tx
 storage.commitTransaction(tx);

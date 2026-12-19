@@ -89,7 +89,7 @@ delete the file (it is a record, not a mutex) after confirming no holder.
 - The raw-record schema doc per simple type (the text forms — partially in
   GUIDE § Serialization, the field-order note in MODEL.yaml itself).
 
-## The boundary honesty
+## The tool boundary
 
 The direct work = READ-FREE, WRITE-THROUGH-THE-APP: every write outside the
 engine (the hand edits, the hand deletes) bypasses the indexes, the FK trees

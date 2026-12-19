@@ -9,7 +9,7 @@ companion documents: [EXPERIENCE-MODEL](EXPERIENCE-MODEL.md),
 
 ## What is convenient
 
-- **The facade is small and honest**: `IXdFileStorage` + `XdStorageProvider`
+- **The facade is small** (two entry types): `IXdFileStorage` + `XdStorageProvider`
   + the transactions — an application learns the whole surface in an hour.
 - **The explicit transaction model**: begin(timeout) → operate → commit /
   rollback; the read-your-own-writes inside; the MVCC snapshots across. No

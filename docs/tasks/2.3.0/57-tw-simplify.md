@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][TW-SIMPLIFY] The documentation simplification pass — ONE reader route, ONE number per document, the sentences ≤25 words, the evidence moved to Sources, the honest-word purge, the CHANGELOG to Keep-a-Changelog, the README to ~150 lines — AFTER 56 (the facts first, the simplification second: together they conflict on the same paragraphs)"
 labels: [2.3.0-train, P1, docs, release-prep]
-status: open — RE-SCOPED 2026-12-20 (after 56 landed b4fc3672): the FACTS layer is now clean (the drift list resolved, the CHANGELOG complete), so 57 runs on clean ground; the remaining = the reviewer's plan verbatim: the guides keep only the current behavior (the history → CHANGELOG/BENCHMARKS-HISTORY), the evidence OUT of the sentences (the Sources tails), ONE number per document (the README ×4 write-speed rows), the ≤25-words sentences, ONE reader route + the docs/README.md TOC. The exemplar (the GUIDE FK-cost 4 sentences) = DONE by 56 (the D1 rewrite) — use it as the pattern. (filed 2026-12-18 from the external reader review (the maintainer forwarded; the reader = the fresh eyes on main 3cc5563): four root causes named — the history inside assertions, the evidence inside sentences, one number in many places, no single route; the verifier: all the loud claims spot-checked by zcode (the write-speed ×4 in README, honest ×88, the broken sentence 199-206) — CONFIRMED)
+status: done (2026-12-20) — see THE ACCEPTANCE at the tail: the FACTS layer is now clean (the drift list resolved, the CHANGELOG complete), so 57 runs on clean ground; the remaining = the reviewer's plan verbatim: the guides keep only the current behavior (the history → CHANGELOG/BENCHMARKS-HISTORY), the evidence OUT of the sentences (the Sources tails), ONE number per document (the README ×4 write-speed rows), the ≤25-words sentences, ONE reader route + the docs/README.md TOC. The exemplar (the GUIDE FK-cost 4 sentences) = DONE by 56 (the D1 rewrite) — use it as the pattern. (filed 2026-12-18 from the external reader review (the maintainer forwarded; the reader = the fresh eyes on main 3cc5563): four root causes named — the history inside assertions, the evidence inside sentences, one number in many places, no single route; the verifier: all the loud claims spot-checked by zcode (the write-speed ×4 in README, honest ×88, the broken sentence 199-206) — CONFIRMED)
 
 ## Summary
 
@@ -128,3 +128,37 @@ Estimate: 1–2 sess (after 56).
 - docs-map.md (.agents/skills/architect-analysis/references/) — updated in this
   filing round;
 - README.md:13,150,163,195,199-206,281 — the divergence evidence.
+
+
+## THE ACCEPTANCE (2026-12-20)
+
+- [x] **The README rebuilt**: 366 → 176 lines (the tested quick-start snippet alone is 50;
+      the prose halved). One route (the «I want to» table, one primary doc per row → the
+      docs/README.md shelf map), «What's new» → the CHANGELOG, the write-throughput history →
+      DECISION-GUIDE (the numbers absorbed into § Where it loses, incl. the concurrent-writer
+      rate and the fresh FK head-to-head pair), the ≤3 headline figures.
+- [x] **docs/README.md** — the three-shelf map (start / by task / maintainer), absorbing the
+      guide-contents index and the EXPERIENCE quartet descriptions from the old README.
+- [x] **The TOCs** in GUIDE (18 entries), EMBEDDING (12), SEARCH-GUIDE (12) — generated from
+      the headings, the GitHub slug rules.
+- [x] **The honest purge**: 88 → 2 (the two remaining = ROLE-RECIPES' writer rules where the
+      word is the operative term). The headings renamed, the «ИСТОРИЧЕСКИЕ ДАННЫЕ» inserts →
+      HISTORICAL DATA.
+- [x] **The CHANGELOG = Keep a Changelog**: the releases reordered by date (2.2.0 moved above
+      the 2.1.x line it had sat below), the double `### Added` killed, the 2.2.0 ten duplicate
+      sections merged into Added/Changed/Fixed — the content integrity proven (62/62 bullets,
+      every other release byte-stable).
+- [x] **DOCSLINT green** — the new `XdStorageDocsLintTest` (the engine test tree, the CI gate
+      carries it): the internal links resolve (the file + the heading slug), the perf-number
+      budget (the README ≤3 headline, GUIDE/EMBEDDING 0 — the numbers stripped to the
+      qualitative + the BENCHMARKS/DECISION-GUIDE pointers; the allowance = the config
+      contract values), the honest-word budget. It caught and fixed 4 pre-existing broken
+      anchors/links on its first run.
+- [x] **SearchGuideExamplesTest green** (25/0 — the SEARCH-GUIDE example code untouched).
+- [x] The estate: the docs-only round + the lint; the runner tests green.
+- [x] docs-map.md — updated in the filing round (the task's own note).
+
+**The bonus drift fixed en route**: the DECISION-GUIDE carried the stale «FK maintenance scales
+linearly» (the keyed-descent fix landed) and the stale «FP-3 is on the roadmap» (landed in
+2.2.0) — both rewritten; the EMBEDDING config-recap monster paragraph (15 settings, 19 parens)
+became the 14-row table (the step-6 exemplar).

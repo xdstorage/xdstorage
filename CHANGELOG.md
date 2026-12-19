@@ -1,7 +1,6 @@
 ## [Unreleased]
 
 ### Added
-### Added
 
 - **The full-text search engine (2.3.0/47, 55)**: the word-family search over the
   human-readable records — the root catalogue («пословесно»: the root → the
@@ -299,171 +298,348 @@
   committed state, the same post-commit convention as commit(). Pinned red-before 2/2
   by `XdStorageRollbackPrevObjectPinTest`.
 
-## [2.1.5] — 2026-11-30
-
-### Fixed
-
-- **A failing entity accessor no longer silently half-fills a loaded entity** — the
-  reflective field accessors swallowed every failure (log-and-continue; the getter
-  answered null), so an entity class with a throwing setter/getter loaded as a
-  HALF-FILLED object during the graph fill (the read materialization and the rollback
-  restore). Inside the fill the accessor failures now PROPAGATE (the strict-fill flag,
-  scoped to the fill's subtree; the lenient paths keep the old contract). Pinned by
-  `XdStorageStrictFillLoudnessTest` ([02](docs/tasks/2.2.0/02-loud-failures-no-quiet-self-heals.md)).
-- **The search results' silent null-skips are now COUNTED** (`searchNullSkips` engine
-  counter) — a matched record whose object fetch answered null is the designed MVCC
-  invisibility, but the same null is what index damage produces; the counter gives the
-  operator the spike visibility ([02](docs/tasks/2.2.0/02-loud-failures-no-quiet-self-heals.md)).
-- **A reopened storage's multi-key index lookups returned only the first leaf's pairs**
-  (the wrong-results class: after a storage REOPEN, `find`/`has`/FK and secondary-key
-  lookups on a multi-key B+tree silently missed every pair beyond the tree's first leaf —
-  verified on the v2.1.4 tag: 4 of 51 pairs returned on a 51-pair index). The keyed
-  search descent walks the leaf chain via next-node references; on a reopened storage
-  those references are parser stubs without bodies, and the walk read through the stub
-  as an empty leaf, stopping at its null next. The walk now materializes the stub
-  before reading it. No data was lost — the pairs were on disk, unreachable by the
-  lookups until the next write rebuilt the in-memory structure. Pinned by
-  `XdStorageBTreeReopenedMultiFindTest` (red on v2.1.4, green after).
-
-## [2.1.4] — 2026-11-28
-
-### Fixed
-
-- **The targeted-delete storm's "Б+ ДЕРЕВО СЛОМАЛОСЬ" red was the TEST's own purge-pool
-  race, not the engine** — the stress test's workers pulled values from a
-  `CopyOnWriteArrayList` with a check-then-act pair (`isEmpty()` then `remove(0)`);
-  when the pool drained to zero two workers raced and the loser threw
-  `ArrayIndexOutOfBoundsException`, which the transient-refusal filter (correctly)
-  reported as a structure anomaly. The probe that caught the actual stack came from
-  the PR-gate red; the pool is now a `ConcurrentLinkedDeque` with the atomic
-  `pollFirst()`. The B+tree's delete/update retry loops moved from the attempt-count
-  budget to the deadline+backoff budget the find/insert paths already used (the storm
-  patience stops depending on attempt counting).
-
-- **The B+tree read latch can no longer leak through a walk-throw, structurally** — the
-  long-standing R-35 "open" hole (a tree-read-latch leak when a descent throws before
-  its lock-coupling point) was audited with deterministic probes and found COVERED at
-  HEAD by piecemeal guards; the stale "open" comment is retired, and the three tree
-  walk entries (`find`, the range walk, the key-type restore) now carry a
-  release-on-unwind delta guard (`readHoldCount`) that enforces the release-on-throw
-  invariant structurally — a future walk reshuffle cannot silently reopen the hole.
-  Pinned by `XdStorageBTreeReadLatchLeakTest` ×4 (the corrupt-node walks leave the
-  tree writable from another thread).
-- **A commit that overlapped a `checkpoint()`, a `shutdown()` or a `backupTo` is no longer
-  lost while it reports success** — the shutdown checkpoint of a data resource could fold
-  its journal while a commit of another thread was between its phases: the base was written
-  without that transaction and its redo record deleted; the commit returned success, and
-  the record was gone at the next open. The data resource now takes its commit lock before
-  the fold, as the index resources always did. Two more holes of the same edge closed:
-  `shutdown()` lets the writes in flight finish before its checkpoint (it waits up to the
-  default transaction timeout; a write still in flight then is cut the way a crash cuts it,
-  with one WARN), and the transaction's own `commit()` is refused after the shutdown like
-  every other call — it used to run a whole commit into the shut storage. Found by the
-  Windows leg (`XdStorageBackupUnderLoadStressTest`, one committed pair of sixteen missing
-  from a backup copy); pinned by `XdStorageShutdownCheckpointRaceTest`.
-- **A lock wait that timed out under load is reported as the lock conflict it is, no longer
-  as a `NullPointerException`** — `XdStorageReadWriteLock` read its holder field twice while
-  building the timeout message, and a holder that released the lock between the two reads
-  turned the message into an NPE. Two stress families read that NPE as an anomaly and went
-  red; the timeout itself — backpressure under the suite's load — is unchanged.
-- **A targeted delete of a duplicate pair now finds the pair wherever it sits in the
-  duplicate's span** — duplicates of one key span several leaves of the leaf chain, and the
-  targeted-delete descent landed in the first leaf only: deleting a pair whose home is a
-  later leaf threw "does not exists" for an existing pair on a quiet tree (no concurrency
-  needed), and the retry loop then exhausted its budget loudly, because the sound predicate
-  kept confirming the pair's existence. The miss branch now walks the whole key range under
-  deep locks (the mirror of the insert path's chain peek), rebalances the leaf it lands in,
-  and only then decides between a retry and the honest refusal.
-- **Terminal leaves of duplicate ranges no longer grow unbounded** — a multi-index insert
-  that walked the leaf chain to the duplicate range's terminal leaf added pairs with no
-  split check (the only split ran on the descent's landing leaf), so a leaf could hold 27+
-  keys at a maximum of 2t−1. The split now fires on the leaf the chain branch mutated, and
-  the insert retry loop adopts the deadline+backoff budget (the R-54 pattern) so honest
-  splitting survives parallel hot-key storms. The two duplicate-invariant tests disabled
-  for years because of the overflow («переполнение ноды») are re-enabled with their full
-  structural scans green.
-- **The FK/multi-index lookups no longer scan the whole tree** — `find` on a multiple-key
-  B+tree ran a full leaf-chain walk (O(all pairs)) per lookup; the keyed descent
-  (`O(log n + d)`: the first separator `>= key` lands at the leftmost subtree that can hold
-  the key, the sorted-chain walk stops at the first greater key) replaces it. The FK write
-  degradation is now FLAT in the tree size: cascadeSave at 100k relations is 8× faster
-  (160× → 20× vs FK off), parentUpdate is inside the ≤2× band at every size, the FK reads
-  stay free.
-- **Lazy fields declared as `Set`, `ArrayList`, `HashMap` or any other collection/map
-  subtype stayed unfilled after the first getter access** — the
-  `@XdStorageLoadByGetMethod` codegen asked the type question backwards
-  (`returnType.isAssignableFrom(Collection.class)`), so only a `Collection`-, `List`- or
-  exactly-`Map`-declared field took the per-element load; every other declaration fell into
-  the single-object branch, loaded nothing and set the loaded flag — the children read as
-  bare reference stubs (every field `null`). A null lazy map no longer throws either.
-  Pinned by `XdStorageLazyGetterTypeDispatchTest` (the per-element load pins + the
-  cold-reopen real-storage pin).
-- **The XML reader no longer processes DTDs — the external-entity hole (XXE, CWE-611) is
-  closed** — all four parse sites created a bare StAX factory. On the stock JDK parser a
-  crafted XML-format folder could make the reader fetch a remote DTD and send a local file
-  back to it (reproduced before the fix: the parser requested `/evil.dtd`, then
-  `/leak?x=<the file's content>`), expand entities into stored values and read external
-  parameter entities from disk. A `<!DOCTYPE>` is now refused with one clear error instead
-  of being obeyed or skipped; files written by the engine contain no DTD and read
-  unchanged. YAML storages are not affected — their reader parses no XML.
-- **A string with a line break no longer corrupts the record, and the text `null` is a
-  string again** — the YAML format is line-based and escaped only the apostrophe: saving
-  any multi-line text wrote a raw line break inside the value, and after the reopen the
-  whole record file was refused as truncated (`… no EOF sentinel … refusing to serve a
-  partial database`); a `char` holding a line break came back as `'`. Separately, the four
-  characters `null` read back as a null field, a null list element, a null map value — and
-  as a map key it dropped the whole entry. A string with a line break is now stored in a
-  line-safe form (double quotes with the escapes `\n`, `\r`, `\"`, `\\`); every other
-  string is written exactly as before, and a folder written by an earlier version reads
-  identically. The commit journal and the search-index journal store their strings through
-  the same rule. Pinned by `XdStorageYamlStringScalarRoundTripTest`,
-  `XdStorageYamlScalarTest`, `XdStorageMultiLineStringReopenTest` and the widened property
-  model.
-
-## [2.1.3] — 2026-11-23
-
-### Fixed
-
-- **The concurrent targeted delete of a duplicate pair no longer throws "does not
-  exists" for an existing pair** (the DUPRACE race: the targeted-delete descent vs a
-  concurrent sibling's borrow/merge — the miss now re-descends via the retry loop when
-  the tree still holds the pair, the sound predicate paid only on the miss). Found by
-  the property-campaign-era concurrent suite on the CI 2-vCPU runner.
-- **The multi-scan chain walk is now chain-atomic (the R56SCAN race)**: a concurrent
-  split/merge during a scan no longer produces a mixed pre/post-structure view (the
-  double-emitted or missed keys). The STRUCTURE EPOCH (bumped by every structural
-  primitive) is captured before the walk and validated after — a mismatch triggers a
-  retry with a resettable viewer (the discard + the re-walk on the fresh chain,
-  bounded 3 attempts, the final attempt without the retry). Found by the code audit,
-  filed from the CI gate run 2026-11-23 (the jdk21 leg passed simultaneously = the
-  race evidence). Pinned by the gated choreography test
-  `XdStorageBTreeWalkSplitRaceTest`.
-
-## [2.1.2] — 2026-11-23
-
-### Fixed
-
-- **Null map VALUES were silently dropped from persistence** — the unwrap-and-clone
-  path dropped the entry before the writer; the YAML writer/reader both encode null
-  values. Found by the property campaign, pinned by the CRUD round-trip property.
-- **Primitive-typed arrays (`int[]`, `long[]`, ...) made the resource UNREADABLE
-  after reopen** (`ClassNotFoundException: int` — the raw component name resolved via
-  the class registry). Found by the property campaign, pinned by the container-jungle
-  property.
-- **Nested generic collections (`List<List<T>>`, `List<Map<K,V>>`) were silently
-  DROPPED from persistence** (the metadata scan's silent catch swallowed the
-  ClassCastException on the nested generic element). Found by the property campaign,
-  pinned by the container-jungle property.
-- **Nested-container ITEMS were written as empty object blocks** (the reader restored
-  empty containers — the write side did not recurse into nested collection/map/array
-  blocks). Found by the property campaign, pinned by the container-jungle property +
-  the file-truth probe.
-
 ## [2.2.0] — 2026-12-07
 
 **The release-notes disclosures**: the open flake watch = `BTreeResourceCacheIntegrationTest.testIntegration_HeavyParallelLoad_NoDeadlocksOrTimeouts` (the lock-contention backpressure under 15-worker load, no corruption; green ×3 in the 2.1.0 RC; tracked in [FLAKY.md](docs/history/FLAKY.md)). The upgrade note for the enum-indexed folders built by the pre-TME9 engines: the on-disk index layout of that generation stays misordered — re-populate the folder or rebuild the index (the details in docs/tasks/2.3.0/07, the RC fork recorded). The on-disk format generation is unchanged (v3 — no migration needed from 2.1.x).
 
+### Added
+
+- **The task-manager example is an application now** (TMEXAMPLE,
+  [2.3.0/05](docs/tasks/2.3.0/05-task-manager-example.md)) — `examples/task-manager`: one
+  command per process with text or one JSON document (the exit status and the error code,
+  `schema` as the machine-readable contract, `inspect` and `recipe` without the lock), a
+  shell that reads a batch, a Swing window; every change one transaction; the wrappers
+  generated at build time, no `gencode/` at run time. 185 tests on the real engine, among
+  them a soak of 16 seeds × 250 commands over a folder reopened after every command. The
+  build produced eight findings about the engine 2.2.0 — a search index that fails ordinary
+  transactions by the state of the storage, the aftermath of a commit veto that survives a
+  same-JVM reopen, a rolled-back update that leaves the open instance without its index
+  entry — filed in the task with their shapes; none is fixed in the engine here.
+- **The agent adoption guide ships with the distribution** (AGENTS-GUIDE,
+  [58](docs/tasks/2.2.0/58-agents-guide.md)) — `docs/AGENTS-GUIDE.md`: the
+  tools/JSON/recipes distillation for an AI agent (or its operator) adopting
+  XdStorage as the local memory store; every command line a runnable string, every
+  exit code the pinned contract, the claims cross-checked against the pins.
+- **The search engine guide ships with the distribution** (SRCHGUIDE,
+  [72](docs/tasks/2.2.0/72-search-guide.md)) — `docs/SEARCH-GUIDE.md`: the mental
+  model (the B+tree pair per index, the flattened child copies), the query reference,
+  the type × criteria matrix, the child-search join, the enum semantics, the MVCC
+  posture, the lifecycle recipes and the FK-vs-join disambiguation; every code
+  example runs in the suite (`SearchGuideExamplesTest`) — the guide cannot drift
+  silently.
+- **The YAML emitter indent cache** (WRITEATTR, [64](docs/tasks/2.2.0/64-write-serialization-attribution.md)) — the emitter's per-level indent loop (`writer.append("  ")` per level per line) = 11.2% of the fk_on cascadeSave CPU (the write-path sub-leaf attribution: the stack-level exclusive decomposition of the 1310 samples). The cached per-level indent strings (the lazy-growing list) replace the loop with one append per line. **Measured: cascadeSave children=10 fk_on +58%** (111.4 → 176.3 ops/s); the yaml golden fixtures byte-stable. The scalar escape fast-path rides the same sitting (the scan-before-replace: the apostrophe-free strings concatenate directly — within the measured noise, kept for the pattern).
+- **A type-mismatched search no longer crashes with the NPE** (IDXPT 39 stream B,
+  [39](docs/tasks/2.2.0/39-multi-index-point-search.md)) — a search criterion whose
+  value type mismatches the stored index values (a numeric bound over a string field,
+  or vice versa) reaches the mixed-key compare's string fallback, which renders the
+  seek template via the key's `toString()` — and the key's `objectId` is `null` on
+  every seek template by construction. The toString null-guard (`String.valueOf`)
+  makes the fallback compare stably; the seek answers honestly (typically empty for
+  the incomparable values) instead of the NPE. The range hydration probe recorded:
+  the per-object layout's range cost = the per-record file I/O (the batch
+  hydration inapplicable; FP-9 the lever); the positioning descent = the 2.3.0
+  scaling improvement (the defer recommendation). Pinned by
+  `XdStorageMixedTypeSeekPinTest` ×3.
+- **The infra-record visibility wait is event-driven** (VISBUDGET,
+  [31](docs/tasks/2.2.0/31-visibility-budget-redesign.md)) — the waiter parked on the
+  record's monitor wakes on the owner's commit/rollback (the notification; the 5 ms
+  poll-spin is gone); the timed slice = the owner-crash fallback; the budget = the
+  `visibilityWaitBudgetMs` config knob (0 = the caller's transaction timeout, the
+  default). The fallback policy unchanged (the budget expiry = the «serving absent»
+  WARN). Pinned by `XdStorageVisibilityNotificationPinTest`.
+- **The live-folder inspection carries the journal-committed records**
+  (MULTIAGENT, [59](docs/tasks/2.2.0/59-multi-agent-concurrency.md)) — the inspect used
+  to answer «records: 0» on a LIVE folder whose whole written state sat in the commit
+  journals (the bases not checkpointed yet): the wrongest possible answer for the
+  memory-store agent. The inspection now reports `journalRecords` (the replay-net
+  estimate read from the journals' own texts: the distinct UPSERT ids minus the DELETE
+  ids) and `estimatedRecords` = the base + the journal; `records` keeps its pinned
+  base-files meaning; the `IN USE` honesty rides along. Pinned by
+  `XdStorageAgentLiveCountsPinTest`.
+- **The agent adoption walkthrough is runnable end-to-end** (AGELIFE,
+  [57](docs/tasks/2.2.0/57-agent-lifecycle-it.md)) — one fail-fast script
+  (`scripts/agent-lifecycle.sh`, VOL=small|large) that walks the whole path: build
+  everything from source → author the entities → create the storage → write a
+  1,440-record nested universe → generate the wrappers → drive all the CLI commands
+  through the shaded jar → the adverse checks (a REAL shape change regenerates the
+  stale wrapper; the trust gate's postures incl. the loud named refusal of an
+  injected `com.attacker.Evil`). Nothing downloads from Central — the build-from-source
+  proof is part of the scenario. The walkthrough surfaced two engine defects — both
+  FIXED in this train (see §Fixed above); its asserts are strict (a verify warning on
+  the healthy folder, or a strict-read refusal of the app's own classes, is a
+  regression). A third finding is filed with the disposition pending: the self-typed
+  `@XdStorageAutoSave` collection breaks the on-demand wrapper generation (the loud
+  write failure; see the task file).
+
+- **The tools artifacts ship on Maven Central alongside the library** — the operations
+  CLI (`io.github.xdstorage:xdstorage-tools`, a self-contained shaded `java -jar`) and
+  the build-time wrapper generator (`io.github.xdstorage:xdstorage-codegen-maven-plugin`);
+  the release pipeline builds, signs and deploys both from the standalone `tools/` modules,
+  the tag sanity check covers their versions, and the CI gate builds/tests them on every
+  push.
+
+- **The search-index journal durability contract (SRCHJNL,
+  [48](docs/tasks/2.2.0/48-search-index-journal-durability.md))** — the search-index
+  journal never synced in any mode (the lossy window = the file's whole life); it now
+  honors `durableWrites` like the main journals (the flush+fsync on the durable path;
+  the measured price ≈ 5.5 ms per append on the explicit opt-in shape; the defaults
+  unchanged). **THE LATENT DEFECT FOUND AND FIXED**: the journal's sentinel token was
+  built with `isSentinel=false` — the recovery replay returned 0 records BY
+  CONSTRUCTION since the journal landed (found by the durability pins).
+- **The INDEX-resource recovery findings (IDXREC,
+  [55](docs/tasks/2.2.0/55-index-resource-recovery.md))** — the recovery matrix
+  recorded: the while-open power-loss shape (the journals-only copy) was ALREADY
+  covered by the index-journal replay (the regression guard pinned); **THE REAL GAP =
+  the checkpointed torn index base + the checkpoint-emptied journal** — the boundary
+  corruption parses as a silent EMPTY index (the records vanish without a refusal),
+  the mid-sentinel corruption refuses loudly. **THE REBUILD LANDED (2026-12-04, the
+  maintainer's word)**: the torn id-index base with nothing to replay now REBUILDS
+  from the data fragments (each fragment read through the engine's own data-resource
+  machinery — the data side's own recovery applies first; a destroyed data side
+  refuses loudly, cause-chained; the rebuilt entries journal like any index write —
+  durable across the reopen). A class that never held records rebuilds to the healthy
+  empty index (the old contract refused that cell loudly, wrongly). The search trees
+  stay the loud family (derivable, but the tree rebuild = the filed follow-up).
+  Pinned by `XdStorageIndexRecoveryGapPinTest` ×5 (red-before: the loud refusal).
+- **The agent memory-store surface (`XdAgentStore` + `xdstorage-tools`**
+  ([18](docs/tasks/2.2.0/18-agent-integration-surface.md),
+  [16](docs/tasks/2.2.0/16-tools-cli.md)) — the read-only folder inspection
+  (`inspect`: the per-class counts, the format marker, the findings — no engine open,
+  no locks, no writes; the folder stays byte-identical), the dependency-free JSON
+  form (`toJson/fromJson`; the shape pinned by the golden fixtures), the recovery
+  recipe (`recipe`: every verify finding mapped to the concrete steps), and the
+  operations CLI (`xdstorage-tools`: verify/inspect/export-json/backup/recipe,
+  `--json`, the exit codes 0/1/2). The positioning: XdStorage as the memory/state
+  store for AI agents — the readable YAML records, git-committable (a plain `cp -r`
+  copy is self-contained since 2.2.0), the honest boundaries (not a vector store, no
+  SQL). The core interfaces (IXdStorage / IXdFileStorage) are untouched — the agent
+  surface composes the public entries from its own namespace
+  (`io.github.xdstorage.agent` + `tools/xdstorage-tools`).
+- **The trust boundary on the open path**
+  ([37](docs/tasks/2.2.0/37-data-folder-trust-boundary.md)) — the entity resolution
+  resolves the OPENED FOLDER's declared classes only; a foreign class name in a data
+  file refuses LOUDLY, naming the class (previously: any classpath-present class was
+  instantiated silently — the external evaluation's finding). The escape hatch for the
+  deliberate foreign-folder reads: `XdStorageConfig.builder().allowForeignClasses(true)`.
+  The read-only agent inspection instantiates nothing and needs no gate.
+- **The recovery recipe automation**
+  ([19](docs/tasks/2.2.0/19-recovery-recipe-automation.md)) — `recipe <folder>` maps
+  every verify finding to the concrete recovery steps (the task-23 matrix classes;
+  the backup-first step). The destructive `--execute` automation = the documented
+  follow-up.
+- **`cacheRecordsCap`: the record-cache eviction skeleton** ([05](docs/tasks/2.2.0/05-w4d-memory-train.md),
+  W-4d step 1) — a per-data-resource cap over the record cache; the default 0 = no
+  eviction (today's behavior). The eviction samples the least-recently-accessed records
+  and removes only those WITHOUT a transaction's staged state (the locked records are
+  pinned; the B+tree infrastructure caches are never capped); an evicted record's body
+  stays durable in the resource's base+journal pair. The disk-anchored reload (the
+  eviction's second half) has landed: a read that misses an evicted record re-anchors
+  to the resource's base+journal through the same idempotent open machinery, and the
+  retention contract drops the resource's cache contour on its LAST transaction release
+  (the next transaction re-prepares from disk; the resource object stays registered).
+  Pinned by the seed-model equivalence property (the capped arm answers identically to
+  the uncapped one) and the retention contract test; the flag stays OFF until the N50K
+  probe measures and the maintainer decides the default.
+- **`atomicCommits(true)`: the cross-resource commit marker — a crash during a commit
+  leaves the transaction all-or-nothing** ([50](docs/tasks/2.2.0/50-commit-marker-cross-resource-atomicity.md),
+  [the design](docs/analysis/COMMIT_ATOMICITY_DESIGN.md)). Phase 1 appends every touched
+  resource's journal batch as <em>prepared</em>; ONE record is then appended to
+  `tx-commit.yaml` at the folder root — the commit point, fsynced under `durableWrites`
+  before the commit returns. Recovery applies a prepared batch only when its transaction
+  is in the commit journal (skipped and counted otherwise — the transaction is lost whole,
+  never half applied); batches written before 2.2.0 and compensation batches replay as
+  before. Default OFF (byte-for-byte today's behavior; the soak-then-flip protocol). The
+  commit journal compacts at open below the lowest serial still held by any resource
+  journal; `verify()` reports it as `commit-journal`; `backupTo` carries it; the
+  fail-point seam observer (`XdStorageCommitSeams`, engine-internal) pins the atomic
+  seams — including a REAL process kill between two appends of one commit.
+  **DISCLOSED DEFAULT CHANGE: `atomicCommits` flipped to ON (2026-11-30, the option-B
+  soak — the flipped main's nightly ×3 is the validation; a marker-attributable red =
+  the revert of the flip commit). Every commit now appends ONE small record to
+  `<folder>/tx-commit.yaml`** — the folder gains a file kind (the older libraries
+  ignore it and replay as before, no worse; `verify()` reports it; `backupTo` carries
+  it).
+- **The wrapper classes can be generated while the application is built — run on a JRE,
+  from a read-only working directory** ([08](docs/tasks/2.2.0/08-fp3-jre-aot.md), FP-3).
+  `xdstorage-codegen-maven-plugin` (`generate-wrappers`, bound to `process-classes`; the
+  standalone module `tools/xdstorage-codegen-maven-plugin`) and the command-line
+  `io.github.xdstorage.tools.GenerateWrappers` write three wrappers per entity class into
+  the application's own classes with a manifest — the engine's own entity classes included
+  — and the engine takes them from there: no compiler, no `./gencode`. A build-time wrapper
+  is accepted only for the class as it is loaded (a fingerprint of the class and the engine
+  version, checked when the wrapper is taken); a stale one is compiled over on a JDK and
+  named on a JRE. The quickstart runs the whole story without Docker (`run-on-jre.sh`: 39
+  wrappers inside the jar, a jlink image without the compiler, `QUICKSTART-OK` from a
+  read-only working directory and inside a sandbox whose whole root is read-only) and
+  packages it in a `Dockerfile`. Measured, one variable (BENCHMARKS § Cold start): a
+  process that saves and reads once takes 2.0× longer without build-time wrappers
+  (491 → 246 ms) — the javac bill sits on the first *load*; the first save is unchanged.
+- **The property-based testing estate** ([03](docs/tasks/2.2.0/03-property-based-tests.md)):
+  7 jqwik classes / 13 properties over the engine invariants — CRUD round-trips ×3
+  storage policies, B+Tree random operation sequences (the observable contract + the
+  structural invariant walk per sequence), the journal replay equivalence (the
+  copy-replay = the checkpoint = the direct path), the MVCC two-thread snapshot/FCW
+  choreography, the container jungle (the nested lists/maps/arrays with null cells),
+  the scalar matrix (BigDecimal scale-exact, Date, enum, Class, the honest nulls), the
+  no-tx facade sweep (16 tx-bound methods), count ≡ load.size, the plan/exec
+  agreement, the verify/reopen integrity net. The seed-model pattern: every case is a
+  pure function of its integer seed (the failing seed reproduces exactly; jqwik
+  shrinks). ~13 s in the quick-gate.
+- **`explain` is tx-free by design, documented** — the one facade method that works
+  without a transaction (the plan is static index metadata; GUIDE § Query plans +
+  EMBEDDING), pinned by the property estate.
+- **`IXdFileStorage.backupTo(Path)` — a backup that stands on its own**
+  ([15](docs/tasks/2.2.0/15-backup-api.md)). Closes the storage and copies its folder to a new or
+  empty directory, rewriting the record paths inside the copy to the copy's own location. A
+  folder copied by hand keeps pointing at the original — opened elsewhere it answers with the
+  original's files, or with `null` once the original is gone. The copy passes
+  `XdStorageProvider.verify` and answers every query the source did with the original moved
+  away; reopen the source to keep working. Pinned with four threads committing while the copy
+  is taken: no transaction is cut in half.
+- **`schema-diff` and `migrate` — two command-line tools for the operator**
+  ([17](docs/tasks/2.2.0/17-migration-schema-diff.md)). `XdStorageSchemaDiff` compares the
+  structure two folders store — or a folder's and the live classes — field by field and
+  index by index, as text or `--json`; a folder that stores no structure has nothing to
+  compare, and the tool says so instead of listing its classes as new. `XdStorageMigrate`
+  brings a 1.x folder to the form this library opens by default: `*.json` files (XML under
+  the 1.x name) are renamed to `*.xml` at any depth, every YAML file gets its end-of-file
+  sentinel, and the result is opened with the default configuration and verified;
+  `--dry-run` changes nothing. Both give their verdict as the exit status. EMBEDDING §
+  Schema migration has the contracts.
+
+### Changed
+
+- **A runtime that can deliver no wrapper class refuses to open a storage — by name, at
+  startup** ([08](docs/tasks/2.2.0/08-fp3-jre-aot.md)). Until 2.2.0 a JRE died in an unnamed
+  `NoClassDefFoundError: javax/tools/…` at the first use of a class, and a read-only working
+  directory went on with *dummy* wrappers behind one ERROR line (broken
+  `equals`/`hashCode`). Now `newOrGetFileStorage` fails with `XdStorageRuntimeException`
+  carrying the cause and the fix — "no pre-generated wrapper is on the classpath and this
+  runtime has no Java compiler …", "the working directory is not writable …", "… it is
+  STALE …" — before the storage folder is locked. The check compiles nothing, so a JDK
+  without build-time wrappers works exactly as before; `./gencode` is created when a
+  storage is opened (it is the runtime path's own precondition) instead of when the
+  generator class is loaded, and never when the wrappers were generated at build time.
+- **Supported platforms are stated by what has been run, and Windows joined CI**
+  ([04](docs/tasks/2.2.0/04-os-dependent-paths.md)) — EMBEDDING § Supported platforms now
+  separates tested (Linux x86_64, Temurin 17 and 21) from not tested (macOS; Java 8–11 as
+  runtimes) and from *a CI leg exists* (Windows x86_64: the non-stress suite on
+  `windows-latest`; its first run, 2026-11-27, failed in 25 tests and its second, on
+  2026-11-28, in one — every cause in the tests themselves and fixed; the leg keeps
+  reporting only until a run is green). The
+  audit of 88 file, charset and lock sites found no OS-dependent code path in the engine;
+  the one debug write that used the platform charset and a hard-coded `/tmp` now writes
+  UTF-8 into the temp directory.
+
+- **The default transaction timeout raised `3000` -> `15000` ms**
+  (`defaultTransactionTimeoutMillis`, the no-arg `beginTransaction()`): the first
+  transaction on a cold JVM pays the runtime wrapper-codegen (a javac invocation),
+  which exceeded the old 3-second budget and produced timeout rollbacks on the very
+  first save. The infra-visibility wait no longer caps at 3 s — it follows the
+  transaction's own timeout. Disclosed config-default change; pass an explicit
+  timeout to keep the old behavior.
+- **Every commit-journal batch carries its commit serial and its transaction**
+  ([06](docs/tasks/2.2.0/06-journal-wal-txid.md)) — one comment line before each sentinel
+  (`# xdstorage-meta serial=17 tx=<id>`). Additive: the sentinel line is unchanged, journals
+  written by earlier versions read unchanged, and an earlier library skips the line and
+  replays a 2.2.0 journal as before. The replay reports what it read up to, and a trailer that
+  disagrees with its own batch refuses the journal.
+
+
+- **Every console tool became an XdToolsCli subcommand (TOOLSCLI,
+  [56](docs/tasks/2.2.0/56-toolscli-consolidation.md))** — the four main-jar console
+  classes (`XdStorageSchemaDiff`, `XdStorageMigrate`, `GenerateWrappers`, `Compact`)
+  moved into the `xdstorage-tools` module as subcommands of the ONE entry point
+  (`XdToolsCli`), with the uniform exit contract: 0 = success/no work, 1 = actionable
+  findings, 2 = usage error, 3 = storage/generation failure (the legacy standalone
+  codes remapped: compact/generate-wrappers 1→2 and 2→3; disclosed). The main jar no
+  longer ships any main-class (`public static void main` = 0 across the library
+  sources) and drops the Compact checkstyle suppression. The shaded
+  `xdstorage-tools-2.2.0.jar` runs end-to-end: `java -jar xdstorage-tools-2.2.0.jar
+  verify <folder> [--json]` — no classpath recipe needed.
+- **The on-disk records are canonical YAML (CANYAML,
+  [53](docs/tasks/2.2.0/53-canonical-yaml-indent.md))** — the one fatal deviation from
+  the standard YAML is gone: the writer now emits **space indentation (two per level)**
+  and **LF line endings**, so every 2.2.0 folder reads directly in python-yaml, yq, the
+  IDE plugins and every AI-agent toolchain (the acceptance: a new-format folder passes
+  `yaml.safe_load` file-by-file). The collection/map/array cells moved under explicit
+  `items:`/`entries:` blocks — the second deviation the standard parsers rejected (the
+  cells previously sat at the same indent as their sibling `class:` key). The ≤2.1.x
+  folders (the tab indentation, CRLF) read as-is through the tolerant tokenizer — the
+  style and the width are detected per file, a mixed-indent file refuses loudly naming
+  the line — and migrate lazily to the canonical form on the rewrite (the PORTREL
+  pattern); `verify()` names the unmigrated files (`TAB-INDENTED FILE`). The measured
+  cost of the readability: the cold-load throughput −10..12% (the indent bytes through
+  the parse — the task-25 wins intact; the regex/trim leaves stay gone).
+- **The read-time snapshot removed — read-only transactions stop paying the alias-safety
+  clone tax (READSNAP, [22](docs/tasks/2.2.0/22-lazy-read-snapshot.md))** — every cold
+  record materialization cloned the record as a pre-transaction rollback snapshot; the
+  restore-layer investigation proved the snapshot vestigial for the domain path (the
+  wrapper registry is per-transaction — the callers never mutate the canonical; the
+  foreign serving reads the pristine `prevObject`; the rollback heals via the staged-
+  clone discard), so the clone was dead weight. Removed from the read path entirely;
+  the snapshot still populates at the mark for the staged flows (whose rollback restore
+  — also fixed this train: the content-restore arguments were reversed and inert since
+  2.1.0 — now copies in the right direction). Measured (one machine, one session, the
+  canonical cold-load shapes): scan_cold +7% at N=5k, +3..11% at N=50k; the warm reads
+  unchanged.
+- **The journal append path stops paying per-commit metadata syscalls (JOURNALAPPEND,
+  [24](docs/tasks/2.2.0/24-journal-append-syscalls.md))** — the append-path file state
+  (existence + size) is tracked in memory (keyed per path, cleared at every storage
+  open), `mkdirs` runs once per directory, and the append-lock identity is
+  canonicalized once per path instead of per append (the hidden multiplier — a realpath
+  syscall per commit — the PROFILE ledger attributed to its `_lxstat` share). The
+  crash semantics are untouched: the journal file is created and appended exactly as
+  before, and the durable fsync gating is unchanged; a journal deleted from under a
+  live storage (outside the single-writer contract) now fails the commit LOUDLY
+  instead of being silently recreated. Measured (one machine, one session, asprof
+  ctimer, write_heavy N=5k): ops +59.2% (298,234 → 474,874), CPU per op −43%, the
+  metadata-syscall profile share 30.7% → 0.8%.
+- **The YAML scalar machinery stops compiling regexes per scalar (PARSEALLOC,
+  [25](docs/tasks/2.2.0/25-parse-allocation-reduction.md))** — the tokenizer's quoted-
+  scalar unquote compiled a `Pattern` per scalar (`replaceAll("''", "'")`), the per-line
+  trim chain allocated the line twice, and the journal trailers compiled a `Pattern`
+  per batch. The literal replace, index-bound trims (the exact `String.trim`
+  semantics) and the hand-rolled trailer split change nothing in the format — the
+  written bytes are identical, all golden scalar pins green. Measured (same protocol,
+  scan_cold N=5k): the cold-scan rounds +61% (246 → 397); the regex leaves gone from
+  the profile (284 samples → 0), `StringLatin1.trim` 140 → 0. The remaining cold-load
+  cost is GC-dominated — the binary-format work (FP-9, task 33, GO) stays the next
+  layer.
+- **Storage-relative recorded paths (PORTREL, [52](docs/tasks/2.2.0/52-portrel-storage-relative-paths.md))** —
+  the engine no longer records the open-time folder spelling. The id-index values and the
+  search record ids are storage-relative tails (`data/<Class>/…`), resolved against the
+  folder actually opened (a one-time absolute anchor computed at open). A folder copied by
+  hand (`cp -r` while closed) now stands on its own — it can no longer redirect its
+  reads/writes into the original (the two-writers hazard is gone by construction); a
+  relative-opened folder survives a working-directory change; folders move and rename
+  freely; a container volume's copy opens on the host. Legacy folders (2.0.0–2.1.x recorded
+  spellings: absolute, CWD-relative, backupTo-rewritten) open and read through the same
+  tail cut, and each value migrates lazily to the storage-relative form on that record's
+  next write; `verify()` names the unmigrated legacy spellings (`RECORDED PREFIX`) and the
+  copy-redirect shape (`REDIRECT SHAPE`) as warnings. The format marker is unchanged — the
+  change is additive at the string level, no version bump.
+- **The B+tree lock waiters wake on release instead of polling** ([01](docs/tasks/2.2.0/01-consistency-core-standard-primitives.md),
+  the consistency-core step 1): `XdStorageReadWriteLock`'s blocking acquisitions waited in
+  15 ms sleep-poll loops (a waiter re-tried every 15 ms; the average acquisition under
+  contention paid ~7.5 ms of pure polling latency). The waiting now stands on
+  `ReentrantLock` + `Condition.await` — a waiter wakes the moment a holder releases
+  (a ≤50 ms fallback cap bounds a lost signal). The state machine is 1:1 — the per-thread
+  reader counters, the reentrant writer, the lone-reader upgrade, the downgrade, the
+  deadline semantics, the metrics and the loud timeout messages are unchanged; the
+  lock-site API is unchanged. The full RRWL/StampedLock migration stays the flagged
+  follow-up (the R-28 fair-RRWL wedge ledger binds it to non-fair + the upgrade-path
+  audit; the storm families ×10 as its gate).
+- **The default transaction timeout raised `3000` -> `15000` ms**
+  (`defaultTransactionTimeoutMillis`, the no-arg `beginTransaction()`): the first
+  transaction on a cold JVM pays the runtime wrapper-codegen (a javac invocation),
+  which exceeded the old 3-second budget and produced timeout rollbacks on the very
+  first save. The infra-visibility wait no longer caps at 3 s — it follows the
+  transaction's own timeout. Disclosed config-default change; pass an explicit
+  timeout to keep the old behavior.
+
 ### Fixed
+
 - **The task-manager example's engine findings are fixed** (TMEFIX,
   [2.3.0/06](docs/tasks/2.3.0/06-tme-findings-fix.md); the shapes in
   [05](docs/tasks/2.3.0/05-task-manager-example.md)): the example took its
@@ -718,248 +894,6 @@
   any child with a collection-of-parent field and no direct back-link hit it. Pinned
   by `XdStorageSelfTypedCollectionSavePinTest` (red-before: the probe stack).
 
-### Added
-- **The task-manager example is an application now** (TMEXAMPLE,
-  [2.3.0/05](docs/tasks/2.3.0/05-task-manager-example.md)) — `examples/task-manager`: one
-  command per process with text or one JSON document (the exit status and the error code,
-  `schema` as the machine-readable contract, `inspect` and `recipe` without the lock), a
-  shell that reads a batch, a Swing window; every change one transaction; the wrappers
-  generated at build time, no `gencode/` at run time. 185 tests on the real engine, among
-  them a soak of 16 seeds × 250 commands over a folder reopened after every command. The
-  build produced eight findings about the engine 2.2.0 — a search index that fails ordinary
-  transactions by the state of the storage, the aftermath of a commit veto that survives a
-  same-JVM reopen, a rolled-back update that leaves the open instance without its index
-  entry — filed in the task with their shapes; none is fixed in the engine here.
-- **The agent adoption guide ships with the distribution** (AGENTS-GUIDE,
-  [58](docs/tasks/2.2.0/58-agents-guide.md)) — `docs/AGENTS-GUIDE.md`: the
-  tools/JSON/recipes distillation for an AI agent (or its operator) adopting
-  XdStorage as the local memory store; every command line a runnable string, every
-  exit code the pinned contract, the claims cross-checked against the pins.
-- **The search engine guide ships with the distribution** (SRCHGUIDE,
-  [72](docs/tasks/2.2.0/72-search-guide.md)) — `docs/SEARCH-GUIDE.md`: the mental
-  model (the B+tree pair per index, the flattened child copies), the query reference,
-  the type × criteria matrix, the child-search join, the enum semantics, the MVCC
-  posture, the lifecycle recipes and the FK-vs-join disambiguation; every code
-  example runs in the suite (`SearchGuideExamplesTest`) — the guide cannot drift
-  silently.
-- **The YAML emitter indent cache** (WRITEATTR, [64](docs/tasks/2.2.0/64-write-serialization-attribution.md)) — the emitter's per-level indent loop (`writer.append("  ")` per level per line) = 11.2% of the fk_on cascadeSave CPU (the write-path sub-leaf attribution: the stack-level exclusive decomposition of the 1310 samples). The cached per-level indent strings (the lazy-growing list) replace the loop with one append per line. **Measured: cascadeSave children=10 fk_on +58%** (111.4 → 176.3 ops/s); the yaml golden fixtures byte-stable. The scalar escape fast-path rides the same sitting (the scan-before-replace: the apostrophe-free strings concatenate directly — within the measured noise, kept for the pattern).
-- **A type-mismatched search no longer crashes with the NPE** (IDXPT 39 stream B,
-  [39](docs/tasks/2.2.0/39-multi-index-point-search.md)) — a search criterion whose
-  value type mismatches the stored index values (a numeric bound over a string field,
-  or vice versa) reaches the mixed-key compare's string fallback, which renders the
-  seek template via the key's `toString()` — and the key's `objectId` is `null` on
-  every seek template by construction. The toString null-guard (`String.valueOf`)
-  makes the fallback compare stably; the seek answers honestly (typically empty for
-  the incomparable values) instead of the NPE. The range hydration probe recorded:
-  the per-object layout's range cost = the per-record file I/O (the batch
-  hydration inapplicable; FP-9 the lever); the positioning descent = the 2.3.0
-  scaling improvement (the defer recommendation). Pinned by
-  `XdStorageMixedTypeSeekPinTest` ×3.
-- **The infra-record visibility wait is event-driven** (VISBUDGET,
-  [31](docs/tasks/2.2.0/31-visibility-budget-redesign.md)) — the waiter parked on the
-  record's monitor wakes on the owner's commit/rollback (the notification; the 5 ms
-  poll-spin is gone); the timed slice = the owner-crash fallback; the budget = the
-  `visibilityWaitBudgetMs` config knob (0 = the caller's transaction timeout, the
-  default). The fallback policy unchanged (the budget expiry = the «serving absent»
-  WARN). Pinned by `XdStorageVisibilityNotificationPinTest`.
-- **The live-folder inspection carries the journal-committed records**
-  (MULTIAGENT, [59](docs/tasks/2.2.0/59-multi-agent-concurrency.md)) — the inspect used
-  to answer «records: 0» on a LIVE folder whose whole written state sat in the commit
-  journals (the bases not checkpointed yet): the wrongest possible answer for the
-  memory-store agent. The inspection now reports `journalRecords` (the replay-net
-  estimate read from the journals' own texts: the distinct UPSERT ids minus the DELETE
-  ids) and `estimatedRecords` = the base + the journal; `records` keeps its pinned
-  base-files meaning; the `IN USE` honesty rides along. Pinned by
-  `XdStorageAgentLiveCountsPinTest`.
-- **The agent adoption walkthrough is runnable end-to-end** (AGELIFE,
-  [57](docs/tasks/2.2.0/57-agent-lifecycle-it.md)) — one fail-fast script
-  (`scripts/agent-lifecycle.sh`, VOL=small|large) that walks the whole path: build
-  everything from source → author the entities → create the storage → write a
-  1,440-record nested universe → generate the wrappers → drive all the CLI commands
-  through the shaded jar → the adverse checks (a REAL shape change regenerates the
-  stale wrapper; the trust gate's postures incl. the loud named refusal of an
-  injected `com.attacker.Evil`). Nothing downloads from Central — the build-from-source
-  proof is part of the scenario. The walkthrough surfaced two engine defects — both
-  FIXED in this train (see §Fixed above); its asserts are strict (a verify warning on
-  the healthy folder, or a strict-read refusal of the app's own classes, is a
-  regression). A third finding is filed with the disposition pending: the self-typed
-  `@XdStorageAutoSave` collection breaks the on-demand wrapper generation (the loud
-  write failure; see the task file).
-
-- **The tools artifacts ship on Maven Central alongside the library** — the operations
-  CLI (`io.github.xdstorage:xdstorage-tools`, a self-contained shaded `java -jar`) and
-  the build-time wrapper generator (`io.github.xdstorage:xdstorage-codegen-maven-plugin`);
-  the release pipeline builds, signs and deploys both from the standalone `tools/` modules,
-  the tag sanity check covers their versions, and the CI gate builds/tests them on every
-  push.
-
-- **The search-index journal durability contract (SRCHJNL,
-  [48](docs/tasks/2.2.0/48-search-index-journal-durability.md))** — the search-index
-  journal never synced in any mode (the lossy window = the file's whole life); it now
-  honors `durableWrites` like the main journals (the flush+fsync on the durable path;
-  the measured price ≈ 5.5 ms per append on the explicit opt-in shape; the defaults
-  unchanged). **THE LATENT DEFECT FOUND AND FIXED**: the journal's sentinel token was
-  built with `isSentinel=false` — the recovery replay returned 0 records BY
-  CONSTRUCTION since the journal landed (found by the durability pins).
-- **The INDEX-resource recovery findings (IDXREC,
-  [55](docs/tasks/2.2.0/55-index-resource-recovery.md))** — the recovery matrix
-  recorded: the while-open power-loss shape (the journals-only copy) was ALREADY
-  covered by the index-journal replay (the regression guard pinned); **THE REAL GAP =
-  the checkpointed torn index base + the checkpoint-emptied journal** — the boundary
-  corruption parses as a silent EMPTY index (the records vanish without a refusal),
-  the mid-sentinel corruption refuses loudly. **THE REBUILD LANDED (2026-12-04, the
-  maintainer's word)**: the torn id-index base with nothing to replay now REBUILDS
-  from the data fragments (each fragment read through the engine's own data-resource
-  machinery — the data side's own recovery applies first; a destroyed data side
-  refuses loudly, cause-chained; the rebuilt entries journal like any index write —
-  durable across the reopen). A class that never held records rebuilds to the healthy
-  empty index (the old contract refused that cell loudly, wrongly). The search trees
-  stay the loud family (derivable, but the tree rebuild = the filed follow-up).
-  Pinned by `XdStorageIndexRecoveryGapPinTest` ×5 (red-before: the loud refusal).
-- **The agent memory-store surface (`XdAgentStore` + `xdstorage-tools`**
-  ([18](docs/tasks/2.2.0/18-agent-integration-surface.md),
-  [16](docs/tasks/2.2.0/16-tools-cli.md)) — the read-only folder inspection
-  (`inspect`: the per-class counts, the format marker, the findings — no engine open,
-  no locks, no writes; the folder stays byte-identical), the dependency-free JSON
-  form (`toJson/fromJson`; the shape pinned by the golden fixtures), the recovery
-  recipe (`recipe`: every verify finding mapped to the concrete steps), and the
-  operations CLI (`xdstorage-tools`: verify/inspect/export-json/backup/recipe,
-  `--json`, the exit codes 0/1/2). The positioning: XdStorage as the memory/state
-  store for AI agents — the readable YAML records, git-committable (a plain `cp -r`
-  copy is self-contained since 2.2.0), the honest boundaries (not a vector store, no
-  SQL). The core interfaces (IXdStorage / IXdFileStorage) are untouched — the agent
-  surface composes the public entries from its own namespace
-  (`io.github.xdstorage.agent` + `tools/xdstorage-tools`).
-- **The trust boundary on the open path**
-  ([37](docs/tasks/2.2.0/37-data-folder-trust-boundary.md)) — the entity resolution
-  resolves the OPENED FOLDER's declared classes only; a foreign class name in a data
-  file refuses LOUDLY, naming the class (previously: any classpath-present class was
-  instantiated silently — the external evaluation's finding). The escape hatch for the
-  deliberate foreign-folder reads: `XdStorageConfig.builder().allowForeignClasses(true)`.
-  The read-only agent inspection instantiates nothing and needs no gate.
-- **The recovery recipe automation**
-  ([19](docs/tasks/2.2.0/19-recovery-recipe-automation.md)) — `recipe <folder>` maps
-  every verify finding to the concrete recovery steps (the task-23 matrix classes;
-  the backup-first step). The destructive `--execute` automation = the documented
-  follow-up.
-- **`cacheRecordsCap`: the record-cache eviction skeleton** ([05](docs/tasks/2.2.0/05-w4d-memory-train.md),
-  W-4d step 1) — a per-data-resource cap over the record cache; the default 0 = no
-  eviction (today's behavior). The eviction samples the least-recently-accessed records
-  and removes only those WITHOUT a transaction's staged state (the locked records are
-  pinned; the B+tree infrastructure caches are never capped); an evicted record's body
-  stays durable in the resource's base+journal pair. The disk-anchored reload (the
-  eviction's second half) has landed: a read that misses an evicted record re-anchors
-  to the resource's base+journal through the same idempotent open machinery, and the
-  retention contract drops the resource's cache contour on its LAST transaction release
-  (the next transaction re-prepares from disk; the resource object stays registered).
-  Pinned by the seed-model equivalence property (the capped arm answers identically to
-  the uncapped one) and the retention contract test; the flag stays OFF until the N50K
-  probe measures and the maintainer decides the default.
-- **`atomicCommits(true)`: the cross-resource commit marker — a crash during a commit
-  leaves the transaction all-or-nothing** ([50](docs/tasks/2.2.0/50-commit-marker-cross-resource-atomicity.md),
-  [the design](docs/analysis/COMMIT_ATOMICITY_DESIGN.md)). Phase 1 appends every touched
-  resource's journal batch as <em>prepared</em>; ONE record is then appended to
-  `tx-commit.yaml` at the folder root — the commit point, fsynced under `durableWrites`
-  before the commit returns. Recovery applies a prepared batch only when its transaction
-  is in the commit journal (skipped and counted otherwise — the transaction is lost whole,
-  never half applied); batches written before 2.2.0 and compensation batches replay as
-  before. Default OFF (byte-for-byte today's behavior; the soak-then-flip protocol). The
-  commit journal compacts at open below the lowest serial still held by any resource
-  journal; `verify()` reports it as `commit-journal`; `backupTo` carries it; the
-  fail-point seam observer (`XdStorageCommitSeams`, engine-internal) pins the atomic
-  seams — including a REAL process kill between two appends of one commit.
-  **DISCLOSED DEFAULT CHANGE: `atomicCommits` flipped to ON (2026-11-30, the option-B
-  soak — the flipped main's nightly ×3 is the validation; a marker-attributable red =
-  the revert of the flip commit). Every commit now appends ONE small record to
-  `<folder>/tx-commit.yaml`** — the folder gains a file kind (the older libraries
-  ignore it and replay as before, no worse; `verify()` reports it; `backupTo` carries
-  it).
-- **The wrapper classes can be generated while the application is built — run on a JRE,
-  from a read-only working directory** ([08](docs/tasks/2.2.0/08-fp3-jre-aot.md), FP-3).
-  `xdstorage-codegen-maven-plugin` (`generate-wrappers`, bound to `process-classes`; the
-  standalone module `tools/xdstorage-codegen-maven-plugin`) and the command-line
-  `io.github.xdstorage.tools.GenerateWrappers` write three wrappers per entity class into
-  the application's own classes with a manifest — the engine's own entity classes included
-  — and the engine takes them from there: no compiler, no `./gencode`. A build-time wrapper
-  is accepted only for the class as it is loaded (a fingerprint of the class and the engine
-  version, checked when the wrapper is taken); a stale one is compiled over on a JDK and
-  named on a JRE. The quickstart runs the whole story without Docker (`run-on-jre.sh`: 39
-  wrappers inside the jar, a jlink image without the compiler, `QUICKSTART-OK` from a
-  read-only working directory and inside a sandbox whose whole root is read-only) and
-  packages it in a `Dockerfile`. Measured, one variable (BENCHMARKS § Cold start): a
-  process that saves and reads once takes 2.0× longer without build-time wrappers
-  (491 → 246 ms) — the javac bill sits on the first *load*; the first save is unchanged.
-- **The property-based testing estate** ([03](docs/tasks/2.2.0/03-property-based-tests.md)):
-  7 jqwik classes / 13 properties over the engine invariants — CRUD round-trips ×3
-  storage policies, B+Tree random operation sequences (the observable contract + the
-  structural invariant walk per sequence), the journal replay equivalence (the
-  copy-replay = the checkpoint = the direct path), the MVCC two-thread snapshot/FCW
-  choreography, the container jungle (the nested lists/maps/arrays with null cells),
-  the scalar matrix (BigDecimal scale-exact, Date, enum, Class, the honest nulls), the
-  no-tx facade sweep (16 tx-bound methods), count ≡ load.size, the plan/exec
-  agreement, the verify/reopen integrity net. The seed-model pattern: every case is a
-  pure function of its integer seed (the failing seed reproduces exactly; jqwik
-  shrinks). ~13 s in the quick-gate.
-- **`explain` is tx-free by design, documented** — the one facade method that works
-  without a transaction (the plan is static index metadata; GUIDE § Query plans +
-  EMBEDDING), pinned by the property estate.
-- **`IXdFileStorage.backupTo(Path)` — a backup that stands on its own**
-  ([15](docs/tasks/2.2.0/15-backup-api.md)). Closes the storage and copies its folder to a new or
-  empty directory, rewriting the record paths inside the copy to the copy's own location. A
-  folder copied by hand keeps pointing at the original — opened elsewhere it answers with the
-  original's files, or with `null` once the original is gone. The copy passes
-  `XdStorageProvider.verify` and answers every query the source did with the original moved
-  away; reopen the source to keep working. Pinned with four threads committing while the copy
-  is taken: no transaction is cut in half.
-- **`schema-diff` and `migrate` — two command-line tools for the operator**
-  ([17](docs/tasks/2.2.0/17-migration-schema-diff.md)). `XdStorageSchemaDiff` compares the
-  structure two folders store — or a folder's and the live classes — field by field and
-  index by index, as text or `--json`; a folder that stores no structure has nothing to
-  compare, and the tool says so instead of listing its classes as new. `XdStorageMigrate`
-  brings a 1.x folder to the form this library opens by default: `*.json` files (XML under
-  the 1.x name) are renamed to `*.xml` at any depth, every YAML file gets its end-of-file
-  sentinel, and the result is opened with the default configuration and verified;
-  `--dry-run` changes nothing. Both give their verdict as the exit status. EMBEDDING §
-  Schema migration has the contracts.
-### Changed
-
-- **A runtime that can deliver no wrapper class refuses to open a storage — by name, at
-  startup** ([08](docs/tasks/2.2.0/08-fp3-jre-aot.md)). Until 2.2.0 a JRE died in an unnamed
-  `NoClassDefFoundError: javax/tools/…` at the first use of a class, and a read-only working
-  directory went on with *dummy* wrappers behind one ERROR line (broken
-  `equals`/`hashCode`). Now `newOrGetFileStorage` fails with `XdStorageRuntimeException`
-  carrying the cause and the fix — "no pre-generated wrapper is on the classpath and this
-  runtime has no Java compiler …", "the working directory is not writable …", "… it is
-  STALE …" — before the storage folder is locked. The check compiles nothing, so a JDK
-  without build-time wrappers works exactly as before; `./gencode` is created when a
-  storage is opened (it is the runtime path's own precondition) instead of when the
-  generator class is loaded, and never when the wrappers were generated at build time.
-- **Supported platforms are stated by what has been run, and Windows joined CI**
-  ([04](docs/tasks/2.2.0/04-os-dependent-paths.md)) — EMBEDDING § Supported platforms now
-  separates tested (Linux x86_64, Temurin 17 and 21) from not tested (macOS; Java 8–11 as
-  runtimes) and from *a CI leg exists* (Windows x86_64: the non-stress suite on
-  `windows-latest`; its first run, 2026-11-27, failed in 25 tests and its second, on
-  2026-11-28, in one — every cause in the tests themselves and fixed; the leg keeps
-  reporting only until a run is green). The
-  audit of 88 file, charset and lock sites found no OS-dependent code path in the engine;
-  the one debug write that used the platform charset and a hard-coded `/tmp` now writes
-  UTF-8 into the temp directory.
-
-- **The default transaction timeout raised `3000` -> `15000` ms**
-  (`defaultTransactionTimeoutMillis`, the no-arg `beginTransaction()`): the first
-  transaction on a cold JVM pays the runtime wrapper-codegen (a javac invocation),
-  which exceeded the old 3-second budget and produced timeout rollbacks on the very
-  first save. The infra-visibility wait no longer caps at 3 s — it follows the
-  transaction's own timeout. Disclosed config-default change; pass an explicit
-  timeout to keep the old behavior.
-- **Every commit-journal batch carries its commit serial and its transaction**
-  ([06](docs/tasks/2.2.0/06-journal-wal-txid.md)) — one comment line before each sentinel
-  (`# xdstorage-meta serial=17 tx=<id>`). Additive: the sentinel line is unchanged, journals
-  written by earlier versions read unchanged, and an earlier library skips the line and
-  replays a 2.2.0 journal as before. The replay reports what it read up to, and a trailer that
-  disagrees with its own batch refuses the journal.
-
-### Fixed
 
 - **The folder an application just wrote refused to reopen when an entity embedded a value
   object or an enum** ([37](docs/tasks/2.2.0/37-data-folder-trust-boundary.md)) — the trust
@@ -1100,100 +1034,165 @@
   RECOMMENDED status is unchanged — lifting it or deprecating the API is the maintainer's
   decision; the design note and the evidence are in the task file.
 
-### Changed
+## [2.1.5] — 2026-11-30
 
-- **Every console tool became an XdToolsCli subcommand (TOOLSCLI,
-  [56](docs/tasks/2.2.0/56-toolscli-consolidation.md))** — the four main-jar console
-  classes (`XdStorageSchemaDiff`, `XdStorageMigrate`, `GenerateWrappers`, `Compact`)
-  moved into the `xdstorage-tools` module as subcommands of the ONE entry point
-  (`XdToolsCli`), with the uniform exit contract: 0 = success/no work, 1 = actionable
-  findings, 2 = usage error, 3 = storage/generation failure (the legacy standalone
-  codes remapped: compact/generate-wrappers 1→2 and 2→3; disclosed). The main jar no
-  longer ships any main-class (`public static void main` = 0 across the library
-  sources) and drops the Compact checkstyle suppression. The shaded
-  `xdstorage-tools-2.2.0.jar` runs end-to-end: `java -jar xdstorage-tools-2.2.0.jar
-  verify <folder> [--json]` — no classpath recipe needed.
-- **The on-disk records are canonical YAML (CANYAML,
-  [53](docs/tasks/2.2.0/53-canonical-yaml-indent.md))** — the one fatal deviation from
-  the standard YAML is gone: the writer now emits **space indentation (two per level)**
-  and **LF line endings**, so every 2.2.0 folder reads directly in python-yaml, yq, the
-  IDE plugins and every AI-agent toolchain (the acceptance: a new-format folder passes
-  `yaml.safe_load` file-by-file). The collection/map/array cells moved under explicit
-  `items:`/`entries:` blocks — the second deviation the standard parsers rejected (the
-  cells previously sat at the same indent as their sibling `class:` key). The ≤2.1.x
-  folders (the tab indentation, CRLF) read as-is through the tolerant tokenizer — the
-  style and the width are detected per file, a mixed-indent file refuses loudly naming
-  the line — and migrate lazily to the canonical form on the rewrite (the PORTREL
-  pattern); `verify()` names the unmigrated files (`TAB-INDENTED FILE`). The measured
-  cost of the readability: the cold-load throughput −10..12% (the indent bytes through
-  the parse — the task-25 wins intact; the regex/trim leaves stay gone).
-- **The read-time snapshot removed — read-only transactions stop paying the alias-safety
-  clone tax (READSNAP, [22](docs/tasks/2.2.0/22-lazy-read-snapshot.md))** — every cold
-  record materialization cloned the record as a pre-transaction rollback snapshot; the
-  restore-layer investigation proved the snapshot vestigial for the domain path (the
-  wrapper registry is per-transaction — the callers never mutate the canonical; the
-  foreign serving reads the pristine `prevObject`; the rollback heals via the staged-
-  clone discard), so the clone was dead weight. Removed from the read path entirely;
-  the snapshot still populates at the mark for the staged flows (whose rollback restore
-  — also fixed this train: the content-restore arguments were reversed and inert since
-  2.1.0 — now copies in the right direction). Measured (one machine, one session, the
-  canonical cold-load shapes): scan_cold +7% at N=5k, +3..11% at N=50k; the warm reads
-  unchanged.
-- **The journal append path stops paying per-commit metadata syscalls (JOURNALAPPEND,
-  [24](docs/tasks/2.2.0/24-journal-append-syscalls.md))** — the append-path file state
-  (existence + size) is tracked in memory (keyed per path, cleared at every storage
-  open), `mkdirs` runs once per directory, and the append-lock identity is
-  canonicalized once per path instead of per append (the hidden multiplier — a realpath
-  syscall per commit — the PROFILE ledger attributed to its `_lxstat` share). The
-  crash semantics are untouched: the journal file is created and appended exactly as
-  before, and the durable fsync gating is unchanged; a journal deleted from under a
-  live storage (outside the single-writer contract) now fails the commit LOUDLY
-  instead of being silently recreated. Measured (one machine, one session, asprof
-  ctimer, write_heavy N=5k): ops +59.2% (298,234 → 474,874), CPU per op −43%, the
-  metadata-syscall profile share 30.7% → 0.8%.
-- **The YAML scalar machinery stops compiling regexes per scalar (PARSEALLOC,
-  [25](docs/tasks/2.2.0/25-parse-allocation-reduction.md))** — the tokenizer's quoted-
-  scalar unquote compiled a `Pattern` per scalar (`replaceAll("''", "'")`), the per-line
-  trim chain allocated the line twice, and the journal trailers compiled a `Pattern`
-  per batch. The literal replace, index-bound trims (the exact `String.trim`
-  semantics) and the hand-rolled trailer split change nothing in the format — the
-  written bytes are identical, all golden scalar pins green. Measured (same protocol,
-  scan_cold N=5k): the cold-scan rounds +61% (246 → 397); the regex leaves gone from
-  the profile (284 samples → 0), `StringLatin1.trim` 140 → 0. The remaining cold-load
-  cost is GC-dominated — the binary-format work (FP-9, task 33, GO) stays the next
-  layer.
-- **Storage-relative recorded paths (PORTREL, [52](docs/tasks/2.2.0/52-portrel-storage-relative-paths.md))** —
-  the engine no longer records the open-time folder spelling. The id-index values and the
-  search record ids are storage-relative tails (`data/<Class>/…`), resolved against the
-  folder actually opened (a one-time absolute anchor computed at open). A folder copied by
-  hand (`cp -r` while closed) now stands on its own — it can no longer redirect its
-  reads/writes into the original (the two-writers hazard is gone by construction); a
-  relative-opened folder survives a working-directory change; folders move and rename
-  freely; a container volume's copy opens on the host. Legacy folders (2.0.0–2.1.x recorded
-  spellings: absolute, CWD-relative, backupTo-rewritten) open and read through the same
-  tail cut, and each value migrates lazily to the storage-relative form on that record's
-  next write; `verify()` names the unmigrated legacy spellings (`RECORDED PREFIX`) and the
-  copy-redirect shape (`REDIRECT SHAPE`) as warnings. The format marker is unchanged — the
-  change is additive at the string level, no version bump.
-- **The B+tree lock waiters wake on release instead of polling** ([01](docs/tasks/2.2.0/01-consistency-core-standard-primitives.md),
-  the consistency-core step 1): `XdStorageReadWriteLock`'s blocking acquisitions waited in
-  15 ms sleep-poll loops (a waiter re-tried every 15 ms; the average acquisition under
-  contention paid ~7.5 ms of pure polling latency). The waiting now stands on
-  `ReentrantLock` + `Condition.await` — a waiter wakes the moment a holder releases
-  (a ≤50 ms fallback cap bounds a lost signal). The state machine is 1:1 — the per-thread
-  reader counters, the reentrant writer, the lone-reader upgrade, the downgrade, the
-  deadline semantics, the metrics and the loud timeout messages are unchanged; the
-  lock-site API is unchanged. The full RRWL/StampedLock migration stays the flagged
-  follow-up (the R-28 fair-RRWL wedge ledger binds it to non-fair + the upgrade-path
-  audit; the storm families ×10 as its gate).
-- **The default transaction timeout raised `3000` -> `15000` ms**
-  (`defaultTransactionTimeoutMillis`, the no-arg `beginTransaction()`): the first
-  transaction on a cold JVM pays the runtime wrapper-codegen (a javac invocation),
-  which exceeded the old 3-second budget and produced timeout rollbacks on the very
-  first save. The infra-visibility wait no longer caps at 3 s — it follows the
-  transaction's own timeout. Disclosed config-default change; pass an explicit
-  timeout to keep the old behavior.
+### Fixed
 
+- **A failing entity accessor no longer silently half-fills a loaded entity** — the
+  reflective field accessors swallowed every failure (log-and-continue; the getter
+  answered null), so an entity class with a throwing setter/getter loaded as a
+  HALF-FILLED object during the graph fill (the read materialization and the rollback
+  restore). Inside the fill the accessor failures now PROPAGATE (the strict-fill flag,
+  scoped to the fill's subtree; the lenient paths keep the old contract). Pinned by
+  `XdStorageStrictFillLoudnessTest` ([02](docs/tasks/2.2.0/02-loud-failures-no-quiet-self-heals.md)).
+- **The search results' silent null-skips are now COUNTED** (`searchNullSkips` engine
+  counter) — a matched record whose object fetch answered null is the designed MVCC
+  invisibility, but the same null is what index damage produces; the counter gives the
+  operator the spike visibility ([02](docs/tasks/2.2.0/02-loud-failures-no-quiet-self-heals.md)).
+- **A reopened storage's multi-key index lookups returned only the first leaf's pairs**
+  (the wrong-results class: after a storage REOPEN, `find`/`has`/FK and secondary-key
+  lookups on a multi-key B+tree silently missed every pair beyond the tree's first leaf —
+  verified on the v2.1.4 tag: 4 of 51 pairs returned on a 51-pair index). The keyed
+  search descent walks the leaf chain via next-node references; on a reopened storage
+  those references are parser stubs without bodies, and the walk read through the stub
+  as an empty leaf, stopping at its null next. The walk now materializes the stub
+  before reading it. No data was lost — the pairs were on disk, unreachable by the
+  lookups until the next write rebuilt the in-memory structure. Pinned by
+  `XdStorageBTreeReopenedMultiFindTest` (red on v2.1.4, green after).
+
+## [2.1.4] — 2026-11-28
+
+### Fixed
+
+- **The targeted-delete storm's "Б+ ДЕРЕВО СЛОМАЛОСЬ" red was the TEST's own purge-pool
+  race, not the engine** — the stress test's workers pulled values from a
+  `CopyOnWriteArrayList` with a check-then-act pair (`isEmpty()` then `remove(0)`);
+  when the pool drained to zero two workers raced and the loser threw
+  `ArrayIndexOutOfBoundsException`, which the transient-refusal filter (correctly)
+  reported as a structure anomaly. The probe that caught the actual stack came from
+  the PR-gate red; the pool is now a `ConcurrentLinkedDeque` with the atomic
+  `pollFirst()`. The B+tree's delete/update retry loops moved from the attempt-count
+  budget to the deadline+backoff budget the find/insert paths already used (the storm
+  patience stops depending on attempt counting).
+
+- **The B+tree read latch can no longer leak through a walk-throw, structurally** — the
+  long-standing R-35 "open" hole (a tree-read-latch leak when a descent throws before
+  its lock-coupling point) was audited with deterministic probes and found COVERED at
+  HEAD by piecemeal guards; the stale "open" comment is retired, and the three tree
+  walk entries (`find`, the range walk, the key-type restore) now carry a
+  release-on-unwind delta guard (`readHoldCount`) that enforces the release-on-throw
+  invariant structurally — a future walk reshuffle cannot silently reopen the hole.
+  Pinned by `XdStorageBTreeReadLatchLeakTest` ×4 (the corrupt-node walks leave the
+  tree writable from another thread).
+- **A commit that overlapped a `checkpoint()`, a `shutdown()` or a `backupTo` is no longer
+  lost while it reports success** — the shutdown checkpoint of a data resource could fold
+  its journal while a commit of another thread was between its phases: the base was written
+  without that transaction and its redo record deleted; the commit returned success, and
+  the record was gone at the next open. The data resource now takes its commit lock before
+  the fold, as the index resources always did. Two more holes of the same edge closed:
+  `shutdown()` lets the writes in flight finish before its checkpoint (it waits up to the
+  default transaction timeout; a write still in flight then is cut the way a crash cuts it,
+  with one WARN), and the transaction's own `commit()` is refused after the shutdown like
+  every other call — it used to run a whole commit into the shut storage. Found by the
+  Windows leg (`XdStorageBackupUnderLoadStressTest`, one committed pair of sixteen missing
+  from a backup copy); pinned by `XdStorageShutdownCheckpointRaceTest`.
+- **A lock wait that timed out under load is reported as the lock conflict it is, no longer
+  as a `NullPointerException`** — `XdStorageReadWriteLock` read its holder field twice while
+  building the timeout message, and a holder that released the lock between the two reads
+  turned the message into an NPE. Two stress families read that NPE as an anomaly and went
+  red; the timeout itself — backpressure under the suite's load — is unchanged.
+- **A targeted delete of a duplicate pair now finds the pair wherever it sits in the
+  duplicate's span** — duplicates of one key span several leaves of the leaf chain, and the
+  targeted-delete descent landed in the first leaf only: deleting a pair whose home is a
+  later leaf threw "does not exists" for an existing pair on a quiet tree (no concurrency
+  needed), and the retry loop then exhausted its budget loudly, because the sound predicate
+  kept confirming the pair's existence. The miss branch now walks the whole key range under
+  deep locks (the mirror of the insert path's chain peek), rebalances the leaf it lands in,
+  and only then decides between a retry and the honest refusal.
+- **Terminal leaves of duplicate ranges no longer grow unbounded** — a multi-index insert
+  that walked the leaf chain to the duplicate range's terminal leaf added pairs with no
+  split check (the only split ran on the descent's landing leaf), so a leaf could hold 27+
+  keys at a maximum of 2t−1. The split now fires on the leaf the chain branch mutated, and
+  the insert retry loop adopts the deadline+backoff budget (the R-54 pattern) so honest
+  splitting survives parallel hot-key storms. The two duplicate-invariant tests disabled
+  for years because of the overflow («переполнение ноды») are re-enabled with their full
+  structural scans green.
+- **The FK/multi-index lookups no longer scan the whole tree** — `find` on a multiple-key
+  B+tree ran a full leaf-chain walk (O(all pairs)) per lookup; the keyed descent
+  (`O(log n + d)`: the first separator `>= key` lands at the leftmost subtree that can hold
+  the key, the sorted-chain walk stops at the first greater key) replaces it. The FK write
+  degradation is now FLAT in the tree size: cascadeSave at 100k relations is 8× faster
+  (160× → 20× vs FK off), parentUpdate is inside the ≤2× band at every size, the FK reads
+  stay free.
+- **Lazy fields declared as `Set`, `ArrayList`, `HashMap` or any other collection/map
+  subtype stayed unfilled after the first getter access** — the
+  `@XdStorageLoadByGetMethod` codegen asked the type question backwards
+  (`returnType.isAssignableFrom(Collection.class)`), so only a `Collection`-, `List`- or
+  exactly-`Map`-declared field took the per-element load; every other declaration fell into
+  the single-object branch, loaded nothing and set the loaded flag — the children read as
+  bare reference stubs (every field `null`). A null lazy map no longer throws either.
+  Pinned by `XdStorageLazyGetterTypeDispatchTest` (the per-element load pins + the
+  cold-reopen real-storage pin).
+- **The XML reader no longer processes DTDs — the external-entity hole (XXE, CWE-611) is
+  closed** — all four parse sites created a bare StAX factory. On the stock JDK parser a
+  crafted XML-format folder could make the reader fetch a remote DTD and send a local file
+  back to it (reproduced before the fix: the parser requested `/evil.dtd`, then
+  `/leak?x=<the file's content>`), expand entities into stored values and read external
+  parameter entities from disk. A `<!DOCTYPE>` is now refused with one clear error instead
+  of being obeyed or skipped; files written by the engine contain no DTD and read
+  unchanged. YAML storages are not affected — their reader parses no XML.
+- **A string with a line break no longer corrupts the record, and the text `null` is a
+  string again** — the YAML format is line-based and escaped only the apostrophe: saving
+  any multi-line text wrote a raw line break inside the value, and after the reopen the
+  whole record file was refused as truncated (`… no EOF sentinel … refusing to serve a
+  partial database`); a `char` holding a line break came back as `'`. Separately, the four
+  characters `null` read back as a null field, a null list element, a null map value — and
+  as a map key it dropped the whole entry. A string with a line break is now stored in a
+  line-safe form (double quotes with the escapes `\n`, `\r`, `\"`, `\\`); every other
+  string is written exactly as before, and a folder written by an earlier version reads
+  identically. The commit journal and the search-index journal store their strings through
+  the same rule. Pinned by `XdStorageYamlStringScalarRoundTripTest`,
+  `XdStorageYamlScalarTest`, `XdStorageMultiLineStringReopenTest` and the widened property
+  model.
+
+## [2.1.3] — 2026-11-23
+
+### Fixed
+
+- **The concurrent targeted delete of a duplicate pair no longer throws "does not
+  exists" for an existing pair** (the DUPRACE race: the targeted-delete descent vs a
+  concurrent sibling's borrow/merge — the miss now re-descends via the retry loop when
+  the tree still holds the pair, the sound predicate paid only on the miss). Found by
+  the property-campaign-era concurrent suite on the CI 2-vCPU runner.
+- **The multi-scan chain walk is now chain-atomic (the R56SCAN race)**: a concurrent
+  split/merge during a scan no longer produces a mixed pre/post-structure view (the
+  double-emitted or missed keys). The STRUCTURE EPOCH (bumped by every structural
+  primitive) is captured before the walk and validated after — a mismatch triggers a
+  retry with a resettable viewer (the discard + the re-walk on the fresh chain,
+  bounded 3 attempts, the final attempt without the retry). Found by the code audit,
+  filed from the CI gate run 2026-11-23 (the jdk21 leg passed simultaneously = the
+  race evidence). Pinned by the gated choreography test
+  `XdStorageBTreeWalkSplitRaceTest`.
+
+## [2.1.2] — 2026-11-23
+
+### Fixed
+
+- **Null map VALUES were silently dropped from persistence** — the unwrap-and-clone
+  path dropped the entry before the writer; the YAML writer/reader both encode null
+  values. Found by the property campaign, pinned by the CRUD round-trip property.
+- **Primitive-typed arrays (`int[]`, `long[]`, ...) made the resource UNREADABLE
+  after reopen** (`ClassNotFoundException: int` — the raw component name resolved via
+  the class registry). Found by the property campaign, pinned by the container-jungle
+  property.
+- **Nested generic collections (`List<List<T>>`, `List<Map<K,V>>`) were silently
+  DROPPED from persistence** (the metadata scan's silent catch swallowed the
+  ClassCastException on the nested generic element). Found by the property campaign,
+  pinned by the container-jungle property.
+- **Nested-container ITEMS were written as empty object blocks** (the reader restored
+  empty containers — the write side did not recurse into nested collection/map/array
+  blocks). Found by the property campaign, pinned by the container-jungle property +
+  the file-truth probe.
 
 ## [2.1.1] — 2026-11-22
 

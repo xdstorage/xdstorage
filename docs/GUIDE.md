@@ -1,7 +1,28 @@
 # XdStorage — the full guide
 
+## Contents
+
+- [Terminology](#terminology)
+- [Features at a glance](#features-at-a-glance)
+- [Defining the data model](#defining-the-data-model)
+- [Opening and closing a storage](#opening-and-closing-a-storage)
+- [Transactions](#transactions)
+- [CRUD operations](#crud-operations)
+- [Search engine](#search-engine)
+- [Triggers](#triggers)
+- [Identifier generation and observers](#identifier-generation-and-observers)
+- [Streaming reads and predicate filtering](#streaming-reads-and-predicate-filtering)
+- [Serialization formats](#serialization-formats)
+- [Structure updates (schema migration)](#structure-updates-schema-migration)
+- [XdStorage as an agent memory store](#xdstorage-as-an-agent-memory-store)
+- [Operability: verify, backups, and after a power loss](#operability-verify-backups-and-after-a-power-loss)
+- [Concurrency model and internals](#concurrency-model-and-internals)
+- [Performance](#performance)
+- [Project layout](#project-layout)
+
+
 The reference manual. [README.md](../README.md) is the landing page — what XdStorage is,
-when to take it, a worked example and the honest limits; this page carries the deep
+when to take it, a worked example and the limits; this page carries the deep
 contract, section for section: the data model, the storage lifecycle, transactions, CRUD,
 the search engine, triggers, id generation, streaming reads, formats, structure updates,
 the concurrency internals, and the measured performance model with its tuning advice.
@@ -57,8 +78,9 @@ One name per concept, used across README, GUIDE, DECISION-GUIDE, EMBEDDING and C
   (the plan is static index metadata — no snapshot is needed; the internal probe transaction
   is rolled back immediately), unlike the CRUD/search reads which refuse without one.
 - **Concurrent writers** — index mutations stage per-transaction (the overlay) and apply at
-  commit under a total acquisition order: 10 concurrent writers measure 121–158 tx/s
-  (p99 84–113 ms) on the heavy indexed shape where 2.0.x collapsed to ~1 tx/s.
+  commit under a total acquisition order: the multi-writer throughput is measured and stable
+  on the heavy indexed shape where 2.0.x collapsed on lock-timeout cycles (BENCHMARKS § the
+  cost model).
 - **Triggers** — `Insert` / `Update` / `Delete` callbacks executed within the committing transaction.
 - **Identifier generation** — persistent per-class counters for `Long`/`Integer`, UUID for `String`,
   fully pluggable custom generators; deferred-id observers get notified when an id is assigned.
@@ -186,7 +208,8 @@ public class Ship { ... }
 ```
 
 `XdStorageIndexType.Hash` (default) gives O(1) point lookups and the best cold reads after restart;
-`BTree` adds ordered keys, native range walks over the id index, and ~2× bulk-insert throughput.
+`BTree` adds ordered keys, native range walks over the id index, and a measured bulk-insert
+throughput edge (BENCHMARKS).
 `t` is the B+tree minimum degree — default 64 (the configuration-study optimum; stay within 32–128,
 never below 8 — see [Performance](#performance)).
 
@@ -332,7 +355,7 @@ persistent B+trees: the **front** tree (parent id → child ids) and the **rever
 (child id → parent id). They are created at the first save and maintained automatically
 in the SAME transaction as the data write — never by the application. The trees ARE the
 navigation index: "load all children of P" and "load the parent of C" answer from the trees
-without scanning the data (measured free: ~1.0× vs FK-off — [BENCHMARKS.md](BENCHMARKS.md)
+without scanning the data (measured free vs FK-off — [BENCHMARKS.md](BENCHMARKS.md)
 § FK A/B, `fkLookup`). Identity: the relation is canonical per **(parent class, child class,
 parent field name)** — that triplet derives the resource id, and duplicate declarations of
 the same triplet are rejected.
@@ -361,7 +384,7 @@ the same triplet are rejected.
   (read-your-own-read): the trees are per-transaction staged like every B+tree mutation
   (the overlay, § [Concurrency model](#concurrency-model-and-internals)).
 
-**The cost, honestly.** FK maintenance is proportional to the RELATION count per mutation,
+**The cost,.** FK maintenance is proportional to the RELATION count per mutation,
 not to the dataset, and the FK **read** path is free. The write shapes used to scale
 LINEARLY with the FK-tree size (the O(relations) position scan — cascade-save up to
 160× vs FK off); the task-21 keyed descent fixed the scan, and the degradation is now
@@ -594,7 +617,7 @@ query.or(primaryCriterion2, criterion2);   // additional OR branches
 - **Result shaping — `ORDER BY`, `LIMIT`/`OFFSET`, `COUNT`:**
   - `query.orderByPrimary(descending)` orders by the primary index value. On the ordered-walk path
     this is the native key order (free); on the scan path it is an explicit collect-and-sort within
-    the transaction snapshot (O(matches), stated honestly). Secondary-field ordering is not
+    the transaction snapshot (O(matches), stated). Secondary-field ordering is not
     supported — the search index orders by key trees, not arbitrary fields. Nulls are the greatest
     value (last in ASC, first in DESC); the sort is stable for equal keys. `DESC` walks the full
     range (the leaf chain is singly linked, there is no reverse walk) — the page is exact, the walk
@@ -602,7 +625,8 @@ query.or(primaryCriterion2, criterion2);   // additional OR branches
   - `query.limit(n)` / `query.offset(n)` paginate after ordering. Negative arguments fail loudly at
     query construction; `LIMIT 0` is a legal empty page; an offset past the end yields an empty
     page. On a single-criterion ascending range walk the limit is **pushed down**: the walk stops
-    as soon as the page is complete (measured: `LIMIT 50` over a 100-key window runs ~25% ahead of
+    as soon as the page is complete (measured: a paged `LIMIT` over a bounded window runs
+    measurably ahead of the unbounded walk —
     the unbounded same-window range — [BENCHMARKS.md](BENCHMARKS.md) § FP-1b). Without
     `ORDER BY`, pages follow the engine's evaluation order — deterministic within a snapshot, not
     an API contract. `OFFSET` re-walks the skipped prefix; keyset/cursor pagination is the filed
@@ -691,7 +715,8 @@ long howMany = storage.count(Ship.class, "ship_idx",
 
 Cost model (see [Performance](#performance)): an indexed `EQUALS` search costs roughly the same as a plain
 id load; `OR` branches add one tree lookup each; scan paths (`NOT_EQUALS`, no primary criterion) visit the
-whole index and are ~3–4× slower on typical datasets — keep an `EQUALS` primary in queries when you can.
+whole index and are measurably slower on typical datasets — keep an `EQUALS` primary in
+queries when you can.
 
 ## Triggers
 
@@ -881,7 +906,7 @@ try {
 #### The command-line tools — `schema-diff` and `migrate`
 
 XdStorage ships two tools for the operator side of this section
-([EMBEDDING § Schema migration](EMBEDDING.md#schema-migration--the-schema-diff-and-migrate-tools-task-17)):
+([EMBEDDING § Schema migration](EMBEDDING.md#schema-migration-the-schema-diff-and-migrate-tools-task-17)):
 
 ```bash
 # what two folders store for their classes — or a folder and the live classes
@@ -906,7 +931,7 @@ storage policy.
 ### Several agents, one storage (MULTIAGENT, task 59)
 
 One **writer** (the application) + N **lock-free inspectors** (the CLI):
-`inspect --json` on a LIVE folder answers honestly — the `IN USE` finding marks the
+`inspect --json` on a LIVE folder answers — the `IN USE` finding marks the
 live-folder unreliability, `journalRecords`/`estimatedRecords` carry the un-checkpointed
 commits (the base `records` alone would lie: they count the checkpointed bases only).
 A second writer refuses with the holder's **pid** — that pid is the coordination
@@ -948,7 +973,7 @@ underneath; the readable surface sits on top:
 - **The recovery recipe** (2.2.0/19): `recipe <folder>` turns every verify finding into
   the concrete steps (what happened → what to do), the backup-first step included.
 
-The honest boundaries (unchanged from the product review): NOT a vector store, not an
+The boundaries (unchanged from the product review): NOT a vector store, not an
 embedding database, no SQL layer — the criteria engine is the query surface; an MCP
 server and a network protocol are out of scope (the agents run the engine in-process or
 use the CLI).
@@ -981,8 +1006,8 @@ use the CLI).
   FK trees — stage into the writing transaction's overlay, invisible to others until the commit, and
   apply as a batch at its commit; the commit acquisition order across the resource bands is **total**
   (the tie-break by the resource id). This removed the acquisition-deadlock family: 10 concurrent
-  writers measure **121–158 tx/s (p99 84–113 ms)** on the heavy indexed shape, where 2.0.x decayed
-  to ~1 tx/s through lock-timeout cycles. First-committer-wins is re-validated at commit time
+  writers hold a stable aggregate rate on the heavy indexed shape, where 2.0.x decayed to
+  lock-timeout cycles (BENCHMARKS § the cost model). First-committer-wins is re-validated at commit time
   (§ [Transactions](#transactions)) — the convoy fix did not reopen the lost-update window.
 - **Wrapper code generation.** For each entity class the storage needs generated wrapper classes:
   an *observable* wrapper (write-through + deferred-id observation) and an *unmodifiable* wrapper (the
@@ -1015,43 +1040,39 @@ full data lifecycle (bulk insert → warm reads → update → cold restart → 
 Measured cost model (the canonical baseline — [BENCHMARKS.md](BENCHMARKS.md) § Canonical tables,
 JDK 21.0.7, quiet machine, 2026-11-21; full numbers and methodology there):
 
-- Indexed search through the facade costs ≈ a plain id load (~225k vs ~217k ops/s, cache-resident) —
-  the B+tree lookup + record read adds almost nothing; secondary-field and child criteria are evaluated
-  on the already-fetched record and add ~0%.
-- `OR` of two primaries is near-linear in the number of branches (~187k ops/s).
-- Scan paths (`NOT_EQUALS` / no primary criterion) visit every record: ~1.5k ops/s — ~150× below
-  the point path (O(dataset), and the gap grows linearly with the data).
-- Range primaries walk the ordered index with early termination: a selective upper-bounded range
-  (tight `BETWEEN` ~24k ops/s, `IN` ~23k) runs ~16× the scan it replaces; a lower-bound-only
-  `GT` (~15k — no early termination, the whole key range is walked, only matches are fetched)
-  and a wide range (~12k) close in on the data-covered window's cost.
-- Writes are commit-bound: the canonical shapes measure rename ~1.7k ops/s, save+delete ~600 ops/s
-  (the one attributed regression, -24% code-level vs 2026-10-24 — the correctness wave's price),
-  data-heavy writes ~3.1k–8k tx/s with the journals (2.6× journal-on ratio) — the
-  75/39/127 figures of the TRACE era are historical (BENCHMARKS § history).
+- Indexed search through the facade costs about a plain id load — the B+tree lookup plus the
+  record read adds almost nothing; secondary-field and child criteria evaluate on the
+  already-fetched record and add nothing measurable.
+- `OR` of two primaries is near-linear in the number of branches.
+- Scan paths (`NOT_EQUALS` / no primary criterion) visit every record: orders of magnitude
+  below the point path (O(dataset), and the gap grows linearly with the data).
+- Range primaries walk the ordered index with early termination: a selective upper-bounded
+  range runs many times faster than the scan it replaces; a lower-bound-only `GT` (no early
+  termination — the whole key range is walked) and a wide range close in on the scan's cost.
+- Writes are commit-bound: the canonical shapes are measured per shape in BENCHMARKS § the
+  cost model (the one attributed regression and the journal ratio included; the TRACE-era
+  figures are historical).
 - Concurrent writes: index mutations stage per-transaction and apply at commit under a total
-  acquisition order — 10 concurrent writers measure **121–158 tx/s (p99 84–113 ms)** on the heavy
-  indexed shape, where 2.0.x collapsed to ~1 tx/s on lock-timeout cycles.
-- Foreign keys tax writes, not reads — and no longer linearly: the linear growth
-  (cascade-save **23–160×**, child delete **12–73×** at the 2.2.0 A/B) was removed by the
-  keyed-descent fix; the remaining FK cost is a **flat constant** on the relation-write
-  shapes, reads stay ~1.0×. The machine-object policy (2.3.0/53) skips the engine
-  machinery for internal graphs entirely. Keep foreign keys on for integrity-critical
-  graphs, off only in hot write loops. Sources: [BENCHMARKS-HISTORY.md](BENCHMARKS-HISTORY.md)
-  § FK A/B (the pre-fix numbers), [BENCHMARKS.md](BENCHMARKS.md) § FK A/B (the 2.3.0 state —
-  recorded, not re-measured; the mechanics carried no changes).
+  acquisition order — the multi-writer throughput is measured and stable on the heavy indexed
+  shape, where 2.0.x collapsed on lock-timeout cycles.
+- Foreign keys tax writes, not reads — and no longer linearly: the linear growth measured at
+  the 2.2.0 A/B was removed by the keyed-descent fix; the remaining FK cost is a flat constant
+  on the relation-write shapes, reads stay free. The machine-object policy (2.3.0/53) skips
+  the engine machinery for internal graphs entirely. Keep foreign keys on for
+  integrity-critical graphs, off only in hot write loops.
+  Sources: [BENCHMARKS-HISTORY.md](BENCHMARKS-HISTORY.md) § FK A/B (the pre-fix numbers),
+  [BENCHMARKS.md](BENCHMARKS.md) § FK A/B (the 2.3.0 state — recorded, not re-measured).
 - Engine-machinery-heavy writes (large internal graphs where the B-tree/id bookkeeping
-  dominates): the machine-object policy (2.3.0/53, `@XdStorageMachineObject`) lets the
-  engine skip the per-record machinery — the marking ×5–7 on the machinery-heavy shapes
-  ([BENCHMARKS.md](BENCHMARKS.md) § machine-object).
+  dominates): the machine-object policy (2.3.0/53, `@XdStorageMachineObject`) lets the engine
+  skip the per-record machinery — the measured marking multiple lives in
+  [BENCHMARKS.md](BENCHMARKS.md) § machine-object.
 - The read-snapshot eager clone is GONE (READSNAP-22): the restoration layer proved vestigial
   (the wrapper registry is per-transaction, every load is a fresh clone, the isolation holds
   by construction) — the reads allocate by construction, and the eager-capture cost the 2.1.x
   guides carried (~10–33% by graph size) no longer exists.
-- A read-only transaction (begin → load → commit) is cheap at any residency: ~71k ops/s
-  (~14 µs/op) cache-resident on the canonical baseline, and the config-sweep harness measures
-  0.63–0.74 ms/op **flat from N=5000 to N=40000** with zero file write-outs — high-rate per-op
-  read transactions are safe as the dataset grows.
+- A read-only transaction (begin → load → commit) is cheap at any residency and **flat as the
+  dataset grows** (measured across the design window with zero file write-outs) — high-rate
+  per-op read transactions are safe. Numbers: BENCHMARKS § the cost model.
 
 ### Tuning recommendations
 
@@ -1062,19 +1083,18 @@ defaults**:
 
 - **Fragment size: 128–512 objects per fragment** — engine default `128` (the `newOrGetFileStorage`
   overloads without an explicit fragment size). Aim for fragment files of tens to low hundreds of KB.
-  **Above ~1 MB is a red flag**: every commit rewrites each touched fragment file whole (a
-  one-fragment-per-class layout with 4.5 MB files made the update pass +85% slower). **Below ~10 KB is
-  a red flag too**: 626 tiny files cost ~30% insert throughput and doubled the cold scan.
+  **Above ~1 MB is a red flag** (every commit rewrites each touched fragment file whole) and
+  **below ~10 KB is a red flag too** (the file-count overhead taxes the inserts and the cold
+  scan). The measured penalties: BENCHMARKS § the tuning guidance.
 - **B+tree fill factor `t`: 32–128, default 64** in both annotations. Warm lookups are `t`-insensitive —
-  the penalty of a bad `t` is structural. At N=5000, `t=2` produced ~10 000 node files (12×
-  index-size amplification), 129 ms commits, a 19× slower delete-all and 387 µs cold lookups, versus
-  3.7 ms commits and 87 µs cold lookups at `t=64` (cold reads pay ~35 µs per tree level — deep trees
-  tax every uncached lookup after a restart). **Never ship `t` below 8.**
-- **Search index `t = 64`** (same annotation default): indexed saves ~5× faster than the old `t=500`
-  default and the first cold query lands ~19 ms earlier; warm query latency is `t`-insensitive.
+  the penalty of a bad `t` is structural (a tiny `t` explodes the node-file count and the commit
+  cost; deep trees tax every uncached lookup after a restart). **Never ship `t` below 8.**
+  The measured grid: BENCHMARKS § the t-grid.
+- **Search index `t = 64`** (same annotation default): measurably faster indexed saves than the
+  old `t=500` default and an earlier first cold query; warm query latency is `t`-insensitive.
 - **Id index type — choose by workload** (`@XdStorageObjectIdIndexType`):
-  - **Hash** (default): best cold-read latency after restart (52 vs 87 µs/op — one fragment load vs a
-    tree descent), fewest files (12 vs 101 at N=5000), simplest operations; equality-only.
+  - **Hash** (default): the best cold-read latency after restart (one fragment load vs a tree
+    descent), the fewest files, the simplest operations; equality-only.
   - **B+Tree**: insert-heavy pipelines (~2.1× bulk insert) and anything that needs ordered keys or
     id-range traversal.
 - **Query shapes:** keep the primary criterion selective — `EQUALS`, or a range with a tight upper

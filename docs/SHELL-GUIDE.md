@@ -11,7 +11,7 @@ Two audiences, one document:
 - **The owner with a base** — § Starting, § The session, § The where-language, § The
   records, § Editing. Everything works from the terminal, no Java written.
 - **The agents** — § The agent contract: the pipe sessions, the exit codes, the plan line
-  to parse, the honest refusals. The same commands, scripted.
+  to parse, the refusals. The same commands, scripted.
 
 ---
 
@@ -89,7 +89,7 @@ operator = the usage error listing the ops. A field that does not exist on the c
 the refusal naming the class. An ordering (`< > <= >=`) on a non-comparable field (a
 reference, a collection) = refused.
 
-**The plan is printed, always, and it is honest:**
+**The plan is printed, always, and it states the real path:**
 
 - `plan: seek by_status (status=DONE) + 1 client-side filter(s)` — the first `=` whose
   field is the FIRST field of a declared index went through that index's B-tree; the
@@ -100,7 +100,7 @@ reference, a collection) = refused.
 
 This is the shell's contract with you: it never pretends an indexed seek happened when
 it read the whole class. On the human-scale bases (the sweet spot, 1..10⁵ records) a
-full scan is honest and cheap; if you need more, that is what the application's own
+full scan is and cheap; if you need more, that is what the application's own
 indexes and queries are for.
 
 ## The records
@@ -151,7 +151,7 @@ printf 'open <folder>\nuse Task\nfind status=DONE\ncount status!=DONE\nquit\n' \
 What to parse and trust:
 
 - **The plan line** — `plan: seek <index> …` or `plan: FULL SCAN …`: the execution
-  honesty, stated per query. An agent on a big base should treat FULL SCAN as the cost
+  costs, stated per query. An agent on a big base should treat FULL SCAN as the cost
   signal it is.
 - **The count line** — `N record(s)` after every find/count.
 - **The refusals are loud and name the way out**: no storage open, no context, no class

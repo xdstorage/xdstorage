@@ -37,7 +37,7 @@ automates on it: `0` = success/no work · `1` = actionable findings · `2` = usa
 | `inspect <folder> [--json]` | the survey: the per-class counts, the format marker | the memory-state reading (see §3) |
 | `describe <folder> [--json]` | the MODEL.yaml: the classes, the fields, the types, the enum values, the relations, the indexes, the fragment/id-block notes | WHAT the data is before touching it; exit 1 = no model yet (the recipe: open the folder once with the entity classes on the classpath — the engine writes MODEL.yaml at the open) |
 | `export-data <folder> <out>` | the RECORDS as JSON, per class, the fields as stored | a point-in-time snapshot read (no lock, no engine open); the counts match `inspect` on a healthy folder |
-| `import-data <folder> <export-json> [--batch=N]` | the record-level RESTORE of an export-data snapshot: the ids preserved, one tx per batch (the default 50), the failed record aborts its batch honestly (the class/index/cause in the report), the batches after it continue | **the FTS auto-embeds on every save** — the restored base is searchable right away; the folder must be free of the lock |
+| `import-data <folder> <export-json> [--batch=N]` | the record-level RESTORE of an export-data snapshot: the ids preserved, one tx per batch (the default 50), the failed record aborts its batch (the class/index/cause in the report), the batches after it continue | **the FTS auto-embeds on every save** — the restored base is searchable right away; the folder must be free of the lock |
 | `fts-rebuild <folder> [--batch=N]` | the bulk re-embed of the FTS-declaring classes (per the MODEL inventory): the load-all + the update() walk | the analyzer/tokenizer-change migration, the stale-index heal; the measured: 412 records ≈ 90 s at the batch 50 |
 | `scripts/mcp-ping.sh [base]` | the per-layer MCP-chain verdict: the sidecar /health → the SSE bridge → the CORS initialize → the stdio tools/list | run WITHOUT the base = the HTTP layers only; the base arg = + the stdio layer (the folder must be lock-free) |
 | `export-json <folder> <out>` | the SURVEY as a JSON file | the counts/verdict file-form — the records live in `export-data` |
@@ -49,7 +49,7 @@ automates on it: `0` = success/no work · `1` = actionable findings · `2` = usa
 | `generate-wrappers [flags]` | the build-time wrapper generation | the build step, not an agent tool |
 | `sidecar <folder> [--port N] [--bind ADDR] [--write]` | the read-only HTTP over ONE open storage (AGENTSIDECAR 13): /health /model /inspect /export /query + the gated `POST /write` behind `--write`; the bind = the LOOPBACK by default | `curl` is the whole client — any language, no Java at the caller; the full contract: [AGENT-ACCESS-GUIDE](AGENT-ACCESS-GUIDE.md) |
 | `mcp <folder> [--write]` | the Model Context Protocol server over stdio (MCPGATE 26): the storage_* tools an agent runtime mounts by config | the same trust gate; `storage_write` present only behind `--write`; the guide above |
-| `shell [<folder>] [--write]` | the interactive session over ONE open storage (DBSHELL 14 + SHELLQL 25): open/close/status, classes/schema, the use-context with the bare f/g/c, the where-language (= != < > <= >= ~, the AND, the honest seek/full-scan plan), verify/backup in-session, edit behind `--write` | the fast poke around without the JVM starts; read-only by default — the hands read, the engine writes; **the full contract: [SHELL-GUIDE](SHELL-GUIDE.md)**; the entity classes of f/g/c/edit must be on the classpath (the rebuild-index contract) |
+| `shell [<folder>] [--write]` | the interactive session over ONE open storage (DBSHELL 14 + SHELLQL 25): open/close/status, classes/schema, the use-context with the bare f/g/c, the where-language (= != < > <= >= ~, the AND, the seek/full-scan plan), verify/backup in-session, edit behind `--write` | the fast poke around without the JVM starts; read-only by default — the hands read, the engine writes; **the full contract: [SHELL-GUIDE](SHELL-GUIDE.md)**; the entity classes of f/g/c/edit must be on the classpath (the rebuild-index contract) |
 
 Every command is read-only except `backup`/`compact`/`migrate`/`generate-wrappers` (the
 explicit-write family). The shaded tools jar carries its own SLF4J NOP provider — the
@@ -57,7 +57,7 @@ invocations print the command's own lines and nothing else (DATACLI 83; the engi
 INFO logs stay out of the tools output). The read-only ones take no locks and leave the folder
 byte-identical — pinned by the no-file-touched test.
 
-## 3. Reading `inspect --json` honestly
+## 3. Reading `inspect --json`: the live counts
 
 ```json
 { "folder": "…", "verdict": "OK", "formatVersion": "3",
@@ -169,7 +169,7 @@ search may still answer records from a surviving source after the data directory
 removed by hand (E12-b, the task file) — do not treat such an answer as the records
 being whole.
 
-## 7. The honest limitations
+## 7. The limitations
 
 - The live-folder counts are ESTIMATES (see §3); the closed-folder numbers are exact.
 - Enum RANGE bounds refuse loudly in both forms (the name-alphabetical tree order vs

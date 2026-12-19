@@ -25,8 +25,8 @@ JSON parsed by python dozens of times). The companion:
 - **`backup` while open** — the quiesced self-contained copy that opens as its
   own storage anywhere (PORTREL: the recorded resource ids resolve wherever
   the copy stands).
-- **`verify`** — the honest walker: the damaged fill answered 1 with the reason;
-  the open-folder blind spots are DOCUMENTED honestly (task 2.3.0/08 E12).
+- **`verify`** — the walker: the damaged fill answered 1 with the reason;
+  the open-folder blind spots are DOCUMENTED (task 2.3.0/08 E12).
 - **The 2.3.0 additions** — `import-data` (the bulk seed with the batch
   commits; the 914-record run = 1m26s), `fts-rebuild` (the re-embed after the
   analyzer/model changes — the atomic re-index; the 412→0 heal lesson lives in
@@ -50,14 +50,14 @@ JSON parsed by python dozens of times). The companion:
 - **The naive `ls ~/.m2` lies about the artifacts** — the fresh
   `-Dmaven.repo.local` stranger test is the only truth (the release-pipeline
   lesson).
-- **The inspection's blind spots** (2.3.0/08 E12, honestly documented): a
+- **The inspection's blind spots** (2.3.0/08 E12, documented): a
   class's data directory gone → OK with the records 0 and the indexEntries N;
   the lock-free inspection of a live folder can miss the in-flight state.
 
 **The interactive session landed** (2.3.0/14 DBSHELL + 2.3.0/25 SHELLQL): `xdstorage shell
 [<folder>] [--write]` — one open storage, one session: open/close/status, classes/schema
 off MODEL.yaml, the `use <Class>` context with the bare `f`/`g`/`c`, the where-language
-(`= != < > <= >= ~`, the AND, the honest seek/full-scan plan), verify/backup in-session,
+(`= != < > <= >= ~`, the AND, the seek/full-scan plan), verify/backup in-session,
 edit behind `--write`. The «scriptable but not interactive» gap is closed; the one-shot
 commands stay for the pipelines. **The full guide: [SHELL-GUIDE](SHELL-GUIDE.md).**
 

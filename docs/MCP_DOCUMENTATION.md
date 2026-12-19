@@ -20,7 +20,7 @@
 - **ACID for agent knowledge.** Multi-resource two-phase commit, snapshot
   reads, first-committer-wins at commit time: a concurrent write conflict fails
   loudly and rolls back — the base never returns a half-written note.
-- **The honest failures.** Every refusal names the problem and the way out
+- **The failures.** Every refusal names the problem and the way out
   (the missing entity class names the class; the guard names the expected
   identity fields; the trust gate names the declared set). No silent corruption.
 - **Durability by default.** Journals + EOF sentinels + checkpoints: a crash
@@ -141,7 +141,7 @@ agent. The experiments, the numbers and the stories:
   the file) emerging as the habit without being asked.
 - **The 100-write failure and the cure.** The client sent the write fields as
   a JSON string 100/100 times (91 attempts of one slug); the server's
-  shape-mismatch handling answered honestly but unrecoverably, and the agent
+  shape-mismatch handling answered but unrecoverably, and the agent
   concluded «the tool is broken». The post-mortem: the tolerant fields
   coercion (both shapes accepted), the agent-facing recommendation note — and
   the recovery proof: the lost note's payload was reconstructed from the
@@ -162,7 +162,7 @@ agent. The experiments, the numbers and the stories:
 
 ## The feedback from both sides
 
-**From the agent's side (the coding model, the honest quotes):**
+**From the agent's side (the coding model, the quotes):**
 
 - «чтение быстро, запись хрупко» — the reads were fast and reliable, the
   writes felt fragile before the seat relay; after the relay + the coercion
@@ -180,10 +180,10 @@ agent. The experiments, the numbers and the stories:
 - «База = первичный источник 2:1» — the usage profile above; the agents
   cross-verify the base against the files without being told.
 - The server must tolerate the client shapes: the strict object-only fields
-  produced 100 honest refusals and one broken-tool conclusion; the coercion
+  produced 100 refusals and one broken-tool conclusion; the coercion
   fixed the class of problems, not one case.
 - The empty-map substitution behind a strict guard produces MISLEADING
-  refusals — the honest error must name both the problem and the next step.
+  refusals — the error must name both the problem and the next step.
 - The transport matters as much as the tools: the mid-stream client
   disconnects killed the SSE bridge entirely; the Streamable HTTP transport
   and the watchdog loop restored the stability.
@@ -191,7 +191,7 @@ agent. The experiments, the numbers and the stories:
   twice in one night ON TOP of the MCP layer's changes — the tools layer is
   tested like the engine.
 
-## The honest limits
+## The limits
 
 - One writer per folder (by design); the second writer refuses loudly with
   the holder's identity.

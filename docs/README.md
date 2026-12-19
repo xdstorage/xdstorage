@@ -1,0 +1,55 @@
+# The documentation map
+
+One question — one document. This page is the shelf map: which document answers
+which question, in which order to read them. The frozen working documents of the
+finished waves live in [history/](history/) with a FROZEN banner naming where
+their results live — they are not maintained.
+
+## Shelf 1 — start here
+
+| Read | What it gives you |
+|---|---|
+| [README](../README.md) | what the storage is, the quick start, the «when not» |
+| [GUIDE](GUIDE.md) | the full reference: the model, the transactions, the search, the triggers, the operability. The API details are the javadoc on `IXdStorage`/`IXdFileStorage`/`XdStorageProvider` — the release profile fails on any javadoc warning |
+| [MODEL-GUIDE](MODEL-GUIDE.md) | the practitioner's companion to the data model: the contracts, the traps, the trap ledger, the model author's checklist, the FTS annotation contract (§9) |
+| [EMBEDDING](EMBEDDING.md) | the operational contract: threads, statics, codegen, lifecycle, durability, the compatibility matrix, running on a JRE |
+| [examples/quickstart](../examples/quickstart/README.md) | the asserted end-to-end lifecycle; `bash scripts/agent-lifecycle.sh` walks the whole adoption path (build → schema → write → wrappers → CLI) |
+
+## Shelf 2 — by task
+
+| I want to… | read | more |
+|---|---|---|
+| define a data model without stepping on the traps | [MODEL-GUIDE](MODEL-GUIDE.md) | [EXPERIENCE-MODEL](EXPERIENCE-MODEL.md) |
+| search, index and order properly | [SEARCH-GUIDE](SEARCH-GUIDE.md) | the guide's examples are cited from the suite |
+| write an application on it, fast | [EXPERIENCE-APPS](EXPERIENCE-APPS.md) | the [app-developer skill](../.agents/skills/xdstorage-app-developer/SKILL.md) |
+| read the raw folder, repair with the hands | [EXPERIENCE-DIRECT](EXPERIENCE-DIRECT.md) | — |
+| operate a folder: inspect, back up, recover | [SHELL-GUIDE](SHELL-GUIDE.md) | [EXPERIENCE-TOOLS](EXPERIENCE-TOOLS.md) |
+| give AI agents a shared memory | [AGENT-ACCESS-GUIDE](AGENT-ACCESS-GUIDE.md) | [MCP_DOCUMENTATION](MCP_DOCUMENTATION.md) |
+| drive it as an AI agent | [AGENTS-GUIDE](AGENTS-GUIDE.md) | — |
+| know whether it is fast enough for me | [DECISION-GUIDE](DECISION-GUIDE.md) | the numbers: [BENCHMARKS](BENCHMARKS.md) |
+| deploy and operate for a team | [DEPLOYMENT](DEPLOYMENT.md) | — |
+| see a worked application | [examples/task-manager](../examples/task-manager/README.md) | [task-board](../examples/task-board/README.md) · [solar-system](../examples/solar-system) |
+| know what changed and what broke | [CHANGELOG](../CHANGELOG.md) | — |
+
+The practitioner's accounts behind shelf 2 (the real applications: the task
+manager, the task board, the solar-system universe — 560 records, 13 classes,
+the two- and five-level FK chains): the **EXPERIENCE quartet** —
+[EXPERIENCE-MODEL](EXPERIENCE-MODEL.md) (the annotation-pair relations, the
+silent traps, the change ritual), [EXPERIENCE-APPS](EXPERIENCE-APPS.md) (the
+service pattern, the transaction/thread rules, the bulk seeding),
+[EXPERIENCE-DIRECT](EXPERIENCE-DIRECT.md) (the folder itself, the safe raw
+reads, the failure drills), [EXPERIENCE-TOOLS](EXPERIENCE-TOOLS.md) (inspect as
+the truth anchor, the exit contract, the 2.3.0 additions).
+[ROLE-RECIPES](ROLE-RECIPES.md) compiles the working patterns per role.
+
+## Shelf 3 — the maintainer
+
+| Read | What it gives you |
+|---|---|
+| [MASTER-PLAN](MASTER-PLAN.md) | the live roadmap and the tracks |
+| [docs/tasks/](tasks) | the per-task filings of the trains (2.3.0 = the current) |
+| [BENCHMARKS](BENCHMARKS.md) | the current measured state — every performance number's home |
+| [BENCHMARKS-HISTORY](BENCHMARKS-HISTORY.md) | the historical baselines (labeled, never the current source) |
+| [history/](history/) | the frozen programs: the write-path designs, the optimization waves, [FLAKY](history/FLAKY.md), [RELEASE-PLAN](history/RELEASE-PLAN.md), [PERFORMANCE-RECOMMENDATIONS](history/PERFORMANCE-RECOMMENDATIONS.md) |
+| the task board | the GitHub issues, synced from docs/tasks/ |
+| `.agents/skills/` | the working skills (the architect analysis, the DBMS engine, the tech writer, the profiler, the app developer) |

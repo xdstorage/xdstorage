@@ -68,7 +68,7 @@ storage.shutdown();
 EMBEDDING.md (Running on a JRE): Maven-плагин `xdstorage-codegen` либо
 `GenerateWrappers` (в `xdstorage-tools`).
 
-**Полный аннотированный пример приложения**: [examples/task-manager](examples/task-manager/)
+**Полный аннотированный пример приложения**: [examples/task-manager](../examples/task-manager/)
 — Task Manager (CLI + GUI на движке): собственная модель (Project/Tag/Task),
 транзакции, GUI-first подача, клон-база. Запуск: `examples/task-manager/task-manager.sh` (детали в папке примера).
 
@@ -238,7 +238,7 @@ read findings, не угадывать.
 ## 8. Указатели
 
 - Модель MCP-инструментов и их контракты: MCP_DOCUMENTATION.md
-- Агентские циклы и honest-питомцы: AGENT-ACCESS-GUIDE.md
+- Агентские циклы: AGENT-ACCESS-GUIDE.md
 - Автору модели (аннотации, индексы, FTS, чеклист): MODEL-GUIDE.md
 - JRE/врапперы/платформы: EMBEDDING.md
 - Производительность и честные стены: BENCHMARKS.md, DECISION-GUIDE.md

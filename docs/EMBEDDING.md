@@ -1,5 +1,20 @@
 # Embedding XdStorage — the contract
 
+## Contents
+
+- [Lifecycle](#lifecycle)
+- [The exception-surface contract (EXSURF 78)](#the-exception-surface-contract-exsurf-78)
+- [Transactions and threads](#transactions-and-threads)
+- [JVM-wide static state (per-JVM, not per-storage)](#jvm-wide-static-state-per-jvm-not-per-storage)
+- [Codegen requirements](#codegen-requirements)
+- [Running on a JRE](#running-on-a-jre)
+- [Files and durability](#files-and-durability)
+- [Observability](#observability)
+- [Configuration recap](#configuration-recap)
+- [Compatibility & support statement](#compatibility-support-statement)
+- [Tooling (2.2.0, the consolidated CLI)](#tooling-220-the-consolidated-cli)
+
+
 Operational contract for applications embedding XdStorage 2.2.0. Everything here is behavior of the
 current code, stated so embedding surprises are design-time, not production-time.
 
@@ -44,7 +59,7 @@ stands untouched: the writer's seat is not taken, not shared, not weakened. When
 search query hits an index tree that needs maintenance (a torn tree, an enum tree laid
 out by an older engine), the mount does NOT heal in place — the rebuild writes tree
 files beside the writer, and the trees sit outside the atomic-write family. Instead it
-answers by the **deferred scan** (2.3.0/31): the query is served honestly from the
+answers by the **deferred scan** (2.3.0/31): the query is served from the
 class data, the deferred plan is named in the log, and the heal belongs to the writer
 at its next open. The broken data still refuses loudly — the defer covers the
 maintenance need only. This is
@@ -100,7 +115,8 @@ refusal), the empty collections and the catch → rollback flow.
 - **Concurrent writers are safe on the shared index trees (2.1.0):** B+tree key mutations
   stage into the writing transaction's overlay and apply at its commit, and the commit
   acquisition order is total — concurrent transactions queue instead of deadlocking on the
-  class-level trees (10 concurrent writers measured 121–158 tx/s with p99 84–113 ms;
+  class-level trees (the multi-writer rate is measured and stable — BENCHMARKS § the cost
+  model;
   the 2.0.0-era behavior collapsed the same load through lock-timeout cycles).
 - **Search fetches are READ COMMITTED over uncommitted foreign writes (2.2.0, documented):**
   a `find`/`count` over a search index evaluates the entries through the live search tree
@@ -305,7 +321,8 @@ repeated on the outermost line, where a log shows it.
 > cache survives the process kill, but **a POWER LOSS / kernel panic loses the
 > recent commits** (the journals are in the same page cache — they do NOT protect
 > against the power loss). The power-loss safety = strictly opt-in:
-> `durableWrites(true)` = the fsync per written file (~95× write cost on the
+> `durableWrites(true)` = the fsync per written file (the cost is a large measured multiple —
+> DECISION-GUIDE § where it loses; the fsync binds
 > canonical shape). The fast-durable design round = docs/tasks/2.3.0/54-fastdurable.md
 > (the single journal-barrier strategy — the target ≤ 2–3× OFF).
 
@@ -503,7 +520,8 @@ back with its tail missing. The verified behavior matrix
 
 **What is lost:** everything since the last durable point — with `durableWrites=false`
 (the default) that is unbounded (the OS page cache is lost with the power); with
-`durableWrites=true` (fsync per commit, measured ~95× write cost on the canonical shape —
+`durableWrites=true` (fsync per commit; the measured cost multiple — DECISION-GUIDE § where
+it loses —
 BENCHMARKS § Canonical) the loss shrinks to nothing.
 
 **Cleanup after a crash (the recovery-purge recipe).** A torn multi-file commit can leave
@@ -533,7 +551,7 @@ rollback-only — so a recovery purge must NOT run in one shared transaction. Th
    so dropping its store IS the cleanup.
 6. **Verify**: per-class emptiness checks always execute; embedded children
    (`StoreWithParentObject`) are counted by their record FILES on disk (the facade
-   cannot load embedded classes — the disk is the honest witness).
+   cannot load embedded classes — the disk is the witness).
 
 **The recipe:** (0) run `XdStorageProvider.verify(folder)` — the read-only integrity walk
 (VERIFY, docs/tasks/2.1.0/26) that mechanizes these checks: per-file sentinel state
@@ -550,7 +568,7 @@ verify critical objects); (3) if the lost tail is unacceptable, restore from bac
 (§ Backup and restore) instead of accepting the truncation.
 
 **The `durableWrites` default is OFF by explicit decision** (2.1.0 re-decision, docs/tasks/
-2.1.0/23): the fsync write cost (~8× at the 2.0-era decision point, measured ~95× on the
+2.1.0/23): the fsync write cost (a large measured multiple on the
 canonical 2026-11-21 baseline — the non-fsync path got 24× faster since) would falsify the
 published throughput envelope, and the matrix shows the default path never opens silently-partial.
 Flip `XdStorageConfig.builder().durableWrites(true)` when power-loss durability matters more than
@@ -640,25 +658,24 @@ copy: object counts, load-by-id, indexed EQUALS and range queries across all sto
 
 ## Configuration recap
 
-`XdStorageConfig`: `enableForeignKeys=true` (W-4/feature default — relations to independent-policy children
-  (`@XdStorageAutoSave` + `@XdStorageParentObject`) are backed by persistent front/reverse
-  B+tree indexes; deleting a still-referenced child fails loudly; set `false` to disable the
-  enforcement), `indexJournalWrites=true` (W-4a default — hash id-index commits journaled: O(delta)
-appends instead of the O(N) full-file rewrite; a clean shutdown checkpoints every journal,
-so after a clean close a power loss loses nothing even with `durableWrites=false`),
-`journalWrites=true` (W-3 default — data-class commits journaled,
-`false` = classic full-file rewrite), `journalCheckpointBytes=16MB`, `durableWrites=false`,
-`acceptMissingEofSentinel=false`, `txMaterializedObjectsCap=0` (unlimited),
-`daemonWorkerThreads=false`, `registerShutdownHook=false`,
-`workerPoolSize=15`, `defaultTransactionTimeoutMillis=15000`, `isolationLevel=SNAPSHOT`,
-`atomicCommits=true` (COMMITMARK: the cross-resource commit marker — one durable point of
-no return per commit; `false` = the pre-marker behavior), `cacheRecordsCap=0` (W-4d: the
-record-cache eviction cap PER DATA RESOURCE; **keep 0 unless the heap is the constraint**
-— measured at N=50k, 2026-11-30: the cap=10k saves ×2.4 of the heap (105 → 44 MB) but
-costs the scans ×10–20 (58–124 → 1264–2166 ms) and the updates ×13.7 — the capped cache
-oscillates reload/evict around the scan-driven materializations, re-parsing the base per
-scan wave; opt in only for the large-DB/small-heap deployments that tolerate the scan
-cost ([05](tasks/2.2.0/05-w4d-memory-train.md), the measured trade)).
+`XdStorageConfig` (the defaults; the measured trade-offs live in BENCHMARKS):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `enableForeignKeys` | `true` | relations to independent-policy children (`@XdStorageAutoSave` + `@XdStorageParentObject`) get persistent front/reverse B+tree indexes; deleting a still-referenced child fails loudly |
+| `indexJournalWrites` | `true` | hash id-index commits journaled: O(delta) appends instead of the O(N) rewrite; a clean shutdown checkpoints every journal |
+| `journalWrites` | `true` | data-class commits journaled; `false` = the classic full-file rewrite |
+| `journalCheckpointBytes` | `16MB` | the journal checkpoint threshold |
+| `durableWrites` | `false` | the fsync per written file (power-loss safety); off = process-crash-safe only — see § Durability |
+| `acceptMissingEofSentinel` | `false` | the lenient open for the legacy (pre-sentinel) folders |
+| `txMaterializedObjectsCap` | `0` (unlimited) | the per-transaction materialization cap |
+| `daemonWorkerThreads` | `false` | the daemon flag on the worker threads |
+| `registerShutdownHook` | `false` | the JVM shutdown hook registration |
+| `workerPoolSize` | `15` | the worker pool size |
+| `defaultTransactionTimeoutMillis` | `15000` | the default transaction timeout |
+| `isolationLevel` | `SNAPSHOT` | the isolation level |
+| `atomicCommits` | `true` | the cross-resource commit marker: one durable point of no return per commit |
+| `cacheRecordsCap` | `0` (unlimited) | the record-cache eviction cap per data resource. Keep 0 unless the heap is the constraint: the measured trade at N=50k — the cap=10k saves heap ×2.4 but costs the scans ×10–20 and the updates ×13.7 (the capped cache oscillates reload/evict around the scan-driven materializations). For the large-DB/small-heap deployments only. Numbers: [BENCHMARKS § the cache cap](BENCHMARKS.md) |
 Journal files live in the `journal` SUBDIRECTORY of their resource's directory
 (`data/<Class>/journal/<base>-journal.yaml`, e.g. `data/Order/journal/Order-1-journal.yaml`,
 `data/Order/journal/index-journal.yaml`, `structure/journal/...`) — a class folder holds only
@@ -780,7 +797,7 @@ Several agents, one storage — the supported shape:
 - **ONE writer** (the application holding the folder lock) + **N lock-free
   inspectors** (the CLI `inspect`/`verify`/`recipe`/`export-json` — no locks taken,
   no writes; the folder stays byte-identical, pinned).
-- **The honest live reports**: an inspector on a LIVE folder answers `IN USE` in the
+- **The live reports**: an inspector on a LIVE folder answers `IN USE` in the
   findings and — since the 59 live-counts fix — carries the journal-carried records
   (`journalRecords` + `estimatedRecords`; the base `records` keep their pinned
   meaning). The live counts are estimates; the closed-folder numbers are exact.
