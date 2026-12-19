@@ -2,11 +2,12 @@ package io.github.xdstorage.tools;
 
 import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.XdStorageProvider;
-import io.github.xdstorage.entities.LinkKind;
-import io.github.xdstorage.entities.TaskEntry;
-import io.github.xdstorage.entities.TaskLink;
-import io.github.xdstorage.entities.TaskStatus;
-import io.github.xdstorage.entities.TargetKind;
+import io.github.xdstorage.model.LinkKind;
+import io.github.xdstorage.model.TaskEntry;
+import io.github.xdstorage.model.TaskParagraphEntry;
+import io.github.xdstorage.model.TaskLinkEntry;
+import io.github.xdstorage.model.TaskStatus;
+import io.github.xdstorage.model.TargetKind;
 import io.github.xdstorage.serialization.FilesFormat;
 import io.github.xdstorage.search.query.IXdStorageCriterionOperator;
 import io.github.xdstorage.search.query.XdStoragePrimaryCriterion;
@@ -46,7 +47,7 @@ public class XdTaskGraphTest {
         t.setSlug(slug);
         t.setTrain(train);
         t.setTitle("the " + slug);
-        t.setBody("the body of " + slug);
+        
         t.setStatus(status);
         t.setStatusNote("done (2026-12-13, the test pin)");
         t.setAuthor("zcode-main");
@@ -54,9 +55,9 @@ public class XdTaskGraphTest {
         return t;
     }
 
-    private static TaskLink link(final String from, final String to, final LinkKind kind,
+    private static TaskLinkEntry link(final String from, final String to, final LinkKind kind,
                                  final TargetKind toKind, final String note) {
-        final TaskLink l = new TaskLink();
+        final TaskLinkEntry l = new TaskLinkEntry();
         l.setFromSlug(from);
         l.setToSlug(to);
         l.setToKind(toKind);
@@ -124,14 +125,14 @@ public class XdTaskGraphTest {
         storage.commitTransaction(tx);
 
         final IXdStorageTransaction read = storage.beginTransaction(60_000L);
-        assertEquals(2, storage.load(TaskLink.class, "by_from",
+        assertEquals(2, storage.load(TaskLinkEntry.class, "by_from",
                 eq("fromSlug", "task-2.3.0-28-multiread"), read).size(), "the forward edges seek");
-        final Collection<TaskLink> backlinks = storage.load(TaskLink.class, "by_to",
+        final Collection<TaskLinkEntry> backlinks = storage.load(TaskLinkEntry.class, "by_to",
                 eq("toSlug", "task-2.3.0-31-idxconc"), read);
         assertEquals(1, backlinks.size(), "THE BACKLINK SEEK: who references 31");
         assertEquals(LinkKind.BLOCKS, backlinks.iterator().next().getKind(),
                 "the relation kind round-trips");
-        assertEquals(0, storage.load(TaskLink.class, "by_from",
+        assertEquals(0, storage.load(TaskLinkEntry.class, "by_from",
                 eq("fromSlug", "task-2.3.0-31-idxconc"), read).size(), "no edges out of 31 — the honest empty");
         assertNull(backlinks.iterator().next().getCreated() == null ? null : null,
                 "the stamps are optional on the edges");
@@ -149,7 +150,7 @@ public class XdTaskGraphTest {
         storage.commitTransaction(tx);
 
         final IXdStorageTransaction read = storage.beginTransaction(60_000L);
-        final TaskLink sup = storage.load(TaskLink.class, "by_from",
+        final TaskLinkEntry sup = storage.load(TaskLinkEntry.class, "by_from",
                 eq("fromSlug", "task-2.3.0-04-agelifeproof"), read).iterator().next();
         assertEquals(LinkKind.SUPERSEDES, sup.getKind(), "the supersedes kind survives");
         assertEquals("task-2.2.0-60-agelife", sup.getToSlug(), "the cross-train target");

@@ -2,11 +2,11 @@ package io.github.xdstorage.tools;
 
 import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.XdStorageProvider;
-import io.github.xdstorage.entities.LinkKind;
-import io.github.xdstorage.entities.TaskEntry;
-import io.github.xdstorage.entities.TaskLink;
-import io.github.xdstorage.entities.TaskStatus;
-import io.github.xdstorage.entities.TargetKind;
+import io.github.xdstorage.model.LinkKind;
+import io.github.xdstorage.model.TaskEntry;
+import io.github.xdstorage.model.TaskLinkEntry;
+import io.github.xdstorage.model.TaskStatus;
+import io.github.xdstorage.model.TargetKind;
 import io.github.xdstorage.serialization.FilesFormat;
 import io.github.xdstorage.transaction.IXdStorageTransaction;
 
@@ -32,12 +32,11 @@ public final class XdTaskSeedMain {
         probe.setSlug("seed-probe");
         probe.setTrain("seed");
         probe.setTitle("the schema seed probe");
-        probe.setBody("declares TaskEntry; deleted right after");
         probe.setStatus(TaskStatus.OPEN);
         probe.setStatusNote("the seed");
         probe.setAuthor("zcode-main");
         storage.save(probe, tx);
-        final TaskLink edge = new TaskLink();
+        final TaskLinkEntry edge = new TaskLinkEntry();
         edge.setFromSlug("seed-probe");
         edge.setToSlug("seed-probe");
         edge.setToKind(TargetKind.TASK);
@@ -46,6 +45,6 @@ public final class XdTaskSeedMain {
         storage.save(edge, tx);
         storage.commitTransaction(tx);
         storage.shutdown();
-        System.out.println("seeded: TaskEntry + TaskLink declared");
+        System.out.println("seeded: model.TaskEntry + model.TaskLinkEntry declared");
     }
 }
