@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][TW-PASS] The technical writer's 2.3.0 pass — the FTS wave sweep: the durability audit corrections, the 43-SIDEWALL revision (the wall = cascade+FK, not fsync), the B-tree ×5–7 marking, the ID-allocator contract, the new CLI tools, the EMBEDDING/GUIDE drift, the CHANGELOG holes, the coherent 2.3.0 documentation set"
 labels: [2.3.0-train, P1, docs, release-prep]
-status: open (filed 2026-12-18 from the maintainer's «Дополни задачу для технического писателя. Такое точно нужно отметить в документации» — the FTS mega-round (47/31/51/53/54/55 + the ID-allocator + the durability audit) landed ~10 code rounds in one day; the docs = swept incrementally per round, the coherence pass = not done. The precedent: docs/tasks/2.2.0/80-tech-writer-train-pass.md)
+status: open — ПРОГРЕСС 2026-12-20: значительная часть свита сделана побочно (BENCHMARKS.md H2H 2.3.0-vs-2.2.1 обновлён, DEPLOYMENT.md создан, MCP_DOCUMENTATION перенесён в docs/ с worked examples, CHANGELOG Unreleased для KB-программы); полный свит по чеклисту этой задачи — не прогонялся, остаток едет в 57
 
 ## Summary
 

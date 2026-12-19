@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][RELEASEDOCS] Релизные дополнения документации для внешнего заказчика — bare-JRE CI job, CHANGELOG 47–63, examples-аудит, упрощения 56/57; готово сейчас: DEPLOYMENT.md + build-time врапперы + KB-глаголы в MCP-доках"
 labels: [2.3.0-train, P0, docs, release-prep]
-status: open (filed 2026-12-19: внешний заказчик оценивает использование; выполнено сейчас — DEPLOYMENT.md, bare-JRE гарантия в билде, KB-строки в MCP_DOCUMENTATION/AGENT-ACCESS/SHELL-GUIDE, README-указатель; остаток — в чеклисте ниже)
+status: done (2026-12-20: DEPLOYMENT.md; bare-JRE гарантия в билде — врапперы шипятся в jar, exec:exec-генерация на prepare-package; bare-jre.yml CI job — Adoptium JRE без javac + write/read/FTS смоук; MCP_DOCUMENTATION перенесён в docs/ + «Worked examples — the real wire captures»; MODEL-GUIDE § 18 walkthrough; DEPLOYMENT § 3.3 shell-транскрипт; CHANGELOG для KB-программы добавлен в Unreleased; examples-аудит: скрипты переключены на KB (py-синтаксис + живой /search ✓), load_zcode_memory помечен legacy; examples/task-manager добавлен в DEPLOYMENT § 2 как полный пример. Остаток: глубина examples-покрытия и упрощения → 56/57 (их порядок). Estate: tools 89→90/0/0, движок 2301/0/0.
 
 ## Summary
 
