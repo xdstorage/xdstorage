@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 THE TOOL-LOOP HARNESS v3 (feature/memory-tags): a llama.cpp-served QWEN navigating
-the agent MEMORY (the MemoryEntry schema: slug/description/type/body/links/tags/
+the agent MEMORY (the DocumentEntry schema: slug/description/type/body/links/tags/
 author/status) by TAGS — the model sees the facet map first (memory_tags), narrows
 by the tags + the text (memory_search), dives into a note (memory_read), writes its
 own (memory_write). The context carries only what the model asked for. The wall
@@ -69,7 +69,7 @@ SYSTEM = (
     " overview, memory_search {tags?, text?, fields?, limit?} for the search,"
     " memory_read {id|slug} for the whole note, memory_recent/memory_tasks/memory_links"
     " for the recency/the tasks/the references. (2) NEVER grep or cat the data YAML"
-    " files (data/MemoryEntry/*.yaml) to read the notes — that bypasses the engine and"
+    " files (data/DocumentEntry/*.yaml) to read the notes — that bypasses the engine and"
     " the seat contract; the file tools serve the REPO (docs/, scripts/, sources), not"
     " the base. (3) project_grep is the LAST resort: only for the arbitrary patterns no"
     " index covers, and only outside the base. (4) A confident answer about the base"
@@ -246,12 +246,12 @@ def http_json(url: str, data=None) -> object:
 def memory_records() -> list:
     # MEMORY-MCP: the full-class /export is OFF on the sidecar — the helper pulls the
     # windowed overview instead (1..100000, the cap 200 = the rare full-need path).
-    dump = http_json(SIDECAR + "/range?class=MemoryEntry&from_id=1&to_id=100000&limit=200")
+    dump = http_json(SIDECAR + "/range?class=DocumentEntry&from_id=1&to_id=100000&limit=200")
     return dump.get("records", [])
 
 
 def tool_memory_tags(_: dict) -> str:
-    tag_map = http_json(SIDECAR + "/tags?class=MemoryEntry").get("tags", {})
+    tag_map = http_json(SIDECAR + "/tags?class=DocumentEntry").get("tags", {})
     lines = [f"{tag}: {count}" for tag, count in
              sorted(tag_map.items(), key=lambda kv: -kv[1])]
     return "the memory tags (the orientation map):\n" + "\n".join(lines) if lines else \
@@ -263,7 +263,7 @@ def tool_memory_search(arguments: dict) -> str:
     text = str(arguments.get("text", "")).lower()
     # MEMORY-MCP: the server-side /search (the scan lives in the engine; the
     # caller gets the small capped answer — no full-class export per call).
-    params = ["class=MemoryEntry"]
+    params = ["class=DocumentEntry"]
     if tags:
         params.append("tags=" + urllib.request.quote(tags))
     if text:
@@ -296,13 +296,13 @@ def tool_memory_search(arguments: dict) -> str:
 def tool_memory_read(arguments: dict) -> str:
     slug = str(arguments.get("slug", "")).strip()
     if slug:
-        found = http_json(SIDECAR + "/query?class=MemoryEntry&index=by_slug&value="
+        found = http_json(SIDECAR + "/query?class=DocumentEntry&index=by_slug&value="
                           + urllib.request.quote(slug)).get("records", [])
         if not found:
             return f"no record with slug '{slug}'"
         return json.dumps(found[0], ensure_ascii=False)[:READ_LIMIT]
     want = int(arguments.get("id", 0))
-    answer = http_json(SIDECAR + "/read?class=MemoryEntry&id=" + str(want))
+    answer = http_json(SIDECAR + "/read?class=DocumentEntry&id=" + str(want))
     if answer.get("found"):
         return json.dumps(answer.get("record"), ensure_ascii=False)[:READ_LIMIT]
     return str(answer.get("hint") or f"no note with id {want}")
@@ -313,7 +313,7 @@ def tool_memory_recent(arguments: dict) -> str:
         n = min(max(int(arguments.get("n", 5)), 1), 20)
     except (TypeError, ValueError):
         n = 5
-    records = http_json(SIDECAR + "/recent?class=MemoryEntry&n=" + str(n)).get("records", [])
+    records = http_json(SIDECAR + "/recent?class=DocumentEntry&n=" + str(n)).get("records", [])
     lines = [f"id={r.get('id')} [{r.get('author','?')}] {r.get('slug','')} — "
              f"{str(r.get('description',''))[:90]}" for r in records]
     return (f"the {len(records)} most recent notes (the newest first):\n"
@@ -322,7 +322,7 @@ def tool_memory_recent(arguments: dict) -> str:
 
 def tool_memory_update(arguments: dict) -> str:
     want = int(arguments.get("id", 0))
-    answer = http_json(SIDECAR + "/read?class=MemoryEntry&id=" + str(want))
+    answer = http_json(SIDECAR + "/read?class=DocumentEntry&id=" + str(want))
     record = answer.get("record") if answer.get("found") else None
     if record is None:
         return str(answer.get("hint") or f"no note with id {want}")
@@ -339,7 +339,7 @@ def tool_memory_update(arguments: dict) -> str:
     if not fields:
         return "nothing to update — pass description/body/tags"
     result = http_json(SIDECAR + "/write",
-                       {"op": "update", "class": "MemoryEntry", "id": want,
+                       {"op": "update", "class": "DocumentEntry", "id": want,
                         "fields": fields})
     return "updated: " + json.dumps(result, ensure_ascii=False)[:200]
 
@@ -500,7 +500,7 @@ def tool_memory_write(arguments: dict) -> str:
     if arguments.get("tags"):
         fields["tags"] = arguments["tags"]  # the CSV → the string-list setter
     result = http_json(SIDECAR + "/write",
-                       {"op": "save", "class": "MemoryEntry", "fields": fields})
+                       {"op": "save", "class": "DocumentEntry", "fields": fields})
     return "written: " + json.dumps(result, ensure_ascii=False)[:200]
 
 

@@ -381,7 +381,8 @@ public final class XdSidecar {
                             body.get("append_body") == null ? null : String.valueOf(body.get("append_body")),
                             body.get("add_labels") == null ? null : String.valueOf(body.get("add_labels"))));
                 }
-            } else if ("/document".equals(path) || "/link".equals(path) || "/acceptance".equals(path)) {
+            } else if ("/document".equals(path) || "/link".equals(path) || "/acceptance".equals(path)
+                    || "/task-add".equals(path)) {
                 // 60-KBMCP: the KB write verbs — the gated POSTs (the twins of the
                 // memory_write / memory_link_add / memory_acceptance MCP tools).
                 // POST /document = the create; POST /link = the edge; POST
@@ -398,6 +399,8 @@ public final class XdSidecar {
                         reply = XdAgentStore.toJson(XdKbOps.docWrite(storage, folder, body));
                     } else if ("/link".equals(path)) {
                         reply = XdAgentStore.toJson(XdKbOps.linkAdd(storage, folder, body));
+                    } else if ("/task-add".equals(path)) {
+                        reply = XdAgentStore.toJson(XdKbOps.taskAdd(storage, folder, body));
                     } else {
                         reply = XdAgentStore.toJson(XdKbOps.acceptance(storage, folder, body));
                     }

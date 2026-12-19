@@ -247,6 +247,11 @@ public final class XdMcp {
                         + "SUPERSEDES|IMPLEMENTS), note?}; the defaults DOC + RELATES_TO; the edges"
                         + " = one small record each, the backlinks = memory_links dir=to",
                         new String[] {"from", "to", "to_kind", "kind", "note"}));
+                tools.add(tool("memory_task_add", "THE TASK CREATE (gated): adds a task to the KB —"
+                        + " {slug (the unique identity), train?(default 2.3.0), title?, status?"
+                        + " (OPEN|WIP|DONE|ARCHIVED), labels?(csv), author?, body?, statusNote?};"
+                        + " the body = paragraphs[0]; the auto-id lands in the KB era (≥2000)",
+                        new String[] {"slug", "train", "title", "status", "labels", "author", "body", "statusNote"}));
                 tools.add(tool("memory_acceptance", "THE ACCEPTANCE CHECKLIST (gated): op=add"
                         + " {slug, criteria} appends the task's checklist item; op=toggle"
                         + " {slug, index, done} flips one — the machine-checkable progress",
@@ -362,7 +367,8 @@ public final class XdMcp {
 
             if (writeProxyUrl != null && !writeProxyUrl.isEmpty() && name.startsWith("memory_")
                     && !"memory_update".equals(name) && !"memory_write".equals(name)
-                    && !"memory_link_add".equals(name) && !"memory_acceptance".equals(name)) {
+                    && !"memory_link_add".equals(name) && !"memory_acceptance".equals(name)
+                    && !"memory_task_add".equals(name)) {
                 final String base = writeProxyUrl.endsWith("/write")
                         ? writeProxyUrl.substring(0, writeProxyUrl.length() - "/write".length())
                         : writeProxyUrl;
@@ -458,6 +464,17 @@ public final class XdMcp {
                         return lockedRefusal;
                     }
                     answer = XdKbOps.linkAdd(storage, folder, arguments);
+                    break;
+                case "memory_task_add":
+                    if (!writeUnlocked) {
+                        final Map<String, Object> lockedRefusal = new HashMap<>();
+                        lockedRefusal.put("content", java.util.Collections.singletonList(java.util.Collections
+                                .singletonMap("text", "memory_task_add is locked — the server must be"
+                                        + " spawned with --write")));
+                        lockedRefusal.put("isError", Boolean.TRUE);
+                        return lockedRefusal;
+                    }
+                    answer = XdKbOps.taskAdd(storage, folder, arguments);
                     break;
                 case "memory_acceptance":
                     if (!writeUnlocked) {

@@ -5,8 +5,10 @@ import io.github.xdstorage.model.DocumentEntry;
 import io.github.xdstorage.model.DocumentParagraphEntry;
 import io.github.xdstorage.model.ProjectEntry;
 import io.github.xdstorage.model.TaskAcceptanceEntry;
+import io.github.xdstorage.model.TaskParagraphEntry;
 import io.github.xdstorage.model.TaskEntry;
 import io.github.xdstorage.model.TaskLinkEntry;
+import io.github.xdstorage.model.TaskStatus;
 import io.github.xdstorage.search.query.IXdStorageCriterionOperator;
 import io.github.xdstorage.search.query.XdStoragePrimaryCriterion;
 import io.github.xdstorage.search.query.XdStorageSearchQuery;
@@ -400,5 +402,104 @@ public final class XdKbOps {
             storage.rollbackTransaction(tx);
             throw failure;
         }
+    }
+
+    /** THE TASK ADD (gated): {slug, train?, title, status?, labels?(csv), author?,
+     *  body?} — creates the task in the common project with the paragraphs[0] = body.
+     *  THE SPARSE-SPACE JUMP: on the collision family the id hops to the KB-era floor
+     *  (max(occupied+1, 2000) + attempt) — the same shim as docWrite; each attempt =
+     *  its own tx (the rollback cleans the staging). The duplicate slug = the loud
+     *  veto. */
+    public static Map<String, Object> taskAdd(final IXdFileStorage storage, final String folder,
+                                              final Map<String, Object> args) throws Exception {
+        final String slug = String.valueOf(args.get("slug"));
+        if (slug == null || slug.isBlank() || "null".equals(slug)) {
+            throw new IllegalArgumentException("task add needs the slug (the unique identity)");
+        }
+        final TaskEntry task = new TaskEntry();
+        task.setProject(ProjectEntry.COMMON_PROJECT);
+        task.setSlug(slug.trim());
+        task.setTrain(String.valueOf(args.getOrDefault("train", "2.3.0")));
+        task.setTitle(args.get("title") == null ? slug.trim() : String.valueOf(args.get("title")));
+        final Object status = args.get("status");
+        task.setStatus(status == null ? TaskStatus.OPEN
+                : TaskStatus.valueOf(String.valueOf(status).trim().toUpperCase(Locale.ROOT)));
+        final Object labels = args.get("labels");
+        if (labels != null && !String.valueOf(labels).isBlank()) {
+            final ArrayList<String> list = new ArrayList<>();
+            for (final String label : String.valueOf(labels).split(",")) {
+                if (!label.isBlank()) {
+                    list.add(label.trim());
+                }
+            }
+            task.setLabels(list);
+        }
+        final Object author = args.get("author");
+        task.setAuthor(author == null ? "agent" : String.valueOf(author));
+        if (args.get("statusNote") != null) {
+            task.setStatusNote(String.valueOf(args.get("statusNote")));
+        }
+        final Object body = args.get("body");
+        if (body != null && !String.valueOf(body).isBlank()) {
+            final TaskParagraphEntry paragraph = new TaskParagraphEntry();
+            paragraph.setTitle("body");
+            paragraph.setBody(String.valueOf(body));
+            task.setParagraphs(new ArrayList<>(List.of(paragraph)));
+        }
+        task.setAcceptances(new ArrayList<>());
+        task.syncSearchText();
+
+        // THE SPARSE-SPACE JUMP: the attempt = its own tx; on the collision family
+        // the id hops to the KB-era floor (max(occupied+1, 2000) + attempt).
+        final boolean userChosen = args.get("id") != null;
+        Long explicitId = null;
+        if (userChosen) {
+            try {
+                final long v = Long.parseLong(String.valueOf(args.get("id")).trim());
+                if (v != 0L) {
+                    explicitId = v;
+                    task.setId(v);
+                }
+            } catch (final NumberFormatException ignored) {
+                // the non-numeric id = the engine allocation
+            }
+        }
+        int attempt = 0;
+        while (true) {
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            try {
+                if (storage.load(ProjectEntry.class, "common", tx) == null) {
+                    storage.save(ProjectEntry.COMMON_PROJECT, tx);
+                }
+                storage.save(task, tx);
+                storage.commitTransaction(tx);
+                break;
+            } catch (final Exception failure) {
+                final String message = String.valueOf(failure.getMessage());
+                final java.util.regex.Matcher occupied = java.util.regex.Pattern
+                        .compile("with id (\\d+)").matcher(message);
+                final boolean collision = message.contains("concurrent modification")
+                        || message.contains("is exists") || message.contains("double insert");
+                try {
+                    storage.rollbackTransaction(tx);
+                } catch (final Exception ignored) {
+                    // the dead tx rolls itself
+                }
+                if (collision && attempt < 8 && !userChosen && occupied.find()) {
+                    attempt++;
+                    task.setId(Math.max(Long.parseLong(occupied.group(1)) + 1, 2000L) + attempt);
+                    continue;
+                }
+                throw failure;
+            }
+        }
+        final Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("ok", Boolean.TRUE);
+        answer.put("op", "task-add");
+        answer.put("class", TASKS);
+        answer.put("id", task.getId());
+        answer.put("slug", task.getSlug());
+        answer.put("status", task.getStatus() == null ? null : task.getStatus().name());
+        return answer;
     }
 }

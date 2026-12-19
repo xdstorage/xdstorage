@@ -63,9 +63,14 @@ storage.shutdown();
 Собственная модель = аннотации на POJO (`@XdStorageObjectPolicy`,
 `@XdStorageObjectId`, `@XdStorageObjectSearchIndex`,
 `@XdStorageFullTextSearchField`, `@XdStorageAutoSave`) — рецепты и чеклист
-автора модели: MODEL-GUIDE.md (§ аннотаций, § 9 поиск/FTS, § 16 чеклист).
-Для сборки под голую JRE — EMBEDDING.md (Running on a JRE): Maven-плагин
-`xdstorage-codegen` либо `GenerateWrappers` (в `xdstorage-tools`).
+автора модели: MODEL-GUIDE.md (§ аннотаций, § 9 поиск/FTS, § 16 чеклист,
+§ 18 walkthrough «своя модель за 30 минут»). Для сборки под голую JRE —
+EMBEDDING.md (Running on a JRE): Maven-плагин `xdstorage-codegen` либо
+`GenerateWrappers` (в `xdstorage-tools`).
+
+**Полный аннотированный пример приложения**: [examples/task-manager](examples/task-manager/)
+— Task Manager (CLI + GUI на движке): собственная модель (Project/Tag/Task),
+транзакции, GUI-first подача, клон-база. Запуск: `examples/task-manager/task-manager.sh` (детали в папке примера).
 
 ---
 

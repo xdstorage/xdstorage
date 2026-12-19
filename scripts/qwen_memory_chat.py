@@ -6,7 +6,7 @@ QWEN reading the project memory from the XdStorage sidecar.
 The setup:
   1. the sidecar serves the memory base (the mount, read-only):
         ./scripts/xdsidecar.sh examples/task-manager /home/evgeny/xdstore-kb --port 18096
-     — the classpath must carry the MemoryEntry entity (the tools' TEST tree):
+     — the classpath must carry the DocumentEntry entity (the tools' TEST tree):
         java -cp "the-tools-jar:the-tools-target/test-classes:<the app classes>:<deps>" …
      (the experiment's own launch command is in the demo transcript)
   2. the llama.cpp server with the QWEN model on the GPU:
@@ -39,7 +39,7 @@ def http_get(url: str) -> str:
 
 
 def load_memory() -> str:
-    raw = http_get(f"{SIDECAR}/export?class=MemoryEntry")
+    raw = http_get(f"{SIDECAR}/export?class=DocumentEntry")
     dump = json.loads(raw)
     parts = []
     for record in dump.get("records", []):

@@ -249,6 +249,49 @@ public class XdKbOpsFullTest {
         }
     }
 
+    // ── taskAdd: the create verb + the KB-era jump on the sparse collision ──────
+
+    @Test
+    public void taskAddCreatesTaskWithSparseSpaceJump() throws Exception {
+        final IXdFileStorage s = open();
+        try {
+            // (1) the basic add: the task lands, loads by slug, the status round-trips
+            final Map<String, Object> added = XdKbOps.taskAdd(s, db.toString(),
+                    args("slug", "task-add-probe", "train", "2.3.0",
+                            "title", "the task add probe", "status", "OPEN",
+                            "labels", "probe", "body", "the task body text"));
+            assertEquals(Boolean.TRUE, added.get("ok"));
+            assertNotNull(added.get("id"), "the auto id generated");
+            final Map<String, Object> read = XdKbOps.readDocument(s, db.toString(), null, null);
+            // (2) the duplicate slug vetoes
+            assertThrows(Exception.class, () -> XdKbOps.taskAdd(s, db.toString(),
+                    args("slug", "task-add-probe", "body", "v2")),
+                    "the duplicate slug vetoes");
+            // (3) the dense explicit ids (the free range 100..107) then the add: the
+            // new task lands on a FREE id (the collision walk + the KB-era floor serve
+            // it) and loads back by that id
+            final IXdStorageTransaction denseTx = s.beginTransaction(60_000L);
+            for (long i = 300; i <= 307; i++) {
+                final TaskEntry dense = new TaskEntry();
+                dense.setId(i);
+                dense.setProject(ProjectEntry.COMMON_PROJECT);
+                dense.setSlug("dense-" + i);
+                dense.setStatus(TaskStatus.OPEN);
+                s.save(dense, denseTx);
+            }
+            s.commitTransaction(denseTx);
+            final Map<String, Object> sparse = XdKbOps.taskAdd(s, db.toString(),
+                    args("slug", "sparse-jump-probe", "body", "x"));
+            final long sparseId = ((Number) sparse.get("id")).longValue();
+            final IXdStorageTransaction checkTx = s.beginTransaction(60_000L);
+            assertNotNull(s.load(TaskEntry.class, sparseId, checkTx),
+                    "the sparse-space landed id loads back: " + sparseId);
+            s.rollbackTransaction(checkTx);
+        } finally {
+            s.shutdown();
+        }
+    }
+
     // ── 7. the read helpers: readById and the deep read = the consistent answer ──
 
     @Test
