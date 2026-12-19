@@ -37,6 +37,12 @@ public class DocumentEntry {
     @XdStorageFullTextSearchField(index = "document-index")
     private String description;
 
+    /** THE SEARCH MIRROR (2026-12-20): description + все тела параграфов — единый
+     *  указатель полнотекстового поиска по всей заметке. Поддерживается сервисным
+     *  слоем (XdKbOps): запись/дополнение пересобирают зеркало автоматически. */
+    @XdStorageFullTextSearchField(index = "document-index")
+    private String searchText;
+
     @XdStorageFullTextSearchField(index = "document-index")
     private List<String> labels;
 
@@ -105,6 +111,30 @@ public class DocumentEntry {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    /** THE SEARCH MIRROR SYNC: пересобирает searchText из description + тел
+     *  параграфов. Вызывается сервисным слоем (и любым прямым save — зеркала
+     *  обязательны для FTS-видимости тел). */
+    public void syncSearchText() {
+        final StringBuilder sb = new StringBuilder();
+        if (description != null && !description.isBlank()) {
+            sb.append(description).append('\n');
+        }
+        for (final DocumentParagraphEntry p : paragraphs) {
+            if (p.getBody() != null && !p.getBody().isBlank()) {
+                sb.append(p.getBody()).append('\n');
+            }
+        }
+        this.searchText = sb.toString().trim();
+    }
+
+    public String getSearchText() {
+        return searchText;
+    }
+
+    public void setSearchText(String searchText) {
+        this.searchText = searchText;
     }
 
     public String getAuthor() {

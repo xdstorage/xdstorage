@@ -189,6 +189,7 @@ public final class XdKbOps {
                 if (storage.load(ProjectEntry.class, "common", tx) == null) {
                     storage.save(ProjectEntry.COMMON_PROJECT, tx);
                 }
+                doc.syncSearchText();
                 storage.save(doc, tx);
                 storage.commitTransaction(tx);
                 break;
@@ -274,6 +275,7 @@ public final class XdKbOps {
                 }
                 doc.setLabels(labels);
             }
+            doc.syncSearchText();
             doc.setUpdated(java.time.LocalDateTime.now());
             storage.update(doc, tx);
             storage.commitTransaction(tx);

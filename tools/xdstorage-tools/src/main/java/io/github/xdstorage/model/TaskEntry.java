@@ -45,6 +45,11 @@ public class TaskEntry {
     @XdStorageFullTextSearchField(index = "task-index")
     private List<String> labels;
 
+    /** THE SEARCH MIRROR (2026-12-20): заголовок + statusNote + тела параграфов —
+     *  единый указатель поиска по всей задаче. Поддерживается сервисным слоем. */
+    @XdStorageFullTextSearchField(index = "task-index")
+    private String searchText;
+
     /** WHO filed it: zcode-main | dbms-dev | qwen | owner. */
     private String author;
 
@@ -130,6 +135,32 @@ public class TaskEntry {
 
     public void setAuthor(String author) {
         this.author = author;
+    }
+
+    /** THE SEARCH MIRROR SYNC: пересобирает searchText из title + statusNote + тел
+     *  параграфов (зеркала обязательны для FTS-видимости тел). */
+    public void syncSearchText() {
+        final StringBuilder sb = new StringBuilder();
+        if (title != null && !title.isBlank()) {
+            sb.append(title).append('\n');
+        }
+        if (statusNote != null && !statusNote.isBlank()) {
+            sb.append(statusNote).append('\n');
+        }
+        for (final TaskParagraphEntry p : paragraphs) {
+            if (p.getBody() != null && !p.getBody().isBlank()) {
+                sb.append(p.getBody()).append('\n');
+            }
+        }
+        this.searchText = sb.toString().trim();
+    }
+
+    public String getSearchText() {
+        return searchText;
+    }
+
+    public void setSearchText(String searchText) {
+        this.searchText = searchText;
     }
 
     public List<TaskParagraphEntry> getParagraphs() {

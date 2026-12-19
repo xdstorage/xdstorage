@@ -13,10 +13,8 @@ public class DocumentParagraphEntry {
     @XdStorageObjectFieldProperties(idGeneratorType = XdStorageIdGeneratorType.DATABASE_GENERATOR)
     private Long id;
 
-    @XdStorageFullTextSearchField(index = "document-index")
     private String title;
 
-    @XdStorageFullTextSearchField(index = "document-index")
     private String body;
 
     public Long getId() {

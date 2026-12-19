@@ -119,8 +119,12 @@ public class XdStorageKbModelPinTest {
         try {
             final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
             storage.save(ProjectEntry.COMMON_PROJECT, tx);
-            storage.save(task(TASK_SLUG), tx);
-            storage.save(document(), tx);
+            final TaskEntry seededTask = task(TASK_SLUG);
+            seededTask.syncSearchText();
+            storage.save(seededTask, tx);
+            final DocumentEntry seededDoc = document();
+            seededDoc.syncSearchText();
+            storage.save(seededDoc, tx);
             storage.commitTransaction(tx);
         } finally {
             storage.shutdown();
@@ -133,9 +137,12 @@ public class XdStorageKbModelPinTest {
         try {
             final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
             final TaskEntry saved = task(TASK_SLUG);
+            saved.syncSearchText();
+            final DocumentEntry savedDoc = document();
+            savedDoc.syncSearchText();
             storage.save(ProjectEntry.COMMON_PROJECT, tx);
             storage.save(saved, tx);
-            storage.save(document(), tx);
+            storage.save(savedDoc, tx);
             storage.commitTransaction(tx);
 
             // the generated child ids backfill the SAME instances (the AutoSave contract)
@@ -150,10 +157,12 @@ public class XdStorageKbModelPinTest {
         final IXdFileStorage reopened = open();
         try {
             final IXdStorageTransaction readTx = reopened.beginTransaction(60_000L);
-            assertEquals(1, reopened.find(TaskParagraphEntry.class, null, BODY_WORD, 10, false, readTx)
-                    .size(), "the task paragraph body is FTS-searchable");
-            assertEquals(1, reopened.find(DocumentParagraphEntry.class, null, DOC_BODY_WORD, 10, false, readTx)
-                    .size(), "the document paragraph body is FTS-searchable");
+            assertEquals(1, reopened.find(TaskEntry.class, null, BODY_WORD, 10, false, readTx)
+                    .size(), "the task body word found via the TaskEntry pointer");
+            assertEquals(1, reopened.find(DocumentEntry.class, null, DOC_BODY_WORD, 10, false, readTx)
+                    .size(), "the document body word found via the DocumentEntry pointer");
+            assertEquals(0, reopened.find(TaskParagraphEntry.class, null, BODY_WORD, 10, false, readTx)
+                    .size(), "the paragraphs exited the FTS");
             reopened.rollbackTransaction(readTx);
 
             // the unique by_slug veto names the index
@@ -215,13 +224,13 @@ public class XdStorageKbModelPinTest {
         final IXdFileStorage storage = open();
         try {
             final IXdStorageTransaction readTx = storage.beginTransaction(60_000L);
-            assertEquals(1, storage.find(TaskParagraphEntry.class, "task-index", BODY_WORD, 10, false, readTx)
-                    .size(), "the task-index scope keeps the task paragraph body");
-            assertEquals(0, storage.find(TaskParagraphEntry.class, "document-index", BODY_WORD, 10, false, readTx)
+            assertEquals(1, storage.find(TaskEntry.class, "task-index", BODY_WORD, 10, false, readTx)
+                    .size(), "the task-index scope finds the task body word");
+            assertEquals(0, storage.find(DocumentEntry.class, "document-index", BODY_WORD, 10, false, readTx)
                     .size(), "the task body word does not leak into the document-index scope");
-            assertEquals(1, storage.find(DocumentParagraphEntry.class, "document-index", DOC_BODY_WORD, 10, false, readTx)
-                    .size(), "the document-index scope keeps the document paragraph body");
-            assertEquals(0, storage.find(DocumentParagraphEntry.class, "task-index", DOC_BODY_WORD, 10, false, readTx)
+            assertEquals(1, storage.find(DocumentEntry.class, "document-index", DOC_BODY_WORD, 10, false, readTx)
+                    .size(), "the document-index scope finds the document body word");
+            assertEquals(0, storage.find(TaskEntry.class, "task-index", DOC_BODY_WORD, 10, false, readTx)
                     .size(), "the doc body word does not leak into the task-index scope");
             storage.rollbackTransaction(readTx);
         } finally {

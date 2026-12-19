@@ -13,10 +13,8 @@ public class TaskParagraphEntry {
     @XdStorageObjectFieldProperties(idGeneratorType = XdStorageIdGeneratorType.DATABASE_GENERATOR)
     private Long id;
 
-    @XdStorageFullTextSearchField(index = "task-index")
     private String title;
 
-    @XdStorageFullTextSearchField(index = "task-index")
     private String body;
 
     public Long getId() {
