@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][DBDIFF] The data-level diff of two storage folders — the records by id, the field granularity, the console and --md printers; the capability unique to the human-readable-record engine"
 labels: [2.3.0-train, tools, feature]
-status: open (filed 2026-12-09 from the owner's usefulness review — the bases ARE folders; the binary engines cannot diff by field)
+status: done (2026-12-20) — `XdStorageDataDiff` + the CLI verb `data-diff <a> <b> [--md]`; the pins 3/0, the tools estate 93/0; the live smoke: the playbook append → `+0 −0 ~2` (DocumentEntry id=2000 `updated` + DocumentParagraphEntry id=901 `body`), the identical pair → IDENTICAL exit 0
 ---
 
 the data diff is the natural superpower only this engine can have)
@@ -45,3 +45,34 @@ filter round).
 - docs/GUIDE.md § schema-diff/migrate — the structural sibling;
 - docs/tasks/2.3.0/11 (T-2 the dry-run) — the same "the honest plan first"
   family.
+
+## Acceptance (2026-12-20)
+
+- **THE VERB**: `data-diff <folderA> <folderB> [--md]` in XdToolsCli (the console
+  printer default, `--md` = the markdown report; the usage line added).
+- **THE RESULT SHAPE**: `Result{added, removed, changed, byClass}`; `RecordDiff`
+  = (class, id, kind, aFields, bFields, fieldChanges) — the full shallow record
+  rides both sides, the `~` rows carry the per-field `FieldChange{field, was, now}`.
+- **THE ENGINE CONTRACTS LEARNED IN THE PINS**:
+  - THE UNWRAP FIRST — `load()` answers the generated wrapper; the declared
+    fields and the id live on the DELEGATE (`getWrappedObjectOrSameObject`),
+    the entity resolution off the wrapper class yields nothing;
+  - THE NESTED REFERENCE renders `EntitySimpleName#id` off the unwrapped
+    DELEGATE object — the wrapper spelling (`ProjectEntry_afd4a740…`) differs
+    per load and faked a diff on identical records;
+  - THE SAME FOLDER = ONE SEAT — the second open of the same folder in one JVM
+    is refused by the seat lock; `data-diff X X` opens one storage for both sides;
+  - THE DERIVED STATE IS NOT DATA — the FTS catalogue classes
+    (`io.github.xdstorage.fts.*`) are skipped: rebuildable index state belongs
+    to `fts-rebuild`, and its leaf objects carry no stable toString;
+  - `searchText` (the service-layer mirror) is skipped like `static` fields —
+    the mirror is derived from the body, it would double-report every edit.
+- **THE TEST LESSON**: the diff is BY ID — the fixture bases must share the id
+  space (B = the byte-copy of A + the engine mutations); an independent seed
+  mismatches every auto-id and fakes ~rows instead of the +/−.
+- **THE +/− ROWS CARRY THE FIELDS**: the added record prints every field in the
+  `now` column (an id alone does not identify a record), the removed — in `was`.
+- **THE EXIT CONTRACT PINNED**: 0 identical / 1 differences / 2 usage / 3 cannot-read.
+- **THE LIVE SMOKE** (the real KB base copies, 432 docs): the shell `append` on
+  the playbook → exactly `~2` (the doc `updated` + the paragraph `body`), the
+  identical pair → `data-diff: IDENTICAL`. The field granularity is the honest one.

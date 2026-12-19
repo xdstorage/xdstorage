@@ -12,6 +12,12 @@
   (`find(cl, indexName, …)`), the bare-JRE build guarantee + the CI job,
   docs/DEPLOYMENT.md, the search mirrors (the one-pointer body search).
 
+- **`data-diff <a> <b> [--md]`** (2.3.0/15): the data-level diff of two storage
+  folders — the records per class by id, `+/−/~` kinds, the FIELD granularity on
+  the changed (`was` → `now`), the console + markdown printers, the exit contract
+  0 identical / 1 differences / 2 usage / 3 cannot-read. The capability unique to
+  the human-readable-record engine (the binary blobs do not diff by field): the
+  backup-vs-live audits, the pre/post-migration verification, the script forensics.
 
 - **The agent access complex** (2.3.0/13 AGENTSIDECAR + 26 MCPGATE + 27 AGENTWRITE +
   28 MULTIREAD): the base becomes a TOOL for the agent ecosystems without Java at the

@@ -92,6 +92,9 @@ public final class XdToolsCli {
                     // TOOLSCLI (docs/tasks/2.2.0/56): the migration recipe — the native
                     // exit contract (0 done / 1 dry-run work / 2 usage / 3 failure)
                     return XdStorageMigrate.run(positional.toArray(new String[0]), System.out, System.err);
+                case "data-diff":
+                    // the native exit contract (0 identical / 1 differences / 2 usage / 3 failure); --md inside
+                    return XdStorageDataDiff.run(positional.toArray(new String[0]), System.out, System.err);
                 case "schema-diff":
                     // the native exit contract (0 no differences / 1 differences /
                     // 2 usage / 3 failure); --json handled inside
@@ -482,6 +485,8 @@ public final class XdToolsCli {
         System.err.println("  recipe <folder>            the recovery recipe for the detected state");
         System.err.println("  migrate <folder> [flags]   the migration recipe"
                 + " (dry-run first; 0 done / 1 work / 3 failure)");
+        System.err.println("  data-diff <a> <b> [--md]      the DATA-level diff by id + the field granularity"
+                + " (0 = same, 1 = differ);");
         System.err.println("  schema-diff <a> <b> [--json]  the two-folder comparison (0 = same, 1 = differ);");
         System.err.println("  shell [<folder>] [--write] the interactive session over ONE open storage"
                 + " (open/status/classes/schema/find/get/count/verify/backup/export,"
