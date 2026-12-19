@@ -153,7 +153,18 @@ public class XdStorageYamlBlockContainersWriter {
                 emitter.writeKey("value");
                 emitter.writeScalar("null");
             } else {
-                final Class<?> c = item.getClass();
+                // THE WRAPPER-TYPE CANONICALIZATION (2026-12-19, the live KB audit): the
+                // lazy children of an AutoSave collection arrive at the writer as the
+                // observability wrappers (IdObservableWrapper EXTENDS the entity) — the
+                // runtime class written here leaked the io.github.xdstorage.code.*Wrapper
+                // spelling into the data's type: fields (437 documents on the live base).
+                // The hash-suffixed name resolves only while the entity's shape stays
+                // byte-stable — ANY recompile with a shape change orphans every
+                // reference-bearing fragment («unreadable base file» on the open).
+                // Canonicalize through the unwrap chain: the entity class = the stable
+                // name the reader and the schema-diff expect.
+                final Object unwrappedItem = XdStorageObjectUtils.getWrappedObjectOrSameObject(item);
+                final Class<?> c = (unwrappedItem != null ? unwrappedItem : item).getClass();
                 emitter.writeKey("type");
                 emitter.writeScalar("'" + c.getName() + "'");
 
@@ -321,7 +332,10 @@ public class XdStorageYamlBlockContainersWriter {
             emitter.writeKey("value");
             emitter.writeScalar("null");
         } else {
-            final Class<?> c = item.getClass();
+            // THE WRAPPER-TYPE CANONICALIZATION (see the item-node twin above): the
+            // map values carry the same observability-wrapper runtime classes.
+            final Object unwrappedNode = XdStorageObjectUtils.getWrappedObjectOrSameObject(item);
+            final Class<?> c = (unwrappedNode != null ? unwrappedNode : item).getClass();
             emitter.writeKey("type");
 
             if (c == Object.class) {
