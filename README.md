@@ -122,11 +122,12 @@ generate them while the application is built — the `xdstorage-codegen-maven-pl
 - **Run on a JRE.** Wrappers generate at build time (the Maven plugin or the CLI — both
   published to Central): no JDK, no `./gencode`, a read-only working directory is fine, and
   the cold start is 2× faster without runtime codegen (FP-3/08).
-- **The operations CLI on Maven Central.** One shaded jar (`xdstorage-tools`), 14 subcommands,
+- **The operations CLI on Maven Central.** One shaded jar (`xdstorage-tools`), 19 subcommands,
   the uniform 0/1/2/3 exit contract, `--json` (56) — beside `backupTo(Path)` (15),
-  `schema-diff`/`migrate` (17), the agent adoption walkthrough script (57) and the interactive
-  `shell` (14): one session over one open storage — status/classes/schema/find/get/count/
-  export/verify/backup, edit behind `--write` (read-only by default).
+  `schema-diff`/`migrate` (17), the data-level `data-diff` (15), the agent adoption
+  walkthrough script (57) and the interactive `shell` (14): one session over one open
+  storage — status/classes/schema/find/get/count/export/verify/backup, edit behind
+  `--write` (read-only by default).
 - **Folders that survive the real world.** `atomicCommits` ON: a crash mid-commit is
   all-or-nothing (50); storage-relative paths: a `cp -r` of a closed folder stands alone
   anywhere (52); canonical space-indented YAML every standard tool reads (53); strings with
@@ -163,7 +164,7 @@ generate them while the application is built — the `xdstorage-codegen-maven-pl
 - You need **>10³ writes/s sustained**, multi-GB or heap-independent datasets → RocksDB / MapDB.
 - **Multiple processes** must share one store (a folder is exclusively locked) → Chronicle Map, or put a
   server in front.
-- You need **SQL, joins, analytics** → H2 / SQLite. (The full-text = the word-level trie search landed in 2.3.0; for the phrase/proximity/BM25 rank, stay with Lucene.)
+- You need **SQL, joins, analytics** → H2 / SQLite. (The full-text search landed in 2.3.0: the word-family matching with fuzzy correction and BM25 ranking; for phrase/proximity queries and the Lucene analyzer ecosystem, stay with Lucene.)
 - You run **Graal native-image** — not tested: the wrappers can be generated at build time since
   2.2.0, which removes the compiler from the picture, but the native-image leg has not been run
   ([2.2.0/08](docs/tasks/2.2.0/08-fp3-jre-aot.md)). **JRE-only containers are fine**: generate the

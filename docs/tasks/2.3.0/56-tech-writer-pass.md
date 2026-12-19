@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][TW-PASS] The technical writer's 2.3.0 pass — the FTS wave sweep: the durability audit corrections, the 43-SIDEWALL revision (the wall = cascade+FK, not fsync), the B-tree ×5–7 marking, the ID-allocator contract, the new CLI tools, the EMBEDDING/GUIDE drift, the CHANGELOG holes, the coherent 2.3.0 documentation set"
 labels: [2.3.0-train, P1, docs, release-prep]
-status: open — ПРОГРЕСС 2026-12-20: значительная часть свита сделана побочно (BENCHMARKS.md H2H 2.3.0-vs-2.2.1 обновлён, DEPLOYMENT.md создан, MCP_DOCUMENTATION перенесён в docs/ с worked examples, CHANGELOG Unreleased для KB-программы); полный свит по чеклисту этой задачи — не прогонялся, остаток едет в 57
+status: done (2026-12-20, the writer pass ran to completion — see THE ACCEPTANCE; the residual simplification work = 57)
 
 ## Summary
 
@@ -96,3 +96,36 @@ Estimate: 1–2 sess.
 - docs/BENCHMARKS.md §machine-object — the ×5–7 numbers;
 - the tasks: 47 (done), 51 (done/PROBED-REFUTED), 53 (done/QWEN), 54 (done/
   LANDED-DEFAULT-OFF), 55 (done), 31 (done/both legs) — the ledger sources.
+
+## THE ACCEPTANCE (the writer pass 2026-12-20 — the drift list resolved, each line with its fate)
+
+| # | The fate |
+|---|---|
+| D1 | **FIXED** — the GUIDE FK bullet rewritten: the linear term (23–160×) named as the pre-fix 2.2.0 measurement (the task-21 keyed descent removed it — the flat constant today), the machine-object lever added; the Sources line = BENCHMARKS-HISTORY (the pre-fix numbers) + BENCHMARKS § FK A/B (recorded, not re-measured for 2.3.0). The MASTER-PLAN/BENCHMARKS-HISTORY mentions = the labeled historical context, verified-as-current. |
+| D2 | **VERIFIED-AS-CURRENT** — the EMBEDDING durability = the modern three-mode story (the PROCESS-CRASH-SAFE-ONLY warning + `durableWrites` + the JOURNAL/commit fsync detail; BENCHMARKS carries JOURNAL). The durability map (the base id=25) = healed in the audit round (id=84). |
+| D3 | **VERIFIED-AS-CURRENT** — no «not consecutive» claim anywhere; the GUIDE carries the deferred-id contract (the same-instance backfill; id set → update). The allocator story rides the CHANGELOG Fixed (below). |
+| D4 | **VERIFIED** — the durability map healed live in the audit round; the three modes named the same in EMBEDDING/BENCHMARKS/the CHANGELOG (this round). |
+| D5 | **FIXED** — the DECISION-GUIDE niche line rewritten (the FTS landed: the word-family + fuzzy + BM25; the Lucene reasons = the phrase/proximity + the analyzer ecosystem). The README line had the SAME drift harder: it claimed «for the BM25 rank, stay with Lucene» — **BM25 landed in phase-2**; fixed. |
+| D6 | **FIXED** — the FTS wave is CHANGELOGGED: the Added (the FTS engine 47/55, the tools wave incl. data-diff/11, 53 MACHINEOBJ, 54 JOURNAL) + the Fixed (the ID-allocator wall, the wrapper-FQCN postings, the catalogue hardening). The 51-READCOMMIT stays out of Fixed by design (PROBED-REFUTED for the FTS case; the general read-commit = the OPEN task). |
+| D7 | **VERIFIED-N/A** — docs/history/FLAKY.md is FROZEN by design («a new flaky = a new investigation, not an edit here»); no fold-window flake was observed (the pins A–D are deterministic) — nothing to ledger. |
+| D8 | **FIXED** — EXPERIENCE-TOOLS gained the 2.3.0 additions section (import-data, fts-rebuild, data-diff, the headers). |
+| D9 | **FIXED (as the GUIDE lever)** — the recommendations' home moved to history/ (the GUIDE links it ✓); the machine-object recommendation now lives in the GUIDE tuning bullets with the BENCHMARKS § machine-object pointer. |
+| D10 | **VERIFIED** — the machine-object = the EMBEDDING row + the GUIDE lever + BENCHMARKS §; no user-facing annotation guide needed (the engine-internal contract). |
+
+## The NEW drift (found by this pass — the today-rounds)
+
+| # | The drift | The fate |
+|---|---|---|
+| N1 | `data-diff` documented NOWHERE (the DEPLOYMENT verbs, the agent catalogs, README) | **FIXED** — DEPLOYMENT + README + EXPERIENCE-TOOLS carry it |
+| N2 | the README's own niche line understated the landed BM25 | **FIXED** |
+| N3 | the TOOLSERG headers contract undocumented | **FIXED** — DEPLOYMENT + EXPERIENCE-TOOLS |
+| N4 | the README «14 subcommands» vs 19 actual | **FIXED** |
+| N5 | the machine-object perf lever absent from the GUIDE tuning | **FIXED** |
+| N6 | the FTS-wave CHANGELOG holes (the D6 detail) | **FIXED** |
+
+## The phase-2 coherence spot-check
+
+- [x] the FTS terminology across MODEL-GUIDE §9.1 / AGENT-ACCESS / SHELL-GUIDE ft / MCP_DOCUMENTATION — **consistent** (the ranked knowledge cards + the cap-5 sentences + the `--index` scope + the RU/EN stemming named identically; the surfaces do not use the literal «root catalogue» phrase outside the internals — coherent as-is);
+- [x] the durability story: the three modes (OFF / JOURNAL / FULL) named the same in EMBEDDING + BENCHMARKS + the CHANGELOG (this round);
+- [x] the recovery recipe (verify → rebuild-index → verify) = AGENT-ACCESS ✓ + the map;
+- [x] the 51 contract (the re-save = the first-committer-wins refusal; the change flow = update()) = EMBEDDING/GUIDE ✓.

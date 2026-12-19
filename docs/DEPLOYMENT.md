@@ -83,7 +83,13 @@ java -jar xdstorage-tools-2.3.0.jar <verb> <folder> [...]
 
 Глаголы (подробности `--help`): `sidecar` — HTTP-поверхность; `mcp` — MCP over
 stdio; `shell` — интерактивный шел; `import-data` / `verify` / `backup` /
-`rebuild-index` — операционные.
+`rebuild-index` — операционные; `data-diff <a> <b> [--md]` — data-уровневый дифф
+двух баз по id с гранулярностью по полям (аудит backup-vs-live, верификация
+миграций — уникально для движка человекочитаемых записей).
+
+Каждая команда печатает заголовок `tools: X, engine: Y` + `storage: <путь>`
+(человеку — в stdout; в `--json`-режиме — в stderr, чтобы stdout оставался
+машиночитаемым; `--print-path` возвращает storage-строку в stdout).
 
 ### 3.1 Sidecar (HTTP для скриптов и агентов)
 

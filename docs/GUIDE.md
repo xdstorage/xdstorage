@@ -1032,9 +1032,18 @@ JDK 21.0.7, quiet machine, 2026-11-21; full numbers and methodology there):
 - Concurrent writes: index mutations stage per-transaction and apply at commit under a total
   acquisition order — 10 concurrent writers measure **121–158 tx/s (p99 84–113 ms)** on the heavy
   indexed shape, where 2.0.x collapsed to ~1 tx/s on lock-timeout cycles.
-- Foreign keys tax writes, not reads: cascade-save **23–160×**, child delete **12–73×**, parent
-  update **1.4–12.5×** vs FK off (linear in the FK-tree size; reads ~1.0×) — enable FK for
-  integrity-critical graphs, not hot write loops ([BENCHMARKS.md](BENCHMARKS.md) § FK A/B).
+- Foreign keys tax writes, not reads — and no longer linearly: the linear growth
+  (cascade-save **23–160×**, child delete **12–73×** at the 2.2.0 A/B) was removed by the
+  keyed-descent fix; the remaining FK cost is a **flat constant** on the relation-write
+  shapes, reads stay ~1.0×. The machine-object policy (2.3.0/53) skips the engine
+  machinery for internal graphs entirely. Keep foreign keys on for integrity-critical
+  graphs, off only in hot write loops. Sources: [BENCHMARKS-HISTORY.md](BENCHMARKS-HISTORY.md)
+  § FK A/B (the pre-fix numbers), [BENCHMARKS.md](BENCHMARKS.md) § FK A/B (the 2.3.0 state —
+  recorded, not re-measured; the mechanics carried no changes).
+- Engine-machinery-heavy writes (large internal graphs where the B-tree/id bookkeeping
+  dominates): the machine-object policy (2.3.0/53, `@XdStorageMachineObject`) lets the
+  engine skip the per-record machinery — the marking ×5–7 on the machinery-heavy shapes
+  ([BENCHMARKS.md](BENCHMARKS.md) § machine-object).
 - The read-snapshot eager clone is GONE (READSNAP-22): the restoration layer proved vestigial
   (the wrapper registry is per-transaction, every load is a fresh clone, the isolation holds
   by construction) — the reads allocate by construction, and the eager-capture cost the 2.1.x

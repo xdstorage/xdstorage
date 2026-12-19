@@ -27,6 +27,15 @@ JSON parsed by python dozens of times). The companion:
   the copy stands).
 - **`verify`** — the honest walker: the damaged fill answered 1 with the reason;
   the open-folder blind spots are DOCUMENTED honestly (task 2.3.0/08 E12).
+- **The 2.3.0 additions** — `import-data` (the bulk seed with the batch
+  commits; the 914-record run = 1m26s), `fts-rebuild` (the re-embed after the
+  analyzer/model changes — the atomic re-index; the 412→0 heal lesson lives in
+  the 47 task), `data-diff <a> <b> [--md]` (the field-granular diff of two
+  folders by id — the backup-vs-live audits and the migration verification
+  without the hand-greps; 2.3.0/15), and the headers on every command
+  (`tools: X, engine: Y` + `storage: <path>`; in `--json` they ride stderr so
+  the stdout stays parseable — the mixed-folder and jar-vs-engine confusions
+  from the release logs both died; 2.3.0/11).
 - **`schema-diff` / `migrate`** — carried two release bumps (2.2.0 → 2.2.1 →
   the dev version) in the CI; the AGELIFE lifecycle script drives them
   end-to-end.

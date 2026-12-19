@@ -3,6 +3,28 @@
 ### Added
 ### Added
 
+- **The full-text search engine (2.3.0/47, 55)**: the word-family search over the
+  human-readable records — the root catalogue («пословесно»: the root → the
+  cognate forms) with rebuildable postings derived from the records themselves;
+  the ranked knowledge-card answers (`id + slug + the matched word forms with
+  counts + tags + the matched sentences ≤5` — the body never rides the hit); the
+  Damerau-Levenshtein fuzzy with the length tiers; the BM25 query-time ranking
+  with the per-field attribution (all query-time over the catalogue — no index
+  changes); the CLI twins (`shell ft`, `MCP storage_fulltext_search`) with the
+  per-index scope (2.3.0/58).
+- **The 2.3.0 tools wave**: `import-data <folder> <out> --batch=N` (the bulk
+  import with the batch commits), `fts-rebuild <folder>` (the bulk re-embed +
+  the atomic re-index), `mcp-ping` (the stdio handshake probe), `data-diff
+  <a> <b> [--md]` (2.3.0/15 above), the CLI headers + the inspect parity
+  (2.3.0/11 above).
+- **The machine-object policy (2.3.0/53)**: `@XdStorageMachineObject` — the
+  engine-machinery skip for the internal graphs; the B-tree round measured the
+  marking ×5–7 on the machinery-heavy shapes (BENCHMARKS § machine-object).
+- **The JOURNAL durable-writes mode (2.3.0/54)**: the per-commit journal barrier
+  (~1 fsync/commit) between the OFF default (the page cache — process-crash-safe
+  only, no power-loss protection) and the FULL mode (the fsync per written file,
+  ~95× write cost).
+
 - **The KB program (2.3.0/49, 58–63)**: the knowledge-base domain model
   (`io.github.xdstorage.model` — the documents with the paragraphs, the tasks
   with the acceptance checklists, the link graph, the projects/skills), the
@@ -187,6 +209,18 @@
 
 ### Fixed
 
+- **The ID-allocator collision wall** (2.3.0/47): the import-restored bases held
+  the ids occupied without the Hi-Lo bookkeeping — the auto-id hit the
+  forever-collision; now the counter self-heals (the head-scan, the load-probe,
+  the prefetch-before-increment, the density contract) and the auto-id save
+  retries on the collision families.
+- **The wrapper-FQCN postings** (2.3.0/47): the before-image `load()` answered
+  the generated wrapper, the FTS postings named the wrapper class, and the
+  resolve/status silently dropped the hits while `fts-rebuild` destroyed the
+  index (412→0); fixed via the entity-class resolution + the atomic re-index.
+- **The catalogue hardening (2.3.0/47)**: the (class,id) record identity over
+  the path-string ids, the static-init NPE in the analyzer, the plain postings
+  — the seven-defect sweep of the revived word-family engine.
 - **The missing-entity-class read error names the class, not the database**
   ([33](docs/tasks/2.3.0/33-read-error-ux.md) READERR): a read of a base whose
   declared entity class is not on the caller's classpath used to die with

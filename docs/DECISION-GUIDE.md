@@ -213,7 +213,9 @@ criteria engine is the query surface).
 - You need **>10³ writes/s sustained**, multi-GB data, or heap-independent datasets →
   RocksDB / MapDB.
 - **Multiple processes** must share one store → Chronicle Map, or put a server in front.
-- You need **SQL, joins, analytics or full-text search** → H2/SQLite/Lucene.
+- You need **SQL, joins or analytics** → H2/SQLite. (The full-text search landed in
+  2.3.0 — the word-family matching, the fuzzy correction, the BM25 rank; for
+  phrase/proximity and the Lucene analyzer ecosystem, stay with Lucene.)
 - You run **JRE-only containers or Graal native-image** today → blocked by runtime codegen
   until FP-3 (AOT wrapper generation) ships; the line moves then.
 - You require multi-year vendor support guarantees — see the maturity note above.
