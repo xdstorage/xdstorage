@@ -898,6 +898,14 @@ public final class XdAgentAccess {
             if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
                 continue;
             }
+            // THE SEARCH MIRROR IS NOT FOR THE ANSWERS (2026-12-20, the UX-probe
+            // finding): searchText = the service-layer duplicate of the bodies — the
+            // shallow renders carry the description/labels/paragraphs; the mirror in
+            // the answers would double every response's size (the live probe: a
+            // tag search answered 55KB instead of ~6KB).
+            if (f.getName().equals("searchText")) {
+                continue;
+            }
             final String cap = Character.toUpperCase(f.getName().charAt(0)) + f.getName().substring(1);
             Object value;
             // THE TAGS FIELD: the resolved Tag objects render as the empty shells on the
