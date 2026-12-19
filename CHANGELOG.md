@@ -1,6 +1,17 @@
 ## [Unreleased]
 
 ### Added
+### Added
+
+- **The KB program (2.3.0/49, 58–63)**: the knowledge-base domain model
+  (`io.github.xdstorage.model` — the documents with the paragraphs, the tasks
+  with the acceptance checklists, the link graph, the projects/skills), the
+  live-base migration (the two-folder route), the memory_* MCP retarget with
+  the four gated verbs (write/update/link_add/acceptance), the sidecar KB
+  routes, the shell KB commands, the in-base kb-playbook, the FTS index-scope
+  (`find(cl, indexName, …)`), the bare-JRE build guarantee + the CI job,
+  docs/DEPLOYMENT.md, the search mirrors (the one-pointer body search).
+
 
 - **The agent access complex** (2.3.0/13 AGENTSIDECAR + 26 MCPGATE + 27 AGENTWRITE +
   28 MULTIREAD): the base becomes a TOOL for the agent ecosystems without Java at the

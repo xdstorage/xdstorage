@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][KBDOMAIN] The knowledge-base domain model — kind + topic fields on MemoryEntry (the docs/-folder analog), the probe TTL cleanup, the structured navigation in the memory tools, the backfill migration; the class-split = the YAGNI boundary"
 labels: [2.3.0-train, agents, memory, kb, structure, p1]
-status: open (filed 2026-12-16 by the maintainer's directive: «Нужна полноценная доменная модель для хранения знаний... структурировать директивы, навыки, знания, опыт, задачи не помешает» — the design discussion with zcode: the LIGHT model first, the class-split = the YAGNI boundary)
+status: done (2026-12-20, SUPERSEDED+IMPLEMENTED by the KB program 59–63: the kind/topic idea grew into the full KB domain model (io.github.xdstorage.model), the live base ~/xdstore-kb migrated (428 documents + 181 tasks + 576 edges), the memory_* tools serve it; this file's checklist is the historical record)
 
 ## Summary
 

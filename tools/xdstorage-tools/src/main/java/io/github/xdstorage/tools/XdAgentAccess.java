@@ -3,6 +3,7 @@ package io.github.xdstorage.tools;
 import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.agent.XdAgentStore;
 import io.github.xdstorage.search.query.IXdStorageCriterionOperator;
+import io.github.xdstorage.utils.XdStorageObjectUtils;
 import io.github.xdstorage.search.query.XdStoragePrimaryCriterion;
 import io.github.xdstorage.search.query.XdStorageSearchQuery;
 import io.github.xdstorage.transaction.IXdStorageTransaction;
@@ -955,7 +956,13 @@ public final class XdAgentAccess {
     }
 
     private static Object nestedId(final Object reference) {
-        for (final Field f : reference.getClass().getDeclaredFields()) {
+        // THE WRAPPER-AWARE RESOLUTION (2026-12-20, the UX-probe finding): the loaded
+        // record IS the generated wrapper — its declared fields belong to the wrapper
+        // class, and the raw reflection answered null → the shallow renders rendered
+        // «ProjectEntry@30bce90b» noise instead of the readable id. Resolve the ENTITY
+        // class first, then read the id field off it.
+        final Class<?> entityClass = XdStorageObjectUtils.getEntityClass(reference.getClass());
+        for (final Field f : entityClass.getDeclaredFields()) {
             for (final java.lang.annotation.Annotation a : f.getAnnotations()) {
                 if (a.annotationType().getSimpleName().equals("XdStorageObjectId")) {
                     f.setAccessible(true);
