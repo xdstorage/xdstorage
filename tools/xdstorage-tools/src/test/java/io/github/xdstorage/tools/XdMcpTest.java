@@ -395,7 +395,7 @@ public class XdMcpTest {
             task.setProject(io.github.xdstorage.model.ProjectEntry.COMMON_PROJECT);
             task.setSlug("task-2.3.0-99-memory-mcp");
             task.setTrain("2.3.0");
-            task.setStatus(io.github.xdstorage.entities.TaskStatus.OPEN);
+            task.setStatus(io.github.xdstorage.model.TaskStatus.OPEN);
             task.setTitle("the memory mcp pin task");
             final io.github.xdstorage.model.TaskParagraphEntry taskBody =
                     new io.github.xdstorage.model.TaskParagraphEntry();

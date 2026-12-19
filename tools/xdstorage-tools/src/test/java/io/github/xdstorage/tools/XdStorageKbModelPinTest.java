@@ -2,7 +2,7 @@ package io.github.xdstorage.tools;
 
 import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.XdStorageProvider;
-import io.github.xdstorage.entities.TaskStatus;
+import io.github.xdstorage.model.TaskStatus;
 import io.github.xdstorage.exceptions.XdStorageException;
 import io.github.xdstorage.model.DocumentEntry;
 import io.github.xdstorage.model.DocumentParagraphEntry;

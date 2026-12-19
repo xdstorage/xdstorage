@@ -2,7 +2,6 @@ package io.github.xdstorage.model;
 
 import io.github.xdstorage.XdStoragePolicy;
 import io.github.xdstorage.annotations.*;
-import io.github.xdstorage.entities.TaskStatus;
 import io.github.xdstorage.idgeneration.XdStorageIdGeneratorType;
 import io.github.xdstorage.index.XdStorageIndexType;
 

@@ -204,7 +204,8 @@ public final class XdKbMigrateMain {
             task.setSlug(old.getSlug());
             task.setTrain(old.getTrain());
             task.setTitle(old.getTitle());
-            task.setStatus(old.getStatus());   // the SAME entities.TaskStatus enum
+            task.setStatus(old.getStatus() == null ? null
+                    : io.github.xdstorage.model.TaskStatus.valueOf(old.getStatus().name()));   // the LEGACY enum → the model enum BY NAME (the entities-package retirement)
             task.setStatusNote(old.getStatusNote());
             task.setLabels(old.getLabels());
             task.setAuthor(old.getAuthor());

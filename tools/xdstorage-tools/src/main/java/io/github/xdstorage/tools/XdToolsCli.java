@@ -318,7 +318,7 @@ public final class XdToolsCli {
                 final String className = String.valueOf(clazz.get("class"));
                 try {
                     final Class<?> cl = Class.forName(className.contains(".")
-                            ? className : "io.github.xdstorage.entities." + className);
+                            ? className : "io.github.xdstorage.model." + className);
                     final io.github.xdstorage.fts.XdStorageFullTextStatus status = storage.fullTextStatus(cl);
                     System.out.println("fts: " + className + " → " + status.getState()
                             + " documents=" + status.getDocumentCount()

@@ -281,7 +281,7 @@ public final class XdAgentAccess {
             final Class<?> cl;
             try {
                 cl = Class.forName(className.contains(".")
-                        ? className : "io.github.xdstorage.entities." + className);
+                        ? className : "io.github.xdstorage.model." + className);
             } catch (final ClassNotFoundException absent) {
                 throw new IllegalArgumentException("import-data: the class '" + className
                         + "' is not on the tools' classpath — the entities must ship"

@@ -2,7 +2,7 @@ package io.github.xdstorage.tools;
 
 import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.XdStorageProvider;
-import io.github.xdstorage.entities.TaskStatus;
+import io.github.xdstorage.model.TaskStatus;
 import io.github.xdstorage.model.ProjectEntry;
 import io.github.xdstorage.model.TaskEntry;
 import io.github.xdstorage.serialization.FilesFormat;
