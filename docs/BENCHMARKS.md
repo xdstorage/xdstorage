@@ -95,6 +95,36 @@ the search sub-suite t ∈ {8,64,500}. One JVM per suite.
   THIS week, THIS JDK).
 
 
+## The head-to-head: 2.3.0 vs 2.2.1 (the KB-program release, 2026-12-19/20)
+
+**2.3.0 vs 2.2.1, the same instrument** (`scripts/run-benchmarks.sh full`, the
+`v2.2.1` tag in a worktree vs the main tree; both JSONs archived in
+[docs/perf/bench-23-vs-221-2026-12/](perf/bench-23-vs-221-2026-12/)). The full
+23-scenario table with the honest reading:
+[bench-23-vs-221 § h2h-table](perf/bench-23-vs-221-2026-12/h2h-table.md).
+
+**The one-line verdict: the read/search engine = the parity band (±5%); the
+writes = the DELIBERATE durability trade (the durableJournal fsync per commit —
+54-FASTDURABLE); the 2.3.0 wins are the capabilities 2.2.1 does not have** (the
+full-text search with the RU/EN stemming and the index-scoped cards, the batch
+/write 904–4,541 rec/s, the memory_* verb family, the bare-JRE artifacts).
+
+The headline rows:
+
+| scenario | 2.2.1 | 2.3.0 | the reading |
+|---|---|---|---|
+| searchByPrimaryEquals | 216,376 ops/s | 211,294 | the parity (−2%, the noise band) |
+| searchByPrimaryBetweenSelective | 63,828 | 66,906 | ×1.05 — the widest win stays ahead |
+| loadById_indexBaseline | 203,196 | 194,146 | the parity (−4%) |
+| writeDataHeavy journalWrites=true | 9,974 | 6,957 | **the durability trade**: 2.3.0 fsyncs the COMMITTED marker per commit (54-FASTDURABLE) — 2.2.1's number was the power-loss-lossy write |
+| writeDurable durableWrites=true | 59 ops/s | 44 | the same fsync story at the fully-durable end |
+
+**What the H2H cannot show**: the entire KB program (the full-text search 47/55/58,
+the batch /write 45 — 904–4,541 rec/s, the memory_* verb family, the bare-JRE
+artifacts) = the capabilities 2.2.1 does not have; against them the 2.2.1 baseline
+is zero. The FK A/B was not re-run for 2.3.0 (the 12-cell preloads; the FK
+mechanics carried no 2.3.0 changes — recorded, not measured).
+
 ## The head-to-head: the canonical JMH CORE + the search family
 
 | benchmark | params | v2.1.5 | 2.2.0 | delta |

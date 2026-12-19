@@ -1,0 +1,1037 @@
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageCanonicalBenchmark.commitBatch
+# Parameters: (batchSize = 10)
+
+# Run progress: 0.00% complete, ETA 00:13:48
+# Fork: 1 of 2
+# Warmup Iteration   1: 1910.020 ops/s
+# Warmup Iteration   2: 2165.632 ops/s
+# Warmup Iteration   3: 1926.852 ops/s
+# Warmup Iteration   4: 1756.182 ops/s
+Iteration   1: 1514.818 ops/s
+Iteration   2: 1566.409 ops/s
+Iteration   3: 1228.552 ops/s
+Iteration   4: 1089.494 ops/s
+Iteration   5: 1251.407 ops/s
+
+# Run progress: 2.17% complete, ETA 00:17:49
+# Fork: 2 of 2
+# Warmup Iteration   1: 1877.601 ops/s
+# Warmup Iteration   2: 2247.867 ops/s
+# Warmup Iteration   3: 2009.653 ops/s
+# Warmup Iteration   4: 1820.192 ops/s
+Iteration   1: 1505.099 ops/s
+Iteration   2: 1396.486 ops/s
+Iteration   3: 1389.857 ops/s
+Iteration   4: 1046.069 ops/s
+Iteration   5: 1261.951 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageCanonicalBenchmark.commitBatch":
+  1325.014 ±(99.9%) 270.459 ops/s [Average]
+  (min, avg, max) = (1046.069, 1325.014, 1566.409), stdev = 178.892
+  CI (99.9%): [1054.555, 1595.473] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageCanonicalBenchmark.commitBatch
+# Parameters: (batchSize = 100)
+
+# Run progress: 4.35% complete, ETA 00:17:26
+# Fork: 1 of 2
+# Warmup Iteration   1: 276.130 ops/s
+# Warmup Iteration   2: 300.112 ops/s
+# Warmup Iteration   3: 254.420 ops/s
+# Warmup Iteration   4: 198.304 ops/s
+Iteration   1: 166.864 ops/s
+Iteration   2: 143.558 ops/s
+Iteration   3: 162.551 ops/s
+Iteration   4: 101.631 ops/s
+Iteration   5: 123.148 ops/s
+
+# Run progress: 6.52% complete, ETA 00:17:16
+# Fork: 2 of 2
+# Warmup Iteration   1: 258.239 ops/s
+# Warmup Iteration   2: 293.273 ops/s
+# Warmup Iteration   3: 258.400 ops/s
+# Warmup Iteration   4: 197.894 ops/s
+Iteration   1: 171.760 ops/s
+Iteration   2: 146.061 ops/s
+Iteration   3: 164.763 ops/s
+Iteration   4: 92.425 ops/s
+Iteration   5: 121.788 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageCanonicalBenchmark.commitBatch":
+  139.455 ±(99.9%) 42.909 ops/s [Average]
+  (min, avg, max) = (92.425, 139.455, 171.760), stdev = 28.382
+  CI (99.9%): [96.546, 182.364] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageCanonicalBenchmark.commitBatch
+# Parameters: (batchSize = 500)
+
+# Run progress: 8.70% complete, ETA 00:17:02
+# Fork: 1 of 2
+# Warmup Iteration   1: 56.415 ops/s
+# Warmup Iteration   2: 65.629 ops/s
+# Warmup Iteration   3: 50.969 ops/s
+# Warmup Iteration   4: 41.193 ops/s
+Iteration   1: 34.829 ops/s
+Iteration   2: 29.778 ops/s
+Iteration   3: 31.720 ops/s
+Iteration   4: 20.358 ops/s
+Iteration   5: 25.527 ops/s
+
+# Run progress: 10.87% complete, ETA 00:16:40
+# Fork: 2 of 2
+# Warmup Iteration   1: 54.204 ops/s
+# Warmup Iteration   2: 63.324 ops/s
+# Warmup Iteration   3: 51.893 ops/s
+# Warmup Iteration   4: 42.488 ops/s
+Iteration   1: 35.145 ops/s
+Iteration   2: 30.405 ops/s
+Iteration   3: 32.420 ops/s
+Iteration   4: 19.806 ops/s
+Iteration   5: 24.919 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageCanonicalBenchmark.commitBatch":
+  28.491 ±(99.9%) 8.414 ops/s [Average]
+  (min, avg, max) = (19.806, 28.491, 35.145), stdev = 5.565
+  CI (99.9%): [20.077, 36.904] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageCanonicalBenchmark.commitBatch
+# Parameters: (batchSize = 1000)
+
+# Run progress: 13.04% complete, ETA 00:16:19
+# Fork: 1 of 2
+# Warmup Iteration   1: 25.794 ops/s
+# Warmup Iteration   2: 26.006 ops/s
+# Warmup Iteration   3: 20.167 ops/s
+# Warmup Iteration   4: 16.133 ops/s
+Iteration   1: 12.294 ops/s
+Iteration   2: 12.292 ops/s
+Iteration   3: 9.796 ops/s
+Iteration   4: 10.861 ops/s
+Iteration   5: 7.874 ops/s
+
+# Run progress: 15.22% complete, ETA 00:15:50
+# Fork: 2 of 2
+# Warmup Iteration   1: 24.697 ops/s
+# Warmup Iteration   2: 25.372 ops/s
+# Warmup Iteration   3: 19.601 ops/s
+# Warmup Iteration   4: 16.348 ops/s
+Iteration   1: 11.954 ops/s
+Iteration   2: 12.459 ops/s
+Iteration   3: 9.410 ops/s
+Iteration   4: 10.677 ops/s
+Iteration   5: 7.900 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageCanonicalBenchmark.commitBatch":
+  10.552 ±(99.9%) 2.660 ops/s [Average]
+  (min, avg, max) = (7.874, 10.552, 12.459), stdev = 1.759
+  CI (99.9%): [7.892, 13.211] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageCanonicalBenchmark.readOnlyTx
+
+# Run progress: 17.39% complete, ETA 00:15:22
+# Fork: 1 of 2
+# Warmup Iteration   1: 42350.068 ops/s
+# Warmup Iteration   2: 83488.456 ops/s
+# Warmup Iteration   3: 70017.268 ops/s
+# Warmup Iteration   4: 68045.663 ops/s
+Iteration   1: 71918.716 ops/s
+Iteration   2: 68973.700 ops/s
+Iteration   3: 67918.748 ops/s
+Iteration   4: 63961.112 ops/s
+Iteration   5: 61216.765 ops/s
+
+# Run progress: 19.57% complete, ETA 00:14:35
+# Fork: 2 of 2
+# Warmup Iteration   1: 42257.194 ops/s
+# Warmup Iteration   2: 73926.384 ops/s
+# Warmup Iteration   3: 75061.784 ops/s
+# Warmup Iteration   4: 72074.692 ops/s
+Iteration   1: 73911.373 ops/s
+Iteration   2: 73317.277 ops/s
+Iteration   3: 81744.175 ops/s
+Iteration   4: 80171.650 ops/s
+Iteration   5: 72145.521 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageCanonicalBenchmark.readOnlyTx":
+  71527.904 ±(99.9%) 9715.039 ops/s [Average]
+  (min, avg, max) = (61216.765, 71527.904, 81744.175), stdev = 6425.897
+  CI (99.9%): [61812.864, 81242.943] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageCanonicalBenchmark.writeDataHeavy
+# Parameters: (journalWrites = true)
+
+# Run progress: 21.74% complete, ETA 00:13:53
+# Fork: 1 of 2
+# Warmup Iteration   1: 4678.686 ops/s
+# Warmup Iteration   2: 7602.988 ops/s
+# Warmup Iteration   3: 6977.694 ops/s
+# Warmup Iteration   4: 7350.299 ops/s
+Iteration   1: 7309.314 ops/s
+Iteration   2: 6905.170 ops/s
+Iteration   3: 7321.475 ops/s
+Iteration   4: 6471.385 ops/s
+Iteration   5: 6820.624 ops/s
+
+# Run progress: 23.91% complete, ETA 00:13:23
+# Fork: 2 of 2
+# Warmup Iteration   1: 4504.795 ops/s
+# Warmup Iteration   2: 7769.493 ops/s
+# Warmup Iteration   3: 6854.336 ops/s
+# Warmup Iteration   4: 7103.617 ops/s
+Iteration   1: 7208.851 ops/s
+Iteration   2: 6782.950 ops/s
+Iteration   3: 7314.009 ops/s
+Iteration   4: 7124.947 ops/s
+Iteration   5: 6311.529 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageCanonicalBenchmark.writeDataHeavy":
+  6957.025 ±(99.9%) 547.453 ops/s [Average]
+  (min, avg, max) = (6311.529, 6957.025, 7321.475), stdev = 362.106
+  CI (99.9%): [6409.572, 7504.479] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageCanonicalBenchmark.writeDataHeavy
+# Parameters: (journalWrites = false)
+
+# Run progress: 26.09% complete, ETA 00:12:53
+# Fork: 1 of 2
+# Warmup Iteration   1: 1827.734 ops/s
+# Warmup Iteration   2: 2671.435 ops/s
+# Warmup Iteration   3: 2822.035 ops/s
+# Warmup Iteration   4: 2936.080 ops/s
+Iteration   1: 2776.935 ops/s
+Iteration   2: 2763.039 ops/s
+Iteration   3: 2663.524 ops/s
+Iteration   4: 2620.053 ops/s
+Iteration   5: 2774.706 ops/s
+
+# Run progress: 28.26% complete, ETA 00:12:20
+# Fork: 2 of 2
+# Warmup Iteration   1: 1837.552 ops/s
+# Warmup Iteration   2: 2499.728 ops/s
+# Warmup Iteration   3: 2741.049 ops/s
+# Warmup Iteration   4: 2877.625 ops/s
+Iteration   1: 2840.938 ops/s
+Iteration   2: 2848.339 ops/s
+Iteration   3: 2738.723 ops/s
+Iteration   4: 2636.875 ops/s
+Iteration   5: 2679.429 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageCanonicalBenchmark.writeDataHeavy":
+  2734.256 ±(99.9%) 122.655 ops/s [Average]
+  (min, avg, max) = (2620.053, 2734.256, 2848.339), stdev = 81.128
+  CI (99.9%): [2611.601, 2856.911] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageCanonicalBenchmark.writeDurable
+# Parameters: (durableWrites = true)
+
+# Run progress: 30.43% complete, ETA 00:11:49
+# Fork: 1 of 2
+# Warmup Iteration   1: 42.333 ops/s
+# Warmup Iteration   2: 44.784 ops/s
+# Warmup Iteration   3: 44.597 ops/s
+# Warmup Iteration   4: 44.770 ops/s
+Iteration   1: 45.286 ops/s
+Iteration   2: 44.336 ops/s
+Iteration   3: 44.541 ops/s
+Iteration   4: 43.027 ops/s
+Iteration   5: 37.733 ops/s
+
+# Run progress: 32.61% complete, ETA 00:11:21
+# Fork: 2 of 2
+# Warmup Iteration   1: 42.607 ops/s
+# Warmup Iteration   2: 44.667 ops/s
+# Warmup Iteration   3: 44.321 ops/s
+# Warmup Iteration   4: 44.620 ops/s
+Iteration   1: 44.411 ops/s
+Iteration   2: 45.345 ops/s
+Iteration   3: 45.525 ops/s
+Iteration   4: 44.238 ops/s
+Iteration   5: 44.619 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageCanonicalBenchmark.writeDurable":
+  43.906 ±(99.9%) 3.452 ops/s [Average]
+  (min, avg, max) = (37.733, 43.906, 45.525), stdev = 2.284
+  CI (99.9%): [40.454, 47.358] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageCanonicalBenchmark.writeDurable
+# Parameters: (durableWrites = false)
+
+# Run progress: 34.78% complete, ETA 00:10:53
+# Fork: 1 of 2
+# Warmup Iteration   1: 4509.685 ops/s
+# Warmup Iteration   2: 7353.198 ops/s
+# Warmup Iteration   3: 6669.868 ops/s
+# Warmup Iteration   4: 7164.000 ops/s
+Iteration   1: 7284.401 ops/s
+Iteration   2: 6837.508 ops/s
+Iteration   3: 6918.118 ops/s
+Iteration   4: 6719.067 ops/s
+Iteration   5: 6358.051 ops/s
+
+# Run progress: 36.96% complete, ETA 00:10:29
+# Fork: 2 of 2
+# Warmup Iteration   1: 4523.586 ops/s
+# Warmup Iteration   2: 7223.571 ops/s
+# Warmup Iteration   3: 6755.440 ops/s
+# Warmup Iteration   4: 7116.163 ops/s
+Iteration   1: 7001.928 ops/s
+Iteration   2: 6479.953 ops/s
+Iteration   3: 6963.993 ops/s
+Iteration   4: 6945.366 ops/s
+Iteration   5: 6086.951 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageCanonicalBenchmark.writeDurable":
+  6759.534 ±(99.9%) 536.932 ops/s [Average]
+  (min, avg, max) = (6086.951, 6759.534, 7284.401), stdev = 355.147
+  CI (99.9%): [6222.602, 7296.465] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 4 threads, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.loadById_indexBaseline
+
+# Run progress: 39.13% complete, ETA 00:10:06
+# Fork: 1 of 2
+# Warmup Iteration   1: 147359.576 ops/s
+# Warmup Iteration   2: 183702.831 ops/s
+# Warmup Iteration   3: 182201.754 ops/s
+# Warmup Iteration   4: 181098.176 ops/s
+Iteration   1: 190222.882 ops/s
+Iteration   2: 186451.453 ops/s
+Iteration   3: 196222.973 ops/s
+Iteration   4: 233644.569 ops/s
+Iteration   5: 217257.709 ops/s
+
+# Run progress: 41.30% complete, ETA 00:09:42
+# Fork: 2 of 2
+# Warmup Iteration   1: 140867.328 ops/s
+# Warmup Iteration   2: 180350.290 ops/s
+# Warmup Iteration   3: 182030.769 ops/s
+# Warmup Iteration   4: 184073.653 ops/s
+Iteration   1: 187224.770 ops/s
+Iteration   2: 184868.379 ops/s
+Iteration   3: 181256.492 ops/s
+Iteration   4: 185446.720 ops/s
+Iteration   5: 178859.183 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.loadById_indexBaseline":
+  194145.513 ±(99.9%) 26584.052 ops/s [Average]
+  (min, avg, max) = (178859.183, 194145.513, 233644.569), stdev = 17583.705
+  CI (99.9%): [167561.461, 220729.565] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.saveAndDeleteIndexedShipWithCrew
+
+# Run progress: 43.48% complete, ETA 00:09:19
+# Fork: 1 of 2
+# Warmup Iteration   1: 351.491 ops/s
+# Warmup Iteration   2: 457.054 ops/s
+# Warmup Iteration   3: 480.637 ops/s
+# Warmup Iteration   4: 482.788 ops/s
+Iteration   1: 466.240 ops/s
+Iteration   2: 489.028 ops/s
+Iteration   3: 488.239 ops/s
+Iteration   4: 480.906 ops/s
+Iteration   5: 490.716 ops/s
+
+# Run progress: 45.65% complete, ETA 00:08:55
+# Fork: 2 of 2
+# Warmup Iteration   1: 358.994 ops/s
+# Warmup Iteration   2: 449.788 ops/s
+# Warmup Iteration   3: 471.642 ops/s
+# Warmup Iteration   4: 464.423 ops/s
+Iteration   1: 496.022 ops/s
+Iteration   2: 479.818 ops/s
+Iteration   3: 492.376 ops/s
+Iteration   4: 486.345 ops/s
+Iteration   5: 487.607 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.saveAndDeleteIndexedShipWithCrew":
+  485.730 ±(99.9%) 12.690 ops/s [Average]
+  (min, avg, max) = (466.240, 485.730, 496.022), stdev = 8.394
+  CI (99.9%): [473.039, 498.420] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 4 threads, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByOrTwoPrimaries
+
+# Run progress: 47.83% complete, ETA 00:08:31
+# Fork: 1 of 2
+# Warmup Iteration   1: 127192.524 ops/s
+# Warmup Iteration   2: 173085.933 ops/s
+# Warmup Iteration   3: 187665.831 ops/s
+# Warmup Iteration   4: 175155.879 ops/s
+Iteration   1: 187547.696 ops/s
+Iteration   2: 170134.687 ops/s
+Iteration   3: 163655.375 ops/s
+Iteration   4: 184324.077 ops/s
+Iteration   5: 179713.667 ops/s
+
+# Run progress: 50.00% complete, ETA 00:08:09
+# Fork: 2 of 2
+# Warmup Iteration   1: 110355.310 ops/s
+# Warmup Iteration   2: 143313.463 ops/s
+# Warmup Iteration   3: 144200.031 ops/s
+# Warmup Iteration   4: 142153.047 ops/s
+Iteration   1: 142679.198 ops/s
+Iteration   2: 143179.170 ops/s
+Iteration   3: 146715.361 ops/s
+Iteration   4: 146650.409 ops/s
+Iteration   5: 149977.182 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByOrTwoPrimaries":
+  161457.682 ±(99.9%) 27007.764 ops/s [Average]
+  (min, avg, max) = (142679.198, 161457.682, 187547.696), stdev = 17863.964
+  CI (99.9%): [134449.918, 188465.447] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 4 threads, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByPrimaryBetweenPagedLimit50
+
+# Run progress: 52.17% complete, ETA 00:07:46
+# Fork: 1 of 2
+# Warmup Iteration   1: 21151.361 ops/s
+# Warmup Iteration   2: 26250.964 ops/s
+# Warmup Iteration   3: 25869.095 ops/s
+# Warmup Iteration   4: 27022.657 ops/s
+Iteration   1: 27530.514 ops/s
+Iteration   2: 26613.871 ops/s
+Iteration   3: 26302.164 ops/s
+Iteration   4: 26800.367 ops/s
+Iteration   5: 26525.730 ops/s
+
+# Run progress: 54.35% complete, ETA 00:07:24
+# Fork: 2 of 2
+# Warmup Iteration   1: 20902.346 ops/s
+# Warmup Iteration   2: 25879.848 ops/s
+# Warmup Iteration   3: 26509.142 ops/s
+# Warmup Iteration   4: 26093.953 ops/s
+Iteration   1: 26820.825 ops/s
+Iteration   2: 26792.357 ops/s
+Iteration   3: 27081.347 ops/s
+Iteration   4: 26489.690 ops/s
+Iteration   5: 26657.490 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByPrimaryBetweenPagedLimit50":
+  26761.435 ±(99.9%) 521.959 ops/s [Average]
+  (min, avg, max) = (26302.164, 26761.435, 27530.514), stdev = 345.243
+  CI (99.9%): [26239.477, 27283.394] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 4 threads, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByPrimaryBetweenSelective
+
+# Run progress: 56.52% complete, ETA 00:07:02
+# Fork: 1 of 2
+# Warmup Iteration   1: 48896.442 ops/s
+# Warmup Iteration   2: 64964.441 ops/s
+# Warmup Iteration   3: 68573.017 ops/s
+# Warmup Iteration   4: 67530.309 ops/s
+Iteration   1: 67627.588 ops/s
+Iteration   2: 65748.172 ops/s
+Iteration   3: 68795.594 ops/s
+Iteration   4: 66892.879 ops/s
+Iteration   5: 67189.767 ops/s
+
+# Run progress: 58.70% complete, ETA 00:06:41
+# Fork: 2 of 2
+# Warmup Iteration   1: 49808.526 ops/s
+# Warmup Iteration   2: 65902.884 ops/s
+# Warmup Iteration   3: 69009.837 ops/s
+# Warmup Iteration   4: 68738.337 ops/s
+Iteration   1: 67168.690 ops/s
+Iteration   2: 69632.550 ops/s
+Iteration   3: 65222.129 ops/s
+Iteration   4: 64098.739 ops/s
+Iteration   5: 66681.745 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByPrimaryBetweenSelective":
+  66905.785 ±(99.9%) 2457.615 ops/s [Average]
+  (min, avg, max) = (64098.739, 66905.785, 69632.550), stdev = 1625.560
+  CI (99.9%): [64448.170, 69363.401] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 4 threads, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByPrimaryBetweenWide
+
+# Run progress: 60.87% complete, ETA 00:06:19
+# Fork: 1 of 2
+# Warmup Iteration   1: 11342.842 ops/s
+# Warmup Iteration   2: 15170.177 ops/s
+# Warmup Iteration   3: 14500.986 ops/s
+# Warmup Iteration   4: 14665.233 ops/s
+Iteration   1: 15149.100 ops/s
+Iteration   2: 15866.466 ops/s
+Iteration   3: 15317.846 ops/s
+Iteration   4: 14855.083 ops/s
+Iteration   5: 14912.834 ops/s
+
+# Run progress: 63.04% complete, ETA 00:05:58
+# Fork: 2 of 2
+# Warmup Iteration   1: 12109.763 ops/s
+# Warmup Iteration   2: 14656.368 ops/s
+# Warmup Iteration   3: 14380.750 ops/s
+# Warmup Iteration   4: 14738.140 ops/s
+Iteration   1: 14954.332 ops/s
+Iteration   2: 14767.213 ops/s
+Iteration   3: 14483.826 ops/s
+Iteration   4: 14753.338 ops/s
+Iteration   5: 15050.989 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByPrimaryBetweenWide":
+  15011.103 ±(99.9%) 571.834 ops/s [Average]
+  (min, avg, max) = (14483.826, 15011.103, 15866.466), stdev = 378.233
+  CI (99.9%): [14439.269, 15582.937] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 4 threads, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByPrimaryEquals
+
+# Run progress: 65.22% complete, ETA 00:05:36
+# Fork: 1 of 2
+# Warmup Iteration   1: 140828.226 ops/s
+# Warmup Iteration   2: 212526.221 ops/s
+# Warmup Iteration   3: 200995.227 ops/s
+# Warmup Iteration   4: 198859.381 ops/s
+Iteration   1: 216480.552 ops/s
+Iteration   2: 224736.709 ops/s
+Iteration   3: 192266.580 ops/s
+Iteration   4: 195811.707 ops/s
+Iteration   5: 224883.148 ops/s
+
+# Run progress: 67.39% complete, ETA 00:05:15
+# Fork: 2 of 2
+# Warmup Iteration   1: 143513.512 ops/s
+# Warmup Iteration   2: 222154.973 ops/s
+# Warmup Iteration   3: 239214.131 ops/s
+# Warmup Iteration   4: 217794.035 ops/s
+Iteration   1: 199713.760 ops/s
+Iteration   2: 229851.027 ops/s
+Iteration   3: 212157.115 ops/s
+Iteration   4: 213838.031 ops/s
+Iteration   5: 203204.722 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByPrimaryEquals":
+  211294.335 ±(99.9%) 19809.462 ops/s [Average]
+  (min, avg, max) = (192266.580, 211294.335, 229851.027), stdev = 13102.733
+  CI (99.9%): [191484.873, 231103.797] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 4 threads, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByPrimaryEqualsWithChildCriterion
+
+# Run progress: 69.57% complete, ETA 00:04:53
+# Fork: 1 of 2
+# Warmup Iteration   1: 141348.888 ops/s
+# Warmup Iteration   2: 218307.864 ops/s
+# Warmup Iteration   3: 210103.152 ops/s
+# Warmup Iteration   4: 174416.323 ops/s
+Iteration   1: 179006.410 ops/s
+Iteration   2: 177537.996 ops/s
+Iteration   3: 177588.375 ops/s
+Iteration   4: 179796.234 ops/s
+Iteration   5: 188792.739 ops/s
+
+# Run progress: 71.74% complete, ETA 00:04:32
+# Fork: 2 of 2
+# Warmup Iteration   1: 144019.094 ops/s
+# Warmup Iteration   2: 196301.262 ops/s
+# Warmup Iteration   3: 183924.873 ops/s
+# Warmup Iteration   4: 183360.300 ops/s
+Iteration   1: 182809.738 ops/s
+Iteration   2: 184525.666 ops/s
+Iteration   3: 184115.796 ops/s
+Iteration   4: 185722.414 ops/s
+Iteration   5: 184036.040 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByPrimaryEqualsWithChildCriterion":
+  182393.141 ±(99.9%) 5685.934 ops/s [Average]
+  (min, avg, max) = (177537.996, 182393.141, 188792.739), stdev = 3760.893
+  CI (99.9%): [176707.207, 188079.075] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 4 threads, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByPrimaryEqualsWithFieldCriterion
+
+# Run progress: 73.91% complete, ETA 00:04:11
+# Fork: 1 of 2
+# Warmup Iteration   1: 143476.435 ops/s
+# Warmup Iteration   2: 181486.616 ops/s
+# Warmup Iteration   3: 187417.749 ops/s
+# Warmup Iteration   4: 183404.162 ops/s
+Iteration   1: 184344.251 ops/s
+Iteration   2: 185383.683 ops/s
+Iteration   3: 191259.982 ops/s
+Iteration   4: 182237.377 ops/s
+Iteration   5: 183461.117 ops/s
+
+# Run progress: 76.09% complete, ETA 00:03:50
+# Fork: 2 of 2
+# Warmup Iteration   1: 162557.811 ops/s
+# Warmup Iteration   2: 188481.312 ops/s
+# Warmup Iteration   3: 188791.710 ops/s
+# Warmup Iteration   4: 186939.450 ops/s
+Iteration   1: 191755.419 ops/s
+Iteration   2: 187055.948 ops/s
+Iteration   3: 186596.651 ops/s
+Iteration   4: 196404.438 ops/s
+Iteration   5: 210712.826 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByPrimaryEqualsWithFieldCriterion":
+  189921.169 ±(99.9%) 12860.253 ops/s [Average]
+  (min, avg, max) = (182237.377, 189921.169, 210712.826), stdev = 8506.261
+  CI (99.9%): [177060.916, 202781.422] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 4 threads, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByPrimaryGT
+
+# Run progress: 78.26% complete, ETA 00:03:29
+# Fork: 1 of 2
+# Warmup Iteration   1: 19312.919 ops/s
+# Warmup Iteration   2: 24992.328 ops/s
+# Warmup Iteration   3: 26632.040 ops/s
+# Warmup Iteration   4: 23847.207 ops/s
+Iteration   1: 22692.349 ops/s
+Iteration   2: 22922.323 ops/s
+Iteration   3: 23905.543 ops/s
+Iteration   4: 24554.690 ops/s
+Iteration   5: 25145.935 ops/s
+
+# Run progress: 80.43% complete, ETA 00:03:08
+# Fork: 2 of 2
+# Warmup Iteration   1: 19740.767 ops/s
+# Warmup Iteration   2: 24563.779 ops/s
+# Warmup Iteration   3: 24516.940 ops/s
+# Warmup Iteration   4: 23923.826 ops/s
+Iteration   1: 23786.902 ops/s
+Iteration   2: 25448.332 ops/s
+Iteration   3: 26451.693 ops/s
+Iteration   4: 24940.460 ops/s
+Iteration   5: 23677.119 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByPrimaryGT":
+  24352.535 ±(99.9%) 1774.664 ops/s [Average]
+  (min, avg, max) = (22692.349, 24352.535, 26451.693), stdev = 1173.830
+  CI (99.9%): [22577.871, 26127.198] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 4 threads, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByPrimaryIn
+
+# Run progress: 82.61% complete, ETA 00:02:47
+# Fork: 1 of 2
+# Warmup Iteration   1: 41269.280 ops/s
+# Warmup Iteration   2: 52527.195 ops/s
+# Warmup Iteration   3: 51478.051 ops/s
+# Warmup Iteration   4: 54249.580 ops/s
+Iteration   1: 54124.344 ops/s
+Iteration   2: 51500.377 ops/s
+Iteration   3: 51570.999 ops/s
+Iteration   4: 53096.831 ops/s
+Iteration   5: 53054.352 ops/s
+
+# Run progress: 84.78% complete, ETA 00:02:26
+# Fork: 2 of 2
+# Warmup Iteration   1: 40931.097 ops/s
+# Warmup Iteration   2: 60101.592 ops/s
+# Warmup Iteration   3: 55081.445 ops/s
+# Warmup Iteration   4: 54837.509 ops/s
+Iteration   1: 55272.335 ops/s
+Iteration   2: 55784.411 ops/s
+Iteration   3: 53467.989 ops/s
+Iteration   4: 52632.814 ops/s
+Iteration   5: 57740.213 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByPrimaryIn":
+  53824.466 ±(99.9%) 2960.473 ops/s [Average]
+  (min, avg, max) = (51500.377, 53824.466, 57740.213), stdev = 1958.170
+  CI (99.9%): [50863.993, 56784.939] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByScanNotEqualsPrimary
+
+# Run progress: 86.96% complete, ETA 00:02:05
+# Fork: 1 of 2
+# Warmup Iteration   1: 926.259 ops/s
+# Warmup Iteration   2: 1129.248 ops/s
+# Warmup Iteration   3: 1156.023 ops/s
+# Warmup Iteration   4: 1208.029 ops/s
+Iteration   1: 1208.731 ops/s
+Iteration   2: 1199.235 ops/s
+Iteration   3: 1214.802 ops/s
+Iteration   4: 1242.484 ops/s
+Iteration   5: 1185.408 ops/s
+
+# Run progress: 89.13% complete, ETA 00:01:44
+# Fork: 2 of 2
+# Warmup Iteration   1: 915.820 ops/s
+# Warmup Iteration   2: 1177.697 ops/s
+# Warmup Iteration   3: 1184.605 ops/s
+# Warmup Iteration   4: 1204.342 ops/s
+Iteration   1: 1265.431 ops/s
+Iteration   2: 1242.869 ops/s
+Iteration   3: 1226.614 ops/s
+Iteration   4: 1180.230 ops/s
+Iteration   5: 1202.443 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByScanNotEqualsPrimary":
+  1216.825 ±(99.9%) 41.272 ops/s [Average]
+  (min, avg, max) = (1180.230, 1216.825, 1265.431), stdev = 27.299
+  CI (99.9%): [1175.552, 1258.097] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByScanNullPrimaryFieldCriterion
+
+# Run progress: 91.30% complete, ETA 00:01:23
+# Fork: 1 of 2
+# Warmup Iteration   1: 9696.467 ops/s
+# Warmup Iteration   2: 12457.645 ops/s
+# Warmup Iteration   3: 13424.146 ops/s
+# Warmup Iteration   4: 12646.925 ops/s
+Iteration   1: 12836.526 ops/s
+Iteration   2: 12467.815 ops/s
+Iteration   3: 12993.991 ops/s
+Iteration   4: 12738.941 ops/s
+Iteration   5: 13209.577 ops/s
+
+# Run progress: 93.48% complete, ETA 00:01:02
+# Fork: 2 of 2
+# Warmup Iteration   1: 9325.486 ops/s
+# Warmup Iteration   2: 12469.134 ops/s
+# Warmup Iteration   3: 12725.386 ops/s
+# Warmup Iteration   4: 12129.870 ops/s
+Iteration   1: 12257.727 ops/s
+Iteration   2: 11992.207 ops/s
+Iteration   3: 12334.973 ops/s
+Iteration   4: 13042.795 ops/s
+Iteration   5: 12930.360 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.searchByScanNullPrimaryFieldCriterion":
+  12680.491 ±(99.9%) 599.842 ops/s [Average]
+  (min, avg, max) = (11992.207, 12680.491, 13209.577), stdev = 396.758
+  CI (99.9%): [12080.649, 13280.333] (assumes normal distribution)
+
+
+# JMH version: 1.37
+# VM version: JDK 21.0.7, OpenJDK 64-Bit Server VM, 21.0.7+6-Ubuntu-0ubuntu120.04
+# VM invoker: /usr/lib/jvm/java-21-openjdk-amd64/bin/java
+# VM options: -Dlog4j.configurationFile=/home/evgeny/Java/projects/xdstore/docs/perf/benchmark-log4j2.xml -Xmx2g
+# Blackhole mode: compiler (auto-detected, use -Djmh.blackhole.autoDetect=false to disable)
+# Warmup: 4 iterations, 2 s each
+# Measurement: 5 iterations, 2 s each
+# Timeout: 10 min per iteration
+# Threads: 1 thread, will synchronize iterations
+# Benchmark mode: Throughput, ops/time
+# Benchmark: io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.updateShipRenameSearchKey
+
+# Run progress: 95.65% complete, ETA 00:00:41
+# Fork: 1 of 2
+# Warmup Iteration   1: 992.605 ops/s
+# Warmup Iteration   2: 1234.322 ops/s
+# Warmup Iteration   3: 1242.155 ops/s
+# Warmup Iteration   4: 1265.412 ops/s
+Iteration   1: 1310.426 ops/s
+Iteration   2: 1324.887 ops/s
+Iteration   3: 1301.236 ops/s
+Iteration   4: 1330.761 ops/s
+Iteration   5: 1320.806 ops/s
+
+# Run progress: 97.83% complete, ETA 00:00:20
+# Fork: 2 of 2
+# Warmup Iteration   1: 960.507 ops/s
+# Warmup Iteration   2: 1259.638 ops/s
+# Warmup Iteration   3: 1274.359 ops/s
+# Warmup Iteration   4: 1318.244 ops/s
+Iteration   1: 1339.395 ops/s
+Iteration   2: 1270.832 ops/s
+Iteration   3: 1276.383 ops/s
+Iteration   4: 1333.712 ops/s
+Iteration   5: 1360.822 ops/s
+
+
+Result "io.github.xdstorage.performance.XdStorageSearchEngineBenchmark.updateShipRenameSearchKey":
+  1316.926 ±(99.9%) 42.284 ops/s [Average]
+  (min, avg, max) = (1270.832, 1316.926, 1360.822), stdev = 27.968
+  CI (99.9%): [1274.642, 1359.210] (assumes normal distribution)
+
+
+# Run complete. Total time: 00:15:49
+
+REMEMBER: The numbers below are just data. To gain reusable insights, you need to follow up on
+why the numbers are the way they are. Use profilers (see -prof, -lprof), design factorial
+experiments, perform baseline and negative tests that provide experimental control, make sure
+the benchmarking environment is safe on JVM/OS/HW level, ask for reviews from the domain experts.
+Do not assume the numbers tell you what you want them to tell.
+
+NOTE: Current JVM experimentally supports Compiler Blackholes, and they are in use. Please exercise
+extra caution when trusting the results, look into the generated code to check the benchmark still
+works, and factor in a small probability of new VM bugs. Additionally, while comparisons between
+different JVMs are already problematic, the performance difference caused by different Blackhole
+modes can be very significant. Please make sure you use the consistent Blackhole mode for comparisons.
+
+Benchmark                                                               (batchSize)  (durableWrites)  (journalWrites)   Mode  Cnt       Score       Error  Units
+XdStorageCanonicalBenchmark.commitBatch                                          10              N/A              N/A  thrpt   10    1325.014 ±   270.459  ops/s
+XdStorageCanonicalBenchmark.commitBatch                                         100              N/A              N/A  thrpt   10     139.455 ±    42.909  ops/s
+XdStorageCanonicalBenchmark.commitBatch                                         500              N/A              N/A  thrpt   10      28.491 ±     8.414  ops/s
+XdStorageCanonicalBenchmark.commitBatch                                        1000              N/A              N/A  thrpt   10      10.552 ±     2.660  ops/s
+XdStorageCanonicalBenchmark.readOnlyTx                                          N/A              N/A              N/A  thrpt   10   71527.904 ±  9715.039  ops/s
+XdStorageCanonicalBenchmark.writeDataHeavy                                      N/A              N/A             true  thrpt   10    6957.025 ±   547.453  ops/s
+XdStorageCanonicalBenchmark.writeDataHeavy                                      N/A              N/A            false  thrpt   10    2734.256 ±   122.655  ops/s
+XdStorageCanonicalBenchmark.writeDurable                                        N/A             true              N/A  thrpt   10      43.906 ±     3.452  ops/s
+XdStorageCanonicalBenchmark.writeDurable                                        N/A            false              N/A  thrpt   10    6759.534 ±   536.932  ops/s
+XdStorageSearchEngineBenchmark.loadById_indexBaseline                           N/A              N/A              N/A  thrpt   10  194145.513 ± 26584.052  ops/s
+XdStorageSearchEngineBenchmark.saveAndDeleteIndexedShipWithCrew                 N/A              N/A              N/A  thrpt   10     485.730 ±    12.690  ops/s
+XdStorageSearchEngineBenchmark.searchByOrTwoPrimaries                           N/A              N/A              N/A  thrpt   10  161457.682 ± 27007.764  ops/s
+XdStorageSearchEngineBenchmark.searchByPrimaryBetweenPagedLimit50               N/A              N/A              N/A  thrpt   10   26761.435 ±   521.959  ops/s
+XdStorageSearchEngineBenchmark.searchByPrimaryBetweenSelective                  N/A              N/A              N/A  thrpt   10   66905.785 ±  2457.615  ops/s
+XdStorageSearchEngineBenchmark.searchByPrimaryBetweenWide                       N/A              N/A              N/A  thrpt   10   15011.103 ±   571.834  ops/s
+XdStorageSearchEngineBenchmark.searchByPrimaryEquals                            N/A              N/A              N/A  thrpt   10  211294.335 ± 19809.462  ops/s
+XdStorageSearchEngineBenchmark.searchByPrimaryEqualsWithChildCriterion          N/A              N/A              N/A  thrpt   10  182393.141 ±  5685.934  ops/s
+XdStorageSearchEngineBenchmark.searchByPrimaryEqualsWithFieldCriterion          N/A              N/A              N/A  thrpt   10  189921.169 ± 12860.253  ops/s
+XdStorageSearchEngineBenchmark.searchByPrimaryGT                                N/A              N/A              N/A  thrpt   10   24352.535 ±  1774.664  ops/s
+XdStorageSearchEngineBenchmark.searchByPrimaryIn                                N/A              N/A              N/A  thrpt   10   53824.466 ±  2960.473  ops/s
+XdStorageSearchEngineBenchmark.searchByScanNotEqualsPrimary                     N/A              N/A              N/A  thrpt   10    1216.825 ±    41.272  ops/s
+XdStorageSearchEngineBenchmark.searchByScanNullPrimaryFieldCriterion            N/A              N/A              N/A  thrpt   10   12680.491 ±   599.842  ops/s
+XdStorageSearchEngineBenchmark.updateShipRenameSearchKey                        N/A              N/A              N/A  thrpt   10    1316.926 ±    42.284  ops/s
+
+Benchmark result is saved to docs/perf/bench-23-vs-221-2026-12/jmh-full-230.json
