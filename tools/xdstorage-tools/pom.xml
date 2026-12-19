@@ -160,6 +160,11 @@
                             <transformers>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
                                     <mainClass>io.github.xdstorage.tools.XdToolsCli</mainClass>
+                                    <!-- TOOLSERG T-4: the version header reads the manifest —
+                                         without this entry the jar answered `tools: dev` -->
+                                    <manifestEntries>
+                                        <Implementation-Version>${project.version}</Implementation-Version>
+                                    </manifestEntries>
                                 </transformer>
                                 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
                             </transformers>

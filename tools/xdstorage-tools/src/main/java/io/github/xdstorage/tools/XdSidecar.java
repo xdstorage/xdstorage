@@ -450,7 +450,10 @@ public final class XdSidecar {
             } else if ("/model".equals(path)) {
                 reply = model(folder);
             } else if ("/inspect".equals(path)) {
-                reply = XdAgentStore.toJson(XdAgentStore.inspect(java.nio.file.Paths.get(folder)));
+                // TOOLSERG T-3: the same parity enrichment the CLI inspect serves —
+                // the TME9 miss self-reports on the agent surface too
+                reply = XdAgentStore.toJson(XdToolsCli.enrichParity(
+                        XdAgentStore.inspect(java.nio.file.Paths.get(folder))));
             } else if ("/export".equals(path)) {
                 // MEMORY-MCP: the full-class dump is OFF by default — it floods the
                 // agent context; the questions are served by /search /read /range

@@ -118,9 +118,12 @@ public final class XdAgentStore {
             final long records = entry.getValue()[0];
             final long indexEntries = entry.getValue()[1];
             // the engine-owned index infrastructure lands in the counters as pseudo-classes
-            // (indexes/XdStorageBTree/, indexes/XdStorageBTreeNode/) — they legitimately hold
-            // no data records: the RECORDS-GONE parity is domain-classes only
-            if (entry.getKey().equals("XdStorageBTree") || entry.getKey().equals("XdStorageBTreeNode")) {
+            // (indexes/XdStorageBTree/, indexes/XdStorageBTreeNode/, the FTS catalogue
+            // XdStorageStringTermsCatalogue — its records live under indexes/ only) — they
+            // legitimately hold no data records: the RECORDS-GONE parity is domain-classes
+            // only, BY THE ENGINE NAMESPACE PREFIX (before this check the catalogue tripped
+            // a false RECORDS GONE on EVERY FTS base — the permanent WARNINGS verdict)
+            if (entry.getKey().startsWith("XdStorage")) {
                 continue;
             }
             if (indexEntries > records && !journalCarried(entry.getKey(), journalRecords)) {

@@ -60,14 +60,20 @@ public final class XdToolsCli {
         }
         final String command = args[0];
         boolean json = false;
+        boolean printPath = false;
         final List<String> positional = new ArrayList<>();
         for (int i = 1; i < args.length; i++) {
             if ("--json".equals(args[i])) {
                 json = true;
+            } else if ("--print-path".equals(args[i])) {
+                // TOOLSERG T-1: the opt-in force of the storage line onto stdout even
+                // in --json (the script asked for it — the parse contract is explicit)
+                printPath = true;
             } else {
                 positional.add(args[i]);
             }
         }
+        printHeaders(positional, json, printPath);
         try {
             switch (command) {
                 case "verify":
@@ -95,10 +101,18 @@ public final class XdToolsCli {
                 case "data-diff":
                     // the native exit contract (0 identical / 1 differences / 2 usage / 3 failure); --md inside
                     return XdStorageDataDiff.run(positional.toArray(new String[0]), System.out, System.err);
-                case "schema-diff":
+                case "schema-diff": {
                     // the native exit contract (0 no differences / 1 differences /
-                    // 2 usage / 3 failure); --json handled inside
-                    return XdStorageSchemaDiff.run(positional.toArray(new String[0]), System.out, System.err);
+                    // 2 usage / 3 failure); --json handled inside — the dispatcher
+                    // consumes the flag for the header stream decision, so it is
+                    // FORWARDED back (before this line `schema-diff a b --json` via
+                    // the CLI never switched to JSON — the flag died in the parse)
+                    final List<String> forwarded = new ArrayList<>(positional);
+                    if (json) {
+                        forwarded.add("--json");
+                    }
+                    return XdStorageSchemaDiff.run(forwarded.toArray(new String[0]), System.out, System.err);
+                }
                 case "mcp":
                     // MCPGATE (docs/tasks/2.3.0/26): the Model Context Protocol server over
                     // stdio — the agent runtimes mount the base as the tools. The session
@@ -144,6 +158,101 @@ public final class XdToolsCli {
         System.exit(new XdToolsCli().run(args));
     }
 
+    /** TOOLSERG T-3 (docs/tasks/2.3.0/11): THE PARITY SUMMARY — the TME9-class
+     *  failure (the index misses the records) was discoverable ONLY by the hand
+     *  comparison of the two counters; now every class self-reports. THE RULE
+     *  (calibrated on the healthy live base): indexEntries == records = ok (the
+     *  fully covered tree); indexEntries == 0 = ok (no index-tree files — the
+     *  unindexed classes AND the classes whose indexes live in another structure);
+     *  0 &lt; indexEntries &lt; records = the MISS (the partial cover); indexEntries
+     *  &gt; records = the GHOST (the store's RECORDS GONE finding mirrors it);
+     *  journalRecords &gt; 0 = inconclusive (the un-checkpointed delta is not indexed
+     *  yet — by design until the checkpoint); the XdStorage* rows = the engine's
+     *  own infrastructure, not the user data. Any MISMATCH downgrades the verdict
+     *  (the exit 1) — the failure class self-reports. SHARED with the sidecar's
+     *  /inspect route (the same enrichment on both surfaces). */
+    static Map<String, Object> enrichParity(final Map<String, Object> inspection) {
+        String parityVerdict = "ok";
+        @SuppressWarnings("unchecked")
+        final List<Map<String, Object>> rows = (List<Map<String, Object>>) inspection.get("classes");
+        if (rows != null) {
+            for (final Map<String, Object> row : rows) {
+                final String className = String.valueOf(row.get("class"));
+                final long records = ((Number) row.get("records")).longValue();
+                final long indexEntries = ((Number) row.get("indexEntries")).longValue();
+                final long carried = row.get("journalRecords") == null ? 0
+                        : ((Number) row.get("journalRecords")).longValue();
+                String parity;
+                if (className.startsWith("XdStorage")) {
+                    parity = "engine";
+                } else if (carried > 0) {
+                    parity = "inconclusive(journal " + carried + ")";
+                } else if (indexEntries == records || indexEntries == 0) {
+                    parity = "ok";
+                } else {
+                    parity = "MISMATCH(" + className + ": records " + records
+                            + ", index " + indexEntries + ")";
+                    parityVerdict = "MISMATCH";
+                }
+                row.put("parity", parity);
+            }
+        }
+        inspection.put("parity", parityVerdict);
+        if ("MISMATCH".equals(parityVerdict)) {
+            @SuppressWarnings("unchecked")
+            final List<String> findings = (List<String>) inspection.get("findings");
+            findings.add("PARITY MISMATCH: a class carries records its index tree does not "
+                    + "cover (or the reverse) — the search hands out missing/stale answers; "
+                    + "see the per-class parity field (TME9/TOOLSERG T-3). "
+                    + "Heal: verify + rebuild-index.");
+            inspection.put("verdict", "PARITY MISMATCH");
+        }
+        return inspection;
+    }
+
+    /** TOOLSERG T-1/T-4 (docs/tasks/2.3.0/11): the version + the storage headers on
+     *  every command. Human mode = stdout above the report; {@code --json} = stderr
+     *  (the stdout stays machine-parseable); {@code --print-path} forces the storage
+     *  line back to stdout (the opt-in parse contract). The jar-vs-engine confusion
+     *  and the mixed-folder confusion from the release pipelines both died here. */
+    private void printHeaders(final List<String> positional, final boolean json,
+                              final boolean printPath) {
+        final Package pkg = XdToolsCli.class.getPackage();
+        final String tools = pkg == null ? null : pkg.getImplementationVersion();
+        final String versions = "tools: " + (tools == null ? "dev" : tools)
+                + ", engine: " + io.github.xdstorage.utils.XdStorageVersion.getVersion();
+        if (json && !printPath) {
+            System.err.println(versions);
+        } else {
+            System.out.println(versions);
+        }
+        if (!positional.isEmpty()) {
+            final String first = positional.get(0);
+            // the path-shaped or existing argument only — a class FQCN
+            // (generate-wrappers) is not a storage and must not read as one
+            if (first.indexOf('/') >= 0 || java.nio.file.Files.exists(Paths.get(first))) {
+                final String storage = "storage: " + Paths.get(first).toAbsolutePath();
+                if (json && !printPath) {
+                    System.err.println(storage);
+                } else {
+                    System.out.println(storage);
+                }
+                // the two-folder verbs (data-diff, schema-diff) — the second base named
+                for (int i = 1; i < positional.size(); i++) {
+                    final Path other = Paths.get(positional.get(i));
+                    if (java.nio.file.Files.isDirectory(other)) {
+                        final String line = "compare: " + other.toAbsolutePath();
+                        if (json && !printPath) {
+                            System.err.println(line);
+                        } else {
+                            System.out.println(line);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private int verify(final List<String> positional, final boolean json) {
         if (positional.size() != 1) {
             System.err.println("usage: verify <folder> [--json]");
@@ -169,16 +278,18 @@ public final class XdToolsCli {
             return 2;
         }
         final Path folder = Paths.get(positional.get(0));
-        final Map<String, Object> inspection = XdAgentStore.inspect(folder);
+        final Map<String, Object> inspection = enrichParity(XdAgentStore.inspect(folder));
         if (json) {
             System.out.println(io.github.xdstorage.agent.XdAgentJson.toJson(inspection));
         } else {
             System.out.println("verdict: " + inspection.get("verdict"));
+            System.out.println("parity: " + inspection.get("parity"));
             @SuppressWarnings("unchecked")
             final List<Map<String, Object>> classes = (List<Map<String, Object>>) inspection.get("classes");
             for (final Map<String, Object> row : classes) {
                 System.out.println("  " + row.get("class") + ": records=" + row.get("records")
-                        + " indexEntries=" + row.get("indexEntries"));
+                        + " indexEntries=" + row.get("indexEntries")
+                        + " parity=" + row.get("parity"));
             }
             @SuppressWarnings("unchecked")
             final List<String> findings = (List<String>) inspection.get("findings");
@@ -471,6 +582,8 @@ public final class XdToolsCli {
 
     private static void usage() {
         System.err.println("usage: XdToolsCli <command> [args] [--json]");
+        System.err.println("  every command prints `tools: X, engine: Y` + `storage: <path>`"
+                + " (human = stdout; --json = stderr; --print-path forces stdout)");
         System.err.println("  verify <folder>            the integrity walk (0 = clean, 1 = findings)");
         System.err.println("  inspect <folder>           the read-only survey (no locks, no writes)");
         System.err.println("  describe <folder>          the model metadata (MODEL.yaml: the classes, the"

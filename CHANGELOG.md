@@ -19,6 +19,14 @@
   the human-readable-record engine (the binary blobs do not diff by field): the
   backup-vs-live audits, the pre/post-migration verification, the script forensics.
 
+- **The tools-cli ergonomics** (2.3.0/11 TOOLSERG): the version + storage
+  headers on every command (`tools: X, engine: Y` + `storage: <path>`; human
+  = stdout, `--json` = stderr, `--print-path` forces stdout); the inspect
+  parity summary (the per-class `parity` field — the TME9 index-miss
+  self-reports, the verdict `PARITY MISMATCH` + the exit 1); the schema-diff
+  `--json` forwarding fix; the false RECORDS-GONE finding on the FTS
+  catalogue fixed (the `XdStorage*` namespace exemption).
+
 - **The agent access complex** (2.3.0/13 AGENTSIDECAR + 26 MCPGATE + 27 AGENTWRITE +
   28 MULTIREAD): the base becomes a TOOL for the agent ecosystems without Java at the
   caller's side. `xdstorage sidecar <folder> [--port N] [--bind ADDR] [--write]` — the
