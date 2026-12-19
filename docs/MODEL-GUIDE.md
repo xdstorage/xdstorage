@@ -485,6 +485,89 @@ Before the first save of a new model:
 - [ ] `clean` in the build after the last annotation touch;
 - [ ] the write paths: the children join the collections before the parent's save/update — one transaction per operation.
 
+## 18. Your own model in 30 minutes — the end-to-end walkthrough
+
+The complete cycle for a fresh project: the annotations → the build (the wrappers
+shipped) → the create/search/full-text → the reopen. Everything below compiles
+against `xdstorage` 2.3.0 on a JDK 8+ build (the RUNTIME = a bare JRE).
+
+### Step 1 — the two entity classes (the whole model)
+
+```java
+@XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsClassObjects)
+@XdStorageObjectIdIndexType(indexType = XdStorageIndexType.BTree)
+@XdStorageObjectSearchIndex(indexName = "by_title", indexFieldNames = {"title"}, unique = true)
+public class Book {
+    @XdStorageObjectId
+    @XdStorageObjectFieldProperties(idGeneratorType = XdStorageIdGeneratorType.DATABASE_GENERATOR)
+    private Long id;
+    private String title;
+    @XdStorageFullTextSearchField
+    private String summary;
+    @XdStorageAutoSave
+    private List<Review> reviews = new ArrayList<>();
+    // getters/setters обязательны (the engine binds through them)
+}
+
+@XdStorageObjectPolicy(policy = XdStoragePolicy.StoreWithParentObject)
+public class Review {
+    @XdStorageObjectId
+    private Long id;
+    private int stars;
+    private String text;
+    // getters/setters
+}
+```
+The rules that bite (§ 15): the getters/setters REQUIRED (the id without the pair =
+«must have identifier field»); the FTS fields = the String or the String-collection
+ONLY (anything else refuses the registration loudly); the child collection without
+`@XdStorageAutoSave` = the stale-view trap.
+
+### Step 2 — the build ships the wrappers (the bare-JRE guarantee)
+
+```bash
+mvn install -DskipTests && mvn -f tools/xdstorage-tools clean package -DskipTests
+# YOUR application: either the xdstorage-codegen maven plugin or, for a plain build:
+java -cp "target/classes:$(cat cp.txt)" io.github.xdstorage.tools.GenerateWrappers target/classes
+```
+
+### Step 3 — create, search, full-text, reopen
+
+```java
+IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage(
+        "books", "/var/lib/books", 128, FilesFormat.YAML);
+IXdStorageTransaction tx = storage.beginTransaction();
+
+Book b = new Book();
+b.setTitle("XdStorage in Action");
+b.setSummary("the embedded store with full text search and honest walls");
+b.getReviews().add(review(5, "the YAML readability is the killer feature"));
+storage.save(b, tx);                    // the cascade upserts the review in the same tx
+storage.commitTransaction(tx);
+
+// the indexed seek
+Book found = storage.load(Book.class, "by_title",
+        new XdStorageSearchQuery(new XdStoragePrimaryCriterion(
+            IXdStorageCriterionOperator.EQUALS, "XdStorage in Action"), null), tx)
+        .iterator().next();
+
+// the full text (the RU/EN stemming: «поиск» finds «поиска»)
+Collection<XdStorageStringTermsHit> hits =
+        storage.find(Book.class, null, "поиска", 10, false, tx);
+// the hits = the cards: the id, the words with the counts, the sentences
+
+// the reopen = the full state (the journals folded at the clean shutdown)
+storage.shutdown();
+```
+
+### Step 4 — the multi-agent surface (no code)
+
+The SAME base over the tools jar: `sidecar` (the HTTP), `mcp` (the agent tools),
+`shell` (the interactive) — DEPLOYMENT.md § 3. The KB model in this repo
+(io.github.xdstorage.model) = the live example of everything above at the 13-class
+scale (the labels, the statuses, the edges, the skills with the receipt cascade).
+
+
 ## References
 
 - [GUIDE.md](GUIDE.md) § Defining the data model — the annotation mechanics, the field-type tables;

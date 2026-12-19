@@ -195,3 +195,124 @@ agent. The experiments, the numbers and the stories:
   query surface.
 - The read-only instances serve the snapshot as of their open: the fresh
   reads = the seat-holder relay (see the experiments above).
+
+
+---
+
+## Worked examples — the real wire captures (2026-12-19, the live kb base)
+
+Everything below = the ACTUAL request/response pairs captured over the stdio
+transport against `~/xdstore-kb` (the transport: one JSON-RPC 2.0 message per
+line; the answers = `content[0].text` holding the JSON answer). The HTTP path
+(the sidecar) serves the same answers — AGENT-ACCESS-GUIDE carries the route
+table.
+
+### The connection handshake (the MCP clients)
+
+```json
+→ {"jsonrpc":"2.0","id":1,"method":"initialize",
+   "params":{"protocolVersion":"2025-03-26","capabilities":{},
+             "clientInfo":{"name":"my-agent","version":"1"}}}
+← {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-03-26",
+   "serverInfo":{"name":"xdstorage-mcp","version":"2.3.0"}}}
+→ {"jsonrpc":"2.0","method":"notifications/initialized"}
+```
+
+### `memory_tags` — the orientation map (start here)
+
+```
+→ tools/call memory_tags {"min_count":100}
+← {"class":"DocumentEntry","min_count":100,"distinct_tags":4,
+   "tags":{"doc":218,"memory":117,"project":123,"status:active":317}}
+```
+The agent picks a label («memory», 117 records) and narrows with the next call.
+
+### `memory_search` — by the labels and/or the text
+
+```
+→ tools/call memory_search {"tags":"playbook"}
+← {"class":"DocumentEntry","count":3,"records":[
+    {"id":1602,"slug":"mcp-agent-playbook","description":"HOW to work with
+     this base through MCP/HTTP — the tools, the write contract…", …}, …]}
+```
+The records = shallow (the paragraphs = the reference stubs — the deep body
+rides `memory_read`).
+
+### `memory_read` — THE DEEP READ (the body rides)
+
+```
+→ tools/call memory_read {"slug":"kb-playbook"}
+← {"found":true,"record":{"id":2000,"slug":"kb-playbook","type":"NOTE",
+   "description":"КАК ПОЛЬЗОВАТЬСЯ ЭТОЙ БАЗОЙ ЧЕРЕЗ MCP…",
+   "labels":["playbook","agents","must-read"],
+   "paragraphs":[{"id":901,"title":"body","body":"KB PLAYBOOK — прочти ЭТОТ
+   документ первым…"}]}}
+```
+The miss answers `{"found":false,"hint":"…use memory_search…"}` — never a guess.
+
+### `storage_fulltext_search` — the ranked cards + the index scope
+
+```
+→ tools/call storage_fulltext_search
+    {"class":"DocumentEntry","query":"durability",
+     "index":"document-index","limit":2}
+← {"mode":"or","hits":[
+    {"score":0.0118,"field":"description","id":"139",
+     "title":"durability-audit-corrections","words":{"durability":3},
+     "sentences":["Corrections to the durability audit — №3 withdrawn…"],
+     "fuzzy":false}, …]}
+```
+The cards = the compact knowledge form: the words with the counts, the matched
+sentences (≤5); the body never rides — `memory_read` by the id when needed.
+`index` scopes the family (document-index vs task-index); omitted = all.
+
+### `memory_tasks` — the task graph by the status/train
+
+```
+→ tools/call memory_tasks {"status":"OPEN"}
+← {"count":7,"records":[{"slug":"task-2.3.0-09-…","statusNote":"open (2026-12/06:
+   MOVED from 2.2.0/60…","train":"2.3.0","status":"OPEN",…}, …]}
+```
+
+### `memory_links` — the edges; `dir:"to"` = THE BACKLINKS
+
+```
+→ tools/call memory_links {"slug":"kb-playbook","dir":"to"}
+← {"slug":"kb-playbook","dir":"to","count":0,"records":[]}
+```
+(the playbook = the newest note — nothing references it yet; the seeded edges
+answer `count:1` with the full edge records.)
+
+### `storage_query` — the indexed seek on ANY declared class
+
+```
+→ tools/call storage_query {"class":"TaskEntry","index":"by_train",
+    "op":"EQUALS","value":"2.3.0"}
+← {"op":"EQUALS","count":74,"records":[…the full shallow records…]}
+```
+
+### `storage_health` — the open state
+
+```
+→ tools/call storage_health {}
+← {"folder":"/home/evgeny/xdstore-kb","ok":true,"version":"2.3.0",
+   "write":"read-only"}
+```
+`write:"WRITE UNLOCKED"` = the seat (the gated tools listed). The zero-tool
+answer from `tools/list` = the server spawned WITHOUT `--write` — the read
+family only (the deliberate gate).
+
+### The gated writes (behind `--write`)
+
+```
+→ tools/call memory_write {"slug":"my-note","description":"…","body":"…",
+    "tags":"kb,my","author":"my-agent"}
+← {"ok":true,"id":2009,"slug":"my-note","paragraphs":1}
+   (the common project auto-created; the duplicate slug = the loud veto)
+→ tools/call memory_update {"slug":"my-note","append_body":"СДЕЛАНО: x",
+    "add_labels":"fixed"}
+→ tools/call memory_link_add {"from":"my-note","to":"kb-playbook",
+    "kind":"RELATES_TO"}
+→ tools/call memory_acceptance {"op":"add","slug":"task-…","criteria":"…"}
+  {"op":"toggle","slug":"task-…","index":0,"done":true}
+```

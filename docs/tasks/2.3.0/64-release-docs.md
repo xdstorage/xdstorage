@@ -31,7 +31,16 @@ status: open (filed 2026-12-19: внешний заказчик оценивае
 
 ## Релизный чеклист (остаток, по порядку)
 
-1. **Bare-JRE CI job** (и заметка: generate-wrappers exec:exec использует
+1. ~~**Worked examples в MCP_DOCUMENTATION**~~ — ВЫПОЛНЕНО 2026-12-19 (вечерний
+   раунд): секция «Worked examples — the real wire captures» с реальными
+   парами запрос/ответ (memory_tags/search/read, storage_fulltext_search с
+   index-скоупом, tasks/links/query/health, gated-четвёрка); сам файл
+   перенесён из analysis/ в docs/ (ссылки поправлены, README в т.ч.).
+2. ~~**MODEL-GUIDE § 18 «Своя модель за 30 минут»**~~ — ВЫПОЛНЕНО 2026-12-19:
+   сквозной walkthrough (Book/Review: аннотации → билд с врапперами →
+   create/seek/FTS → reopen) + указатель на DEPLOYMENT § 3.3 (живой
+   shell-транскрипт добавлен в DEPLOYMENT).
+3. **Bare-JRE CI job** (и заметка: generate-wrappers exec:exec использует
    `${java.home}/bin/java` без `.exe` — при появлении Windows-джобы в CI
    заменить на platform-чувствительную запись или antrun): CI-воркфлоу, собирающий jar и запускающий смоук
    (sidecar + /document + /document?slug) на runner'е БЕЗ JDK в PATH

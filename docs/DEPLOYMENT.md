@@ -111,6 +111,35 @@ stdio-сервер; для браузерных/HTTP-клиентов — мос
 java -jar xdstorage-tools-2.3.0.jar shell /var/lib/kb [--write]
 ```
 
+Живой транскрипт KB-сеанса (реальный вывод, сокращён):
+
+```
+xdshell> docs 3
+documents (the newest first, 3):
+  2000  kb-playbook — КАК ПОЛЬЗОВАТЬСЯ ЭТОЙ БАЗОЙ ЧЕРЕЗ MCP: маршрут агента, глаголы, конвен…
+  1806  fts-qwen-phase5-verified — QWEN's night run VERIFIED: the phases 1-5 green…
+xdshell> labels 4
+labels (count >= 4): {doc=218, memory=117, agents=14, conventions=16, …}
+xdshell> doc kb-playbook
+id=2000  slug=kb-playbook  type=NOTE  author=zcode-main
+  description: КАК ПОЛЬЗОВАТЬСЯ ЭТОЙ БАЗОЙ ЧЕРЕЗ MCP…
+  labels: [playbook, agents, must-read]
+  ¶ body:
+    KB PLAYBOOK — прочти ЭТОТ документ первым, потом работай…
+xdshell> note shell-note "шел-запись" "тело через note" shell,kb
+created: id=2008 slug=shell-note paragraphs=1
+xdshell> append shell-note СДЕЛАНО: append из шела
+appended: shell-note paragraphs=1
+xdshell> link shell-note surf-task TASK IMPLEMENTS
+linked: id=1001 shell-note → surf-task (IMPLEMENTS)
+xdshell> accept surf-task первый критерий
+acceptance acceptance-add:
+  [ ] 0  первый критерий
+xdshell> accept surf-task 0 done
+acceptance acceptance-toggle:
+  [x] 0  первый критерий
+```
+
 KB-команды: `docs`, `doc <slug>`, `labels`, `ft`, `note`, `append`, `link`,
 `accept`; where-язык: `f status=OPEN labels~=kb`. Справочник: SHELL-GUIDE.md.
 
