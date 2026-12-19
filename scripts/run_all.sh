@@ -14,8 +14,15 @@
 # Останов всей экосистемы: scripts/stop_all.sh
 # =====================================================================
 set -u
+# ECOSTAB 46: --with-backup — квисцентный backupTo ПЕРЕД стартом (база ещё не
+# открыта ни одним процессом), ротация = хранить последние 7 бэкапов в
+# ~/kb-backups/. Usage: run_all.sh <base-folder> [sidecar-port] [--with-backup]
+WITH_BACKUP=0
+for arg in "$@"; do
+  [ "$arg" = "--with-backup" ] && WITH_BACKUP=1
+done
 
-BASE_FOLDER="${1:?usage: run_all.sh <base-folder> [sidecar-port]}"
+BASE_FOLDER="${1:?usage: run_all.sh <base-folder> [sidecar-port] [--with-backup]}"
 SIDECAR_PORT="${2:-18096}"
 BRIDGE_PORT="${BRIDGE_PORT:-9900}"
 CORS_PORT="${CORS_PORT:-9901}"
@@ -38,6 +45,21 @@ if [ -n "$ENG_JAR" ] && [ -n "$TOOL_JAR" ] && [ "$ENG_JAR" -nt "$TOOL_JAR" ]; th
   echo "    mvn -f tools/xdstorage-tools clean package -DskipTests" >&2
   echo "  Override: STALE_SHADE_ALLOW=1 $0 ..." >&2
   [ "${STALE_SHADE_ALLOW:-0}" = "1" ] || exit 4
+fi
+
+# --- ECOSTAB 46: --with-backup (квисцентный снапшот до подъёма) ------------
+if [ "$WITH_BACKUP" = "1" ]; then
+  BACKUP_ROOT="$HOME/kb-backups"
+  mkdir -p "$BACKUP_ROOT"
+  STAMP_B=$(date -u +%Y%m%d-%H%M%S)
+  DEST="$BACKUP_ROOT/$STAMP_B-$(basename "$BASE_FOLDER")"
+  echo "── backup: $BASE_FOLDER → $DEST"
+  java -Dsun.net.httpserver.nodelay=true -cp tools/xdstorage-tools/target/xdstorage-tools-*.jar \
+    io.github.xdstorage.tools.XdToolsCli backup "$BASE_FOLDER" "$DEST" \
+    >> /tmp/stack-watchdog.log 2>&1 || { echo "backup FAILED — старт отменён (данные не рискуем)" >&2; exit 5; }
+  echo "  ✓ backup: $DEST"
+  # ротация: хранить последние 7
+  ls -1dt "$BACKUP_ROOT"/*/ 2>/dev/null | tail -n +8 | while read -r old; do rm -rf "$old"; done
 fi
 
 export MCP_WRITE_URL="http://127.0.0.1:${SIDECAR_PORT}/write"
