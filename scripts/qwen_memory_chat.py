@@ -5,7 +5,7 @@ QWEN reading the project memory from the XdStorage sidecar.
 
 The setup:
   1. the sidecar serves the memory base (the mount, read-only):
-        ./scripts/xdsidecar.sh examples/task-manager /home/evgeny/xdstore-memory --port 18096
+        ./scripts/xdsidecar.sh examples/task-manager /home/evgeny/xdstore-kb --port 18096
      — the classpath must carry the MemoryEntry entity (the tools' TEST tree):
         java -cp "the-tools-jar:the-tools-target/test-classes:<the app classes>:<deps>" …
      (the experiment's own launch command is in the demo transcript)

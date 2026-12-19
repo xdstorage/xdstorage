@@ -10,7 +10,7 @@ while true; do
   # --pass-environment: without it mcp-proxy sanitizes the child env and drops
   # MCP_WRITE_URL → the child (--write) grabs the seat, dies on the lock, the loop
   uvx mcp-proxy --pass-environment --sse-port 9900 --sse-host 127.0.0.1 -- \
-    java -cp "$CP" io.github.xdstorage.tools.XdToolsCli mcp /home/evgeny/xdstore-memory --write
+    java -cp "$CP" io.github.xdstorage.tools.XdToolsCli mcp /home/evgeny/xdstore-kb --write
   echo "$(date '+%H:%M:%S') the bridge died — respawn in 2s"
   sleep 2
 done
