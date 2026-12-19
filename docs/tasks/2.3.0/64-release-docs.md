@@ -36,11 +36,20 @@ status: open (filed 2026-12-19: внешний заказчик оценивае
    парами запрос/ответ (memory_tags/search/read, storage_fulltext_search с
    index-скоупом, tasks/links/query/health, gated-четвёрка); сам файл
    перенесён из analysis/ в docs/ (ссылки поправлены, README в т.ч.).
+   + 2026-12-20: nuance-строка — поиск по ТЕЛАМ = класс DocumentParagraphEntry
+   (не DocumentEntry); найдено bare-JRE пробой (find по DocumentEntry = 0,
+   слово в параграфе — законно).
 2. ~~**MODEL-GUIDE § 18 «Своя модель за 30 минут»**~~ — ВЫПОЛНЕНО 2026-12-19:
    сквозной walkthrough (Book/Review: аннотации → билд с врапперами →
    create/seek/FTS → reopen) + указатель на DEPLOYMENT § 3.3 (живой
    shell-транскрипт добавлен в DEPLOYMENT).
-3. **Bare-JRE CI job** (и заметка: generate-wrappers exec:exec использует
+3. ~~**Bare-JRE CI job**~~ — ВЫПОЛНЕНО 2026-12-20: `.github/workflows/bare-jre.yml`
+   — build (JDK, jar с врапперами) → bare-jre-smoke (Adoptium JRE без javac,
+   assert `bin/javac` отсутствует; sidecar write→deep-read→FTS цикл на
+   `java -jar`). Локальный доказательный прогон ДО CI: jlink-рантайм без
+   компилятора, KB-копия (deep read+lazy paragraphs) и fresh-база
+   (write+cascade+FTS) — ALL GREEN на голой JRE. Попутно найден и
+   канонизирован wrapper-type leak (435 файлов, см. serialization-пин). (и заметка: generate-wrappers exec:exec использует
    `${java.home}/bin/java` без `.exe` — при появлении Windows-джобы в CI
    заменить на platform-чувствительную запись или antrun): CI-воркфлоу, собирающий jar и запускающий смоук
    (sidecar + /document + /document?slug) на runner'е БЕЗ JDK в PATH
