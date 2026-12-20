@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][READWRITES] The read-only mount writes to the base at the first open — the replay fold persists without a writer"
 labels: [2.3.0-train, engine, durability, design, real-user]
-status: DONE, variant A (2026-12-21) — the owner approved A; the read-only mount's recovery = memory-only (the locator: the marker creation, the discard sweep, the v1 compaction, the v2 fold skipped; the resource: the checkpoint + the settlement skipped); the pin 1/0
+status: done (variant A, 2026-12-21) — the owner approved A; the read-only mount's recovery = memory-only (the locator: the marker creation, the discard sweep, the v1 compaction, the v2 fold skipped; the resource: the checkpoint + the settlement skipped); the pin 1/0
 ---
 
 ## The source

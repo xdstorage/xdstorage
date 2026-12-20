@@ -1,4 +1,8 @@
+---
+title: "[2.3.0][FKDEL] The direct child delete = the NONDETERMINISTIC semantics — the uniform deterministic contract"
+labels: [2.3.0-train, engine, foreignkey, bug, real-user]
 status: done (FIXED, 2026-12-20) — THE UNIFORM CONTRACT IMPLEMENTED; the finding CONFIRMED then FIXED same-day (the diagnosis journey in the tail)
+---
 ## THE FIX (2026-12-20, same day)
 
 - **THE ROOT CAUSE (the precise one)**: the FK resource's `delete()` carries the

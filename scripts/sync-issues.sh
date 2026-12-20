@@ -217,7 +217,10 @@ sync_task_file() { # $1 = file, $2 = relpath; globals in: ISSUES, MILESTONE(+ARG
   # 2026-10-26: the status may carry a short explanation — "done (core fixed; ...)".
   # The KEYWORD (first word, case-insensitive) drives the state machine; the explanation
   # rides in the closing comment so the issue records WHY it closed.
-  status_kw=$(printf '%s' "$status" | tr '[:upper:]' '[:lower:]' | cut -d' ' -f1)
+  # 2026-12-21 revision fix: the trailing punctuation broke the done comparison
+  # («DONE, variant A …» → status_kw = «done,» ≠ «done» → the close never fired).
+  # Strip the trailing , ; and the other punctuation from the keyword.
+  status_kw=$(printf '%s' "$status" | tr '[:upper:]' '[:lower:]' | cut -d' ' -f1 | tr -d ',;:.')
   status_note=""
   [[ "$status" == *" "* ]] && status_note="${status#* }"
   if [ -z "$title" ] || [ -z "$labels" ]; then
