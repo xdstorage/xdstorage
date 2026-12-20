@@ -68,6 +68,47 @@ storage.shutdown();
 EMBEDDING.md (Running on a JRE): Maven-плагин `xdstorage-codegen` либо
 `GenerateWrappers` (в `xdstorage-tools`).
 
+### 2.1 Продукт на xdstorage под голой JRE — рецепт
+
+Чтобы ваше приложение (артефакт на движке) работало на JRE **без JDK** — врапперы
+сущностей должны родиться на СБОРКЕ, а не в рантайме. Три шага:
+
+1. **Плагин на сборке** (в pom приложения):
+```xml
+<plugin>
+    <groupId>io.github.xdstorage</groupId>
+    <artifactId>xdstorage-codegen-maven-plugin</artifactId>
+    <version>2.3.0</version>   <!-- всегда версия движка -->
+    <executions>
+        <execution>
+            <goals><goal>generate-wrappers</goal></goals>  <!-- process-classes -->
+        </execution>
+    </executions>
+</plugin>
+```
+Плагин сканирует ваши классы и весь compile-classpath (классы движка — тоже
+сущности) и кладёт обёртки ВНУТРЬ вашего jar. Без Gradle/без Maven — CLI:
+`java -jar xdstorage-tools-2.3.0.jar generate-wrappers --release 8 --output <classes> <classes> <jar-ы>`.
+
+2. **Рантайм без компилятора**: вендорская JRE (в ней нет `javac`) либо jlink-образ:
+```bash
+jlink --add-modules java.base,java.logging,java.management,java.naming,java.transaction.xa,java.xml,java.sql,jdk.unsupported \
+      --strip-debug --no-header-files --no-man-pages --output target/jre
+```
+3. **Запуск** — обычный `java -cp ...`; рабочая директория может быть read-only.
+
+**Если что-то пошло не так** — движок скажет сам: при отсутствии обёртки на JRE
+открытие/первое использование класса падает с сообщением, которое называет и
+причину, и фиксы (сгенерировать на сборке / запустить на JDK). Полная таблица
+режимов отказа: EMBEDDING.md § «What you will see when a wrapper is missing».
+
+**Верифицировано** (2026-12-20, дерево 2.3.0, [66](tasks/2.3.0/66-jre-consumer-verification.md)):
+`bash examples/quickstart/run-on-jre.sh` — 42 обёртки в jar, jlink 65M без
+`jdk.compiler`, `QUICKSTART-OK` из read-only CWD и из read-only root-песочницы,
+ни одного `./gencode`. Инструменты движка несут ту же гарантию через CI
+(`bare-jre`: настоящий Adoptium JRE, `javac` отсутствует — assert, полный цикл
+write→read→FTS).
+
 **Полный аннотированный пример приложения**: [examples/task-manager](../examples/task-manager/)
 — Task Manager (CLI + GUI на движке): собственная модель (Project/Tag/Task),
 транзакции, GUI-first подача, клон-база. Запуск: `examples/task-manager/task-manager.sh` (детали в папке примера).

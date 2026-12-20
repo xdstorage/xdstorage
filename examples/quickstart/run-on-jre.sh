@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the quickstart demo on a runtime WITHOUT the Java compiler and from a working
-# directory it cannot write to (docs/tasks/2.2.0/08; README § Run it on a JRE):
+# directory it cannot write to (docs/tasks/2.2.0/08; EMBEDDING § Running on a JRE):
 #   1. mvn -Pjre package   compile, generate the wrappers at BUILD time, collect the runtime libraries
 #   2. jlink               a runtime image with the engine's modules — no java.compiler in it
 #   3. the demo            from a read-only working directory; and, when bubblewrap is
@@ -9,7 +9,7 @@
 # Nothing is compiled at runtime: no ./gencode anywhere, on any leg.
 #
 # Needs: a JDK 17+ (JAVA_HOME, or `java` on PATH) for the build and jlink; Maven; the engine
-# and the codegen plugin resolvable by Maven (README § Run it on a JRE).
+# and the codegen plugin resolvable by Maven (EMBEDDING § Running on a JRE).
 set -euo pipefail
 cd "$(dirname "$0")"
 

@@ -220,7 +220,14 @@ What the entity classes themselves must satisfy is unchanged:
 > Maven plugin / the manual command below (the build needs a JDK — the artifact does not).
 
 Since 2.2.0 ([task 2.2.0/08](tasks/2.2.0/08-fp3-jre-aot.md)). Three steps: generate the wrappers
-when the application is built, ship a runtime without the compiler, run. The quickstart does
+when the application is built, ship a runtime without the compiler, run.
+**Verified on the 2.3.0 tree** ([2.3.0/66](tasks/2.3.0/66-jre-consumer-verification.md)):
+`run-on-jre.sh` built the quickstart with this plugin (42 wrappers inside the application jar),
+made a 65 MB jlink image without `jdk.compiler`, and ran the demo `QUICKSTART-OK` from a
+read-only working directory and from a sandbox with a fully read-only root — no `./gencode`
+anywhere, nothing compiled at runtime. The tools jar carries the same guarantee through CI
+(the `bare-jre` workflow: a real Adoptium JRE, `javac` asserted absent, a full write→read→FTS
+cycle). The quickstart does
 all three without Docker in
 [`examples/quickstart/run-on-jre.sh`](../examples/quickstart/run-on-jre.sh) — the demo runs from
 a read-only working directory, and inside a sandbox whose whole root filesystem is read-only —
@@ -236,7 +243,7 @@ reports them skipped ([task 2.2.0/08](tasks/2.2.0/08-fp3-jre-aot.md), Not done).
 <plugin>
     <groupId>io.github.xdstorage</groupId>
     <artifactId>xdstorage-codegen-maven-plugin</artifactId>
-    <version>2.2.0</version>                 <!-- the engine's version -->
+    <version>2.3.0</version>                 <!-- always the engine's version -->
     <executions>
         <execution>
             <goals>
@@ -268,9 +275,9 @@ A wrapper compiled for 8 runs on every later Java. The goal is incremental: a wr
 class and engine version are unchanged is not written again (≈ 0.17 s against ≈ 0.7 s cold for
 the quickstart — BENCHMARKS § Cold start).
 
-The plugin is published under the engine's version. Until a release carries it, build it from
-the repository: `mvn install -DskipTests` in the root, then
-`mvn -f tools/xdstorage-codegen-maven-plugin/pom.xml install`.
+The plugin is published under the engine's version (2.2.0 is on Maven Central; 2.3.0 rides the
+2.3.0 release). Until a release carries it, build it from the repository: `mvn install
+-DskipTests` in the root, then `mvn -f tools/xdstorage-codegen-maven-plugin/pom.xml install`.
 
 ### Other build tools — the command line
 
