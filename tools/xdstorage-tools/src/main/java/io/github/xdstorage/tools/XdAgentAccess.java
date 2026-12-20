@@ -652,10 +652,23 @@ public final class XdAgentAccess {
             // references still refuse — their maintenance = the application's sequences.
             final Field listField = stringListField(cl, entry.getKey());
             if (listField != null) {
+                // QWENFIXES #1 (kb-improvements-proposal-qwen id=2008): the JSON ARRAY
+                // caller was stringified — the value.toString() carried the BRACKETS
+                // into the split and the labels grew "[machineobj"/"state]" artifacts
+                // (three hits in one QWEN session). The List passes element-wise; the
+                // String stays the documented CSV canon.
                 final List<String> values = new ArrayList<>();
-                for (final String part : String.valueOf(entry.getValue()).split(",")) {
-                    if (!part.isBlank()) {
-                        values.add(part.trim());
+                if (entry.getValue() instanceof List) {
+                    for (final Object element : (List<?>) entry.getValue()) {
+                        if (element != null && !String.valueOf(element).isBlank()) {
+                            values.add(String.valueOf(element).trim());
+                        }
+                    }
+                } else {
+                    for (final String part : String.valueOf(entry.getValue()).split(",")) {
+                        if (!part.isBlank()) {
+                            values.add(part.trim());
+                        }
                     }
                 }
                 final String cap = Character.toUpperCase(listField.getName().charAt(0))
@@ -950,24 +963,30 @@ public final class XdAgentAccess {
         }
         final Object id = nestedId(value);
         if (id != null) {
-            return value.getClass().getSimpleName() + "#" + id;
+            // QWENFIXES #12: the NAME also off the DELEGATE — the wrapper's simple
+            // name = the mangled spelling (ProjectEntry_afd4a740SimpleWrapper#common);
+            // the readable form = EntitySimpleName#id.
+            final Object entity = XdStorageObjectUtils.getWrappedObjectOrSameObject(value);
+            return entity.getClass().getSimpleName() + "#" + id;
         }
         return String.valueOf(value);
     }
 
     private static Object nestedId(final Object reference) {
-        // THE WRAPPER-AWARE RESOLUTION (2026-12-20, the UX-probe finding): the loaded
-        // record IS the generated wrapper — its declared fields belong to the wrapper
-        // class, and the raw reflection answered null → the shallow renders rendered
-        // «ProjectEntry@30bce90b» noise instead of the readable id. Resolve the ENTITY
-        // class first, then read the id field off it.
-        final Class<?> entityClass = XdStorageObjectUtils.getEntityClass(reference.getClass());
+        // THE WRAPPER-AWARE RESOLUTION (2026-12-20, the UX-probe finding + the QWENFIXES
+        // #12 refinement): the loaded record IS the generated wrapper — reading the id
+        // THROUGH the entity-class Field against the WRAPPER instance returns the
+        // wrapper's OWN (uninitialized) field slot = null → the «ProjectEntry@30bce90b»
+        // noise. THE DELEGATE CARRIES THE DATA: unwrap first
+        // (getWrappedObjectOrSameObject), then the entity class, then the field.
+        final Object entity = XdStorageObjectUtils.getWrappedObjectOrSameObject(reference);
+        final Class<?> entityClass = XdStorageObjectUtils.getEntityClass(entity.getClass());
         for (final Field f : entityClass.getDeclaredFields()) {
             for (final java.lang.annotation.Annotation a : f.getAnnotations()) {
                 if (a.annotationType().getSimpleName().equals("XdStorageObjectId")) {
                     f.setAccessible(true);
                     try {
-                        return f.get(reference);
+                        return f.get(entity);
                     } catch (final IllegalAccessException inaccessible) {
                         return null;
                     }

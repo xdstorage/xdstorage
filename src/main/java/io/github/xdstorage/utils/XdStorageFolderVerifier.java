@@ -152,7 +152,8 @@ public final class XdStorageFolderVerifier {
             // names the holder: this JVM's own live storage, the snapshot caveat, and
             // the way to the final answer. The severity model is unchanged: the results
             // ARE unreliable, so the verdict stays in the WARNINGS family.
-            findings.add("IN USE (this JVM): a live storage of THIS process holds the folder — "
+            findings.add("IN USE (this JVM — expected while the sidecar is live): "
+                    + "a live storage of THIS process holds the folder — "
                     + "the results are a mid-write snapshot, not the committed state; "
                     + "shut the storage down and verify again for the final answer");
             warnings = true;

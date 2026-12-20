@@ -141,8 +141,31 @@ public final class XdKbOps {
         }
         doc.setProject(ProjectEntry.COMMON_PROJECT);
         doc.setSlug(slug.trim());
-        doc.setType(io.github.xdstorage.model.DocumentType.NOTE);
-        doc.setTitle(slug.trim());
+        // QWENFIXES #2 (kb-improvements-proposal-qwen id=2008): the type and the title
+        // are SETTABLE — the enum types (PROPOSAL/DESIGN/ANALYSIS/GUIDE/…) were
+        // unreachable and every note defaulted to NOTE with the title = the slug.
+        // The unknown type = the loud refusal naming the valid values.
+        final Object typeArg = args.get("type");
+        if (typeArg != null && !"null".equals(String.valueOf(typeArg))
+                && !String.valueOf(typeArg).isBlank()) {
+            try {
+                doc.setType(io.github.xdstorage.model.DocumentType.valueOf(
+                        String.valueOf(typeArg).trim().toUpperCase(java.util.Locale.ROOT)));
+            } catch (final IllegalArgumentException unknownType) {
+                throw new IllegalArgumentException("unknown DocumentType '" + typeArg
+                        + "' — the valid values: "
+                        + java.util.Arrays.toString(io.github.xdstorage.model.DocumentType.values()));
+            }
+        } else {
+            doc.setType(io.github.xdstorage.model.DocumentType.NOTE);
+        }
+        final Object titleArg = args.get("title");
+        if (titleArg != null && !"null".equals(String.valueOf(titleArg))
+                && !String.valueOf(titleArg).isBlank()) {
+            doc.setTitle(String.valueOf(titleArg).trim());
+        } else {
+            doc.setTitle(slug.trim());
+        }
         final Object description = args.get("description");
         if (description != null && !"null".equals(String.valueOf(description))) {
             doc.setDescription(String.valueOf(description));

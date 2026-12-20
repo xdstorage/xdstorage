@@ -64,7 +64,8 @@ public class XdStorageVerifySameJvmOpenPinTest {
             assertTrue(open.inUse, "the live folder must report in-use");
             assertEquals(XdStorageVerifyReport.Verdict.WARNINGS, open.verdict,
                     "the severity model unchanged: the mid-write results are unreliable");
-            assertTrue(open.findings.stream().anyMatch(f -> f.startsWith("IN USE (this JVM)") && f.contains(
+            assertTrue(open.findings.stream().anyMatch(f -> f.startsWith(
+                    "IN USE (this JVM — expected while the sidecar is live)") && f.contains(
                             "THIS process")),
                     "the same-JVM finding must name THIS process and the snapshot caveat — got: "
                             + open.findings);

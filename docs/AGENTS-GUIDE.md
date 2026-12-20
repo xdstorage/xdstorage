@@ -169,6 +169,24 @@ search may still answer records from a surviving source after the data directory
 removed by hand (E12-b, the task file) — do not treat such an answer as the records
 being whole.
 
+## 6b. The restart trap and the FTS class drill (QWENFIXES 68, from id=2008)
+
+**The stack restarts UNDER an agent session**: the watchdog (ECOSTAB) restarts the
+dead services — an agent mid-work sees the dead tools for a minute and the MCP client
+hits the reconnect (in some clients = the session toggle, the operator's action). The
+signal: the launcher writes `/tmp/xdstore-stack-state` (`RESTARTING …` at the run's
+start, the watchdog logs `RESTORED` per service); `/tmp/stack-watchdog.log` = the full
+history. On the dead tools: wait ~60s, reconnect, retry — the base itself survives
+(the journals + the self-recovery; the write in flight = cut as a crash cuts it, one
+WARN names it).
+
+**Which class under which search**: the documents («the experience/the guide/the
+note») → `DocumentEntry` — its `searchText` mirror covers THE PARAGRAPH BODIES too;
+the tasks → `TaskEntry` (`title/labels/searchText`); the paragraphs are NOT indexed
+separately (the search pointer = the owner class). The empty answer = try the other
+class (or the class-less fulltext through the sidecar `/fts`), not «the base has no
+such thing».
+
 ## 7. The limitations
 
 - The live-folder counts are ESTIMATES (see §3); the closed-folder numbers are exact.
