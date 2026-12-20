@@ -1,0 +1,97 @@
+---
+title: "[2.3.0][KBFRICTION] The KB usability friction audit — the nav chain, the doc density, the fragmented search (filed by QWEN id=1009, developed from the title)"
+labels: [2.3.0-train, tools, agents, kb, usability]
+status: open (2026-12-21) — QWEN filed the intent (TaskEntry 1009, the title + the labels only); the substance developed here from the landed rounds' evidence; the ladder below, the scope = the owner's call
+---
+
+## The source
+
+QWEN's TaskEntry 1009 `kb-friction-audit` (2026-12-21): «[KB] Usability
+friction audit — nav chain, doc density, fragmented search», the labels
+{kb, usability, friction, toolchain}. The body = not written yet; the three
+frictions named in the title. This file develops each from the evidence the
+landed rounds already collected (73/74/78, the orientation-2, the real user's
+two reports).
+
+## F1 — THE DOC DENSITY (the sharpest, the new finding)
+
+**The just-landed paragraph paging (78) does not actually fragment the
+practical notes.** The evidence chain:
+
+- `docUpdate`'s append JOINS the last paragraph (the QWEN review-report
+  contract, deliberately) and `docWrite` puts the body = paragraphs[0] — so
+  every note written through the tools = **ONE giant paragraph**. The live
+  proof: kb-playbook = 4 839 chars in ONE paragraph; the user's longest note
+  = **346K chars in one paragraph** (their report-2).
+- `paragraph_from`/`paragraph_limit` (78) page by the PARAGRAPH — a
+  one-paragraph note pages as… one whole. The paging = the right mechanism
+  aimed at the wrong granularity for the real corpus.
+
+**The ladder:**
+- **F1a — the write-side split** (the honest structural fix): `docWrite`/
+  `docUpdate` chunk the long bodies into the ~2–4K-char paragraphs (the
+  sentence/blank-line boundary preferred; the honest `split` marker on the
+  created paragraphs). The NEW notes page naturally. The migration = none
+  (the existing notes stay; F1b covers them).
+- **F1b — the read-side char window** (the legacy blobs): memory_read gains
+  `char_offset`/`char_limit` over the CONCATENATED paragraph bodies (or the
+  per-paragraph offset addressing) — the legacy one-paragraph notes become
+  readable in the windows. The card's `bodyChars` (78) = the budget signal
+  that tells the agent a window is needed.
+- The scope note: F1b alone = the quick unblock; F1a = the corpus hygiene.
+  Both = small tools rounds.
+
+## F2 — THE FRAGMENTED SEARCH (the cross-class hole)
+
+The agent-facing search = three surfaces with the documented layering (the
+orientation, the playbook): memory_search (the tags + the word-AND over the
+scalars), storage_fulltext_search (the BODIES, **per-class**), storage_query
+(the indexed seeks). The layering is taught; the REAL fragmentation:
+
+- **storage_fulltext_search requires the class** — «find anything about X»
+  = one call PER FTS class (DocumentEntry, TaskEntry, …). The real user's
+  flow hit this implicitly (their queries targeted DocumentEntry; the task
+  corpus = the separate call).
+- **The engine already supports the unscoped search**: the manager's
+  `search(text, limit)` walks ALL roots; the class filter = the layered
+  `find(cl, …)` ON TOP. The cross-class union = the CHEAP exposure: the
+  tools' fts gains `class=all` (or the class omitted = the union over the
+  FTS-declared classes from the model), the hit cards already carry the
+  class (73's composite identity) — the agent sees WHERE the match lives
+  and narrows from there.
+- The pin: the cross-class query returns the hits from the two classes, the
+  cards carry the class, the per-class narrowing unchanged.
+
+## F3 — THE NAV CHAIN (mostly healed; verify with a trace)
+
+Post-73/78/orientation-2 the chain = taught and hint-driven: memory_tags →
+memory_search/fts (the cards carry the id/slug/bodyChars + the zero-hints
+name the next step) → memory_read (the paging + the sizes) → memory_links
+(the backlinks). The remaining frictions:
+
+- **The task ↔ document jump** = only through the links (memory_links) — a
+  task's related documents = undiscoverable unless someone linked them. The
+  candidate: the search-by-token across the classes (F2!) partially solves
+  it (the same slug token finds both).
+- The verification = the live agent trace (the new-agent session over the
+  real question) — the same shape as the UX-probe round; the frictions that
+  survive the trace = the next filing. NOT to build ahead of the trace.
+
+## The ladder (the proposed order, the owner's call)
+
+1. **F2 — the cross-class fts** (the cheap engine+tools exposure, the pin);
+2. **F1b — the char window** (the legacy blobs unblock);
+3. **F1a — the write-side split** (the corpus hygiene);
+4. **F3 — the live agent trace** over the real question → the next frictions
+   filed from the evidence, not the speculation.
+
+## The acceptance
+
+- [ ] F2: the tools' fts `class=all` + the pin (the union, the class on the
+      card, the narrowing);
+- [ ] F1b: the char window + the pin (the 346K shape: the windows cover the
+      body, the offsets honest);
+- [ ] F1a: the write-side split + the pin (the 10K body → the ~3 paragraphs,
+      the marker, the read pages naturally);
+- [ ] F3: the trace protocol (the task list) + the findings filed;
+- [ ] the tools gate + the estate green.
