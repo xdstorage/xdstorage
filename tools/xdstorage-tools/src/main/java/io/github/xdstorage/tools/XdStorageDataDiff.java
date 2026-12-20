@@ -122,12 +122,10 @@ public final class XdStorageDataDiff {
         final Set<String> classesB = declaredClasses(folderB);
         final Set<String> common = new TreeSet<>(classesA);
         common.retainAll(classesB);
-        // THE DERIVED STATE IS NOT DATA: the FTS catalogue (+ the runtime-generated
-        // wrappers, if a name ever leaks) is rebuildable index state — `fts-rebuild`
-        // owns it, the data diff must not report it (and its leaf objects carry no
-        // stable toString, the noise rows).
-        common.removeIf(cn -> cn.startsWith("io.github.xdstorage.fts.")
-                || cn.startsWith("io.github.xdstorage.code."));
+        // THE DERIVED STATE IS NOT DATA: the engine registry names the machinery
+        // (DESCRIBE 2.3.0/65 — describe() marks every row with `machinery:`); the diff
+        // keys on the registry, no package-prefix hardcode.
+        common.removeIf(cn -> io.github.xdstorage.model.XdStorageModelDescriptor.isMachinery(cn));
 
         // THE SAME FOLDER = ONE SEAT: the second open of the same folder in one JVM
         // is refused by the engine (the seat lock) — and folderA vs folderA is a

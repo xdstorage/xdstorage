@@ -303,12 +303,40 @@ public final class XdAgentStore {
         try {
             final Map<String, Object> model =
                     io.github.xdstorage.model.XdStorageModelDescriptor.describe(folder);
+            markMachineryRows(model);
             DESCRIBE_CACHE.put(folder, new CachedModel(model, mtime));
             return model;
         } catch (final java.io.IOException readFailure) {
             // the unreadable model refuses every call — the cache holds no failures
             throw new IllegalStateException("MODEL.yaml exists but cannot be read: "
                     + readFailure.getMessage(), readFailure);
+        }
+    }
+
+    /** DESCRIBE 2.3.0/65: THE DERIVED-CLASS FLAG — every class row carries
+     * {@code machinery: true|false} (the engine's persistence machinery, including the
+     * FTS catalogue records: the rebuildable index state, not the application's data).
+     * The consumers key on the flag instead of hardcoding the package prefixes; the
+     * legacy bases whose MODEL.yaml still lists the machinery rows (written by the
+     * older engines) read as {@code machinery: true} — nothing breaks. */
+    private static void markMachineryRows(final Map<String, Object> model) {
+        if (model == null) {
+            return;
+        }
+        final Object classes = model.get("classes");
+        if (!(classes instanceof List)) {
+            return;
+        }
+        for (final Object row : (List<?>) classes) {
+            if (!(row instanceof Map)) {
+                continue;
+            }
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> r = (Map<String, Object>) row;
+            final Object fqcn = r.get("class");
+            r.put("machinery",
+                    io.github.xdstorage.model.XdStorageModelDescriptor.isMachinery(
+                            fqcn == null ? null : String.valueOf(fqcn)));
         }
     }
 

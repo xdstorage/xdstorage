@@ -2,7 +2,7 @@
 title: "[2.3.0][DESCRIBE+WRAPPERHYGIENE] The engine round: the derived-class registry in describe() + the unwrap audit of the getEntityClass consumers"
 labels: [2.3.0-train, engine, P0]
 priority: P0 — highest (the owner's call, 2026-12-20)
-status: open (filed 2026-12-20 from the DBDIFF-15 round — both symptoms worked around tool-side, the engine roots stay)
+status: done (2026-12-20) — THE ACCEPTANCE at the tail; the registry landed, describe marks, the 55-site audit recorded (all safe), the cold-reopen pin 3/0
 ---
 
 ## Why
@@ -62,3 +62,56 @@ filed to fix the roots where they live:
 round touches the hot read paths; the tool-side fixes are provably
 sufficient meanwhile. The owner overrode with P0 — execute as the next
 engine round unless the release window closes first.
+
+
+## THE ACCEPTANCE (2026-12-20)
+
+### DESCRIBE — the derived-class registry (the honest discovery: the registry EXISTED)
+
+`XdStorageModelDescriptor.isMachinery` already carried the machinery-package list —
+**without `io.github.xdstorage.fts.`**, which is exactly why the FTS catalogue leaked
+into MODEL.yaml/describe() (the leak = the missing entry, not the absent design).
+
+- **+`io.github.xdstorage.fts.`** to `MACHINERY_PACKAGES` — the model generation now
+  excludes the catalogue records (the fresh bases carry no machinery rows; the open-time
+  refresh self-heals the legacy MODEL.yaml files that list them);
+- **`isMachinery(String)`** — the name-based overload (the consumers without the
+  classes on the classpath);
+- **describe() marks every row with `machinery: true|false`** (XdAgentStore, before the
+  cache) — the flag rides to the sidecar /model, the MCP model tool, the CLI describe;
+  the legacy files read as `machinery: true` on the machinery rows — nothing breaks;
+- **the data-diff hardcode dropped** — the removeIf keys on `isMachinery` now
+  (the belt-and-suspenders `code.` prefix gone with it: the runtime wrappers never
+  reach MODEL.yaml).
+
+### WRAPPERHYGIENE — the 55-site audit (the verdict table)
+
+| File | Sites | The pattern | Verdict |
+|---|---|---|---|
+| XdStorage.java | 7 | `getEntityClass(object.getClass())` before every id-field check | SAFE |
+| XdStorageFullTextSearchManager | 6 | the 47/58 wrapper-fix — `getEntityClass(document.getClass())` on the before-images | SAFE |
+| XdStorageSmartCloner | 6 | the unwrap-first (`getWrappedObjectOrSameObject`) + `getEntityClass` | SAFE |
+| XdStorageClonerCollectionProcessor | 6 | `getEntityClass(element.getClass())` per element | SAFE |
+| XdStorageYamlBlockObjectsWriter | 5 | `getEntityClass` on the instances + the Class-values idempotent | SAFE |
+| XdStorageDefaultObjectsWriter | 5 | `entityClassOf`/`getEntityClass` before every write | SAFE |
+| XdStorageSearchManager | 4 | the property/child instances through `getEntityClass` | SAFE |
+| XdStorageObjectUtils | 3 | the resolvers themselves | SAFE |
+| XdStorageTriggerManager | 3 | the trigger keys via `getEntityClass(instance)` | SAFE |
+| XdStorageAutoSaveCascadeEngine | 2 | the unwrapped-first discipline | SAFE |
+| XdStorageClonerArrayProcessor / FieldUnpacker / MvccGraphCloner / ClassMetadataRegistry / YamlBlockContainersWriter / ResourceCache / AbstractResourcesManager | 1+2+1+1+1+1+1 | the same instance-strip pattern | SAFE |
+
+**THE ROOT FINDING**: the engine's discipline is uniform — the CLASS-level
+`getEntityClass(Class)` (the interface-based strip: the generated wrappers implement
+`IXdStorageSimpleWrapper`/`IdObservable`, so `getSuperclass()` = the entity, cold-safe)
+guards every instance-class resolution. The failures the rounds hit (the FTS-58, the
+DBDIFF-15) came from the OTHER resolvers: `getWrappedClass` (the per-JVM cache lookup —
+null on the cold miss; used ONLY behind the pre-generated-Unmodifiable guard, safe) and
+the FIELD reads off the wrapper instances (the tool-side bug). **No unsafe site found;
+no fix needed; the audit stands as the evidence.**
+
+### PINS
+
+`XdStorageDerivedClassRegistryPinTest` 3/0 — the fresh base (no machinery rows, the
+flag on every row, the COLD reopen serves the FTS find + the criteria search + the
+save), the legacy MODEL.yaml (the machinery row reads `machinery: true`, nothing
+breaks), the registry itself.

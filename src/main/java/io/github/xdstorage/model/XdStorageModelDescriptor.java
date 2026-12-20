@@ -250,7 +250,7 @@ public final class XdStorageModelDescriptor {
     private static final String[] MACHINERY_PACKAGES = {
             "io.github.xdstorage.btree.", "io.github.xdstorage.index.", "io.github.xdstorage.structure.",
             "io.github.xdstorage.serialization.", "io.github.xdstorage.idgeneration.",
-            "io.github.xdstorage.resource.",
+            "io.github.xdstorage.resource.", "io.github.xdstorage.fts.",
     };
 
     /**
@@ -261,9 +261,25 @@ public final class XdStorageModelDescriptor {
      * @return {@code true} when the class is the engine's machinery
      */
     public static boolean isMachinery(final Class<?> cl) {
-        final String name = cl.getName();
+        return isMachinery(cl.getName());
+    }
+
+    /**
+     * The name-based form of {@link #isMachinery(Class)} — for the readers that work
+     * from MODEL.yaml/describe() rows without the classes on the classpath
+     * (DESCRIBE 2.3.0/65: the derived-class registry; the FTS catalogue records
+     * {@code io.github.xdstorage.fts.} are the engine's rebuildable index state, not
+     * the application's data).
+     *
+     * @param className the fully-qualified class name to test
+     * @return {@code true} when the name belongs to the engine's machinery
+     */
+    public static boolean isMachinery(final String className) {
+        if (className == null) {
+            return false;
+        }
         for (final String prefix : MACHINERY_PACKAGES) {
-            if (name.startsWith(prefix)) {
+            if (className.startsWith(prefix)) {
                 return true;
             }
         }
