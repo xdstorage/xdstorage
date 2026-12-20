@@ -265,7 +265,18 @@ public class XdStorageServicesLocator {
         }
         final java.nio.file.Path journal = io.github.xdstorage.serialization.yaml.XdStorageTxCommitJournal
                 .commitJournalFile(storageFolder == null ? "." : storageFolder);
+        // 77 READWRITES (variant A, the owner's call): the READ-ONLY MOUNT NEVER WRITES
+        // — the recovery classification stays in memory; every first-open write below
+        // (the marker creation, the discard sweep, the v1 compaction, the v2 fold) is
+        // the WRITER's work, performed by the first writer open as before
+        final boolean readOnlyMount = storageConfig != null && storageConfig.isReadOnlyMount();
         if (!java.nio.file.Files.exists(journal)) {
+            if (readOnlyMount) {
+                // the pre-marker folder: the replays apply everything (the legacy semantics),
+                // the marker creation = the first WRITER's open
+                commitJournalPresent = true;
+                return null;
+            }
             // D2 (the soak-found defect), the RESOLVED form: the journal ABSENT means the
             // PRE-MARKER folder (the 2.1.x data, the hand-crafted fixtures) — the replays
             // apply EVERYTHING (null = the no-filter contract of readForReplay). The
@@ -323,7 +334,12 @@ public class XdStorageServicesLocator {
             // resources it CREATED (the base file absent) would linger as ORPHANED JOURNAL
             // findings forever, degrading verify() to WARNINGS. The discard sweep deletes
             // those journal files: the tx never committed, its journals are garbage.
+            // 77 READWRITES: the read-only mount skips the sweep (the first writer sweeps).
             final java.io.File anchor = new java.io.File(storageFolder == null ? "." : storageFolder);
+            if (readOnlyMount) {
+                committedTransactionIds = read;
+                return read;
+            }
             for (final io.github.xdstorage.transaction.XdStorageTxJournalV2.TxRecord record
                     : v2.transactions.values()) {
                 if (record.state == io.github.xdstorage.transaction.XdStorageTxJournalV2.TxState.COMMITTED) {
@@ -355,7 +371,10 @@ public class XdStorageServicesLocator {
                 }
             }
         }
-        if (!read.isEmpty()) {
+        // 77 READWRITES: the compaction and the v2 fold rewrite the journals — the
+        // read-only mount skips both (the memory-only recovery; the first writer open
+        // compacts as before)
+        if (!read.isEmpty() && !readOnlyMount) {
             try {
                 compactCommitJournal(journal, read);
             } catch (final java.io.IOException compactionFailure) {
@@ -367,8 +386,9 @@ public class XdStorageServicesLocator {
         }
         // TXJOURNAL v2: the checkpoint fold — the coordinator drops the records of the
         // fully-committed transactions whose serials the folder no longer retains; the
-        // committing tail always survives (the fold never crosses the last COMMITTED)
-        if (java.nio.file.Files.exists(txJournalV2)) {
+        // committing tail always survives (the fold never crosses the last COMMITTED).
+        // 77 READWRITES: the read-only mount never folds (the first writer folds)
+        if (!readOnlyMount && java.nio.file.Files.exists(txJournalV2)) {
             try {
                 io.github.xdstorage.transaction.XdStorageTxJournalV2.foldPastCommitted(txJournalV2,
                         lowestRetainedSerial());

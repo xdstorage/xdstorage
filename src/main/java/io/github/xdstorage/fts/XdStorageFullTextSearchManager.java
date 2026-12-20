@@ -209,24 +209,22 @@ public class XdStorageFullTextSearchManager {
                 // FTS field carries a maxChars limit and the FULL text exceeded it
                 try {
                     boolean partial = false;
+                    int bodyChars = 0;
                     for (final XdStorageObjectField field : XdStorageObjectUtils
                             .getClassInfo(hit.getObject().getClass()).getFtsFields().values()) {
                         final int maxChars = field.getFieldInfo().getFtsMaxChars();
-                        if (maxChars > 0) {
-                            for (final String text : textsOf(field.get(hit.getObject()))) {
-                                if (text.length() > maxChars) {
-                                    partial = true;
-                                    break;
-                                }
+                        for (final String text : textsOf(field.get(hit.getObject()))) {
+                            bodyChars += text.length();
+                            if (maxChars > 0 && text.length() > maxChars) {
+                                partial = true;
                             }
-                        }
-                        if (partial) {
-                            break;
                         }
                     }
                     hit.setIndexedPartial(partial);
+                    // 78 AGENTUX: the whole-document FTS-text size
+                    hit.setBodyChars(bodyChars);
                 } catch (final Throwable probeFailure) {
-                    // the marker is the honesty garnish, never a search killer
+                    // the markers are the honesty garnish, never a search killer
                 }
                 boolean anyFuzzy = false;
                 for (final String w : hit.getWords()) {
@@ -237,11 +235,22 @@ public class XdStorageFullTextSearchManager {
                 hit.setFuzzy(anyFuzzy);
             }
             // THE TWO-LEVEL RANK (D-RANK §7.1): (1) the distinct matched roots DESC,
-            // (2) the BM25 score DESC (the builder's list = unmodifiable → the copy)
+            // (2) the BM25 score DESC (the builder's list = unmodifiable → the copy).
+            // 76 RUSTEM: the EXACT beats the FUZZY at the same matched-count level —
+            // the BM25 idf favors the rare fuzzy root (the real user's case: «щукой»
+            // outranked the exact «рукой»); the fuzzy = the degraded confidence, the
+            // tiebreak before the score.
             final List<XdStorageStringTermsHit> ranked = new ArrayList<>(hits);
             ranked.sort((x, y) -> {
                 final int byCount = Integer.compare(y.getWords().size(), x.getWords().size());
-                return byCount != 0 ? byCount : Double.compare(y.getScore(), x.getScore());
+                if (byCount != 0) {
+                    return byCount;
+                }
+                final int byFuzzy = Boolean.compare(x.isFuzzy(), y.isFuzzy());
+                if (byFuzzy != 0) {
+                    return byFuzzy;
+                }
+                return Double.compare(y.getScore(), x.getScore());
             });
             return ranked;
         }

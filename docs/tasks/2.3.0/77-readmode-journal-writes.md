@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][READWRITES] The read-only mount writes to the base at the first open — the replay fold persists without a writer"
 labels: [2.3.0-train, engine, durability, design, real-user]
-status: open (2026-12-21) — reproduced by the external user; the design round (the read-only replay must not persist vs the documented behavior)
+status: DONE, variant A (2026-12-21) — the owner approved A; the read-only mount's recovery = memory-only (the locator: the marker creation, the discard sweep, the v1 compaction, the v2 fold skipped; the resource: the checkpoint + the settlement skipped); the pin 1/0
 ---
 
 ## The source
@@ -42,8 +42,13 @@ nothing arbitrates them.
 
 ## The acceptance
 
-- [ ] the repro pin: the writer closes with the pending journal → the
-      read-only open → the base folder's journal files UNCHANGED (A) or the
-      documented+tested behavior (B/C);
-- [ ] the concurrent first-open pin (the two mounts, the folded-once
-      invariant) if A/C.
+- [x] the pin `XdStorageReadOnlyReplayPinTest` 1/0: the writer commits three
+      txs (the coordinator journals pending); the read-only mount opens,
+      serves the recovered records, closes — tx-commit.yaml and
+      tx-journal-v2.log stay BYTE-IDENTICAL; the second mount = also clean
+      (the user's observation preserved); the writer's open keeps every
+      record (the fold = its work again);
+- [x] variant A everywhere the first open wrote: the locator's marker
+      creation, the v2 discard sweep, the v1 compaction, the v2 fold; the
+      resource's checkpoint-if-too-big + the journal settlement. The race
+      surface = gone (the mounts write nothing, nothing to race).

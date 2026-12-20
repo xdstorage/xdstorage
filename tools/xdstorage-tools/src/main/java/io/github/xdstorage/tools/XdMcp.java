@@ -250,10 +250,14 @@ public final class XdMcp {
                     + " the limit; the answer names the id + the slug of every hit —"
                     + " read the whole document with memory_read {id|slug}",
                     new String[] {"tags", "text", "fields", "limit"}));
-            tools.add(tool("memory_read", "the WHOLE document by slug (or by id — the direct read,"
-                    + " no scan): the record + the PARAGRAPHS hydrated (the title+body maps) —"
-                    + " the deep read rides the body. The miss = the honest hint, never a guess",
-                    new String[] {"slug", "id"}));
+            tools.add(tool("memory_read", "the document by slug (or by id — the direct read,"
+                    + " no scan): the record + the PARAGRAPHS hydrated. The answer carries"
+                    + " bodyChars (the whole-document size — budget the context before reading"
+                    + " a long note). The PAGING: paragraph_from (0-based) + paragraph_limit"
+                    + " deliver the paragraph WINDOW with paragraphsTotal/paragraphsDelivered"
+                    + " and the honest paragraphsTruncated marker — the omitted args = the"
+                    + " whole document. The miss = the honest hint, never a guess",
+                    new String[] {"slug", "id", "paragraph_from?", "paragraph_limit?"}));
             tools.add(tool("memory_recent", "the n newest documents (the id order), n = 1..50, the default 5",
                     new String[] {"n"}));
             tools.add(tool("memory_tasks", "the task graph: by status and/or train; no arguments"
@@ -557,7 +561,11 @@ public final class XdMcp {
                 case "memory_read":
                     answer = XdKbOps.readDocument(storage, folder,
                             arguments.get("slug") == null ? null : String.valueOf(arguments.get("slug")),
-                            arguments.get("id") == null ? null : Long.valueOf(intArgument(arguments, "id", 0)));
+                            arguments.get("id") == null ? null : Long.valueOf(intArgument(arguments, "id", 0)),
+                            arguments.get("paragraph_from") == null ? null
+                                    : Integer.valueOf(intArgument(arguments, "paragraph_from", 0)),
+                            arguments.get("paragraph_limit") == null ? null
+                                    : Integer.valueOf(intArgument(arguments, "paragraph_limit", -1)));
                     break;
                 case "memory_recent":
                     answer = XdMemoryOps.recent(storage, folder, XdKbOps.DOCS,

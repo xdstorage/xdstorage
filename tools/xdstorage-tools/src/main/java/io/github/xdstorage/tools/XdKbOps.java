@@ -58,6 +58,18 @@ public final class XdKbOps {
      *  with the hint — the reads never throw the trust-gate error at the agent. */
     public static Map<String, Object> readDocument(final IXdFileStorage storage, final String folder,
                                                    final String slug, final Long id) throws Exception {
+        return readDocument(storage, folder, slug, id, null, null);
+    }
+
+    /** 78 AGENTUX (the owner's approved paging): {paragraph_from, paragraph_limit}
+     *  — the 0-based paragraph window. The context-bomb guard: the user's longest
+     *  note = 346K chars — one full read would flood the agent's context; the
+     *  window delivers the slice with the totals, the whole-doc bodyChars and the
+     *  honest truncated marker. The nulls = the whole document (the legacy shape). */
+    public static Map<String, Object> readDocument(final IXdFileStorage storage, final String folder,
+                                                   final String slug, final Long id,
+                                                   final Integer paragraphFrom,
+                                                   final Integer paragraphLimit) throws Exception {
         final Class<?> cl;
         try {
             cl = XdAgentAccess.trustedClass(folder, DOCS);
@@ -88,7 +100,30 @@ public final class XdKbOps {
             }
             final Map<String, Object> answer = new LinkedHashMap<>();
             answer.put("found", Boolean.TRUE);
-            answer.put("record", deepMap(doc, tx));
+            final int total = doc.getParagraphs() == null ? 0 : doc.getParagraphs().size();
+            long bodyChars = 0;
+            for (final DocumentParagraphEntry p : doc.getParagraphs()) {
+                if (p.getBody() != null) {
+                    bodyChars += p.getBody().length();
+                }
+            }
+            answer.put("bodyChars", Long.valueOf(bodyChars));
+            if (paragraphFrom != null || paragraphLimit != null) {
+                final int from = Math.max(0, Math.min(paragraphFrom == null ? 0 : paragraphFrom, total));
+                final int limit = paragraphLimit == null || paragraphLimit < 0
+                        ? total - from : Math.min(paragraphLimit, total - from);
+                answer.put("record", deepMap(doc, tx, from, from + limit));
+                answer.put("paragraphsTotal", Integer.valueOf(total));
+                answer.put("paragraphsDelivered", Integer.valueOf(limit));
+                if (from + limit < total) {
+                    answer.put("paragraphsTruncated", Boolean.TRUE);
+                    answer.put("hint", "the paragraphs " + (from + limit) + ".." + total
+                            + " not delivered — the next window: paragraph_from=" + (from + limit));
+                }
+            } else {
+                answer.put("record", deepMap(doc, tx, 0, total));
+                answer.put("paragraphsTotal", Integer.valueOf(total));
+            }
             storage.rollbackTransaction(tx);
             return answer;
         } catch (final Exception failure) {
@@ -100,14 +135,19 @@ public final class XdKbOps {
     /** The shallow recordMap + THE PARAGRAPHS hydrated (the title+body maps) — the
      *  lazy getter fires inside the caller's tx (the thread-bound contract). */
     private static Map<String, Object> deepMap(final DocumentEntry doc,
-                                               final IXdStorageTransaction tx) throws Exception {
+                                               final IXdStorageTransaction tx,
+                                               final int from, final int to) throws Exception {
         final Map<String, Object> map = XdAgentAccess.recordMap(DocumentEntry.class, doc);
         final List<Map<String, Object>> paragraphs = new ArrayList<>();
-        for (final DocumentParagraphEntry p : doc.getParagraphs()) {
+        final List<DocumentParagraphEntry> all = doc.getParagraphs();
+        for (int i = from; all != null && i < Math.min(to, all.size()); i++) {
+            final DocumentParagraphEntry p = all.get(i);
             final Map<String, Object> pm = new LinkedHashMap<>();
             pm.put("id", p.getId());
             pm.put("title", p.getTitle());
             pm.put("body", p.getBody());
+            // 78: the per-paragraph size — the agent budgets the next window
+            pm.put("bodyChars", p.getBody() == null ? 0 : p.getBody().length());
             paragraphs.add(pm);
         }
         map.put("paragraphs", paragraphs);
@@ -141,6 +181,10 @@ public final class XdKbOps {
         }
         doc.setProject(ProjectEntry.COMMON_PROJECT);
         doc.setSlug(slug.trim());
+        // 78 AGENTUX: the timestamps set at the write (the user's report: every
+        // note carried null); the update path refreshes `updated` as before
+        doc.setCreated(java.time.LocalDateTime.now());
+        doc.setUpdated(doc.getCreated());
         // QWENFIXES #2 (kb-improvements-proposal-qwen id=2008): the type and the title
         // are SETTABLE — the enum types (PROPOSAL/DESIGN/ANALYSIS/GUIDE/…) were
         // unreachable and every note defaulted to NOTE with the title = the slug.

@@ -58,7 +58,7 @@ The MCP server exposes the read family always and the write family behind
 |---|---|---|
 | `memory_tags` | `min_count` | the tag → count map, the orientation view |
 | `memory_search` | `tags`, `text`, `fields`, `limit` | the capped hits; the tags = the ANY-of indexed path; the text = the WORD-LEVEL AND over the chosen fields (the default slug/description/labels — the answer names the `mode`) |
-| `memory_read` | `slug` or `id` | the whole note (the direct id read = no scan) |
+| `memory_read` | `slug` or `id`, `paragraph_from?`, `paragraph_limit?` | the note (the direct id read = no scan) with `bodyChars` (the whole-document size); the paging args deliver the paragraph WINDOW with `paragraphsTotal`/`paragraphsDelivered` + the honest `paragraphsTruncated` marker naming the next window; the omitted args = the whole document |
 | `memory_recent` | `n` | the newest notes first |
 | `memory_tasks` | `status`, `train` | the task graph rows (no args = OPEN) |
 | `memory_links` | `slug`, `dir: from\|to` | the forward links / the backlinks |
@@ -73,7 +73,7 @@ tells before the search). The `DocumentEntry`-scoped search covers the bodies
 AND the scalars; a hit with `indexedPartial: true` = the document indexed only
 to its `maxChars` prefix — the mid-body words may be missing |
 | `storage_fts_status` *(47 FTS)* | `class` | `{state: BUILT\|MISSING, fields, documentCount, maxChars?}` — check before the search; MISSING + empty fields = the class carries no FTS annotations; `maxChars` = the indexed-prefix limits (the field → N, 74 FTSCALE) |
-| `memory_write` *(behind `--write`)* *(60-KBMCP)* | `slug`, `description?`, `body?`, `tags?` (csv), `author?` | creates the KB document in the `common` project: the body = paragraphs[0], the FTS embeds automatically; the duplicate slug = the loud unique veto; the first write creates the common project |
+| `memory_write` *(behind `--write`)* *(60-KBMCP)* | `slug`, `description?`, `body?`, `tags?` (csv), `author?`, `type?` | creates the KB document in the `common` project: the body = paragraphs[0], the FTS embeds automatically, `created`/`updated` set (78); the duplicate slug = the loud unique veto; the first write creates the common project |
 | `memory_update` *(behind `--write`)* *(60-KBMCP)* | `slug`, `append_body?`, `add_labels?` (csv) | the semantic update of YOUR OWN document: the append lands at the end of the last paragraph (the review-report style), the labels add — no whole-body rewrite |
 | `memory_link_add` *(behind `--write`)* *(60-KBMCP)* | `from`, `to`, `to_kind?` (TASK\|DOC\|TEST\|COMMIT), `kind?` (BLOCKS\|RELATES_TO\|SUPERSEDES\|IMPLEMENTS), `note?` | saves ONE graph edge; the defaults DOC + RELATES_TO; the backlinks = `memory_links {slug, dir:"to"}` |
 | `memory_acceptance` *(behind `--write`)* *(60-KBMCP)* | `op` (`add`\|`toggle`), `slug`, `criteria?` / `index?`, `done?` | the task's acceptance checklist as data — the add appends the criterion, the toggle flips one; the answer echoes the whole checklist |
@@ -101,6 +101,10 @@ hints carry them inside the answers.
 - **`indexedPartial: true`** on a hit = the document's field is indexed only
   to its `maxChars` prefix — the mid-body words may be missing; load the
   document for the full text.
+- **`bodyChars` on every card/read** = the document's size in chars — budget
+  the context BEFORE reading; the long notes page by the paragraphs
+  (`paragraph_from`/`paragraph_limit`, the honest `paragraphsTruncated`
+  marker names the next window).
 - **The stems are inflection-aware, NOT typo-tolerant**: «восстановления»
   finds «восстановление» (the same root); a typo matches only within its
   Damerau tier (the short words = exact only).

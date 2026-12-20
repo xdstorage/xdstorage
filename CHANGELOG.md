@@ -2,6 +2,15 @@
 
 ### Added
 
+- **The agent-UX wave (2.3.0/78, the real user's report)**: `memory_read`
+  gains the paragraph paging (`paragraph_from`/`paragraph_limit` — the
+  window with the totals and the honest `paragraphsTruncated` marker) and
+  carries `bodyChars` (the whole-document size); the FTS cards carry
+  `bodyChars` too — the context budget signal before the read (the user's
+  longest note = 346K chars); `memory_write` sets `created`/`updated`;
+  `memory_tags` on an EMPTY base answers the honest hint instead of the
+  trust-gate refusal.
+
 - **The FTS write-cost ladder (2.3.0/74, from the first real external user's
   report)**: the batch amortization — the catalogue persists through the
   caller's transaction, so N FTS saves in ONE transaction write it ONCE at the
@@ -220,6 +229,21 @@
 
 ### Fixed
 
+- **The read-only mount writes nothing (2.3.0/77, the real user's report)**:
+  the first open after the writer closes used to persist the recovery — the
+  coordinator-journal compaction (tx-commit.yaml), the v2 fold
+  (tx-journal-v2.log), the marker creation, the orphan sweep and the
+  per-resource checkpoint/settlement — so two concurrent read-only mounts
+  could race the same journals. Variant A: the mount's recovery = the
+  IN-MEMORY classification; every first-open write = the first WRITER open's
+  work. The pin: the writer's journals byte-identical through the mounts.
+- **The exact matches outrank the fuzzy ones (2.3.0/76, the real user's
+  report)**: at the same matched-word count the BM25 idf favored the RARE
+  fuzzy root — the query «рукой» ranked the note with «щукой» (the Damerau
+  neighbor) above the note carrying the exact word. The rank now places the
+  exact hits before the fuzzy at every tier. The Russian stem-family tears
+  (the «-ой» instrumental, the «файл/файлы» split, the short stems) = the
+  in-house Snowball stemmer round (2.3.0/79, no external dependency).
 - **The FTS posting-key collision + the exited-class shells + the multi-word
   memory search** (2.3.0/73): the catalogue leaf keyed its postings by the
   BARE id while the id spaces are per-class — the two classes' documents with

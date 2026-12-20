@@ -36,8 +36,13 @@ public final class XdMemoryOps {
      *  optionally filtered by the minimum count. */
     public static Map<String, Object> tagCounts(final IXdFileStorage storage, final String folder,
                                                 final String className, final int minCount) throws Exception {
-        @SuppressWarnings("unchecked")
-        final Map<String, Object> raw = XdAgentAccess.tagMap(storage, folder, className);
+        // 78 AGENTUX: the EMPTY base is not the trust-gate refusal — the fresh
+        // base declares no classes (nothing saved yet); the honest answer names
+        // the next step instead of the misleading guard error
+        final Map<String, Object> raw = tagMapOrEmptyAnswer(storage, folder, className, minCount);
+        if (raw.containsKey("hint") && !raw.containsKey("total")) {
+            return raw;   // the honest empty-base answer (78)
+        }
         @SuppressWarnings("unchecked")
         final Map<String, Number> tags = (Map<String, Number>) raw.get("tags");
         final Map<String, Number> filtered = new TreeMap<>();
@@ -54,6 +59,49 @@ public final class XdMemoryOps {
         answer.put("distinct_tags", filtered.size());
         answer.put("tags", filtered);
         return answer;
+    }
+
+    /** 78 AGENTUX: the empty base is not the trust-gate refusal — the fresh base
+     *  declares no classes (nothing saved yet). The honest empty answer names the
+     *  next step; a DECLARED-but-foreign class keeps the loud guard. */
+    private static Map<String, Object> tagMapOrEmptyAnswer(final IXdFileStorage storage,
+            final String folder, final String className, final int minCount) throws Exception {
+        try {
+            return XdAgentAccess.tagMap(storage, folder, className);
+        } catch (final Exception undeclared) {
+            // THE FRESH BASE = no MODEL.yaml at all (describe refuses it loudly) —
+            // the honest empty answer instead of the misleading trust-gate error;
+            // a DECLARED-but-foreign class (the model exists without the class or
+            // without the data) keeps the loud guard
+            if (!java.nio.file.Files.exists(java.nio.file.Paths.get(folder, "MODEL.yaml"))) {
+                final Map<String, Object> answer = new LinkedHashMap<>();
+                answer.put("class", className);
+                answer.put("min_count", minCount);
+                answer.put("distinct_tags", Integer.valueOf(0));
+                answer.put("tags", new TreeMap<>());
+                answer.put("hint", "the base is EMPTY — no classes declared yet;"
+                        + " memory_write creates the first document");
+                return answer;
+            }
+            final Map<String, Object> model = io.github.xdstorage.agent.XdAgentStore
+                    .describe(java.nio.file.Paths.get(folder));
+            // 78: the fresh base's model renders classes as an EMPTY STRING (the
+            // empty YAML section), a declared model = the List — both = the empty
+            final Object classes = model == null ? null : model.get("classes");
+            if (classes == null
+                    || (classes instanceof String && ((String) classes).isBlank())
+                    || (classes instanceof List && ((List<?>) classes).isEmpty())) {
+                final Map<String, Object> answer = new LinkedHashMap<>();
+                answer.put("class", className);
+                answer.put("min_count", minCount);
+                answer.put("distinct_tags", Integer.valueOf(0));
+                answer.put("tags", new TreeMap<>());
+                answer.put("hint", "the base is EMPTY — no classes declared yet;"
+                        + " memory_write creates the first document");
+                return answer;
+            }
+            throw undeclared;   // the classes exist, the requested one is foreign — the guard stands
+        }
     }
 
     /** The search: by tags (the ANY-of indexed path — {@link XdAgentAccess#queryByTags}),

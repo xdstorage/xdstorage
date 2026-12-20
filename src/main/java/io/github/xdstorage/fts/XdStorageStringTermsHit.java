@@ -31,6 +31,10 @@ public final class XdStorageStringTermsHit {
      *  limit (maxChars) and the full text EXCEEDED it — the mid-body matches may be
      *  missing from the index; load the document for the full text. */
     private boolean indexedPartial;
+    /** 78 AGENTUX: the document's total FTS-text size (the chars) — the context
+     *  budget signal BEFORE the read (the user's longest note = 346K chars; one
+     *  full read would flood the agent's context). */
+    private int bodyChars;
     /** THE FTS INDEX SCOPE (2026-12-18): the FTS fields of THIS document where ANY
      *  matched form occurs — the carrier for the find(cl, indexName, ...) filter. */
     private Set<String> matchedFields = new LinkedHashSet<>();
@@ -111,6 +115,15 @@ public final class XdStorageStringTermsHit {
 
     public void setIndexedPartial(boolean indexedPartial) {
         this.indexedPartial = indexedPartial;
+    }
+
+    /** 78 AGENTUX: the whole-document FTS-text size (the chars). */
+    public int getBodyChars() {
+        return bodyChars;
+    }
+
+    public void setBodyChars(int bodyChars) {
+        this.bodyChars = bodyChars;
     }
 
     public String getField() {

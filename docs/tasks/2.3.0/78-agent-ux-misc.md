@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][AGENTUX] The agent-UX misc from the external user — the empty-base message, the null timestamps, the context-bomb read"
 labels: [2.3.0-train, tools, agents, polish, real-user]
-status: open (2026-12-21) — three small fixes, all reproduced/reported by the external user
+status: DONE (2026-12-21) — the owner approved the paragraph paging; all four landed (the empty-base message, the timestamps, the card+doc sizes, the paging) — the pins in XdKbOpsFullTest 10/0
 ---
 
 ## The source
@@ -30,9 +30,22 @@ each = a real agent-session friction:
 
 ## The acceptance
 
-- [ ] the empty-base pin: memory_tags on the fresh base = the honest message,
-      not the trust-gate refusal;
-- [ ] the timestamps pin: the write → created/updated set; the update →
-      updated moves;
-- [ ] the size in the card + (if approved) the read cap with the marker;
-- [ ] the tools gate green.
+- [x] the empty-base pin: memory_tags on the fresh base = the honest answer
+      (the fresh base = no MODEL.yaml OR the classes empty/the empty-string
+      shape — both name the empty base + memory_write; the foreign class on
+      the declared base keeps the loud guard);
+- [x] the timestamps: docWrite sets created+updated (the update path
+      refreshed `updated` as before);
+- [x] THE SIZES: the FTS card carries bodyChars (the whole-document FTS-text
+      size — the pre-read budget signal); memory_read carries bodyChars +
+      the per-paragraph bodyChars;
+- [x] THE PAGING (the owner's approved): memory_read gains paragraph_from
+      (0-based) + paragraph_limit — the window delivers the slice with
+      paragraphsTotal/paragraphsDelivered + the honest paragraphsTruncated
+      marker naming the next window; the omitted args = the whole document
+      (the legacy shape); the MCP tool args + the sidecar /document params
+      wired;
+- [x] the pins: XdKbOpsFullTest 10/0 (the paging window/totals/marker, the
+      timestamps, the card size, the empty base), the surfaces 3/0; the read
+      cap = NOT taken (the card size + the paging = the sufficient honest
+      toolkit — the agent budgets before reading).

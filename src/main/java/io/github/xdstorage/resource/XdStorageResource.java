@@ -572,14 +572,21 @@ public class XdStorageResource extends XdStorageAbstractResource implements IXdS
                         replay.lastReplayedSerial, replay.discardedTailRecords, replay.discardedSerialFrom,
                         replay.discardedSerialTo, replay.discardedCompensationRecords);
             }
-            // W-4c (docs/tasks/2.1.0/48): open-time guard — if the journal is too big after
-            // replay, checkpoint silently (no WARN) to keep the folder clean
-            checkpointJournalIfTooBigOnOpen();
-            // JRNLNAME: a replayed older-named journal migrates into the journal directory;
-            // superseded twins (both-present anomaly) are removed — after a clean replay
-            journalFile = io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal.settleAfterReplay(
-                    journalFile, supersededJournals, getFileName());
-            supersededJournals = java.util.Collections.emptyList();
+            // 77 READWRITES (variant A): the READ-ONLY MOUNT NEVER WRITES — the replay
+            // stays in memory; the open-time checkpoint and the journal-file settlement
+            // are the WRITER's work (the first writer open performs both as before)
+            final io.github.xdstorage.XdStorageConfig mountConfig = services.getStorageConfig();
+            final boolean readOnlyMount = mountConfig != null && mountConfig.isReadOnlyMount();
+            if (!readOnlyMount) {
+                // W-4c (docs/tasks/2.1.0/48): open-time guard — if the journal is too big after
+                // replay, checkpoint silently (no WARN) to keep the folder clean
+                checkpointJournalIfTooBigOnOpen();
+                // JRNLNAME: a replayed older-named journal migrates into the journal directory;
+                // superseded twins (both-present anomaly) are removed — after a clean replay
+                journalFile = io.github.xdstorage.serialization.yaml.XdStorageYamlCommitJournal
+                        .settleAfterReplay(journalFile, supersededJournals, getFileName());
+                supersededJournals = java.util.Collections.emptyList();
+            }
             return replay.upserts.size() + replay.deletes.size();
         } catch (final Throwable e) {
             throw new XdStorageException("invalid state of database: commit journal of resource " + resourceId +

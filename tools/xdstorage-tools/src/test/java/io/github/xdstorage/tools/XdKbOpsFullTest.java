@@ -314,4 +314,119 @@ public class XdKbOpsFullTest {
             s.shutdown();
         }
     }
+    // ── 3b. 78 AGENTUX: the paragraph paging, the timestamps, the sizes ─────────
+
+    @org.junit.jupiter.api.Test
+    public void paragraphPagingTimestampsAndSizes() throws Exception {
+        final IXdFileStorage s = open();
+        try {
+            // the timestamps: the write sets created/updated (the user's report:
+            // every note carried null)
+            XdKbOps.docWrite(s, db.toString(), args("slug", "ts-probe",
+                    "description", "the timestamps probe", "body", "ts body"));
+            final Map<String, Object> tsRead = XdKbOps.readDocument(s, db.toString(),
+                    "ts-probe", null);
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> tsRecord = (Map<String, Object>) tsRead.get("record");
+            org.junit.jupiter.api.Assertions.assertNotNull(
+                    tsRecord.get("created"), "the created set at the write");
+            org.junit.jupiter.api.Assertions.assertNotNull(
+                    tsRecord.get("updated"), "the updated set at the write");
+
+            // THE THREE-PARAGRAPH FIXTURE (manual: the docUpdate append joins the
+            // LAST paragraph — the QWEN contract — so the paging needs the real
+            // multi-paragraph shape)
+            final IXdStorageTransaction tx = s.beginTransaction(60_000L);
+            final DocumentEntry doc = new DocumentEntry();
+            doc.setProject(ProjectEntry.COMMON_PROJECT);
+            doc.setSlug("paging-doc");
+            doc.setTitle("paging-doc");
+            doc.setDescription("the paging probe");
+            doc.setLabels(new ArrayList<>(java.util.Arrays.asList("paging")));
+            for (final String body : java.util.Arrays.asList(
+                    "para zero text", "para one text", "para two text")) {
+                final DocumentParagraphEntry p = new DocumentParagraphEntry();
+                p.setTitle("body");
+                p.setBody(body);
+                doc.getParagraphs().add(p);
+            }
+            s.save(doc, tx);
+            s.commitTransaction(tx);
+
+            final Map<String, Object> full = XdKbOps.readDocument(s, db.toString(),
+                    "paging-doc", null);
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> fullRecord = (Map<String, Object>) full.get("record");
+            assertEquals(Integer.valueOf(3), full.get("paragraphsTotal"),
+                    "the totals always carried");
+            assertTrue(((Number) full.get("bodyChars")).longValue() > 0,
+                    "the whole-document size carried");
+
+            // THE WINDOW: from=1, limit=1 = the middle paragraph only
+            final Map<String, Object> window = XdKbOps.readDocument(s, db.toString(),
+                    "paging-doc", null, Integer.valueOf(1), Integer.valueOf(1));
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> windowRecord = (Map<String, Object>) window.get("record");
+            @SuppressWarnings("unchecked")
+            final ArrayList<Map<String, Object>> paragraphs =
+                    (ArrayList<Map<String, Object>>) windowRecord.get("paragraphs");
+            assertEquals(1, paragraphs.size(), "the window delivers the slice");
+            assertEquals("para one text", paragraphs.get(0).get("body"),
+                    "the 0-based from honored");
+            assertTrue(((Number) paragraphs.get(0).get("bodyChars")).longValue() > 0,
+                    "the per-paragraph size carried");
+            assertEquals(Integer.valueOf(3), window.get("paragraphsTotal"));
+            assertEquals(Integer.valueOf(1), window.get("paragraphsDelivered"));
+            assertEquals(Boolean.TRUE, window.get("paragraphsTruncated"),
+                    "the honest truncation marker");
+            org.junit.jupiter.api.Assertions.assertTrue(
+                    String.valueOf(window.get("hint")).contains("paragraph_from=2"),
+                    "the hint names the next window");
+
+            // the tail window: from=2, limit=10 (over-limit clamps) = no truncation
+            final Map<String, Object> tail = XdKbOps.readDocument(s, db.toString(),
+                    "paging-doc", null, Integer.valueOf(2), Integer.valueOf(10));
+            assertEquals(Boolean.TRUE, tail.get("found"));
+            org.junit.jupiter.api.Assertions.assertFalse(
+                    tail.containsKey("paragraphsTruncated"),
+                    "the tail window = complete, no marker");
+
+            // THE CARD SIZE: the FTS hit carries bodyChars (the context budget)
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> fts = (Map<String, Object>) XdAgentAccess
+                    .fullTextSearch(s, db.toString(), "DocumentEntry", null,
+                            "paging-probe", 10, false);
+            @SuppressWarnings("unchecked")
+            final ArrayList<Map<String, Object>> hits =
+                    (ArrayList<Map<String, Object>>) fts.get("hits");
+            assertTrue(hits.get(0).containsKey("bodyChars"),
+                    "the card carries the size signal");
+        } finally {
+            s.shutdown();
+        }
+    }
+
+    @org.junit.jupiter.api.Test
+    public void emptyBaseAnswersHonestlyNotTrustGate() throws Exception {
+        // the FRESH folder: no MODEL.yaml, no classes — memory_tags = the honest
+        // empty answer, not the misleading trust-gate refusal (78)
+        final java.nio.file.Path fresh = db.getParent().resolve("fresh-"
+                + java.util.UUID.randomUUID());
+        final IXdFileStorage s = XdStorageProvider.newOrGetFileStorage(
+                "empty-" + java.util.UUID.randomUUID(), fresh.toString(), 128,
+                FilesFormat.YAML);
+        try {
+
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> tags = (Map<String, Object>) XdMemoryOps.tagCounts(
+                    s, fresh.toString(), XdKbOps.DOCS, 1);
+            assertEquals(Integer.valueOf(0), tags.get("distinct_tags"),
+                    "the empty map served");
+            org.junit.jupiter.api.Assertions.assertTrue(
+                    String.valueOf(tags.get("hint")).contains("EMPTY"),
+                    "the hint names the empty base, not the trust gate");
+        } finally {
+            s.shutdown();
+        }
+    }
 }

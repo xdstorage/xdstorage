@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][RUSTEM] The Russian stem families tear — the instrumental «-ой», the short stems, the файл split; the fuzzy outranks the exact"
 labels: [2.3.0-train, engine, fts, search-quality, real-user, russian]
-status: open (2026-12-21) — reproduced on the live KB base the same day; the stemmer round = the owner's call (the design: the true RU Snowball vs the extended suffix table)
+status: the RANK half done (2026-12-21) — the exact-over-fuzzy tier landed (the pin XdStorageFullTextRankExactFirstPinTest 1/0); the stemmer half = task 79 (the in-house Snowball, the owner's decision: NO external dependency)
 ---
 
 ## The source
@@ -49,8 +49,11 @@ landed; the shipped stemmer = the in-house table.
 
 ## The acceptance
 
-- [ ] the family pins: «база»/«базой» = one root; «файл»…«файлам» = one root;
-      «день»/«дня»/«дни» = one root (the probe set from this filing);
-- [ ] the rank pin: the exact «рукой» outranks the fuzzy «щукой»;
+- [ ] the family pins (the 79 stemmer round): «база»/«базой» = one root;
+      «файл»…«файлам» = one root; «день»/«дня»/«дни» = one root;
+- [x] the rank pin `XdStorageFullTextRankExactFirstPinTest` 1/0: the exact
+      «руководство» doc outranks the fuzzy «щуководство» doc (the long stems —
+      the 3-char stems sit in the exact-only tier, the 79 stemmer round owns
+      the short-stem tears);
 - [ ] the full-text estate green (the family 58/0/0 at the filing time);
 - [ ] the release note: fts-rebuild after the upgrade (the roots changed).

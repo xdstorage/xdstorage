@@ -170,6 +170,9 @@ public final class XdAgentAccess {
                     // text exceeded its maxChars prefix (the mid-body matches may
                     // be missing; load the document for the full text)
                     h.put("indexedPartial", Boolean.valueOf(hit.isIndexedPartial()));
+                    // 78 AGENTUX: the size signal BEFORE the read — the agent budgets
+                    // the context (the user's longest note = 346K chars)
+                    h.put("bodyChars", Integer.valueOf(hit.getBodyChars()));
                     out.add(h);
                 }
                 final Map<String, Object> answer = new HashMap<>();
