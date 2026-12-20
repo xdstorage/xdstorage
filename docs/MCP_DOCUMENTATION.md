@@ -240,7 +240,11 @@ The agent picks a label («memory», 117 records) and narrows with the next call
      this base through MCP/HTTP — the tools, the write contract…", …}, …]}
 ```
 The records = shallow (the paragraphs = the reference stubs — the deep body
-rides `memory_read`).
+rides `memory_read`). The `text` path matches as the WORD-LEVEL AND over the
+chosen fields (the default slug/description/labels) — a multi-word query
+(`"prompt sidebatch"`) finds the records carrying both words anywhere in the
+fields; the answer names the `mode`. The ranked full-body search = the
+`storage_fulltext_search` (the stems, the BM25).
 
 ### `memory_read` — THE DEEP READ (the body rides)
 

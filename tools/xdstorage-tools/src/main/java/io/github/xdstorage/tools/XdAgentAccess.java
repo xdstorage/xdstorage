@@ -177,9 +177,24 @@ public final class XdAgentAccess {
                 answer.put("total", Long.valueOf(out.size()));
                 answer.put("hits", out);
                 if (out.isEmpty()) {
-                    answer.put("hint", "no matches — check the spelling (the stem search is"
-                            + " inflection-aware, not fuzzy) and the field annotations"
-                            + " (storage_fts_status)");
+                    // 73 SEARCHFIX: the zero for the class without FTS fields names
+                    // the real cause (the content lives on the owner/mirror class —
+                    // e.g. DocumentEntry.searchText mirrors the paragraph bodies),
+                    // not the generic spelling advice
+                    final io.github.xdstorage.fts.XdStorageFullTextStatus status =
+                            storage.fullTextStatus(cl);
+                    if (status.getState() == io.github.xdstorage.fts.XdStorageFullTextStatus.State.MISSING
+                            && status.getFields().isEmpty()) {
+                        answer.put("hint", "the class carries no @XdStorageFullTextSearchField"
+                                + " fields — nothing is indexed for it; the searchable text"
+                                + " likely lives on the owner/mirror class (DocumentEntry"
+                                + " mirrors the paragraph bodies in searchText) — check"
+                                + " /fts-status per class");
+                    } else {
+                        answer.put("hint", "no matches — check the spelling (the stem search is"
+                                + " inflection-aware, not fuzzy) and the field annotations"
+                                + " (storage_fts_status)");
+                    }
                 }
                 return answer;
             } finally {

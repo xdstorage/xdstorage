@@ -58,6 +58,20 @@ public class XdStorageFullTextSearchManager {
     public List<XdStorageStringTermsHit> find(final Class<?> cl, final String indexName,
             final String searchText, final int limit, final boolean requireAllTerms,
             final IXdStorageTransaction transaction) throws XdStorageException {
+        // 73 SEARCHFIX (the QWEN addendum #16): the class with no
+        // @XdStorageFullTextSearchField fields has nothing indexed — the honest
+        // zero without the catalogue walk. The legacy shape walked every root and
+        // answered the stale postings of the exited classes as shell cards
+        // (score=0.0, the words empty — the live DocumentParagraphEntry run).
+        if (cl != null) {
+            try {
+                if (XdStorageObjectUtils.getClassInfo(cl).getFtsFields().isEmpty()) {
+                    return new ArrayList<>();
+                }
+            } catch (final Throwable unknownShape) {
+                // the metadata derivation refused — the legacy path decides below
+            }
+        }
         final List<XdStorageStringTermsHit> hits = search(searchText, limit);
         final List<XdStorageStringTermsHit> out = new ArrayList<>();
         final boolean scopeByIndex = indexName != null && !indexName.trim().isEmpty();
@@ -151,25 +165,29 @@ public class XdStorageFullTextSearchManager {
                         matchedForms.put(key, rootLeaf.getWords());
                     }
                     for (final Map.Entry<String, String> entry : rootLeaf.getDocuments().entrySet()) {
+                        // 73 SEARCHFIX: the composite class#id key — the id rides
+                        // after the first '#'; the legacy bare-id keys (the pre-73
+                        // catalogues) = the whole key
+                        final String postingObjectId = XdStorageStringTermsLeaf.postingId(entry.getKey());
                         final Object document;
                         try {
-                            document = resolveDocument(storage, entry.getKey(), entry.getValue());
+                            document = resolveDocument(storage, postingObjectId, entry.getValue());
                         } catch (final XdStorageException resolutionFailure) {
                             // 67 THE TOLERANT READER: the unloadable-class posting must
                             // not kill the whole search (the narrow-classpath mount hit
                             // this live: the stale postings named a class outside the
                             // runtime's classpath). Skip loudly; fts-rebuild heals.
                             log.warn("FTS posting unresolved: class=" + entry.getValue()
-                                    + " id=" + entry.getKey() + " root=" + key + " — "
+                                    + " id=" + postingObjectId + " root=" + key + " — "
                                     + resolutionFailure.getMessage()
                                     + "; fts-rebuild heals the catalogue");
                             continue;
                         }
                         if (document != null) {
-                            // the collector key = class#id (67: the bare ids collide
-                            // across the classes); the hit id = the bare id
-                            hitsBuilder.addObject(entry.getValue() + "#" + entry.getKey(),
-                                    entry.getKey(), key, document);
+                            // the collector key = the posting key (the composite
+                            // class#id — 73; the legacy bare id = unique per leaf anyway)
+                            hitsBuilder.addObject(entry.getKey(),
+                                    postingObjectId, key, document);
                         } else {
                             // 67: the absent/deleted posting = the LOUD line — the
                             // silent null hid the stale catalogue (the live run: the
@@ -450,7 +468,9 @@ public class XdStorageFullTextSearchManager {
                 for (final String text : textsOf(field.get(oldObject))) {
                     for (final String stem : analyzer.analyze(text)) {
                         final XdStorageStringTermsLeaf leaf = catalogue.getRoot(stem);
-                        if (leaf != null && leaf.removeDocument(objectId)) {
+                        // 73 SEARCHFIX: the composite-key retraction (+ the legacy
+                        // bare-key fallback inside)
+                        if (leaf != null && leaf.removeDocument(entityFqcn, objectId)) {
                             mutated = true;
                         }
                     }
@@ -479,6 +499,9 @@ public class XdStorageFullTextSearchManager {
             return;   // the no-FTS classes: nothing to remove
         }
         final Object objectId = clInfo.getIdField().get(object);
+        // THE ENTITY CLASS (the wrapper-fix, the addDocument contract): the
+        // before-image load carries the generated wrapper class
+        final String entityFqcn = XdStorageObjectUtils.getEntityClass(object.getClass()).getName();
 
         final XdStorageStringTermsCatalogue catalogue = peekCatalogue();
         if (catalogue == null) {
@@ -492,7 +515,9 @@ public class XdStorageFullTextSearchManager {
                 // the walk-only removal by the roots: nothing is created here
                 for (final String stem : analyzer.analyze(text)) {
                     final XdStorageStringTermsLeaf leaf = catalogue.getRoot(stem);
-                    if (leaf != null && leaf.removeDocument(objectId)) {
+                    // 73 SEARCHFIX: the composite-key retraction (+ the legacy
+                    // bare-key fallback inside)
+                    if (leaf != null && leaf.removeDocument(entityFqcn, objectId)) {
                         mutated = true;
                     }
                 }
@@ -547,6 +572,49 @@ public class XdStorageFullTextSearchManager {
         }
     }
 
+    /** 73 SEARCHFIX (the QWEN addendum #16): the postings of the classes that
+     *  RESOLVE on the classpath but carry no {@code @XdStorageFullTextSearchField}
+     *  fields anymore are the stale state — the model moved the searchable text to
+     *  the owner/mirror class and the live base answered the paragraph-class
+     *  search with the shell cards (score=0.0, the words empty). The load-time
+     *  strip drops them once per open, before the catalogue is published; the
+     *  next catalogue save persists the stripped state. The UNRESOLVABLE class
+     *  name is kept (the narrow-classpath mount may index it elsewhere — the
+     *  tolerant reader governs at the query time, fts-rebuild heals those). */
+    private void stripExitedPostings(final XdStorageStringTermsCatalogue catalogue) {
+        final java.util.Set<String> names = new java.util.HashSet<>();
+        for (final XdStorageStringTermsLeaf leaf : catalogue.getRoots().values()) {
+            names.addAll(leaf.getDocuments().values());
+        }
+        for (final String fqcn : names) {
+            final boolean exited;
+            try {
+                final Class<?> cl = Class.forName(fqcn);
+                exited = XdStorageObjectUtils.getClassInfo(cl).getFtsFields().isEmpty();
+            } catch (final Throwable unresolvedOrForeign) {
+                continue;   // keep — the tolerant reader governs at the query time
+            }
+            if (!exited) {
+                continue;
+            }
+            int stripped = 0;
+            for (final XdStorageStringTermsLeaf leaf : catalogue.getRoots().values()) {
+                for (final java.util.Iterator<Map.Entry<String, String>> postings =
+                        leaf.getDocuments().entrySet().iterator(); postings.hasNext(); ) {
+                    if (fqcn.equals(postings.next().getValue())) {
+                        postings.remove();
+                        stripped++;
+                    }
+                }
+            }
+            if (stripped > 0) {
+                log.warn("FTS hygiene: stripped " + stripped + " stale postings of " + fqcn
+                        + " — the class resolves but carries no @XdStorageFullTextSearchField"
+                        + " fields (the searchable text moved to the owner/mirror class)");
+            }
+        }
+    }
+
     /** The read-only catalogue access: the live reference or the load-at-open —
      *  NEVER creates (the status/search probes stay side-effect-free). */
     private XdStorageStringTermsCatalogue peekCatalogue() throws XdStorageException {
@@ -564,6 +632,7 @@ public class XdStorageFullTextSearchManager {
             catalogue = storage.load(XdStorageStringTermsCatalogue.class,
                     XdStorageStringTermsCatalogue.FTS_CATALOGUE_ID);
             if (catalogue != null) {
+                stripExitedPostings(catalogue);
                 catalogueReference.set(catalogue);
             }
             return catalogue;

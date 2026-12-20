@@ -209,6 +209,17 @@
 
 ### Fixed
 
+- **The FTS posting-key collision + the exited-class shells + the multi-word
+  memory search** (2.3.0/73): the catalogue leaf keyed its postings by the
+  BARE id while the id spaces are per-class — the two classes' documents with
+  the equal id silently replaced each other's posting on the shared roots;
+  the postings now key by the composite `class#id` (the write, the reader,
+  both retractions; the legacy bare keys resolve until `fts-rebuild`). The
+  classes that lost their FTS fields (the searchable text moved to the
+  owner/mirror class) no longer answer the shell cards: the load-at-open
+  strips their stale postings and the class-scoped find answers the honest
+  zero. The memory_search multi-word text matches as the word-level AND over
+  the fields (the answer names the mode) — the phrase-shaped zero is gone.
 - **The ID-allocator collision wall** (2.3.0/47): the import-restored bases held
   the ids occupied without the Hi-Lo bookkeeping — the auto-id hit the
   forever-collision; now the counter self-heals (the head-scan, the load-probe,

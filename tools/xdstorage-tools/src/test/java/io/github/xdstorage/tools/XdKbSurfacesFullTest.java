@@ -140,6 +140,30 @@ public class XdKbSurfacesFullTest {
             final Map<String, Object> recent = (Map<String, Object>) XdMemoryOps.recent(
                     s, db.toString(), XdKbOps.DOCS, 5);
             assertEquals(1, ((Number) recent.get("count")).intValue(), "the recent lists the document");
+
+            // 73 SEARCHFIX (the QWEN addendum #18): the multi-word text = the
+            // WORD-LEVEL AND over the concatenated fields. The two words live in
+            // DIFFERENT fields («surf-guide» = the slug, «surface-token» = the
+            // description) — the legacy single-substring match answered 0 here.
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> multi = (Map<String, Object>) XdMemoryOps.search(
+                    s, db.toString(), XdKbOps.DOCS, null, "surface-token surf-guide", null, 10);
+            assertEquals(1, ((Number) multi.get("count")).intValue(),
+                    "the cross-field word-AND finds the document");
+            assertEquals("and-of-words", multi.get("mode"), "the multi-word mode named");
+            // the AND stays honest: a word that no field carries = the honest zero
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> missing = (Map<String, Object>) XdMemoryOps.search(
+                    s, db.toString(), XdKbOps.DOCS, null, "surface-token absent-word", null, 10);
+            assertEquals(0, ((Number) missing.get("count")).intValue(),
+                    "the AND narrowing holds on the missing word");
+            // the single word keeps the substring shape
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> single = (Map<String, Object>) XdMemoryOps.search(
+                    s, db.toString(), XdKbOps.DOCS, null, "surface", null, 10);
+            assertEquals(1, ((Number) single.get("count")).intValue(),
+                    "the single word answers as before");
+            assertEquals("substring", single.get("mode"), "the single-word mode named");
         } finally {
             s.shutdown();
         }

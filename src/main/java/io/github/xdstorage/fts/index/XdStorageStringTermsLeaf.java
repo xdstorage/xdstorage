@@ -23,9 +23,16 @@ public class XdStorageStringTermsLeaf {
      *  the words on the cold path). The mutations run under the manager's lock. */
     private Set<String> words = new HashSet<>();
 
-    /** The postings = objectId → the document class FQCN (the plain String map —
-     *  the cascade-contract compliant; the documents resolve by the MVCC-consistent
-     *  load at the query time). */
+    /** The postings = the COMPOSITE class#id key → the document class FQCN
+     *  (the plain String map — the cascade-contract compliant; the documents
+     *  resolve by the MVCC-consistent load at the query time). 73 SEARCHFIX:
+     *  the key used to be the bare objectId — but the id spaces are PER-CLASS
+     *  (each class's allocator counts from its own zero), so the two classes'
+     *  documents with the equal id collided on the shared root and the second
+     *  posting silently REPLACED the first (the pin: FtsDoc#1 eaten by
+     *  PlainDoc#1 on the same root). The composite key keeps them apart; the
+     *  legacy bare-id keys (the pre-73 catalogues) resolve through the
+     *  contains-# fallback in the reader — fts-rebuild re-keys everything. */
     private Map<String, String> documents = new ConcurrentHashMap<>();
 
     public XdStorageStringTermsLeaf() {
@@ -59,6 +66,20 @@ public class XdStorageStringTermsLeaf {
         this.documents = documents;
     }
 
+    /** 73 SEARCHFIX: the composite posting key — the fqcn cannot contain '#',
+     *  so the first '#' separates the class from the id. */
+    public static String postingKey(final String entityFqcn, final Object objectId) {
+        return entityFqcn + "#" + objectId;
+    }
+
+    /** 73 SEARCHFIX: the document id out of the posting key — the part after
+     *  the first '#'; the legacy bare-id keys (the pre-73 catalogues) = the
+     *  whole key. */
+    public static String postingId(final String key) {
+        final int sep = key.indexOf('#');
+        return sep >= 0 ? key.substring(sep + 1) : key;
+    }
+
     /** The document embed: the forms join the root's vocabulary, the posting lands.
      *  The in-memory mutation; the caller persists the catalogue once per batch.
      *  The fqcn = THE ENTITY class (not the wrapper — the load() before-image
@@ -67,11 +88,21 @@ public class XdStorageStringTermsLeaf {
      *  live-run finding 2026-12-17). */
     public void addDocument(Object objectId, String entityFqcn, Set<String> forms) {
         words.addAll(forms);
-        documents.put(String.valueOf(objectId), entityFqcn);
+        documents.put(postingKey(entityFqcn, objectId), entityFqcn);
     }
 
-    /** The posting removal. Returns true when the posting was removed. */
-    public boolean removeDocument(Object objectId) {
-        return documents.remove(String.valueOf(objectId)) != null;
+    /** The posting removal by the composite key + the legacy fallback: the
+     *  pre-73 catalogues keyed the bare id — the same document's legacy entry
+     *  (the bare key whose value names the same class) retracts too, so the
+     *  upgrade window leaves no double posting behind. Returns true when
+     *  anything was removed. */
+    public boolean removeDocument(String entityFqcn, Object objectId) {
+        boolean removed = documents.remove(postingKey(entityFqcn, objectId)) != null;
+        final String legacyKey = String.valueOf(objectId);
+        if (entityFqcn.equals(documents.get(legacyKey))) {
+            documents.remove(legacyKey);
+            removed = true;
+        }
+        return removed;
     }
 }

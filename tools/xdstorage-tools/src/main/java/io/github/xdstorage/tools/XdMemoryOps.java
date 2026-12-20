@@ -91,15 +91,35 @@ public final class XdMemoryOps {
             final List<Map<String, Object>> records = (List<Map<String, Object>>) dump.get("records");
             candidates = records == null ? new ArrayList<>() : records;
         }
-        final String needle = text == null ? "" : text.toLowerCase(Locale.ROOT);
+        // 73 SEARCHFIX (the QWEN addendum #18): the multi-word text used to match
+        // as ONE substring (the phrase) — «prompt sidebatch» answered 0 while each
+        // word alone found its records. The contract = the WORD-LEVEL AND over the
+        // concatenated fields (a word may land in any of the fields; every word
+        // must appear). The ranked full-body search = /fts (the stems, the BM25).
+        final List<String> needleWords = new ArrayList<>();
+        if (text != null && !text.isBlank()) {
+            for (final String word : text.toLowerCase(Locale.ROOT).trim().split("\\s+")) {
+                if (!word.isBlank()) {
+                    needleWords.add(word);
+                }
+            }
+        }
         final List<Map<String, Object>> hits = new ArrayList<>();
         for (final Map<String, Object> record : candidates) {
-            if (!needle.isEmpty()) {
+            if (!needleWords.isEmpty()) {
                 final StringBuilder haystack = new StringBuilder();
                 for (final String field : fields) {
                     haystack.append(' ').append(record.get(field));
                 }
-                if (!haystack.toString().toLowerCase(Locale.ROOT).contains(needle)) {
+                final String hay = haystack.toString().toLowerCase(Locale.ROOT);
+                boolean allWords = true;
+                for (final String word : needleWords) {
+                    if (!hay.contains(word)) {
+                        allWords = false;
+                        break;
+                    }
+                }
+                if (!allWords) {
                     continue;
                 }
             }
@@ -109,12 +129,13 @@ public final class XdMemoryOps {
         }
         final Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("class", className);
+        answer.put("mode", needleWords.size() > 1 ? "and-of-words" : "substring");
         answer.put("count", hits.size());
         answer.put("records", hits);
         if (hits.isEmpty()) {
             answer.put("hint", "0 hits — start the overview with memory_tags (the tag counts map),"
-                    + " then re-search by one of the tags; a text search over fewer fields"
-                    + " (fields=slug,description) is cheaper and wider");
+                    + " then re-search by one of the tags; the text path matches the words AND"
+                    + " over slug/description/labels only — the bodies live in the ranked /fts");
         }
         return answer;
     }
