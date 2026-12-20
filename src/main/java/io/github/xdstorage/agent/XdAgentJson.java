@@ -315,6 +315,15 @@ public final class XdAgentJson {
                     case '/':
                         out.append('/');
                         break;
+                    // the RFC 8259 §7 short escapes the house writer never emits (it writes the
+                    // control characters as four-hex-digit escapes) but every client's encoder
+                    // does: a form feed in a note body arrives as \f
+                    case 'b':
+                        out.append('\b');
+                        break;
+                    case 'f':
+                        out.append('\f');
+                        break;
                     case 'n':
                         out.append('\n');
                         break;
