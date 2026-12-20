@@ -39,6 +39,10 @@ public class XdStorageObjectFieldInfo {
 
     private String ftsIndexName;
 
+    /** 74 FTSCALE L1: the indexed-prefix limit from
+     *  {@code @XdStorageFullTextSearchField#maxChars()} (0 = the unlimited field). */
+    private int ftsMaxChars;
+
     /**
      * Creates the descriptor (registry-builder step).
      *
@@ -146,6 +150,16 @@ public class XdStorageObjectFieldInfo {
 
     public String getFtsIndexName() {
         return ftsIndexName;
+    }
+
+    /** 74 FTSCALE L1: the indexed-prefix limit (0 = the unlimited field). */
+    public int getFtsMaxChars() {
+        return ftsMaxChars;
+    }
+
+    /** 74 FTSCALE L1: the registry-builder step — the annotation's maxChars. */
+    public void setFtsMaxChars(final int ftsMaxChars) {
+        this.ftsMaxChars = ftsMaxChars;
     }
 
     @Override

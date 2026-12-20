@@ -688,12 +688,19 @@ public final class XdStorageClassMetadataRegistry {
         final boolean isFullTextSearch = field.isAnnotationPresent(XdStorageFullTextSearchField.class)
                 && (fieldClass == String.class
                 || (isCollection && valueClass == String.class));
-        final String ftsIndexName = isFullTextSearch
-                ? field.getAnnotation(XdStorageFullTextSearchField.class).index() : null;
+        final XdStorageFullTextSearchField ftsAnnotation =
+                field.getAnnotation(XdStorageFullTextSearchField.class);
+        final String ftsIndexName = isFullTextSearch ? ftsAnnotation.index() : null;
 
-        return new XdStorageObjectFieldInfo(
+        final XdStorageObjectFieldInfo info = new XdStorageObjectFieldInfo(
                 fieldClass, isArray, isCollection, isMap, mapKeyClass, valueClass, isFullTextSearch, ftsIndexName
         );
+        // 74 FTSCALE L1: the indexed-prefix limit rides to the manager with the
+        // field metadata
+        if (isFullTextSearch) {
+            info.setFtsMaxChars(ftsAnnotation.maxChars());
+        }
+        return info;
     }
 
     /** 47 FTS: the annotated field shapes must be the String or the String-element

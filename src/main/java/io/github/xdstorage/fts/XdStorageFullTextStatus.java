@@ -18,6 +18,10 @@ public final class XdStorageFullTextStatus {
     private final List<String> fields;
     private final int documentCount;
 
+    /** 74 FTSCALE L1: the indexed-prefix limits (the field name → maxChars) —
+     *  empty when every FTS field of the class is unlimited. */
+    private java.util.Map<String, Integer> truncatedFields = java.util.Collections.emptyMap();
+
     public XdStorageFullTextStatus(final String className, final State state,
             final List<String> fields, final int documentCount) {
         this.className = className;
@@ -42,6 +46,18 @@ public final class XdStorageFullTextStatus {
     /** The DISTINCT documents of THIS class currently indexed (0 = MISSING). */
     public int getDocumentCount() {
         return documentCount;
+    }
+
+    /** 74 FTSCALE L1: the indexed-prefix limits (the field name → maxChars);
+     *  empty = every field unlimited. */
+    public java.util.Map<String, Integer> getTruncatedFields() {
+        return truncatedFields;
+    }
+
+    /** 74 FTSCALE L1: the status-builder step. */
+    public void setTruncatedFields(final java.util.Map<String, Integer> truncatedFields) {
+        this.truncatedFields = truncatedFields == null
+                ? java.util.Collections.emptyMap() : java.util.Collections.unmodifiableMap(truncatedFields);
     }
 
     @Override

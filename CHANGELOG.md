@@ -2,6 +2,17 @@
 
 ### Added
 
+- **The FTS write-cost ladder (2.3.0/74, from the first real external user's
+  report)**: the batch amortization — the catalogue persists through the
+  caller's transaction, so N FTS saves in ONE transaction write it ONCE at the
+  commit (the measured ~8× on the batched import; the pin holds the
+  completeness and the rollback-clean contracts); the indexed-prefix policy —
+  `@XdStorageFullTextSearchField(maxChars=N)` indexes only the field's first N
+  characters for the long-body classes, `fullTextStatus` names the truncated
+  fields and the hits mark `indexedPartial=true` when the document text
+  exceeded the prefix. The catalogue-scaling design round (the delta segment)
+  = the follow-up.
+
 - **The full-text search engine (2.3.0/47, 55)**: the word-family search over the
   human-readable records — the root catalogue («пословесно»: the root → the
   cognate forms) with rebuildable postings derived from the records themselves;

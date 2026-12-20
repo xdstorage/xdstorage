@@ -166,6 +166,10 @@ public final class XdAgentAccess {
                     h.put("score", Double.valueOf(hit.getScore()));
                     h.put("fuzzy", Boolean.valueOf(hit.isFuzzy()));
                     h.put("field", hit.getField());
+                    // 74 FTSCALE L1: the honest partial-index marker — the doc's
+                    // text exceeded its maxChars prefix (the mid-body matches may
+                    // be missing; load the document for the full text)
+                    h.put("indexedPartial", Boolean.valueOf(hit.isIndexedPartial()));
                     out.add(h);
                 }
                 final Map<String, Object> answer = new HashMap<>();
@@ -216,6 +220,11 @@ public final class XdAgentAccess {
             answer.put("state", status.getState().name());
             answer.put("fields", status.getFields());
             answer.put("documentCount", Integer.valueOf(status.getDocumentCount()));
+            // 74 FTSCALE L1: the indexed-prefix limits (the field → maxChars) —
+            // the model author sees the truncation config; empty = all unlimited
+            if (!status.getTruncatedFields().isEmpty()) {
+                answer.put("maxChars", status.getTruncatedFields());
+            }
             if (status.getState() == io.github.xdstorage.fts.XdStorageFullTextStatus.State.MISSING
                     && status.getFields().isEmpty()) {
                 answer.put("hint", "the class carries no @XdStorageFullTextSearchField fields —"

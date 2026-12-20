@@ -337,6 +337,21 @@ storage.load(Planet.class, item -> true);
   to that index; `null`/blank = all the indexes (the legacy behavior); an unknown
   name answers empty. Query-time filter over the resolved documents — no
   catalogue-format change, no rebuild.
+- **The indexed-prefix limit (74 FTSCALE, 2.3.0)**: `maxChars = N` on the
+  annotation indexes only the field's FIRST N characters (cut back to the last
+  whitespace; the default 0 = the whole text). WHY: the catalogue write cost
+  scales with the indexed text — a note-shaped body of hundreds of thousands of
+  chars taxes every write; the prefix keeps the head-of-note vocabulary at a
+  fraction of the cost (the real user's measured trade: the ~15% prefix ≈ the
+  same first-place search quality). THE HONESTY: `fullTextStatus` names the
+  truncated fields with their limits; a hit whose document text exceeded the
+  prefix carries `indexedPartial = true` — the mid-body matches may be missing,
+  load the document for the full text.
+- **The write cost and the batches (74 FTSCALE)**: the catalogue persists through
+  the caller's transaction — N saves in ONE transaction write it ONCE at the
+  commit; N transactions write it N times. The bulk import batches its saves
+  (`import-data --batch=N`, the sidecar batch write); a per-record-transaction
+  importer pays the full catalogue per record.
 - **The hit = THE KNOWLEDGE CARD (v3)**: `objectId`, `title` (the slug), `wordCounts`
   (the matched word forms with the per-document counts), `tags`, `sentences` (the
   matched-form quotes, the cap 5). **The body never rides the answer** — the card =

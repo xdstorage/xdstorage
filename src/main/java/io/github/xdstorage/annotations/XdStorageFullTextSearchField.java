@@ -19,4 +19,17 @@ public @interface XdStorageFullTextSearchField {
      *  annotation is usable bare — the revealer test caught the missing default
      *  (the annotation was unusable without the explicit index). */
     String index() default "";
+
+    /** 74 FTSCALE L1: the indexed-prefix limit — only the FIRST {@code maxChars}
+     *  characters of the field's text join the index (cut back to the last
+     *  whitespace so no half-word stem pollutes the roots). The default 0 = the
+     *  unlimited field (the whole text indexed). WHY: the catalogue write cost
+     *  scales with the indexed text — a note-shaped body of millions of chars
+     *  taxes every write; the prefix keeps the head-of-note vocabulary (the real
+     *  user's measured trade: the 15% prefix ≈ the same first-place search
+     *  quality). The honesty: {@code fullTextStatus} names the truncated fields,
+     *  a hit resolved from a document whose text exceeded the prefix carries
+     *  {@code indexedPartial=true} (the mid-body matches may be missing — load
+     *  the document for the full text). */
+    int maxChars() default 0;
 }

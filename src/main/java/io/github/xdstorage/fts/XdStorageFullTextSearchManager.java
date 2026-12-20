@@ -205,6 +205,29 @@ public class XdStorageFullTextSearchManager {
             for (final XdStorageStringTermsHit hit : hits) {
                 enrichCard(hit, hit.getObject(), matchedForms);
                 enrichPhase2(hit, catalogue, matchedForms);
+                // 74 FTSCALE L1: the honest partial-index marker — the document's
+                // FTS field carries a maxChars limit and the FULL text exceeded it
+                try {
+                    boolean partial = false;
+                    for (final XdStorageObjectField field : XdStorageObjectUtils
+                            .getClassInfo(hit.getObject().getClass()).getFtsFields().values()) {
+                        final int maxChars = field.getFieldInfo().getFtsMaxChars();
+                        if (maxChars > 0) {
+                            for (final String text : textsOf(field.get(hit.getObject()))) {
+                                if (text.length() > maxChars) {
+                                    partial = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (partial) {
+                            break;
+                        }
+                    }
+                    hit.setIndexedPartial(partial);
+                } catch (final Throwable probeFailure) {
+                    // the marker is the honesty garnish, never a search killer
+                }
                 boolean anyFuzzy = false;
                 for (final String w : hit.getWords()) {
                     if (Boolean.TRUE.equals(stemFuzzy.get(w))) {
@@ -427,10 +450,13 @@ public class XdStorageFullTextSearchManager {
         boolean mutated = false;
         for (final XdStorageObjectField field : clInfo.getFtsFields().values()) {
             // the String field or the String collection (the tags) — per-element
+            final int maxChars = field.getFieldInfo().getFtsMaxChars();
             for (final String text : textsOf(field.get(object))) {
+                // 74 FTSCALE L1: the indexed-prefix limit (0 = the unlimited)
+                final String limited = limitText(text, maxChars);
                 // v2.1: the in-memory batch mutation; ONE catalogue persist per record
                 for (final Map.Entry<String, java.util.Set<String>> root
-                        : analyzer.analyzeByRoot(text).entrySet()) {
+                        : analyzer.analyzeByRoot(limited).entrySet()) {
                     final XdStorageStringTermsLeaf leaf = catalogue.getOrCreateRoot(root.getKey());
                     leaf.addDocument(objectId, entityFqcn, root.getValue());
                     mutated = true;
@@ -440,6 +466,21 @@ public class XdStorageFullTextSearchManager {
         if (mutated) {
             storage.update(catalogue);   // the single document write (the leaves inside)
         }
+    }
+
+    /** 74 FTSCALE L1: the indexed-prefix limit — the first maxChars chars, cut
+     *  back to the last whitespace so no half-word stem pollutes the roots;
+     *  maxChars <= 0 or the shorter text = unchanged. */
+    private static String limitText(final String text, final int maxChars) {
+        if (maxChars <= 0 || text.length() <= maxChars) {
+            return text;
+        }
+        String cut = text.substring(0, maxChars);
+        final int lastSpace = cut.lastIndexOf(' ');
+        if (lastSpace > maxChars / 2) {
+            cut = cut.substring(0, lastSpace);
+        }
+        return cut;
     }
 
     /** THE ATOMIC RE-INDEX (v2.1.1, the live-run fix 2026-12-17): the old
@@ -462,11 +503,14 @@ public class XdStorageFullTextSearchManager {
             return;
         }
         boolean mutated = false;
-        // the old roots out (the walk-only retraction)
+        // the old roots out (the walk-only retraction) — the SAME prefix limit as
+        // the embed computed (74 L1: the symmetric root sets)
         if (oldObject != null) {
             for (final XdStorageObjectField field : clInfo.getFtsFields().values()) {
+                final int maxChars = field.getFieldInfo().getFtsMaxChars();
                 for (final String text : textsOf(field.get(oldObject))) {
-                    for (final String stem : analyzer.analyze(text)) {
+                    final String limited = limitText(text, maxChars);
+                    for (final String stem : analyzer.analyze(limited)) {
                         final XdStorageStringTermsLeaf leaf = catalogue.getRoot(stem);
                         // 73 SEARCHFIX: the composite-key retraction (+ the legacy
                         // bare-key fallback inside)
@@ -479,9 +523,11 @@ public class XdStorageFullTextSearchManager {
         }
         // the new roots in
         for (final XdStorageObjectField field : clInfo.getFtsFields().values()) {
+            final int maxChars = field.getFieldInfo().getFtsMaxChars();
             for (final String text : textsOf(field.get(newObject))) {
+                final String limited = limitText(text, maxChars);
                 for (final Map.Entry<String, java.util.Set<String>> root
-                        : analyzer.analyzeByRoot(text).entrySet()) {
+                        : analyzer.analyzeByRoot(limited).entrySet()) {
                     final XdStorageStringTermsLeaf leaf = catalogue.getOrCreateRoot(root.getKey());
                     leaf.addDocument(objectId, entityFqcn, root.getValue());
                     mutated = true;
@@ -511,9 +557,11 @@ public class XdStorageFullTextSearchManager {
         final XdStorageFullTextAnalyzer analyzer = XdStorageFullTextAnalyzer.getInstance();
         boolean mutated = false;
         for (final XdStorageObjectField field : clInfo.getFtsFields().values()) {
+            final int maxChars = field.getFieldInfo().getFtsMaxChars();
             for (final String text : textsOf(field.get(object))) {
                 // the walk-only removal by the roots: nothing is created here
-                for (final String stem : analyzer.analyze(text)) {
+                // (74 L1: the same prefix limit as the embed — the symmetric roots)
+                for (final String stem : analyzer.analyze(limitText(text, maxChars))) {
                     final XdStorageStringTermsLeaf leaf = catalogue.getRoot(stem);
                     // 73 SEARCHFIX: the composite-key retraction (+ the legacy
                     // bare-key fallback inside)
@@ -687,12 +735,24 @@ public class XdStorageFullTextSearchManager {
                 storage.rollbackTransaction(probeTx);
             }
         }
-        if (fields.isEmpty() || catalogue == null) {
-            return new XdStorageFullTextStatus(clazz.getName(),
-                    XdStorageFullTextStatus.State.MISSING, fields, 0);
+        // 74 FTSCALE L1: the indexed-prefix limits named honestly
+        final java.util.Map<String, Integer> truncated = new java.util.LinkedHashMap<>();
+        for (final XdStorageObjectField field : clInfo.getFtsFields().values()) {
+            final int maxChars = field.getFieldInfo().getFtsMaxChars();
+            if (maxChars > 0) {
+                truncated.put(field.getName(), Integer.valueOf(maxChars));
+            }
         }
-        return new XdStorageFullTextStatus(clazz.getName(),
-                XdStorageFullTextStatus.State.BUILT, fields, documents);
+        final XdStorageFullTextStatus status;
+        if (fields.isEmpty() || catalogue == null) {
+            status = new XdStorageFullTextStatus(clazz.getName(),
+                    XdStorageFullTextStatus.State.MISSING, fields, 0);
+        } else {
+            status = new XdStorageFullTextStatus(clazz.getName(),
+                    XdStorageFullTextStatus.State.BUILT, fields, documents);
+        }
+        status.setTruncatedFields(truncated);
+        return status;
     }
 
     private int countClassDocuments(final XdStorageStringTermsCatalogue catalogue,

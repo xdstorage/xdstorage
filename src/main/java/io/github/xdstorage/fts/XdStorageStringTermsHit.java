@@ -27,6 +27,10 @@ public final class XdStorageStringTermsHit {
     private boolean fuzzy;
     /** phase-2: THE FIELD where the match landed (the best-field by the counts). */
     private String field;
+    /** 74 FTSCALE L1: true when THIS document's FTS field carries an indexed-prefix
+     *  limit (maxChars) and the full text EXCEEDED it — the mid-body matches may be
+     *  missing from the index; load the document for the full text. */
+    private boolean indexedPartial;
     /** THE FTS INDEX SCOPE (2026-12-18): the FTS fields of THIS document where ANY
      *  matched form occurs — the carrier for the find(cl, indexName, ...) filter. */
     private Set<String> matchedFields = new LinkedHashSet<>();
@@ -98,6 +102,15 @@ public final class XdStorageStringTermsHit {
 
     public void setFuzzy(boolean fuzzy) {
         this.fuzzy = fuzzy;
+    }
+
+    /** 74 FTSCALE L1: the honest partial-index marker (see the field javadoc). */
+    public boolean isIndexedPartial() {
+        return indexedPartial;
+    }
+
+    public void setIndexedPartial(boolean indexedPartial) {
+        this.indexedPartial = indexedPartial;
     }
 
     public String getField() {

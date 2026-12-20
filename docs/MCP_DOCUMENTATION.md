@@ -106,6 +106,16 @@ covers the description/labels (the scalars) |
   (`xdmcp.sh` assembles the classpath and defaults the write relay to the
   seat-holder — no environment setup; a different seat-holder = set
   `MCP_WRITE_URL`.)
+- **The one-jar launch (the scripts are bash-only — the `:` classpath
+  separator breaks Windows)**: the tools jar needs no script and no extra
+  classpath entries for the KB model —
+
+      java -cp xdstorage-tools-2.3.0.jar io.github.xdstorage.tools.XdToolsCli mcp <base-folder>
+
+  The verified real-user shape (2026-12-21: Windows 11, JDK 17, a 219-note KB
+  — the start 0.2 s, the first search ~1.5 s, the session ~380 MB). Drop
+  `--write` for the read-only server (the 13 read tools; the writes = a
+  separate seat-holder sidecar).
 - The MCP over SSE / Streamable HTTP (the browser clients): the bridge
 
       xdstorage mcp <base-folder> --write
