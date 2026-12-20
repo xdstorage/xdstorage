@@ -164,3 +164,36 @@ the gate ×3 = 2247/0/0 ×3 twice. The sections below = the 2.1.0-era record.
 - **The RC protocol** (after 44): the full suite ×3, kill-9/torn-journal recovery,
   JMH vs the refreshed baseline, the fresh-clone + the 2.0.0-upgrade walkthrough →
   tag `v2.1.0`.
+
+## 7. The engine contracts (the 2026-12-20 rounds — DBDIFF 15, TOOLSERG 11, DESCRIBE 65)
+
+- **The wrapper resolution rules** (the 55-site audit verdict): the CLASS-level
+  `XdStorageObjectUtils.getEntityClass(Class)` is COLD-SAFE (the interface strip — the
+  generated wrappers implement `IXdStorageSimpleWrapper`/`IdObservable`,
+  `getSuperclass()` = the entity). `getWrappedClass(Class)` = the per-JVM cache lookup →
+  **null on a cold miss** — legitimate only behind the pre-generated-Unmodifiable guard.
+  The FIELD/annotation reads must go through the UNWRAPPED object
+  (`getWrappedObjectOrSameObject`) — the wrappers carry none.
+- **The derived-class registry**: `XdStorageModelDescriptor.isMachinery(Class|String)` —
+  the engine-owned machinery packages (btree/index/structure/serialization/idgeneration/
+  resource/**fts**). A new engine subsystem that stores records = ADD ITS PACKAGE THERE;
+  the model generation excludes them, describe() marks every row `machinery:`,
+  the whole-base tools key on the registry (no package-prefix hardcodes in the consumers).
+- **The same folder = ONE SEAT per JVM**: the second `newOrGetFileStorage` on the same
+  folder is refused — the tools that diff/compare X X must open one storage for both
+  sides. Across processes the lock holds too; the reads go through the sidecar routes.
+- **The diff-by-id fixtures**: B = the byte-copy of A + the engine mutations
+  (delete/update/save on the copy). An independent seed mismatches every auto-id and
+  fakes ~rows instead of +/−. The fixture ids must not overlap the already-created
+  records (the dense-range save refuses loudly).
+- **THE STALE-JAR LIVE HIT**: rebuilding the jar under a running sidecar kills the
+  lazily-loaded code paths SILENTLY (the connection closes without any response —
+  no HTTP status, no error body). The fix = the guard's doctrine: the graceful restart
+  (SIGTERM → the launcher → /health). Never believe a route-dead signal before checking
+  the jar-vs-process clock.
+- **The cold-open pins**: any pin that claims the wrapper behavior must exercise the
+  REOPEN cycle (close → open again) — the warm same-JVM path masks the wrapper identity
+  (the FTS-58 + the DESCRIBE-65 lesson, confirmed twice).
+- **describe()/the model generation**: the fresh base carries NO machinery rows; the
+  legacy MODEL.yaml files self-heal at the open-time refresh; the read-side marks
+  `machinery:` per row so the legacy bases read without breaking.

@@ -163,3 +163,24 @@ The tx-free lazy NPE (Q9), the undeclared-index silent empty (F-B), the
 multi-index limit (Q1/Q2), no unique-index flag (Q10), no IS NULL criterion
 (Q3), the enum ranges refused (2.3.0/01). The details + the statuses:
 `docs/tasks/2.3.0/12-app-developer-asks.md`.
+
+## The JRE guarantee for the apps built on the engine (2026-12-20, task 66)
+
+An application artifact runs on a bare JRE (no javac, no `./gencode`) when the wrappers
+generate at BUILD time. The three steps (verified end-to-end on the 2.3.0 tree:
+42 wrappers inside the consumer jar, a 65 MB jlink image, the demo OK from a read-only
+working directory and a read-only root):
+
+1. `xdstorage-codegen-maven-plugin` (`generate-wrappers`, process-classes) — the version =
+   the engine's version; it scans the app's classes AND the compile classpath. Gradle =
+   the CLI: `java -jar xdstorage-tools-<ver>.jar generate-wrappers --release 8 --output
+   <classes> <classes> <jars...>`.
+2. The runtime without `jdk.compiler`: a vendor JRE or the jlink image
+   (`java.base,java.logging,java.management,java.naming,java.transaction.xa,java.xml,java.sql,jdk.unsupported`
+   + whatever your backend needs).
+3. Plain `java -cp` — the working directory may be read-only; the missing-wrapper refusal
+   on a JRE names the fix in its message.
+
+The verification vehicle to reuse: `examples/quickstart/run-on-jre.sh` (build → jlink →
+the read-only runs). The details: docs/EMBEDDING.md § Running on a JRE; the operator
+recipe: docs/DEPLOYMENT.md § 2.1.

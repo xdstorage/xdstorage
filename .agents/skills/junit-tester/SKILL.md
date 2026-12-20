@@ -339,3 +339,25 @@ Each run must show `Tests run: N, Failures: 0, Errors: 0` and `BUILD SUCCESS`.
 The 8 skipped tests are **expected** (documented disabled tests) — they must be
 listed as skipped, not failed. If any test fails that is NOT in the disabled list,
 that is a release-blocker.
+
+## 8. The pin recipes (the 2026-12-20 rounds)
+
+- **The capture() discipline** (the CLI pins): the stdout/stderr capture buffers must
+  RESET per run — the streams accumulate and the second run's stream-contract assert
+  sees the first run's output (the false red that looks like a code bug).
+- **The compact-first rule** (the inspect pins): a freshly seeded base inspects with the
+  ORPHANED-JOURNAL WARNINGS (the honest un-checkpointed shape) — run the `compact` verb
+  before asserting the clean verdict/exit.
+- **The search-index fixture**: `@XdStorageObjectSearchIndex` is CLASS-level with a
+  REQUIRED `indexName` + `indexFieldNames` (the first field = the primary). The criteria
+  `load(cl, indexName, query, tx)` needs that index; the FTS annotation alone gives none.
+- **`executeStructureUpdate` needs its OWN active transaction** (after the data tx
+  commits — open a new tx for the structure call).
+- **The seed ids**: the dense fixture ids must not overlap the already-created records —
+  the direct save refuses loudly; the shim verbs (taskAdd) cover the retry, the raw loop
+  does not.
+- **The two-assertions-per-fixture habit** from the diff pins: the positive shape (the
+  categories land) AND the negative (the duplicate-slug veto) — one fixture, both edges.
+- **The docs-contract tests share one slug rule** — if you write a link/anchor lint, copy
+  the existing contract test's slug function verbatim (see the tech-writer skill § the
+  slug rule) — two implementations of "GitHub anchors" WILL diverge.

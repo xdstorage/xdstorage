@@ -82,3 +82,35 @@ fixes + the features + the numbers + the guide pointers — it is the release's
 voice); the recommendations rewritten from the fresh sweep if the tuning data
 moved (every recommendation cites its sweep cell); the writer-pass tasks closed
 with the statuses flipped.
+
+## 7. The new recipes (the 2026-12-20 writer passes — 56/57/66)
+
+- **The fate table**: every drift-list line ends with its fate — FIXED / VERIFIED-AS-CURRENT /
+  VERIFIED-N/A / FILED — committed WITH the pass. A verified line names the evidence
+  (the grep, the file:line), not the session's word.
+- **DOCSLINT** (the lint test as the deliverable — `XdStorageDocsLintTest`): the docs
+  invariants as a gate — (a) the internal links resolve (the file + the heading anchor),
+  (b) the perf-number budget per reader doc (the exact-match allowance list in the test;
+  the numbers' home = BENCHMARKS/DECISION-GUIDE), (c) the self-assessment-word budget
+  («honest» 88→2; keep the operative uses). Red = the drift came back; fix the doc, not
+  the budget.
+- **THE SLUG RULE (the CI catch)**: the doc-lint's heading→anchor slugger MUST copy the
+  existing docs-contract test's rules VERBATIM. The GitHub rule maps EACH whitespace char
+  to one hyphen — the em-dash headings legitimately yield the double-dash anchors
+  («Design point — the N=50k» → `design-point--the-n50k`). A collapsing slugger (`\s+`)
+  flags CORRECT links and the "fixes" break the contract test.
+- **The Keep-a-Changelog restructure**: split the file into release blocks by ALL `## [`
+  headings (never by the "expected next release" — the releases can sit out of order!),
+  date-sort, merge the duplicate `###` sections within one release; verify the integrity
+  bullet-for-bullet (Counter over the `- **` lines, lost must be empty).
+- **The honest purge mechanics**: the headings first (the self-assessment titles), then
+  the formula sweeps (`the honest X` → `the X`, ` honestly` → dropped) — keep the
+  operative uses (the writer-rules text where the word IS the subject). The anchor links
+  referencing a purged heading (e.g. `#the-sweet-spot-honestniche`) stay frozen.
+- **The validate-phase trap (hit twice)**: a too-long line (>120) in a NEW test fails
+  checkstyle at validate → the compile silently dies → surefire runs the STALE class →
+  you debug old code. After any compile-fail, force `mvn test-compile` clean before
+  believing a result.
+- **The number-strip recipe** (the one-number rule): the GUIDE/EMBEDDING perf figures →
+  the qualitative sentence + `Numbers: BENCHMARKS § <section>`; the config knob RANGES
+  stay (they are the contract, not the measurements). Every strip cites the destination.
