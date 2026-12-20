@@ -180,12 +180,7 @@ history. On the dead tools: wait ~60s, reconnect, retry — the base itself surv
 (the journals + the self-recovery; the write in flight = cut as a crash cuts it, one
 WARN names it).
 
-**Which class under which search**: the documents («the experience/the guide/the
-note») → `DocumentEntry` — its `searchText` mirror covers THE PARAGRAPH BODIES too;
-the tasks → `TaskEntry` (`title/labels/searchText`); the paragraphs are NOT indexed
-separately (the search pointer = the owner class). The empty answer = try the other
-class (or the class-less fulltext through the sidecar `/fts`), not «the base has no
-such thing».
+signal: the launcher writes `/tmp/xdstore-stack-state` (`RESTARTING …` at the run's
 
 ## 7. The limitations
 
