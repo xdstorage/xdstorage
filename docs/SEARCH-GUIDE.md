@@ -5,14 +5,14 @@
 - [1. The mental model](#1-the-mental-model)
 - [2. The plumbing every example uses](#2-the-plumbing-every-example-uses)
 - [3. The query reference](#3-the-query-reference)
-- [4. The type × criteria matrix — what each answer means](#4-the-type-criteria-matrix-what-each-answer-means)
+- [4. The type × criteria matrix — what each answer means](#4-the-type--criteria-matrix--what-each-answer-means)
 - [5. Searching through children](#5-searching-through-children)
-- [6. The enum semantics — read this before indexing an enum](#6-the-enum-semantics-read-this-before-indexing-an-enum)
+- [6. The enum semantics — read this before indexing an enum](#6-the-enum-semantics--read-this-before-indexing-an-enum)
 - [7. Null values](#7-null-values)
-- [8. The MVCC posture — what a concurrent find may include](#8-the-mvcc-posture-what-a-concurrent-find-may-include)
+- [8. The MVCC posture — what a concurrent find may include](#8-the-mvcc-posture--what-a-concurrent-find-may-include)
 - [9. The lifecycle recipes](#9-the-lifecycle-recipes)
-- [10. The worked example — the task manager, end to end](#10-the-worked-example-the-task-manager-end-to-end)
-- [11. The sources — every claim's pin](#11-the-sources-every-claims-pin)
+- [10. The worked example — the task manager, end to end](#10-the-worked-example--the-task-manager-end-to-end)
+- [11. The sources — every claim's pin](#11-the-sources--every-claims-pin)
 
 
 How to **search** an XdStorage folder: declare an index, query it correctly, and know

@@ -906,7 +906,7 @@ try {
 #### The command-line tools — `schema-diff` and `migrate`
 
 XdStorage ships two tools for the operator side of this section
-([EMBEDDING § Schema migration](EMBEDDING.md#schema-migration-the-schema-diff-and-migrate-tools-task-17)):
+([EMBEDDING § Schema migration](EMBEDDING.md#schema-migration--the-schema-diff-and-migrate-tools-task-17)):
 
 ```bash
 # what two folders store for their classes — or a folder and the live classes

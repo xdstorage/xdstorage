@@ -11,7 +11,7 @@
 - [Files and durability](#files-and-durability)
 - [Observability](#observability)
 - [Configuration recap](#configuration-recap)
-- [Compatibility & support statement](#compatibility-support-statement)
+- [Compatibility & support statement](#compatibility--support-statement)
 - [Tooling (2.2.0, the consolidated CLI)](#tooling-220-the-consolidated-cli)
 
 

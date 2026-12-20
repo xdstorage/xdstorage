@@ -61,7 +61,7 @@ public class XdStorageDocsLintTest {
         m.put("docs/GUIDE.md", new HashSet<>(Arrays.asList(
                 "16 MB", "1 MB", "10 KB")));                        // the fragment-size guidance ranges
         m.put("docs/EMBEDDING.md", new HashSet<>(Arrays.asList(
-                "16MB")));                                          // the config default, not a perf claim
+                "16MB", "65 MB")));   // the config default + the verification stamp, not perf claims
         return m;
     }
 
@@ -69,11 +69,13 @@ public class XdStorageDocsLintTest {
         return new String(Files.readAllBytes(ROOT.resolve(rel)), StandardCharsets.UTF_8);
     }
 
-    /** The GitHub-flavored heading slug. */
+    /** The GitHub-flavored heading slug — THE SAME RULES as
+     *  XdStorageAdoptionDocsContractTest.headingSlugs (lowercase, the punctuation
+     *  dropped, each whitespace char becomes one hyphen; the runs are NOT collapsed). */
     static String slug(final String heading) {
         String a = heading.trim().toLowerCase(Locale.ROOT);
-        a = a.replaceAll("[^\\p{L}\\p{N}\\s_-]", "");
-        a = a.replaceAll("\\s+", "-");
+        a = a.replaceAll("[^\\p{L}\\p{N}\\s-]", "");
+        a = a.replaceAll("\\s", "-");
         return a;
     }
 
