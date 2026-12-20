@@ -336,6 +336,16 @@ public final class XdSidecar {
                 } else {
                     reply = XdAgentStore.toJson(XdAgentAccess.fullTextStatus(storage, folder, className));
                 }
+            } else if ("/list".equals(path)) {
+                // QWENFIXES #10/A: the small-class list — all the records of a
+                // reference class (ProjectEntry, SkillEntry), no pagination.
+                final String className = params.get("class");
+                if (className == null) {
+                    status = 400;
+                    reply = error("/list needs class (for the big classes use /range)");
+                } else {
+                    reply = XdAgentStore.toJson(XdAgentAccess.listClass(storage, folder, className, 500));
+                }
             } else if ("/read".equals(path)) {
                 // MEMORY-MCP: the direct id read — no slug lookup, no export scan.
                 final String className = params.get("class");
@@ -348,8 +358,16 @@ public final class XdSidecar {
                         reply = XdAgentStore.toJson(XdMemoryOps.readById(storage, folder, className,
                                 Long.parseLong(id.trim())));
                     } catch (final NumberFormatException badId) {
-                        status = 400;
-                        reply = error("the 'id' must be a number, got: " + id);
+                        // QWENFIXES #10: the STRING ids are legitimate (ProjectEntry
+                        // "common") — fall through to the string-equality read
+                        try {
+                            reply = XdAgentStore.toJson(XdMemoryOps.readById(storage, folder,
+                                    className, id.trim()));
+                        } catch (final Exception stringReadFailure) {
+                            status = 400;
+                            reply = error("the read failed for id '" + id + "': "
+                                    + stringReadFailure.getMessage());
+                        }
                     }
                 }
             } else if ("/document".equals(path) && !"POST".equals(method)) {

@@ -123,9 +123,18 @@ public final class XdMemoryOps {
      *  The miss carries the {@code memory_search} recommendation. */
     public static Map<String, Object> readById(final IXdFileStorage storage, final String folder,
                                                final String className, final long id) throws Exception {
+        return readById(storage, folder, className, String.valueOf(id));
+    }
+
+    /** QWENFIXES #10 (69 COMMONPROJECT): the STRING-id form — the reference classes
+     *  (ProjectEntry "common", SkillEntry slugs-as-ids) were unreadable: the numeric
+     *  parse refused before the lookup. The match = the string-equality on the
+     *  rendered id (the numeric records compare equal through their string form). */
+    public static Map<String, Object> readById(final IXdFileStorage storage, final String folder,
+                                               final String className, final String id) throws Exception {
         for (final Map<String, Object> record : exportRecords(storage, folder, className)) {
             final Object recordId = record.get("id");
-            if (recordId instanceof Number && ((Number) recordId).longValue() == id) {
+            if (recordId != null && String.valueOf(recordId).equals(id)) {
                 final Map<String, Object> answer = new LinkedHashMap<>();
                 answer.put("found", Boolean.TRUE);
                 answer.put("record", record);

@@ -216,6 +216,11 @@ public final class XdMcp {
             // MEMORY-MCP: NO storage_export on the agent surface — the full-class dump
             // floods the context; the memory_* family + storage_query serve the
             // questions with the small answers.
+            tools.add(tool("storage_list", "ALL the records of a SMALL reference class"
+                    + " (ProjectEntry, SkillEntry — the units of records), the shallow maps,"
+                    + " no pagination; the cap 500 = truncated+hint for the big classes"
+                    + " (those go through storage_query/storage_fulltext_search)",
+                    new String[] {"class"}, new String[] {"class"}));
             tools.add(tool("storage_health", "the open state: the folder, the version, the write mode", null));
             // MEMORY-MCP: the knowledge-read family — ALWAYS present (the reads serve
             // over the mount; the write stays the gated surface). The descriptions
@@ -437,6 +442,9 @@ public final class XdMcp {
                     break;
                 case "storage_inspect":
                     answer = XdAgentStore.inspect(java.nio.file.Paths.get(folder));
+                    break;
+                case "storage_list":
+                    answer = XdAgentAccess.listClass(storage, folder, require(arguments, "class"), 500);
                     break;
                 case "storage_health":
                     answer = new HashMap<>();

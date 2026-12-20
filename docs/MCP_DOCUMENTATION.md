@@ -323,6 +323,9 @@ family only (the deliberate gate).
 
 ### `instructions` и `required` — что ещё видит агент (2026-12-20)
 
+- **`storage_list {class}`** (QWENFIXES #10/A): все записи мелкого справочного класса
+  (ProjectEntry, SkillEntry) shallow-картами, cap 500 = truncated+hint. Решает «ProjectEntry
+  common не находится» — строковые id теперь читает и `/read` (fallback после числового).
 - **`initialize` несёт `instructions`** — ориентацию, которую MCP-клиент показывает
   модели: цикл работы (memory_tags → memory_search/storage_fulltext_search →
   memory_read), указатель на плейбук самой базы (`memory_read {slug:"kb-playbook"}`

@@ -131,6 +131,7 @@ later commits become visible at the next mount.
 | `POST /document` *(gated)* | `{"slug", "description?", "body?", "tags?"(csv), "author?"}` | creates the document in the `common` project: the body = paragraphs[0], the FTS embeds automatically; the duplicate slug = the loud unique veto; the first write creates the common project |
 | `POST /link` *(gated)* | `{"from", "to", "to_kind"?, "kind"?, "note"?}` | saves ONE graph edge (TaskLinkEntry); the defaults `DOC` + `RELATES_TO`; the identity = the from/to pair; the backlinks = `/query?class=TaskLinkEntry&index=by_to&value=…` |
 | `POST /acceptance` *(gated)* | `{"op":"add", "slug", "criteria"}` или `{"op":"toggle", "slug", "index", "done"}` | the task's acceptance checklist as data (the add appends, the toggle flips one) — the answer echoes the whole checklist |
+| `GET /list?class=C` | `class` | ALL the records of a SMALL reference class (ProjectEntry, SkillEntry), the shallow maps, no pagination; the cap 500 = truncated+hint (the big classes → /search or /range). QWENFIXES #10: ProjectEntry «common» is finally listable |
 | `GET /read?class=C&id=N` | | `{found, record}` or `{found:false, hint}` — the direct id read, no slug lookup, no export scan |
 | `GET /range?class=C&from_id=A&to_id=B&limit=N` | | `{class, from_id, to_id, count, records}` — the id window, the overview slice |
 | `GET /recent?class=C&n=N` | | `{class, count, records}` — the newest first (the id order) |

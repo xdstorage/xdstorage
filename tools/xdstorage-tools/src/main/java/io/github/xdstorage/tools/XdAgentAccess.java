@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
 
@@ -904,6 +905,38 @@ public final class XdAgentAccess {
             names.add((String) item);
         }
         return names;
+    }
+
+    /** QWENFIXES #10/A (69 COMMONPROJECT): THE SMALL-CLASS LIST — all the records of
+     *  a class, the shallow maps, no pagination. For the reference/dictionary classes
+     *  (ProjectEntry, SkillEntry — the units of records). The cap guards the big
+     *  classes: >cap = truncated + the flag (use /search or /range for those). */
+    public static Map<String, Object> listClass(final IXdFileStorage storage, final String folder,
+                                                final String className, final int cap) throws Exception {
+        final Class<?> cl = trustedClass(folder, className);
+        final List<Map<String, Object>> records = new ArrayList<>();
+        boolean truncated = false;
+        final IXdStorageTransaction tx = storage.beginTransaction();
+        try {
+            for (final Object record : storage.load(cl, tx)) {
+                if (records.size() >= cap) {
+                    truncated = true;
+                    break;
+                }
+                records.add(recordMap(cl, record));
+            }
+        } finally {
+            tx.commit();
+        }
+        final Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("class", className);
+        answer.put("count", records.size());
+        answer.put("records", records);
+        if (truncated) {
+            answer.put("truncated", Boolean.TRUE);
+            answer.put("hint", "the class holds more than " + cap + " records — use /search or /range");
+        }
+        return answer;
     }
 
     public static Map<String, Object> recordMap(final Class<?> modelClass, final Object record) {
