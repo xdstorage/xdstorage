@@ -9,8 +9,9 @@
   counts + tags + the matched sentences ≤5` — the body never rides the hit); the
   Damerau-Levenshtein fuzzy with the length tiers; the BM25 query-time ranking
   with the per-field attribution (all query-time over the catalogue — no index
-  changes); the CLI twins (`shell ft`, `MCP storage_fulltext_search`) with the
-  per-index scope (2.3.0/58).
+  changes); the typo scan = the BK-tree pruned walk over the catalogue roots
+  (67 follow-up — the O(roots) brute-force retired); the CLI twins (`shell ft`,
+  `MCP storage_fulltext_search`) with the per-index scope (2.3.0/58).
 - **The 2.3.0 tools wave**: `import-data <folder> <out> --batch=N` (the bulk
   import with the batch commits), `fts-rebuild <folder>` (the bulk re-embed +
   the atomic re-index), `mcp-ping` (the stdio handshake probe), `data-diff

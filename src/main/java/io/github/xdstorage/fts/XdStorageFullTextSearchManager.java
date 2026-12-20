@@ -132,7 +132,9 @@ public class XdStorageFullTextSearchManager {
                 }
                 final int tier = XdStorageFullTextAnalyzer.typoTier(stem);
                 if (tier > 0) {
-                    for (final String key : catalogue.getRoots().keySet()) {
+                    // 67 FOLLOW-UP: the BK-tree pruned walk (the O(roots) brute-force
+                    // scan retired; the candidates verified against the live map below)
+                    for (final String key : catalogue.typoCandidates(stem, tier)) {
                         if (!matchedRoots.contains(key)
                                 && XdStorageFullTextAnalyzer.damerauLevenshtein(key, stem) <= tier) {
                             matchedRoots.add(key);

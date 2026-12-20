@@ -5,6 +5,7 @@ import io.github.xdstorage.annotations.XdStorageObjectId;
 import io.github.xdstorage.annotations.XdStorageMachineObject;
 import io.github.xdstorage.annotations.XdStorageObjectPolicy;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -37,6 +38,14 @@ public class XdStorageStringTermsCatalogue {
      *  live inside this catalogue document; no lazy, no cascade, no FK. */
     private Map<String, XdStorageStringTermsLeaf> roots = new ConcurrentHashMap<>();
 
+    /** 67 FOLLOW-UP: THE TYPO ACCELERATOR — the BK-tree over the root keys. The
+     *  build = lazy at the first typo query (the roots snapshot); the runtime
+     *  putIfAbsent inserts incrementally; the wholesale replacement (the load-at-
+     *  open, the rebuild) resets via setRoots. The dead keys (the fold evictions)
+     *  linger harmlessly: the caller verifies each candidate against the live map. */
+    private final XdStorageFullTextBkTree typoTree = new XdStorageFullTextBkTree();
+    private volatile boolean typoTreeBuilt;
+
     public XdStorageStringTermsCatalogue() {
     }
 
@@ -54,17 +63,34 @@ public class XdStorageStringTermsCatalogue {
 
     public void setRoots(Map<String, XdStorageStringTermsLeaf> roots) {
         this.roots = roots;
+        typoTree.reset();   // the wholesale replacement → the next typo query rebuilds
     }
 
     /** The root leaf access (get-or-create; the caller persists the catalogue
      *  once per the write batch). */
     public XdStorageStringTermsLeaf getOrCreateRoot(String stem) {
-        roots.putIfAbsent(stem, new XdStorageStringTermsLeaf(stem));
+        if (roots.putIfAbsent(stem, new XdStorageStringTermsLeaf(stem)) == null && typoTreeBuilt) {
+            typoTree.insert(stem);   // the incremental insert keeps the tree exact
+        }
         return roots.get(stem);
     }
 
     /** The read-only root lookup. */
     public XdStorageStringTermsLeaf getRoot(String stem) {
         return roots.get(stem);
+    }
+
+    /** 67 FOLLOW-UP: the BK-tree radius query — the pruned candidates within the
+     *  tier (replacing the O(roots) brute-force scan at the manager). The lazy
+     *  build at the first call; the caller verifies each candidate against the
+     *  live map (the dead keys cost the probe only). */
+    public List<String> typoCandidates(final String stem, final int tier) {
+        synchronized (typoTree) {
+            if (!typoTreeBuilt) {
+                typoTree.build(roots.keySet());
+                typoTreeBuilt = true;
+            }
+        }
+        return typoTree.radiusCandidates(stem, tier);
     }
 }
