@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][SEARCHFIX] The QWEN addendum workarounds eliminated — the composite posting key, the exited-class strip, the word-level search"
 labels: [2.3.0-train, engine, fts, tools]
-status: done (2026-12-21) — the pin 1/0, the FTS family 54/0/0, the Surfaces 3/0, the full gates pending
+status: done (2026-12-21; the FULL GATES GREEN the same day: the engine 2319/0/0, the tools 99/0/0 — REVISED by the 2026-12-21 revision; the live repair = fts-rebuild done, the shells 397/901 dead, id=421 restored) — the pin 1/0, the FTS family green, the Surfaces 3/0
 ---
 
 ## The why

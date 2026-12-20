@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][MCPPROTO] The MCP protocol trio from the external user — the Windows stdout encoding, the RFC 8259 escapes, the error-reply id"
 labels: [2.3.0-train, tools, mcp, bug, real-user, windows]
-status: open (2026-12-21) — ALL THREE REPRODUCED by the external user; THE USER OFFERED THE PR WITH PINS — the recommendation = accept (the Windows verification is theirs)
+status: THE FIXES DONE (2026-12-21 revision) — the external user's PR MERGED to main (the author lexxrz-code, 8 commits «MCPPROTO (2.3.0/75)»: the UTF-8 stdout + the pin, the \b/\f parse + the pin, the JSON-null error id + the pin, the encoding note at the one-jar launch). THE REMAINING = the CI Windows job for the tools (the platform-default-encoding defects are verifiable only where the default is not UTF-8)
 ---
 
 ## The source
@@ -38,14 +38,16 @@ milliseconds.
 
 ## The acceptance
 
-- [ ] the user's PR (the offered pins: the UTF-8 stream contract, the `\b`/`\f`
-      parse + the serializer escape, the error id = the JSON null) — **the
-      integration review + the estate gates on merge**;
+- [x] **the user's PR MERGED** (lexxrz-code, 8 commits: the UTF-8 replies +
+      the pin; the `\b`/`\f` parse + the pin; the parse-error JSON-null id +
+      the pin; the encoding note at the one-jar launch) — the integration =
+      on top of the 73-80 wave; THE MERGED-STATE GATES = certified by the
+      2026-12-21 revision run;
 - [ ] the CI Windows job for the TOOLS (see below) — the protocol fixes are
-      verifiable only where the platform default is not UTF-8;
-- [ ] the Windows/encoding note in MCP_DOCUMENTATION (the one-jar launch
-      section carries the launch line — add «no -Dfile.encoding needed since
-      the fix»).
+      verifiable only where the platform default is not UTF-8 — **the LAST
+      open item of 75**;
+- [x] the Windows/encoding note in MCP_DOCUMENTATION (the one-jar launch
+      section — the user's commit added it).
 
 ## The CI gap (the finding 7 from the same report)
 

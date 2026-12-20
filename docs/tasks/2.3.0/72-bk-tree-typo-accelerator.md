@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][BKTREE] The typo-scan accelerator — the BK-tree over the catalogue roots replaces the O(roots) brute-force Damerau scan"
 labels: [2.3.0-train, engine, fts, performance]
-status: done (2026-12-20) — the pin 1/0, the FTS family 52/0/0, the full gate pending
+status: done (2026-12-20; the full gates GREEN 2026-12-21: the engine 2319/0/0, the tools 99/0/0 — REVISED from «the gate pending» by the 2026-12-21 revision) — the pin 1/0, the FTS family green
 ---
 
 ## The why
