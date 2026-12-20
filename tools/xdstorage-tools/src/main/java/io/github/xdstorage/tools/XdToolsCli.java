@@ -73,7 +73,13 @@ public final class XdToolsCli {
                 positional.add(args[i]);
             }
         }
-        printHeaders(positional, json, printPath);
+        // THE MCP STDIO EXCEPTION: the `mcp` command's stdout IS the JSON-RPC
+        // protocol — any header line corrupts the stream for a strict client
+        // (the bridge proxy dies on initialize). The version identity rides in
+        // storage_health instead.
+        if (!"mcp".equals(command)) {
+            printHeaders(positional, json, printPath);
+        }
         try {
             switch (command) {
                 case "verify":
