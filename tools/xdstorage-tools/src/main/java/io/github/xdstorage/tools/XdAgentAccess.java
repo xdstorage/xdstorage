@@ -144,6 +144,119 @@ public final class XdAgentAccess {
                                                      final String className, final String indexName,
                                                      final String queryText,
                                                      final int limit, final boolean requireAllTerms) {
+        // 80 KBFRICTION F2: class=all (or omitted) = THE CROSS-CLASS UNION —
+        // «find anything about X» = ONE call instead of one per FTS class. The
+        // FTS-declared classes come from the model rows; each search = the proven
+        // per-class path; the merge re-ranks by the SAME contract (the matched
+        // count, then the exact-over-fuzzy, then the BM25) and caps at the limit;
+        // every card carries its class (73's composite identity makes it exact).
+        if (className == null || className.isBlank() || "all".equalsIgnoreCase(className.trim())) {
+            return fullTextSearchAll(storage, folder, indexName, queryText, limit, requireAllTerms);
+        }
+        final Map<String, Object> one =
+                fullTextSearchOne(storage, folder, className, indexName, queryText, limit, requireAllTerms);
+        return one;
+    }
+
+    /** The FTS-declared classes of the base (the model rows carrying the
+     *  fulltext marker; the unknown-classpath rows skipped). */
+    private static List<String> ftsDeclaredClasses(final String folder) throws Exception {
+        final List<String> out = new ArrayList<>();
+        final Map<String, Object> model = XdAgentStore.describe(java.nio.file.Paths.get(folder));
+        if (model == null) {
+            return out;
+        }
+        final Object classes = model.get("classes");
+        if (!(classes instanceof List)) {
+            return out;
+        }
+        for (final Object entry : (List<?>) classes) {
+            if (!(entry instanceof Map)) {
+                continue;
+            }
+            final Map<?, ?> row = (Map<?, ?>) entry;
+            if (row.get("note") != null || row.get("class") == null) {
+                continue;   // the unknown-classpath row
+            }
+            if (row.get("fulltext") != null) {
+                out.add(String.valueOf(row.get("class")));
+            }
+        }
+        return out;
+    }
+
+    /** 80 KBFRICTION F2: the cross-class union — the per-class searches, the
+     *  merged re-rank, the cards carrying their class. */
+    private static Map<String, Object> fullTextSearchAll(final IXdFileStorage storage, final String folder,
+                                                         final String indexName,
+                                                         final String queryText,
+                                                         final int limit, final boolean requireAllTerms) {
+        final List<Map<String, Object>> merged = new ArrayList<>();
+        final List<String> searched = new ArrayList<>();
+        String failure = null;
+        try {
+            for (final String ftsClass : ftsDeclaredClasses(folder)) {
+                try {
+                    final Map<String, Object> one = fullTextSearchOne(
+                            storage, folder, ftsClass, indexName, queryText, limit, requireAllTerms);
+                    @SuppressWarnings("unchecked")
+                    final List<Map<String, Object>> hits = (List<Map<String, Object>>) one.get("hits");
+                    if (hits != null && !hits.isEmpty()) {
+                        searched.add(ftsClass);
+                        merged.addAll(hits);
+                    }
+                } catch (final Exception perClassFailure) {
+                    // the undeclared/foreign class on a shared model = skip loudly,
+                    // never kill the union
+                    failure = perClassFailure.getMessage();
+                }
+            }
+        } catch (final Exception modelFailure) {
+            throw new IllegalStateException("the cross-class search cannot read the model: "
+                    + modelFailure.getMessage(), modelFailure);
+        }
+        // THE SAME RANK CONTRACT as the engine: the matched-word count desc, the
+        // exact-over-fuzzy, the BM25 score desc
+        merged.sort((x, y) -> {
+            final int xCount = x.get("words") instanceof java.util.Map
+                    ? ((java.util.Map<?, ?>) x.get("words")).size() : 0;
+            final int yCount = y.get("words") instanceof java.util.Map
+                    ? ((java.util.Map<?, ?>) y.get("words")).size() : 0;
+            final int byCount = Integer.compare(yCount, xCount);
+            if (byCount != 0) {
+                return byCount;
+            }
+            final boolean xFuzzy = Boolean.TRUE.equals(x.get("fuzzy"));
+            final boolean yFuzzy = Boolean.TRUE.equals(y.get("fuzzy"));
+            if (xFuzzy != yFuzzy) {
+                return xFuzzy ? 1 : -1;
+            }
+            return Double.compare(((Number) y.get("score")).doubleValue(),
+                    ((Number) x.get("score")).doubleValue());
+        });
+        final List<Map<String, Object>> capped = merged.size() > limit
+                ? merged.subList(0, limit) : merged;
+        final Map<String, Object> answer = new HashMap<>();
+        answer.put("class", "all");
+        answer.put("searched", searched);
+        answer.put("query", queryText);
+        answer.put("index", indexName != null && !indexName.trim().isEmpty()
+                ? indexName : "all");
+        answer.put("mode", requireAllTerms ? "and" : "or");
+        answer.put("total", Long.valueOf(capped.size()));
+        answer.put("hits", capped);
+        if (capped.isEmpty()) {
+            answer.put("hint", "no matches across the FTS-declared classes"
+                    + (failure == null ? "" : " (the per-class skips: " + failure + ")")
+                    + " — narrow with class=<name> or check /fts-status");
+        }
+        return answer;
+    }
+
+    private static Map<String, Object> fullTextSearchOne(final IXdFileStorage storage, final String folder,
+                                                         final String className, final String indexName,
+                                                         final String queryText,
+                                                         final int limit, final boolean requireAllTerms) {
         try {
             final Class<?> cl = trustedClass(folder, className);
             final IXdStorageTransaction tx = storage.beginTransaction();
@@ -157,6 +270,11 @@ public final class XdAgentAccess {
                     // compact hit for the context-limited models (the body = NOT here;
                     // load it by the id when needed)
                     final Map<String, Object> h = new HashMap<>();
+                    // 80 KBFRICTION F2: the class on EVERY card — the union answers
+                    // name WHERE the match lives; the single-class answers = the
+                    // same shape (one contract for the agents)
+                    h.put("class", XdStorageObjectUtils.getEntityClass(hit.getObject().getClass())
+                            .getSimpleName());
                     h.put("id", String.valueOf(hit.getObjectId()));
                     h.put("title", hit.getTitle());
                     h.put("words", hit.getWordCounts());

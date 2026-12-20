@@ -71,6 +71,7 @@ public class XdKbSurfacesFullTest {
             final TaskEntry task = new TaskEntry();
             task.setProject(ProjectEntry.COMMON_PROJECT);
             task.setSlug("surf-task");
+            task.setTitle("surf-task");
             task.setTrain("2.3.0");
             task.setStatus(TaskStatus.OPEN);
             s.save(task, tx);
@@ -164,6 +165,45 @@ public class XdKbSurfacesFullTest {
             assertEquals(1, ((Number) single.get("count")).intValue(),
                     "the single word answers as before");
             assertEquals("substring", single.get("mode"), "the single-word mode named");
+
+            // 80 KBFRICTION F2: THE CROSS-CLASS UNION — the omitted class = the
+            // search over every FTS-declared class; «surf» matches the document
+            // (the labels = the FTS field) AND the task (the title = the FTS
+            // field); every card names its class
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> union = (Map<String, Object>) XdAgentAccess
+                    .fullTextSearch(s, db.toString(), null, null, "surf", 10, false);
+            assertEquals("all", union.get("class"), "the union answer names class=all");
+            @SuppressWarnings("unchecked")
+            final java.util.List<Map<String, Object>> unionHits =
+                    (java.util.List<Map<String, Object>>) union.get("hits");
+            assertFalse(unionHits.isEmpty(), "the union finds the cross-class matches");
+            final java.util.Set<String> classes = new java.util.HashSet<>();
+            for (final Map<String, Object> h : unionHits) {
+                assertTrue(h.containsKey("class"), "every card names its class");
+                classes.add(String.valueOf(h.get("class")));
+            }
+            assertTrue(classes.contains("DocumentEntry"),
+                    "the document class in the union: " + classes);
+            assertTrue(classes.contains("TaskEntry"),
+                    "the task class in the union: " + classes);
+            @SuppressWarnings("unchecked")
+            final java.util.List<String> searched =
+                    (java.util.List<String>) union.get("searched");
+            assertFalse(searched.isEmpty(), "the searched classes named");
+
+            // THE NARROWING: the per-class path unchanged (the same query, one class)
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> narrow = (Map<String, Object>) XdAgentAccess
+                    .fullTextSearch(s, db.toString(), "TaskEntry", null, "surf", 10, false);
+            @SuppressWarnings("unchecked")
+            final java.util.List<Map<String, Object>> narrowHits =
+                    (java.util.List<Map<String, Object>>) narrow.get("hits");
+            assertFalse(narrowHits.isEmpty(), "the narrowed search finds the task");
+            for (final Map<String, Object> h : narrowHits) {
+                assertEquals("TaskEntry", h.get("class"),
+                        "the narrowed cards stay in the class");
+            }
         } finally {
             s.shutdown();
         }

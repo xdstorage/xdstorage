@@ -131,8 +131,14 @@ name the next step) → memory_read (the paging + the sizes) → memory_links
 - [x] the density marker = ALREADY LANDED (the 78 bodyChars) — QWEN's
       «density marker» suggestion closed by the wave that landed the same
       day;
-- [ ] F2: the tools' fts `class=all` + the pin (the union, the class on the
-      card, the narrowing);
+- [x] F2: `class=all`/the omitted class = the cross-class union — the FTS
+      classes from the model rows (the fulltext marker), the per-class proven
+      path, the merge re-ranked by the SAME contract (the count, the
+      exact-over-fuzzy, the BM25), the cap at the limit; every card names its
+      `class` (the single-class answers = the same shape); the MCP schema =
+      the class optional; the sidecar /fts q-only. THE PIN: the surfaces
+      (the union over DocumentEntry+TaskEntry, the per-hit class, the
+      narrowing unchanged) — the tools 98/0/0;
 - [ ] F1b: the char window + the pin (the 346K shape: the windows cover the
       body, the offsets honest);
 - [ ] F1a: the write-side split + the pin (the 10K body → the ~3 paragraphs,

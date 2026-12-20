@@ -216,14 +216,16 @@ public final class XdMcp {
                     new String[] {"class", "index", "op", "value"}, new String[] {"class"}));
             // 47 FTS: the full-text family — the search + the state probe
             tools.add(tool("storage_fulltext_search", "THE FULL-TEXT search (47 FTS): the ranked hits"
-                    + " over the class's @XdStorageFullTextSearchField fields — the words, the RU/EN"
+                    + " over the @XdStorageFullTextSearchField fields — the words, the RU/EN"
                     + " stemming (the inflections share the stem), the OR ranking (the more distinct"
                     + " query words matched = the higher); mode=and = every word must match;"
                     + " index?=the FTS index name (the annotation's index attribute) to scope the"
                     + " answers — a hit stays only when the document matches in a field of that"
-                    + " index; {class, query, limit?, mode?, index?}",
+                    + " index. 80 F2: class OPTIONAL — the omitted class (or class=\"all\") = THE"
+                    + " CROSS-CLASS UNION over every FTS-declared base class; every card names its"
+                    + " class — narrow with class=<name> from there; {class?, query, limit?, mode?, index?}",
                     new String[] {"class", "query", "limit", "mode", "index"},
-                    new String[] {"class", "query"}));
+                    new String[] {"query"}));
             tools.add(tool("storage_fts_status", "the full-text index state of a class: BUILT/MISSING,"
                     + " the annotated fields, the document count — check before"
                     + " storage_fulltext_search", new String[] {"class"}, new String[] {"class"}));
@@ -478,7 +480,12 @@ public final class XdMcp {
                     break;
                 case "storage_fulltext_search": {
                     final Object idx = arguments.get("index");
-                    answer = XdAgentAccess.fullTextSearch(storage, folder, require(arguments, "class"),
+                    // 80 KBFRICTION F2: the class OPTIONAL — the omitted/"all" = the
+                    // cross-class union over the FTS-declared classes (the cards
+                    // carry their class; narrow with class=<name> from there)
+                    final Object cls = arguments.get("class");
+                    answer = XdAgentAccess.fullTextSearch(storage, folder,
+                            cls == null ? null : String.valueOf(cls),
                             idx == null ? null : String.valueOf(idx),
                             require(arguments, "query"),
                             intArgument(arguments, "limit", 30),

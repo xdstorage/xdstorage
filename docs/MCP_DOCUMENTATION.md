@@ -65,7 +65,7 @@ The MCP server exposes the read family always and the write family behind
 | `memory_by_id_range` | `class`, `from_id`, `to_id` | the id window |
 | `storage_describe` / `storage_inspect` / `storage_health` | — | the model / the counts / the open state |
 | `storage_query` | `class`, `index`, `op`, `value` | the indexed seek (EQUALS / IN) |
-| `storage_fulltext_search` *(47 FTS)* | `class`, `query`, `limit?`, `mode?` (`or`\|`and`), `index?` | the ranked full-text over the class's `@XdStorageFullTextSearchField` fields (the root catalogue «пословесно», the RU/EN stemming — the inflections share the stem, the OR ranking: the more distinct words matched = the higher); `index` = the FTS-index scope (the annotation's `index` attribute) — a hit stays only when the document matches in a field of that index, omitted = all the indexes, unknown = empty; the hits = **the knowledge cards**: `{id, title, words:{form:count}, tags, sentences[≤5]}` — the compact format: the body never rides the answer, the deep read = `memory_read`/`storage_query` by the id; a zero-hit answer carries the routing hint. THE BODY SEARCH: the searchable
+| `storage_fulltext_search` *(47 FTS)* | `class?` (the omitted/`all` = **the cross-class union** over every FTS-declared class — each card names its `class`, narrow from there; 80 KBFRICTION), `query`, `limit?`, `mode?` (`or`\|`and`), `index?` | the ranked full-text over the class's `@XdStorageFullTextSearchField` fields (the root catalogue «пословесно», the RU/EN stemming — the inflections share the stem, the OR ranking: the more distinct words matched = the higher); `index` = the FTS-index scope (the annotation's `index` attribute) — a hit stays only when the document matches in a field of that index, omitted = all the indexes, unknown = empty; the hits = **the knowledge cards**: `{id, title, words:{form:count}, tags, sentences[≤5]}` — the compact format: the body never rides the answer, the deep read = `memory_read`/`storage_query` by the id; a zero-hit answer carries the routing hint. THE BODY SEARCH: the searchable
 text lives WHERE THE FTS FIELDS ARE — `DocumentEntry.searchText` mirrors the
 note bodies (the paragraph classes carry no FTS fields of their own: a search
 over them answers zero and carries the mirror hint; `storage_fts_status`
@@ -91,7 +91,9 @@ hints carry them inside the answers.
   `memory_read {slug:"kb-playbook"}` first on an unfamiliar base.
 - **The text search splits by layer**: `memory_search` text = the word-level
   AND over slug/description/labels ONLY; the bodies =
-  `storage_fulltext_search`.
+  `storage_fulltext_search` — and the fts class is OPTIONAL: the omitted
+  class searches ALL FTS-declared classes in one call (the cards name their
+  class), `class=<name>` narrows.
 - **The FTS answer = the compact card** (id/title/words/sentences — the body
   never rides it); the deep read = `memory_read` by the id.
 - **The searchable text lives where the FTS fields are**: a class without FTS

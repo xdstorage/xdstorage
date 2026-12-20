@@ -310,12 +310,14 @@ public final class XdSidecar {
                 }
             } else if ("/fts".equals(path)) {
                 // 47 FTS: the ranked full-text search (the trie; the OR default,
-                // mode=and = every word must match; index = the FTS-index scope)
+                // mode=and = every word must match; index = the FTS-index scope).
+                // 80 KBFRICTION F2: the class OPTIONAL — the omitted = the
+                // cross-class union over the FTS-declared classes
                 final String className = params.get("class");
                 final String q = params.get("q");
-                if (className == null || q == null) {
+                if (q == null) {
                     status = 400;
-                    reply = error("/fts needs class + q [limit=N] [mode=and|or] [index=<fts-index>]");
+                    reply = error("/fts needs q [class=<name>|all] [limit=N] [mode=and|or] [index=<fts-index>]");
                 } else {
                     int limit = 30;
                     try {
