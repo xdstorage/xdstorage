@@ -320,3 +320,20 @@ family only (the deliberate gate).
 → tools/call memory_acceptance {"op":"add","slug":"task-…","criteria":"…"}
   {"op":"toggle","slug":"task-…","index":0,"done":true}
 ```
+
+### `instructions` и `required` — что ещё видит агент (2026-12-20)
+
+- **`initialize` несёт `instructions`** — ориентацию, которую MCP-клиент показывает
+  модели: цикл работы (memory_tags → memory_search/storage_fulltext_search →
+  memory_read), указатель на плейбук самой базы (`memory_read {slug:"kb-playbook"}`
+  — читать первым на незнакомой базе), честную пометку о gate: инструменты записи
+  существуют только при `--write`.
+- **`inputSchema.required`** заполнен на однозначных инструментах:
+  `storage_query[class]`, `storage_fulltext_search[class,query]`,
+  `storage_fts_status[class]`, `memory_write[slug]`, `memory_update[slug]`,
+  `memory_link_add[from,to]`, `memory_task_add[slug]`, `memory_acceptance[op,slug]` —
+  агент знает обязательные аргументы на уровне схемы, а не из рантайм-вето.
+- **stdout = чистый JSON-RPC**: команда `mcp` не печатает заголовки tools/storage
+  (единственное исключение из контракта заголовков TOOLSERG — чужие строки в
+  stdio-потоке ломают handshake строгого клиента); версия доступна через
+  `storage_health`.

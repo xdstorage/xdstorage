@@ -10,6 +10,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -173,6 +174,22 @@ public final class XdMcp {
             result.put("protocolVersion", PROTOCOL_VERSION);
             result.put("capabilities", capabilities);
             result.put("serverInfo", serverInfo);
+            // THE AGENT ORIENTATION (MCP `instructions` — the field the clients surface
+            // to the model): the KB cycle, the in-base playbook pointer, the honest
+            // gates. The playbook = the base's own documentation (memory_read it first).
+            result.put("instructions",
+                    "XdStorage knowledge base: the human-readable records in one folder. "
+                    + "THE CYCLE: (1) memory_tags — the orientation map, start every "
+                    + "knowledge question there; (2) memory_search (tags/text) or "
+                    + "storage_fulltext_search (the word-level search, the RU/EN stemming); "
+                    + "(3) memory_read {slug} — the whole document with the paragraphs. "
+                    + "THIS BASE CARRIES ITS OWN PLAYBOOK: memory_read {slug:\"kb-playbook\"} "
+                    + "— read it first on an unfamiliar base. The tasks: memory_tasks "
+                    + "(no arguments = the OPEN working set). The backlinks: memory_links "
+                    + "{slug, dir:\"to\"}. The writes (memory_write/update/link_add/"
+                    + "task_add/acceptance) are GATED: they exist only when the server "
+                    + "runs with --write; a read-only server refuses them honestly. "
+                    + "Ask small: one memory_read per question, never the full export.");
             return result;
         }
 
@@ -182,7 +199,7 @@ public final class XdMcp {
                     + " the fields, the types, the indexes", null));
             tools.add(tool("storage_inspect", "the survey: the per-class counts and the index entries", null));
             tools.add(tool("storage_query", "the indexed search (EQUALS, or IN over the comma-separated values)",
-                    new String[] {"class", "index", "op", "value"}));
+                    new String[] {"class", "index", "op", "value"}, new String[] {"class"}));
             // 47 FTS: the full-text family — the search + the state probe
             tools.add(tool("storage_fulltext_search", "THE FULL-TEXT search (47 FTS): the ranked hits"
                     + " over the class's @XdStorageFullTextSearchField fields — the words, the RU/EN"
@@ -191,10 +208,11 @@ public final class XdMcp {
                     + " index?=the FTS index name (the annotation's index attribute) to scope the"
                     + " answers — a hit stays only when the document matches in a field of that"
                     + " index; {class, query, limit?, mode?, index?}",
-                    new String[] {"class", "query", "limit", "mode", "index"}));
+                    new String[] {"class", "query", "limit", "mode", "index"},
+                    new String[] {"class", "query"}));
             tools.add(tool("storage_fts_status", "the full-text index state of a class: BUILT/MISSING,"
                     + " the annotated fields, the document count — check before"
-                    + " storage_fulltext_search", new String[] {"class"}));
+                    + " storage_fulltext_search", new String[] {"class"}, new String[] {"class"}));
             // MEMORY-MCP: NO storage_export on the agent surface — the full-class dump
             // floods the context; the memory_* family + storage_query serve the
             // questions with the small answers.
@@ -236,26 +254,31 @@ public final class XdMcp {
                         + " document in the common project — {slug (the unique identity), description?,"
                         + " body?, tags?(csv), author?}; the body = paragraphs[0], the search embeds"
                         + " automatically; the duplicate slug = the loud veto",
-                        new String[] {"slug", "description", "body", "tags", "author"}));
+                        new String[] {"slug", "description", "body", "tags", "author"},
+                        new String[] {"slug"}));
                 tools.add(tool("memory_update", "THE SEMANTIC UPDATE of a document (gated): append_body"
                         + " lands at the end of the last paragraph (the review-report style),"
                         + " add_labels = the comma names into the labels — the field-level update,"
                         + " no whole-body rewrite",
-                        new String[] {"slug", "append_body", "add_labels"}));
+                        new String[] {"slug", "append_body", "add_labels"},
+                        new String[] {"slug"}));
                 tools.add(tool("memory_link_add", "THE EDGE (gated): links a slug to a slug —"
                         + " {from, to, to_kind?(TASK|DOC|TEST|COMMIT), kind?(BLOCKS|RELATES_TO|"
                         + "SUPERSEDES|IMPLEMENTS), note?}; the defaults DOC + RELATES_TO; the edges"
                         + " = one small record each, the backlinks = memory_links dir=to",
-                        new String[] {"from", "to", "to_kind", "kind", "note"}));
+                        new String[] {"from", "to", "to_kind", "kind", "note"},
+                        new String[] {"from", "to"}));
                 tools.add(tool("memory_task_add", "THE TASK CREATE (gated): adds a task to the KB —"
                         + " {slug (the unique identity), train?(default 2.3.0), title?, status?"
                         + " (OPEN|WIP|DONE|ARCHIVED), labels?(csv), author?, body?, statusNote?};"
                         + " the body = paragraphs[0]; the auto-id lands in the KB era (≥2000)",
-                        new String[] {"slug", "train", "title", "status", "labels", "author", "body", "statusNote"}));
+                        new String[] {"slug", "train", "title", "status", "labels", "author", "body", "statusNote"},
+                        new String[] {"slug"}));
                 tools.add(tool("memory_acceptance", "THE ACCEPTANCE CHECKLIST (gated): op=add"
                         + " {slug, criteria} appends the task's checklist item; op=toggle"
                         + " {slug, index, done} flips one — the machine-checkable progress",
-                        new String[] {"op", "slug", "criteria", "index", "done"}));
+                        new String[] {"op", "slug", "criteria", "index", "done"},
+                        new String[] {"op", "slug"}));
             }
             final Map<String, Object> result = new HashMap<>();
             result.put("tools", tools);
@@ -264,6 +287,14 @@ public final class XdMcp {
 
         private Map<String, Object> tool(final String name, final String description,
                                          final String[] argumentNames) {
+            return tool(name, description, argumentNames, null);
+        }
+
+        /** The schema carries `required` — the agent knows which arguments are
+         * mandatory at the SCHEMA time, not from the runtime veto (the MCP clients
+         * surface required to the model). */
+        private Map<String, Object> tool(final String name, final String description,
+                                         final String[] argumentNames, final String[] required) {
             final Map<String, Object> tool = new LinkedHashMap<>();
             tool.put("name", name);
             tool.put("description", description);
@@ -282,6 +313,9 @@ public final class XdMcp {
             final Map<String, Object> inputSchema = new HashMap<>();
             inputSchema.put("type", "object");
             inputSchema.put("properties", properties);
+            if (required != null && required.length > 0) {
+                inputSchema.put("required", Arrays.asList(required));
+            }
             tool.put("inputSchema", inputSchema);
             return tool;
         }

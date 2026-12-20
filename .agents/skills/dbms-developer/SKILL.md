@@ -197,3 +197,9 @@ the gate ×3 = 2247/0/0 ×3 twice. The sections below = the 2.1.0-era record.
 - **describe()/the model generation**: the fresh base carries NO machinery rows; the
   legacy MODEL.yaml files self-heal at the open-time refresh; the read-side marks
   `machinery:` per row so the legacy bases read without breaking.
+- **THE MCP STDIO = THE PROTOCOL STDOUT**: the `mcp` command must print NOTHING but
+  the JSON-RPC lines — a header/banner line corrupts the stream for a strict client
+  (the bridge proxy dies on initialize). The TOOLSERG headers carry the explicit
+  mcp-exception; the version identity rides in `storage_health`. The agent orientation
+  = the MCP-native `instructions` field in the initialize result (the clients surface
+  it to the model) + the `inputSchema.required` arrays.
