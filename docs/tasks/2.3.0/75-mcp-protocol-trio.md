@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][MCPPROTO] The MCP protocol trio from the external user — the Windows stdout encoding, the RFC 8259 escapes, the error-reply id"
 labels: [2.3.0-train, tools, mcp, bug, real-user, windows]
-status: THE FIXES DONE (2026-12-21 revision) — the external user's PR MERGED to main (the author lexxrz-code, 8 commits «MCPPROTO (2.3.0/75)»: the UTF-8 stdout + the pin, the \b/\f parse + the pin, the JSON-null error id + the pin, the encoding note at the one-jar launch). THE REMAINING = the CI Windows job for the tools (the platform-default-encoding defects are verifiable only where the default is not UTF-8)
+status: done (2026-12-21) — ALL THREE FIXES MERGED via the external user's PR (lexxrz-code, 8 commits: the UTF-8 stdout + the pin, the RFC 8259 b/f + the pin, the JSON-null error id + the pin, the encoding note) — the merged-state gates certified (the engine 2326/0/0, the tools 106/0/0). THE CI WINDOWS JOB = SPLIT to 81 (the only remainder)
 ---
 
 ## The source

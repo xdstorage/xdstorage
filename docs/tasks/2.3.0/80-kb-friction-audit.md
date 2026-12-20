@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][KBFRICTION] The KB usability friction audit — the nav chain, the doc density, the fragmented search (filed by QWEN id=1009, developed from the title)"
 labels: [2.3.0-train, tools, agents, kb, usability]
-status: F2+F1b+F1a+F4+F3-трейс DONE (2026-12-21) — the full proposal worked; the residual = the F4-batch items the trace REJECTED (the graph verb, the naming decoder) + the tag-taxonomy hygiene observation
+status: done (2026-12-21) — THE FULL PROPOSAL WORKED: F2 (the cross-class union), F1b (the char window — the live 287K blob readable), F1a (the write-side split), F4 (the board + the auto-summaries), F3 (the live trace, the evidence-based decisions). The trace-REJECTED items (the graph verb, the naming decoder) = documented as NOT needed, not pending; the tag-taxonomy hygiene = the corpus observation
 ---
 
 ## The source

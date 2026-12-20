@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][RUSTEM] The Russian stem families tear — the instrumental «-ой», the short stems, the файл split; the fuzzy outranks the exact"
 labels: [2.3.0-train, engine, fts, search-quality, real-user, russian]
-status: the RANK half done (2026-12-21) — the exact-over-fuzzy tier landed (the pin XdStorageFullTextRankExactFirstPinTest 1/0); the stemmer half = task 79 (the in-house Snowball, the owner's decision: NO external dependency)
+status: done (2026-12-21, SPLIT) — the rank half LANDED (the exact-over-fuzzy tier, the pin XdStorageFullTextRankExactFirstPinTest 1/0 — «щукой» no longer outranks «рукой»); the stemmer half = MOVED to 79 (the in-house Snowball — the family tears die there)
 ---
 
 ## The source
