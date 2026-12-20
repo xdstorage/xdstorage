@@ -57,7 +57,7 @@ The MCP server exposes the read family always and the write family behind
 | Tool | Arguments | Answer |
 |---|---|---|
 | `memory_tags` | `min_count` | the tag → count map, the orientation view |
-| `memory_search` | `tags`, `text`, `fields`, `limit` | the capped hits (the ANY-of tags path = the indexed one) |
+| `memory_search` | `tags`, `text`, `fields`, `limit` | the capped hits; the tags = the ANY-of indexed path; the text = the WORD-LEVEL AND over the chosen fields (the default slug/description/labels — the answer names the `mode`) |
 | `memory_read` | `slug` or `id` | the whole note (the direct id read = no scan) |
 | `memory_recent` | `n` | the newest notes first |
 | `memory_tasks` | `status`, `train` | the task graph rows (no args = OPEN) |
@@ -65,18 +65,53 @@ The MCP server exposes the read family always and the write family behind
 | `memory_by_id_range` | `class`, `from_id`, `to_id` | the id window |
 | `storage_describe` / `storage_inspect` / `storage_health` | — | the model / the counts / the open state |
 | `storage_query` | `class`, `index`, `op`, `value` | the indexed seek (EQUALS / IN) |
-| `storage_fulltext_search` *(47 FTS)* | `class`, `query`, `limit?`, `mode?` (`or`\|`and`), `index?` | the ranked full-text over the class's `@XdStorageFullTextSearchField` fields (the root catalogue «пословесно», the RU/EN stemming — the inflections share the stem, the OR ranking: the more distinct words matched = the higher); `index` = the FTS-index scope (the annotation's `index` attribute) — a hit stays only when the document matches in a field of that index, omitted = all the indexes, unknown = empty; the hits = **the knowledge cards**: `{id, title, words:{form:count}, tags, sentences[≤5]}` — the compact format: the body never rides the answer, the deep read = `memory_read`/`storage_query` by the id; a zero-hit answer carries the routing hint. THE BODY-SEARCH NUANCE: the note
-bodies live in `DocumentParagraphEntry` (the separate records) — the full-text
-search over the BODIES targets that class (`storage_fulltext_search`
-`{class:"DocumentParagraphEntry", query:…}`); the `DocumentEntry`-scoped search
-covers the description/labels (the scalars) |
-| `storage_fts_status` *(47 FTS)* | `class` | `{state: BUILT\|MISSING, fields, documentCount}` — check before the search; MISSING + empty fields = the class carries no FTS annotations |
+| `storage_fulltext_search` *(47 FTS)* | `class`, `query`, `limit?`, `mode?` (`or`\|`and`), `index?` | the ranked full-text over the class's `@XdStorageFullTextSearchField` fields (the root catalogue «пословесно», the RU/EN stemming — the inflections share the stem, the OR ranking: the more distinct words matched = the higher); `index` = the FTS-index scope (the annotation's `index` attribute) — a hit stays only when the document matches in a field of that index, omitted = all the indexes, unknown = empty; the hits = **the knowledge cards**: `{id, title, words:{form:count}, tags, sentences[≤5]}` — the compact format: the body never rides the answer, the deep read = `memory_read`/`storage_query` by the id; a zero-hit answer carries the routing hint. THE BODY SEARCH: the searchable
+text lives WHERE THE FTS FIELDS ARE — `DocumentEntry.searchText` mirrors the
+note bodies (the paragraph classes carry no FTS fields of their own: a search
+over them answers zero and carries the mirror hint; `storage_fts_status`
+tells before the search). The `DocumentEntry`-scoped search covers the bodies
+AND the scalars; a hit with `indexedPartial: true` = the document indexed only
+to its `maxChars` prefix — the mid-body words may be missing |
+| `storage_fts_status` *(47 FTS)* | `class` | `{state: BUILT\|MISSING, fields, documentCount, maxChars?}` — check before the search; MISSING + empty fields = the class carries no FTS annotations; `maxChars` = the indexed-prefix limits (the field → N, 74 FTSCALE) |
 | `memory_write` *(behind `--write`)* *(60-KBMCP)* | `slug`, `description?`, `body?`, `tags?` (csv), `author?` | creates the KB document in the `common` project: the body = paragraphs[0], the FTS embeds automatically; the duplicate slug = the loud unique veto; the first write creates the common project |
 | `memory_update` *(behind `--write`)* *(60-KBMCP)* | `slug`, `append_body?`, `add_labels?` (csv) | the semantic update of YOUR OWN document: the append lands at the end of the last paragraph (the review-report style), the labels add — no whole-body rewrite |
 | `memory_link_add` *(behind `--write`)* *(60-KBMCP)* | `from`, `to`, `to_kind?` (TASK\|DOC\|TEST\|COMMIT), `kind?` (BLOCKS\|RELATES_TO\|SUPERSEDES\|IMPLEMENTS), `note?` | saves ONE graph edge; the defaults DOC + RELATES_TO; the backlinks = `memory_links {slug, dir:"to"}` |
 | `memory_acceptance` *(behind `--write`)* *(60-KBMCP)* | `op` (`add`\|`toggle`), `slug`, `criteria?` / `index?`, `done?` | the task's acceptance checklist as data — the add appends the criterion, the toggle flips one; the answer echoes the whole checklist |
 | `memory_update` *(behind `--write`)* | `slug`, `append_body`, `status` | *(the legacy shape — superseded by the 60-KBMCP memory_update above)* |
 | `storage_write` *(behind `--write`)* | `op`, `class`, `id`, `fields` | the gated save/update/delete |
+
+### The no-surprise contracts (the server names them in `initialize` too)
+
+The behaviors below used to surprise the agents mid-task; now the server sends
+them at the connection time (the `initialize.instructions` field) and the
+hints carry them inside the answers.
+
+- **The cycle**: `memory_tags` → `memory_search`/`storage_fulltext_search` →
+  `memory_read`. The base carries its own playbook —
+  `memory_read {slug:"kb-playbook"}` first on an unfamiliar base.
+- **The text search splits by layer**: `memory_search` text = the word-level
+  AND over slug/description/labels ONLY; the bodies =
+  `storage_fulltext_search`.
+- **The FTS answer = the compact card** (id/title/words/sentences — the body
+  never rides it); the deep read = `memory_read` by the id.
+- **The searchable text lives where the FTS fields are**: a class without FTS
+  fields answers zero and names the mirror hint (the paragraph bodies
+  live in `DocumentEntry.searchText`) — check `storage_fts_status` before the
+  search instead of guessing classes.
+- **`indexedPartial: true`** on a hit = the document's field is indexed only
+  to its `maxChars` prefix — the mid-body words may be missing; load the
+  document for the full text.
+- **The stems are inflection-aware, NOT typo-tolerant**: «восстановления»
+  finds «восстановление» (the same root); a typo matches only within its
+  Damerau tier (the short words = exact only).
+- **A zero with a hint = the answer** — follow the hint (it names the next step:
+  the tags map, the mirror class, the status probe), never retry the same
+  query.
+- **The writes** (behind `--write`): one operation = one transaction; the
+  refusals are loud and name the cause («concurrent modification» = re-read
+  the record, then update — not save); the created ids jump into the KB-era
+  ≥2000 range deliberately.
+- **Ask small**: one `memory_read` per question, never the full export.
 
 - The `fields` value is accepted as an object **or as a JSON string** — the
   server parses both (the client-shape tolerance, see the experiments below).

@@ -328,10 +328,14 @@ names. THE FIRST READ for any newly connected agent: `memory_read
 route, the conventions and the pitfalls; this section = the short form.
 
 1. **Orient**: `memory_tags {min_count}` — the label counts map; pick a facet.
-2. **Find**: `memory_search {tags|text}` — the scalars/labels (the contains);
-   the BODY search = `storage_fulltext_search {class:"DocumentEntry", query}`
-   — the knowledge cards (the body never rides them, the context stays small);
-   `index:"document-index"` scopes to the document family.
+2. **Find**: `memory_search {tags|text}` — the tags = the ANY-of indexed path;
+   the text = the WORD-LEVEL AND over slug/description/labels only (the answer
+   names the `mode`). The BODY search = `storage_fulltext_search
+   {class:"DocumentEntry", query}` — the knowledge cards (the body never rides
+   them, the context stays small); `index:"document-index"` scopes to the
+   document family. A hit with `indexedPartial: true` = the document's field
+   is indexed only to its `maxChars` prefix — the mid-body words may be
+   missing, `memory_read` delivers the full text.
 3. **Read**: `memory_read {slug|id}` — THE DEEP READ: the record + the hydrated
    paragraphs (the body rides here deliberately).
 4. **Write**: `memory_write {slug, description, body, tags, author}` — the body =

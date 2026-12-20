@@ -176,7 +176,9 @@ public final class XdMcp {
             result.put("serverInfo", serverInfo);
             // THE AGENT ORIENTATION (MCP `instructions` — the field the clients surface
             // to the model): the KB cycle, the in-base playbook pointer, the honest
-            // gates. The playbook = the base's own documentation (memory_read it first).
+            // gates, and THE NO-SURPRISE CONTRACTS (74: the behaviors the agents used
+            // to discover the hard way mid-task — named at the connection time). The
+            // playbook = the base's own documentation (memory_read it first).
             result.put("instructions",
                     "XdStorage knowledge base: the human-readable records in one folder. "
                     + "THE CYCLE: (1) memory_tags — the orientation map, start every "
@@ -189,6 +191,18 @@ public final class XdMcp {
                     + "{slug, dir:\"to\"}. The writes (memory_write/update/link_add/"
                     + "task_add/acceptance) are GATED: they exist only when the server "
                     + "runs with --write; a read-only server refuses them honestly. "
+                    + "THE NO-SURPRISE CONTRACTS: memory_search text = the WORD-LEVEL AND "
+                    + "over slug/description/labels only — the BODIES live in "
+                    + "storage_fulltext_search; the FTS answers = the compact CARDS "
+                    + "(id/title/words/sentences, never the body) — the deep read = "
+                    + "memory_read by the id; a ZERO with a hint is honest — follow the "
+                    + "hint (the zero often means the wrong class: the searchable text "
+                    + "may live on the mirror class, e.g. DocumentEntry.searchText covers "
+                    + "the paragraph bodies); indexedPartial=true on a hit = that "
+                    + "document's field is indexed only to its maxChars prefix — the "
+                    + "mid-body words may be missing, memory_read delivers the full text; "
+                    + "the FTS stems are inflection-aware, NOT typo-tolerant (a typo "
+                    + "matches only within the Damerau tier of its length). "
                     + "Ask small: one memory_read per question, never the full export.");
             return result;
         }
