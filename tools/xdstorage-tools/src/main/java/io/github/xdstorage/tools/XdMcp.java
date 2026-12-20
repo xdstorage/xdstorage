@@ -6,8 +6,12 @@ import io.github.xdstorage.XdStorageProvider;
 import io.github.xdstorage.agent.XdAgentJson;
 import io.github.xdstorage.agent.XdAgentStore;
 
+import java.io.BufferedOutputStream;
 import java.io.BufferedReader;
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
 import java.io.InputStreamReader;
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -58,6 +62,8 @@ public final class XdMcp {
             return 2;
         }
         final Session session = new Session(folder, write);
+        // THE REPLY ENCODING: UTF-8 whatever the platform default is (see protocolStdout).
+        final PrintStream stdout = protocolStdout();
         try (final BufferedReader stdin = new BufferedReader(
                 new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
             while (true) {
@@ -67,7 +73,7 @@ public final class XdMcp {
                 }
                 final String reply = session.process(line);
                 if (reply != null) {
-                    System.out.println(reply);
+                    stdout.println(reply);
                 }
             }
         } catch (final java.io.IOException ioFailure) {
@@ -77,6 +83,22 @@ public final class XdMcp {
             session.close();
         }
         return 0;
+    }
+
+    /**
+     * The reply stream: UTF-8 over the process's own stdout, flushed on every reply.
+     * {@code System.out} follows the platform default charset - cp1251 on a localized Windows
+     * under JDK 17 - while the requests are read as UTF-8; a client that decodes strictly could
+     * not parse even the initialize answer, the tool texts carry non-ASCII. The stream stays
+     * open: the process ends after the last reply.
+     */
+    static PrintStream protocolStdout() {
+        try {
+            return new PrintStream(new BufferedOutputStream(new FileOutputStream(FileDescriptor.out), 8192),
+                    true, StandardCharsets.UTF_8.name());
+        } catch (final java.io.UnsupportedEncodingException impossible) {
+            throw new IllegalStateException("UTF-8 is always available", impossible);
+        }
     }
 
     /** The testable session core: one JSON-RPC line in, one reply line out (null = silent). */
