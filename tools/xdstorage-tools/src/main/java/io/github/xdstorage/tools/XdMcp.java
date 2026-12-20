@@ -817,13 +817,15 @@ public final class XdMcp {
             return XdAgentStore.toJson(reply);
         }
 
+        /** The error reply. With no request id (the -32700 answers to a line that is not JSON)
+         *  the id is the JSON null of JSON-RPC 2.0 §5 - not a string naming a request nobody sent. */
         private static String error(final Object id, final int code, final String message) {
             final Map<String, Object> error = new HashMap<>();
             error.put("code", Long.valueOf(code));
             error.put("message", message);
             final Map<String, Object> reply = new LinkedHashMap<>();
             reply.put("jsonrpc", "2.0");
-            reply.put("id", id == null ? "null" : id);
+            reply.put("id", id);
             reply.put("error", error);
             return XdAgentStore.toJson(reply);
         }
