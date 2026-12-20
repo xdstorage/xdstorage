@@ -30,6 +30,7 @@ import io.github.xdstorage.utils.XdStorageObjectIdField;
 
 import java.util.Collection;
 import java.util.Map;
+import java.util.ArrayList;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
@@ -122,6 +123,47 @@ public class XdStorageForeignKeyChangeRegistry {
      */
     public XdStorageForeignKeyChangeRegistry(IXdStorageForeignKeyRegistry registry) {
         this.registry = registry;
+    }
+
+    /** 70 FKDEL: THE COMMIT-TIME SEMANTIC RESOLUTION of the armed delete pairs.
+     *  The loader = (class, id) → the record (or null) at the transaction's state.
+     *  Per armed pair: the child DELETED + the parent DELETED = the legal both-delete
+     *  (the pair resolves silently); the child DELETED + the parent ALIVE = the
+     *  orphan creation — THE HONEST VETO naming the parent; the child ALIVE = the
+     *  pair pending (the parent-update dissolution flow governs it). DETERMINISTIC:
+     *  the verdict = the transaction's end-state, never the internal order. */
+    public void resolveSatisfiedArmedPairs(final IXdStorageTransaction transaction,
+                                           final java.util.function.BiFunction<Class<?>, Comparable<?>, Object> loader)
+            throws XdStorageException {
+        final Map<String, Object[]> pairs = armedDeletePairs.get(transaction.getTransactionId());
+        if (pairs == null || pairs.isEmpty()) {
+            return;
+        }
+        for (final Object[] armed : new ArrayList<>(pairs.values())) {
+            final Comparable<?> parentObjectId = (Comparable<?>) armed[0];
+            final Comparable<?> childObjectId = (Comparable<?>) armed[1];
+            final Object child = loader.apply(registry.getChildClassInfo().getClazz(), childObjectId);
+            if (child != null) {
+                continue;   // the pair pending — the child not (yet) deleted
+            }
+            final Object parent = loader.apply(registry.getParentClassInfo().getClazz(), parentObjectId);
+            if (parent == null) {
+                // the legal both-delete: the parent gone with the child
+                pairs.remove(parentObjectId + "\u001F" + childObjectId);
+                decrementDeleteWaitingIdentifier(transaction);
+                log.debug("FK armed pair resolved by the both-delete: {}#{} → {}",
+                        registry.getParentClassInfo().getClazz().getSimpleName(),
+                        parentObjectId, registry.getChildClassInfo().getClazz().getSimpleName());
+            } else {
+                throw new io.github.xdstorage.exceptions.XdStorageRuntimeException(
+                        "the child " + registry.getChildClassInfo().getClazz().getSimpleName()
+                                + "#" + childObjectId + " is still referenced by "
+                                + registry.getParentClassInfo().getClazz().getSimpleName()
+                                + "#" + parentObjectId + " — remove it from the parent's collection"
+                                + " and save the parent first (the pair dissolves at the parent"
+                                + " update), then delete the orphan record");
+            }
+        }
     }
 
     /**

@@ -298,8 +298,17 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
         // (2) the write-set: every staged pair must be fully resolved (no deferred pair
         //     with null ids reaching commit — its waiter failed to fire);
         fkCache.validateAllForTransaction(transaction);
-        // (3) the waiter counters: every armed waiter (deferred ids, child/parent deletions)
-        //     must have resolved — the "Not all foreign keys are registered/deleted" vetoes.
+        // (3) 70 FKDEL: THE COMMIT-TIME SEMANTIC RESOLUTION of the armed delete
+        //     pairs — the both-delete resolves, the orphan creation vetoes with the
+        //     honest message (DETERMINISTIC: the transaction's end-state, never the
+        //     internal order). Then the waiter counters as the fallback.
+        changeRegistry.resolveSatisfiedArmedPairs(transaction, (cls, id) -> {
+            try {
+                return services.getStorage().load(cls, id, transaction);
+            } catch (final io.github.xdstorage.exceptions.XdStorageException absent) {
+                return null;
+            }
+        });
         changeRegistry.checkAllNotificationsReceived(transaction);
     }
 
@@ -1233,6 +1242,21 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
             throw new XdStorageException("unsupported delete operation for object with policy " + XdStoragePolicy
                     .StoreWithParentObject);
         }
+    }
+
+    /** 70 FKDEL: THE PUBLIC ARMING of the parent-delete waiter for the engine's
+     *  DELETE flow. The registerRelationIfAbsent guard inside delete() (the
+     *  re-save idempotence) skips the arming when the pair = already registered —
+     *  in the DELETE flow the pair exists BY DEFINITION, so without this the
+     *  child-alone delete left the orphan unguarded (the silent orphan — the
+     *  live finding; the A/B runs confirmed the shape-dependent behaviour). */
+    public void armParentDeleteWaiter(final Comparable<?> parentObjectId, final Comparable<?> childObjectId,
+                                      final IXdStorageTransaction transaction) throws XdStorageException {
+        final IXdStorage storage = services.getStorage();
+        final XdStorageBTree treeParentChild = storage.load(XdStorageBTree.class, bTreeParentChildId, transaction);
+        final XdStorageBTree treeChildParent = storage.load(XdStorageBTree.class, bTreeChildParentId, transaction);
+        waitForParentDelete(parentObjectId, childObjectId,
+                (XdStorageTransaction) transaction, storage, treeParentChild, treeChildParent);
     }
 
     private void waitForParentDelete(Comparable<?> parentObjectId, Comparable<?> childObjectId, XdStorageTransaction

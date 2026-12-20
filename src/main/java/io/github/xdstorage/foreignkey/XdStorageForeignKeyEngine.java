@@ -179,7 +179,26 @@ public class XdStorageForeignKeyEngine implements IXdStorageForeignKeyEngine {
                                 relation.getClassFrom(), relation.getClassTo(), relation.getField(), transaction
                         );
 
-                        Collection<Object> parentIds = resource.readByChildObjectId(childObjectId, transaction);
+                        final Collection<Object> parentIdsRaw =
+                                resource.readByChildObjectId(childObjectId, transaction);
+                        final java.util.Collection<Comparable<?>> parentIds = new java.util.ArrayList<>();
+                        for (final Object pidRaw : parentIdsRaw) {
+                            parentIds.add((Comparable<?>) pidRaw);
+                        }
+                        // 70 FKDEL: THE ORPHAN VETO FOR THE ALREADY-REGISTERED PAIR —
+                        // the child-alone delete with the pair registered at the save
+                        // arms the parent-delete waiter: the commit REFUSES unless the
+                        // parent deletes too (the legal both-delete), the orphan
+                        // creation is impossible. The early return left the delete
+                        // unguarded (the silent orphan — the live finding).
+                        for (final Comparable<?> liveParentId : parentIds) {
+                            // 70 FKDEL: THE PARENT-DELETE WAITER per live pair — the
+                            // commit REFUSES unless the parent deletes too (the legal
+                            // both-delete resolves the waiter; the orphan creation is
+                            // impossible). DETERMINISTIC (the pair liveness decides).
+                            ((XdStorageForeignKeyResource) resource).armParentDeleteWaiter(
+                                    liveParentId, childObjectId, transaction);
+                        }
                         for (Object parentObjectId : parentIds) {
                             // TMEFIX 82 E7 (the follow-up the soak caught): a CHILD-ANCHORED
                             // declaration whose child has MOVED ON is stale — the child's current

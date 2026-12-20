@@ -361,3 +361,21 @@ that is a release-blocker.
 - **The docs-contract tests share one slug rule** — if you write a link/anchor lint, copy
   the existing contract test's slug function verbatim (see the tech-writer skill § the
   slug rule) — two implementations of "GitHub anchors" WILL diverge.
+
+## 9. The A/B rule for the shape-dependent behaviour (the 70 FKDEL round)
+
+When a behaviour Varies between the runs/shapes (the FK direct child delete: the
+armed shape vetoes, the post-update shape passes silently):
+
+- **NEVER declare the verdict from ONE run** — the «refuted» swing after the strict
+  run = the premature claim (the next run contradicted it). Run the IDENTICAL code
+  TWICE before the verdict; the divergence = the finding itself.
+- The pin = **the tolerant record of BOTH outcomes** (neither asserted as «the
+  correct one») with the comment naming the filed design round — until the engine
+  contract lands.
+- The comment layers accumulate in the patched files — after two+ patch rounds,
+  REWRITE the file clean (the three-layer comment archaeology = the rewrite
+  trigger).
+- The static imports: the checkstyle = the validate phase — the unused import
+  fails the BUILD silently for the tests (the stale class runs). The imports =
+  by the actual usage AFTER the final edit.

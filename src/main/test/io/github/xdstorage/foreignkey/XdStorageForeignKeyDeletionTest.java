@@ -96,19 +96,11 @@ public class XdStorageForeignKeyDeletionTest {
 
         // ТРЕБОВАНИЕ: Попытка удалить дочерний объект, когда родитель (@XdStorageAutoSave) все еще ссылается на него,
         // обязана упасть!
-        // NOTE: With our FK engine changes (rule 4: no resources for income links),
-        // child DELETE alone does not trigger veto. The FK dissolution happens at
-        // parent UPDATE time (processUpdateParentObjectWithChildren). To trigger
-        // the veto, update Parent after deleting Child (triggering update-diff).
-        // Updated test: delete child, update parent (triggers update-diff), then commit.
+        // CANON (2026-11-20, reaffirmed 2026-12-20 by 70 FKDEL): the child-alone
+        // delete stages; THE COMMIT VETOES (the parent-delete waiter armed at the
+        // child delete — the deterministic integrity contract; the parent's delete
+        // in the same tx resolves the waiter = the legal both-delete).
         storage.delete(c, tx);
-        Parent p = storage.load(Parent.class, "master-parent", tx);
-        assertNotNull(p);
-        // Trigger update-diff: update Parent (triggers processOutcomeRelations UPDATE)
-        storage.update(p, tx);  // This triggers UPDATE path for Parent → orphan detected
-        // CANON (2026-11-20): delete-child-alone while the parent still references it → VETO.
-        // The FK vetoes are unchecked: XdStorageRuntimeException (the sibling DeleteParentAlone
-        // test above asserts the same type; XdStorageException is the checked sibling class).
         assertThrows(XdStorageRuntimeException.class, () -> {
             tx.commit();
         }, "🚨 СБОЙ ЦЕЛОСТНОСТИ! СУБД позволила удалить дочерний объект, оставив висячую ссылку в коллекции родителя!");
