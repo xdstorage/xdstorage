@@ -116,35 +116,67 @@ public class XdStorageFullTextSearchManager {
             final Map<String, java.util.Set<String>> matchedForms = new java.util.LinkedHashMap<>();
             for (final String stem : analyzer.analyze(searchText)) {
                 XdStorageStringTermsLeaf leaf = catalogue.getRoot(stem);
-                boolean fuzzyMatch = false;
-                String matchedKey = stem;   // the displayed root = the real catalogue key
-                if (leaf == null) {
-                    // PHASE-2 (D-TYPO): the exact miss → the Damerau scan over the
-                    // root keys with the length tiers (≤4 = exact only, 5–7 = 1
-                    // edit, ≥8 = 2 edits); all the matching roots = the hits
-                    final int tier = XdStorageFullTextAnalyzer.typoTier(stem);
-                    if (tier > 0) {
-                        for (final String key : catalogue.getRoots().keySet()) {
-                            if (XdStorageFullTextAnalyzer.damerauLevenshtein(key, stem) <= tier) {
-                                leaf = catalogue.getRoot(key);
-                                matchedKey = key;   // the card shows the REAL root, not the typo
-                                fuzzyMatch = true;
-                                break;   // the best-effort single root per the tier (v1: no BK-tree)
-                            }
+                // 67 FTYSPOSTEM: THE TYPO MATCH = THE EXACT ROOT + ALL THE WITHIN-TIER
+                // ROOTS (the union of their documents). The phase-2 original ran the
+                // Damerau scan ONLY on the exact miss and took the FIRST hit in the
+                // hash order — on a multi-class base the exact root of ANOTHER class
+                // won the race and the class filter dropped every hit (the honest zero
+                // that started this task). The union makes the answer deterministic:
+                // the class filter keeps the documents it knows, per class. The scan
+                // cost = the O(roots) Damerau per query stem (~ms at 14k roots; the
+                // BK-tree = the future optimization). The builder merges by the
+                // document id, so the union is safe.
+                final List<String> matchedRoots = new ArrayList<>();
+                if (leaf != null) {
+                    matchedRoots.add(stem);
+                }
+                final int tier = XdStorageFullTextAnalyzer.typoTier(stem);
+                if (tier > 0) {
+                    for (final String key : catalogue.getRoots().keySet()) {
+                        if (!matchedRoots.contains(key)
+                                && XdStorageFullTextAnalyzer.damerauLevenshtein(key, stem) <= tier) {
+                            matchedRoots.add(key);
                         }
                     }
                 }
-                if (leaf == null) {
-                    continue;
-                }
-                stemFuzzy.put(matchedKey, fuzzyMatch);
-                if (!leaf.getWords().isEmpty()) {
-                    matchedForms.put(matchedKey, leaf.getWords());
-                }
-                for (final Map.Entry<String, String> entry : leaf.getDocuments().entrySet()) {
-                    final Object document = resolveDocument(storage, entry.getKey(), entry.getValue());
-                    if (document != null) {
-                        hitsBuilder.addObject(entry.getKey(), matchedKey, document);
+                for (final String key : matchedRoots) {
+                    final XdStorageStringTermsLeaf rootLeaf = catalogue.getRoot(key);
+                    if (rootLeaf == null) {
+                        continue;
+                    }
+                    stemFuzzy.put(key, !key.equals(stem));   // the non-exact roots = the fuzzy markers
+                    if (!rootLeaf.getWords().isEmpty()) {
+                        matchedForms.put(key, rootLeaf.getWords());
+                    }
+                    for (final Map.Entry<String, String> entry : rootLeaf.getDocuments().entrySet()) {
+                        final Object document;
+                        try {
+                            document = resolveDocument(storage, entry.getKey(), entry.getValue());
+                        } catch (final XdStorageException resolutionFailure) {
+                            // 67 THE TOLERANT READER: the unloadable-class posting must
+                            // not kill the whole search (the narrow-classpath mount hit
+                            // this live: the stale postings named a class outside the
+                            // runtime's classpath). Skip loudly; fts-rebuild heals.
+                            log.warn("FTS posting unresolved: class=" + entry.getValue()
+                                    + " id=" + entry.getKey() + " root=" + key + " — "
+                                    + resolutionFailure.getMessage()
+                                    + "; fts-rebuild heals the catalogue");
+                            continue;
+                        }
+                        if (document != null) {
+                            // the collector key = class#id (67: the bare ids collide
+                            // across the classes); the hit id = the bare id
+                            hitsBuilder.addObject(entry.getValue() + "#" + entry.getKey(),
+                                    entry.getKey(), key, document);
+                        } else {
+                            // 67: the absent/deleted posting = the LOUD line — the
+                            // silent null hid the stale catalogue (the live run: the
+                            // scan matched a root whose postings named another class;
+                            // the answer was the honest zero, the cause invisible).
+                            log.warn("FTS posting unresolved: class=" + entry.getValue()
+                                    + " id=" + entry.getKey() + " root=" + key
+                                    + " — the stale posting; fts-rebuild heals the catalogue");
+                        }
                     }
                 }
             }

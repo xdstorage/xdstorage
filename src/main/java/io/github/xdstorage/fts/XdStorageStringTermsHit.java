@@ -123,6 +123,8 @@ public final class XdStorageStringTermsHit {
             private final Object object;
             private final Set<String> words = new LinkedHashSet<>();
 
+            private Object hitId;
+
             public HitData(Object object) {
                 this.object = object;
             }
@@ -135,7 +137,16 @@ public final class XdStorageStringTermsHit {
         }
 
         public Builder addObject(Object objectId, String word, Object object) {
-            HitData data = collector.computeIfAbsent(objectId, oId -> new HitData(object));
+            return addObject(objectId, objectId, word, object);
+        }
+
+        /** 67 FTYSPOSTEM: the COLLECTOR key = the (class + id) composite — the bare id
+         *  collided across the classes (two records with id=1 merged into one hit and
+         *  the class filter silently dropped the survivor's neighbor). The HIT id
+         *  stays the bare doc id (the card shape the consumers pin). */
+        public Builder addObject(Object collectorKey, Object hitId, String word, Object object) {
+            HitData data = collector.computeIfAbsent(collectorKey, k -> new HitData(object));
+            data.hitId = hitId;
             data.words.add(word);
             return this;
         }
@@ -143,8 +154,9 @@ public final class XdStorageStringTermsHit {
         public List<XdStorageStringTermsHit> build() {
             List<XdStorageStringTermsHit> result = new ArrayList<>();
 
-            collector.forEach((objectId, objectData) -> result.add(
-                    new XdStorageStringTermsHit(objectId, new ArrayList<>(objectData.words), objectData.object)));
+            collector.forEach((collectorKey, objectData) -> result.add(
+                    new XdStorageStringTermsHit(objectData.hitId,
+                            new ArrayList<>(objectData.words), objectData.object)));
 
             // 47 FTS D-RANK (§7.1): the OR-ranked primary = the DISTINCT matched-term
             // count DESC — the documents matching more query words rank first; the
