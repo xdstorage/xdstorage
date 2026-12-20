@@ -387,10 +387,19 @@ class XdStorage implements IXdFileStorage {
                     // insert» (the id-index double-entry shape — all the same
                     // collision, the sparse migrated spaces; 2026-12-20)
                     final String dupMessage = String.valueOf(dup.getMessage());
-                    if (autoId && idAttempts < 5 && (dupMessage.contains("is exists")
+                    if (autoId && idAttempts < 6 && (dupMessage.contains("is exists")
                             || dupMessage.contains("concurrent modification")
                             || dupMessage.contains("double insert"))) {
                         idAttempts++;
+                        // 62 IDEXTREME: at the exhausted consecutive retries the stale
+                        // counter rewind is the diagnosis (the live run: the manual
+                        // burn needed 4+; the dense legacy base = the consecutive free
+                        // ids are rare) — flip the generator into the occupied-probe
+                        // scan instead of throwing. The scan-capable generators
+                        // self-heal; the others keep the honest throw.
+                        if (idAttempts == 5) {
+                            services.getIdGenerator().rescanAfterCollisions(cl);
+                        }
                         clInfo.getIdField().set(object, services.getIdGenerator()
                                 .generate(cl, services.getStorage(), tx));
                         continue;

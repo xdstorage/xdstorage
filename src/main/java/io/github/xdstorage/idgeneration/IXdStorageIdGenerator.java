@@ -26,6 +26,22 @@ import io.github.xdstorage.transaction.IXdStorageTransaction;
 public interface IXdStorageIdGenerator {
 
     /**
+     * 62 IDEXTREME: the save path signals that the consecutive auto-id proposals
+     * exhausted the collision retry (the stale-counter rewind shape: the persisted
+     * Hi-Lo counter sits behind the actual occupied head — the manual burn needed
+     * 4+ attempts live). The generators WITH the occupied-probe scan machinery
+     * (the Long generator) flip the class into the scan branch: the next
+     * generate() probes past the occupied ids and lands a free one. The generators
+     * without the machinery (the Integer twin) keep the no-op — the save-path
+     * retry + the explicit-id contract remain the recourse.
+     *
+     * @param cl the entity class whose auto-id proposals kept colliding */
+    default void rescanAfterCollisions(final Class<?> cl) {
+        // the no-op default: only the scan-capable generators override
+    }
+
+
+    /**
      * Generates the next id for the class.
      *
      * @param cl          the entity class

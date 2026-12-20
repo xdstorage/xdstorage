@@ -58,6 +58,19 @@ public class XdStorageLongIdGenerator implements IXdStorageIdGenerator {
         this.services = provider;
     }
 
+    /** 62 IDEXTREME: flip this class into the occupied-probe scan branch. The scan
+     *  re-walks forward from the current counter, probing each candidate through the
+     *  re-entrant-safe load, and lands the first free id — the stale-counter rewind
+     *  self-heals without the manual burn. The mode persists for the class's open
+     *  lifetime (the same behaviour the import-shape classes have from the first
+     *  allocation). */
+    @Override
+    public void rescanAfterCollisions(final Class<?> cl) {
+        scanMode.put(cl, Boolean.TRUE);
+        log.warn("id generator: the collision retry exhausted for {} — the scan mode "
+                + "engaged (the occupied-probe walk; the stale-counter rewind self-heal)", cl.getName());
+    }
+
     @Override
     public Object generate(final Class<?> cl, final IXdStorage storage, final IXdStorageTransaction transaction) throws
             XdStorageException {
