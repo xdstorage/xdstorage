@@ -381,10 +381,10 @@ The session by hand (every line = one JSON-RPC message; the human can type them)
 ```
 
 The protocol edges (pinned): a notification (no id) answers nothing; a garbage line =
-the `-32700` parse error; an unknown tool/method = `-32601`; a tool refusal (the trust
-gate, the missing argument) = the tool-level `isError:true` with the message in the
-content — the protocol stays clean. The stdout carries ONLY the protocol; the audit
-lines go to stderr (if you see the SLF4J provider warnings on stdout with a mixed
+the `-32700` parse error with the JSON-null `id`; an unknown tool/method = `-32601`; a
+tool refusal (the trust gate, the missing argument) = the tool-level `isError:true` with the
+message in the content — the protocol stays clean. The stdout carries ONLY the protocol; the
+audit lines go to stderr (if you see the SLF4J provider warnings on stdout with a mixed
 application classpath, filter the JSON lines — the agents' recipes do `grep '^{')`.
 
 ## The boundaries (deliberate)
