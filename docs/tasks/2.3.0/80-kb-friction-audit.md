@@ -6,12 +6,32 @@ status: open (2026-12-21) — QWEN filed the intent (TaskEntry 1009, the title +
 
 ## The source
 
-QWEN's TaskEntry 1009 `kb-friction-audit` (2026-12-21): «[KB] Usability
-friction audit — nav chain, doc density, fragmented search», the labels
-{kb, usability, friction, toolchain}. The body = not written yet; the three
-frictions named in the title. This file develops each from the evidence the
-landed rounds already collected (73/74/78, the orientation-2, the real user's
-two reports).
+QWEN's TaskEntry 1009 `kb-friction-audit` (the STATUS CARD — the KB
+convention: the task = the metadata, the body = the linked document) + THE
+LINKED DOCUMENT id=1001 `kb-usability-friction-audit` (458 chars, the
+discovery pass; «real toolchain design next»; related: 2008, 2001). THE KB
+MODEL LESSON (the owner): the tasks = the status cards, the bodies = the
+linked documents — the future task filings pair task-add with the linked doc.
+
+QWEN's six findings, RECONCILED against the wave 75-79 (the audit ran BEFORE
+the wave landed):
+
+| QWEN's finding | The state after 75-79 |
+|---|---|
+| the fragmented search (memory_search vs FTS vs query) | the layering = taught (the orientation-2); THE CROSS-CLASS HOLE REMAINS = F2 below |
+| the doc density («FOREIGN_KEYS.md 24KB dense log») | **the density marker = LANDED** (the 78 bodyChars on the cards + the reads); the REAL depth = F1 below (the one-paragraph corpus makes the 78 paging miss) |
+| the nav chain (3–5 calls per doc) | the hints + the cards = LANDED (73/78); the residual = F3 (the live trace decides) |
+| the opaque naming («74-fts vs task-2.3.0-29») | OPEN — the KB slugs vs the docs/tasks/ file names = two schemes; the naming decoder candidate below |
+| no task overview | OPEN — memory_tasks filters but no ONE-call board view (the counts + the statuses) |
+| no backlink graph | OPEN — memory_links answers one slug per call; no graph view |
+
+QWEN's suggestions mapped: the single NL search endpoint ≈ F2 (+ the
+layering); the density marker = DONE (78); the task overview + the naming
+decoder + the backlink visibility + the auto-summaries = the new candidates
+(the F4 batch below — the design first, the owner's call).
+
+The three frictions from MY development (the title's wording) + QWEN's six =
+the merged ladder below.
 
 ## F1 — THE DOC DENSITY (the sharpest, the new finding)
 
@@ -77,21 +97,48 @@ name the next step) → memory_read (the paging + the sizes) → memory_links
   real question) — the same shape as the UX-probe round; the frictions that
   survive the trace = the next filing. NOT to build ahead of the trace.
 
+## F4 — THE QWEN-ONLY BATCH (the new candidates, the design round first)
+
+- **THE NAMING DECODER**: the KB slugs vs the docs/tasks/ file names = two
+  schemes («74-ftscale»-style vs «74-fts-catalogue-scaling.md») — the agent
+  cross-referencing the base and the repo guesses. The candidate: either the
+  slug convention aligned going forward + the memory verb
+  `task_by_file_name`, or the overview carries both names.
+- **THE TASK OVERVIEW**: one call = the board (the counts by status, the
+  OPEN list with the titles) — memory_tasks answers the rows; the overview
+  adds the shape. The candidate: memory_tasks gains the summary shape
+  (cheap).
+- **THE BACKLINK VISIBILITY**: memory_links = one slug per call; the graph
+  view = the design question (the per-slug is probably enough for the
+  agents; the graph = the human wish — the trace decides).
+- **THE AUTO-SUMMARIES**: the description field = underused (the notes
+  carry the long bodies, the short descriptions) — docWrite could REQUIRE
+  or auto-derive the first-sentence description. The trace decides.
+
 ## The ladder (the proposed order, the owner's call)
 
-1. **F2 — the cross-class fts** (the cheap engine+tools exposure, the pin);
+1. **F2 — the cross-class fts** (the cheap engine+tools exposure, the pin) —
+   also QWEN's «single NL search endpoint» first step;
 2. **F1b — the char window** (the legacy blobs unblock);
 3. **F1a — the write-side split** (the corpus hygiene);
 4. **F3 — the live agent trace** over the real question → the next frictions
-   filed from the evidence, not the speculation.
+   filed from the evidence, not the speculation; THE TRACE ALSO DECIDES the
+   F4 batch (the overview, the naming, the backlinks) — the evidence before
+   the building.
 
 ## The acceptance
 
+- [x] the density marker = ALREADY LANDED (the 78 bodyChars) — QWEN's
+      «density marker» suggestion closed by the wave that landed the same
+      day;
 - [ ] F2: the tools' fts `class=all` + the pin (the union, the class on the
       card, the narrowing);
 - [ ] F1b: the char window + the pin (the 346K shape: the windows cover the
       body, the offsets honest);
 - [ ] F1a: the write-side split + the pin (the 10K body → the ~3 paragraphs,
       the marker, the read pages naturally);
-- [ ] F3: the trace protocol (the task list) + the findings filed;
+- [ ] F3: the trace protocol (the task list) + the findings filed; the F4
+      batch (the overview, the naming decoder, the backlinks, the
+      auto-summaries) = decided by the trace evidence, the design round
+      first;
 - [ ] the tools gate + the estate green.
