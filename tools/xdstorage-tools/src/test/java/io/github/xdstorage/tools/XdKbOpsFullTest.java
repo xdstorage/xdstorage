@@ -429,4 +429,83 @@ public class XdKbOpsFullTest {
             s.shutdown();
         }
     }
+    // ── 3c. 80 KBFRICTION: the char window, the write-side split, the summary ───
+
+    @org.junit.jupiter.api.Test
+    public void charWindowSplitAndSummary() throws Exception {
+        final IXdFileStorage s = open();
+        try {
+            // F1a: the 10K body → the ~4 split paragraphs; F4: the auto-summary
+            final StringBuilder big = new StringBuilder();
+            for (int i = 0; i < 100; i++) {
+                big.append("Sentence number ").append(i)
+                        .append(" carries some filler text for the split probe. ");
+            }
+            final String body = big.toString();
+            XdKbOps.docWrite(s, db.toString(), args("slug", "split-probe",
+                    "body", body));
+            final Map<String, Object> read = XdKbOps.readDocument(s, db.toString(),
+                    "split-probe", null);
+            assertEquals(Integer.valueOf(3), read.get("paragraphsTotal"),
+                    "the ~6.5K-char body splits into the ~3K paragraphs");
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> splitRecord = (Map<String, Object>) read.get("record");
+            @SuppressWarnings("unchecked")
+            final ArrayList<Map<String, Object>> splitParas =
+                    (ArrayList<Map<String, Object>>) splitRecord.get("paragraphs");
+            for (final Map<String, Object> para : splitParas) {
+                assertTrue(((Number) para.get("bodyChars")).longValue() <= 3100,
+                        "each split paragraph within the target");
+            }
+            // F4: the auto-description = the first sentence
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> splitRec = (Map<String, Object>) read.get("record");
+            assertTrue(String.valueOf(splitRec.get("description")).startsWith("Sentence number 0"),
+                    "the auto-summary = the first sentence");
+            assertTrue(String.valueOf(splitRec.get("description")).endsWith("…"),
+                    "the summary marks the continuation");
+
+            // F1b: THE CHAR WINDOW over the flat text (the 346K-blob shape)
+            final long total = ((Number) read.get("bodyChars")).longValue();
+            final Map<String, Object> window = XdKbOps.readDocument(s, db.toString(),
+                    "split-probe", null, null, null, Integer.valueOf(0), Integer.valueOf(150));
+            assertEquals("charWindow" , window.containsKey("charWindow") ? "charWindow" : "missing",
+                    "the flat window delivered");
+            assertTrue(String.valueOf(window.get("charWindow")).startsWith("Sentence number 0"),
+                    "the window opens at the offset");
+            assertEquals(Long.valueOf(total), ((Number) window.get("charTotal")).longValue(),
+                    "the honest total");
+            assertEquals(150L, ((Number) window.get("charDelivered")).longValue());
+            assertEquals(Boolean.TRUE, window.get("charsTruncated"),
+                    "the truncation marker");
+            assertTrue(String.valueOf(window.get("hint")).contains("char_offset=150"),
+                    "the hint names the next offset");
+
+            // the tail window: the offsets honor the concatenation
+            final Map<String, Object> tail = XdKbOps.readDocument(s, db.toString(),
+                    "split-probe", null, null, null, Integer.valueOf((int) (total - 60)), Integer.valueOf(500));
+            assertEquals(Long.valueOf(60L), ((Number) tail.get("charDelivered")).longValue(),
+                    "the over-limit tail clamps");
+            org.junit.jupiter.api.Assertions.assertFalse(
+                    tail.containsKey("charsTruncated"), "the tail = complete");
+
+            // ONE WINDOW AT A TIME
+            org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class,
+                    () -> XdKbOps.readDocument(s, db.toString(), "split-probe", null,
+                            Integer.valueOf(0), Integer.valueOf(1),
+                            Integer.valueOf(0), Integer.valueOf(1)),
+                    "the mixed windows refuse");
+
+            // F4: THE BOARD — every memory_tasks answer carries the histogram
+            @SuppressWarnings("unchecked")
+            final Map<String, Object> tasks = (Map<String, Object>) XdMemoryOps.tasks(
+                    s, db.toString(), null, null);
+            @SuppressWarnings("unchecked")
+            final Map<String, Integer> board = (Map<String, Integer>) tasks.get("board");
+            assertTrue(board.containsKey("OPEN") && board.containsKey("DONE"),
+                    "the board histogram carried");
+        } finally {
+            s.shutdown();
+        }
+    }
 }

@@ -382,13 +382,17 @@ public final class XdSidecar {
                     status = 400;
                     reply = error("/document needs slug or id (GET = the deep read)");
                 } else {
-                    // 78 AGENTUX: the paragraph window (paragraph_from/paragraph_limit)
+                    // 78 AGENTUX: the paragraph window; 80 F1b: the char window
                     reply = XdAgentStore.toJson(XdKbOps.readDocument(storage, folder, slug,
                             id == null ? null : Long.valueOf(id.trim()),
                             params.get("paragraph_from") == null ? null
                                     : Integer.valueOf(params.get("paragraph_from").trim()),
                             params.get("paragraph_limit") == null ? null
-                                    : Integer.valueOf(params.get("paragraph_limit").trim())));
+                                    : Integer.valueOf(params.get("paragraph_limit").trim()),
+                            params.get("char_offset") == null ? null
+                                    : Integer.valueOf(params.get("char_offset").trim()),
+                            params.get("char_limit") == null ? null
+                                    : Integer.valueOf(params.get("char_limit").trim())));
                 }
             } else if ("/doc-update".equals(path)) {
                 // 60-KBMCP: THE SEMANTIC UPDATE (memory_update's twin) — the append to

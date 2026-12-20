@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][KBFRICTION] The KB usability friction audit — the nav chain, the doc density, the fragmented search (filed by QWEN id=1009, developed from the title)"
 labels: [2.3.0-train, tools, agents, kb, usability]
-status: open (2026-12-21) — QWEN filed the intent (TaskEntry 1009, the title + the labels only); the substance developed here from the landed rounds' evidence; the ladder below, the scope = the owner's call
+status: F2+F1b+F1a+F4+F3-трейс DONE (2026-12-21) — the full proposal worked; the residual = the F4-batch items the trace REJECTED (the graph verb, the naming decoder) + the tag-taxonomy hygiene observation
 ---
 
 ## The source
@@ -128,6 +128,37 @@ name the next step) → memory_read (the paging + the sizes) → memory_links
 
 ## The acceptance
 
+- [x] **F3 THE LIVE TRACE (2026-12-21, the walkthrough over ~/xdstore-kb)**:
+      the tags → the union fts → the read → the backlinks → the tasks, the
+      timings 14–502 ms. THE FINDINGS: (a) THE REAL BLOB —
+      `xdstore-2026-11-21-docs-wave` = **286 967 chars in ONE paragraph**
+      (the F1 diagnosis confirmed on the live corpus); (b) the union fts =
+      2 classes in one call ✓; (c) the backlinks by_to = one call, 25 ms ✓
+      enough — **no graph verb needed**; (d) the naming decoder = NOT needed
+      by the trace (the new-entry slugs = the file names; the convention
+      going forward); (e) the task overview + the auto-summaries = BUILT
+      (F4 this round); (f) the tag taxonomy = noisy prefixes
+      («status:active», «doc») — the observation for the corpus hygiene,
+      not a verb. THE F4 DECISIONS = EVIDENCE-BASED, the trace protocol =
+      repeatable after every wave;
+- [x] **F1b THE CHAR WINDOW**: memory_read `char_offset`/`char_limit` over
+      the CONCATENATED paragraph bodies (the flat text — the only way to
+      slice the one-paragraph 287K blob); charTotal/charOffset/
+      charDelivered + the honest charsTruncated naming the next offset;
+      bodyChars = the CONCAT-INCLUSIVE size (the window's universe — the
+      sizes agree); ONE WINDOW AT A TIME (the mixed args refuse); the MCP
+      args + the sidecar params wired. THE PIN: KbOpsFullTest
+      charWindowSplitAndSummary (the window opens at the offset, the tail
+      clamps, the mixed refuse);
+- [x] **F1a THE WRITE-SIDE SPLIT**: docWrite chunks the bodies over ~3000
+      chars at the sentence boundaries (the cut back to the last ./!/?/\n
+      in the reasonable range; the hard slice for the pathological text);
+      the 6.5K body → the 3 paragraphs ≤3100 each. THE PIN: the same test;
+- [x] **F4 THE OVERVIEW + THE AUTO-SUMMARIES**: every memory_tasks answer
+      carries the `board` histogram (OPEN/WIP/DONE over the indexed
+      queries); docWrite auto-derives the description = the first sentence
+      (≤160 chars + the ellipsis) when absent — the explicit always wins.
+      THE PIN: the same test;
 - [x] the density marker = ALREADY LANDED (the 78 bodyChars) — QWEN's
       «density marker» suggestion closed by the wave that landed the same
       day;
@@ -139,12 +170,4 @@ name the next step) → memory_read (the paging + the sizes) → memory_links
       the class optional; the sidecar /fts q-only. THE PIN: the surfaces
       (the union over DocumentEntry+TaskEntry, the per-hit class, the
       narrowing unchanged) — the tools 98/0/0;
-- [ ] F1b: the char window + the pin (the 346K shape: the windows cover the
-      body, the offsets honest);
-- [ ] F1a: the write-side split + the pin (the 10K body → the ~3 paragraphs,
-      the marker, the read pages naturally);
-- [ ] F3: the trace protocol (the task list) + the findings filed; the F4
-      batch (the overview, the naming decoder, the backlinks, the
-      auto-summaries) = decided by the trace evidence, the design round
-      first;
 - [ ] the tools gate + the estate green.

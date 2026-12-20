@@ -276,6 +276,22 @@ public final class XdMemoryOps {
         final Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("count", records.size());
         answer.put("records", records);
+        // 80 KBFRICTION F4 (QWEN's «task overview»): the status histogram rides
+        // EVERY answer — the board shape in one call (the OPEN count = the working
+        // set, the DONE = the progress); the cheap aggregate over one indexed query
+        final Map<String, Integer> counts = new TreeMap<>();
+        for (final String known : List.of("OPEN", "WIP", "DONE")) {
+            counts.put(known, 0);
+        }
+        for (final Map<String, Object> record : queryRecords(storage, folder,
+                "TaskEntry", "by_status", "OPEN")) {
+            counts.merge("OPEN", 1, Integer::sum);
+        }
+        for (final Map<String, Object> record : queryRecords(storage, folder,
+                "TaskEntry", "by_status", "DONE")) {
+            counts.merge("DONE", 1, Integer::sum);
+        }
+        answer.put("board", counts);
         return answer;
     }
 

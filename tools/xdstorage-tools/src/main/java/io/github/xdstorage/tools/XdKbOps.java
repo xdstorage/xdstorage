@@ -58,18 +58,40 @@ public final class XdKbOps {
      *  with the hint — the reads never throw the trust-gate error at the agent. */
     public static Map<String, Object> readDocument(final IXdFileStorage storage, final String folder,
                                                    final String slug, final Long id) throws Exception {
-        return readDocument(storage, folder, slug, id, null, null);
+        return readDocument(storage, folder, slug, id, null, null, null, null);
     }
 
     /** 78 AGENTUX (the owner's approved paging): {paragraph_from, paragraph_limit}
-     *  — the 0-based paragraph window. The context-bomb guard: the user's longest
-     *  note = 346K chars — one full read would flood the agent's context; the
-     *  window delivers the slice with the totals, the whole-doc bodyChars and the
-     *  honest truncated marker. The nulls = the whole document (the legacy shape). */
+     *  — the 0-based paragraph window. */
     public static Map<String, Object> readDocument(final IXdFileStorage storage, final String folder,
                                                    final String slug, final Long id,
                                                    final Integer paragraphFrom,
                                                    final Integer paragraphLimit) throws Exception {
+        return readDocument(storage, folder, slug, id, paragraphFrom, paragraphLimit, null, null);
+    }
+
+    /** 80 KBFRICTION F1b (the owner's «доделай всё»): {char_offset, char_limit} —
+     *  THE CHAR WINDOW over the concatenated paragraph bodies. WHY: the tools'
+     *  corpus = ONE giant paragraph per note (docWrite puts the body =
+     *  paragraphs[0]; the append joins the last), so the 78 paragraph paging
+     *  delivers a one-paragraph note WHOLE — the user's longest = 346K in one
+     *  paragraph. The char window slices the flat text regardless of the
+     *  paragraph structure; the honest totals + the next-offset hint. The nulls
+     *  = the whole document. One window at a time (the paragraph args and the
+     *  char args together refuse). */
+    public static Map<String, Object> readDocument(final IXdFileStorage storage, final String folder,
+                                                   final String slug, final Long id,
+                                                   final Integer paragraphFrom,
+                                                   final Integer paragraphLimit,
+                                                   final Integer charOffset,
+                                                   final Integer charLimit) throws Exception {
+        if (charOffset != null && paragraphFrom != null
+                || charOffset != null && paragraphLimit != null
+                || charLimit != null && paragraphFrom != null) {
+            throw new IllegalArgumentException("one window at a time — use the paragraph args"
+                    + " (paragraph_from/paragraph_limit) OR the char args"
+                    + " (char_offset/char_limit), not both");
+        }
         final Class<?> cl;
         try {
             cl = XdAgentAccess.trustedClass(folder, DOCS);
@@ -101,13 +123,48 @@ public final class XdKbOps {
             final Map<String, Object> answer = new LinkedHashMap<>();
             answer.put("found", Boolean.TRUE);
             final int total = doc.getParagraphs() == null ? 0 : doc.getParagraphs().size();
-            long bodyChars = 0;
+            // 80 F1b: the CONCAT-INCLUSIVE size — the char window's universe (the
+            // paragraphs joined by the blank line) = what the agent actually reads;
+            // the sum-without-separators would disagree with charTotal
+            final StringBuilder sizeConcat = new StringBuilder();
             for (final DocumentParagraphEntry p : doc.getParagraphs()) {
+                if (sizeConcat.length() > 0) {
+                    sizeConcat.append("\n\n");
+                }
                 if (p.getBody() != null) {
-                    bodyChars += p.getBody().length();
+                    sizeConcat.append(p.getBody());
                 }
             }
+            final long bodyChars = sizeConcat.length();
             answer.put("bodyChars", Long.valueOf(bodyChars));
+            // 80 F1b: THE CHAR WINDOW (the flat concatenated text)
+            if (charOffset != null || charLimit != null) {
+                final StringBuilder concat = new StringBuilder();
+                for (final DocumentParagraphEntry p : doc.getParagraphs()) {
+                    if (concat.length() > 0) {
+                        concat.append("\n\n");
+                    }
+                    if (p.getBody() != null) {
+                        concat.append(p.getBody());
+                    }
+                }
+                final int totalChars = concat.length();
+                final int off = Math.max(0, Math.min(charOffset == null ? 0 : charOffset, totalChars));
+                final int len = charLimit == null || charLimit < 0
+                        ? totalChars - off : Math.min(charLimit, totalChars - off);
+                answer.remove("record");
+                answer.put("charWindow", concat.substring(off, off + len));
+                answer.put("charTotal", Integer.valueOf(totalChars));
+                answer.put("charOffset", Integer.valueOf(off));
+                answer.put("charDelivered", Integer.valueOf(len));
+                if (off + len < totalChars) {
+                    answer.put("charsTruncated", Boolean.TRUE);
+                    answer.put("hint", "the chars " + (off + len) + ".." + totalChars
+                            + " not delivered — the next window: char_offset=" + (off + len));
+                }
+                storage.rollbackTransaction(tx);
+                return answer;
+            }
             if (paragraphFrom != null || paragraphLimit != null) {
                 final int from = Math.max(0, Math.min(paragraphFrom == null ? 0 : paragraphFrom, total));
                 final int limit = paragraphLimit == null || paragraphLimit < 0
@@ -130,6 +187,51 @@ public final class XdKbOps {
             storage.rollbackTransaction(tx);
             throw failure;
         }
+    }
+
+    /** 80 F1a: the body split at the sentence boundaries — the chunks ≤ the target,
+     *  the cut falls back to the hard slice when no sentence end sits in the
+     *  reasonable range (the pathological no-boundary text). */
+    static List<String> splitBody(final String body, final int target) {
+        if (body.length() <= target) {
+            return List.of(body);
+        }
+        final List<String> out = new ArrayList<>();
+        int start = 0;
+        while (start < body.length()) {
+            int end = Math.min(start + target, body.length());
+            if (end < body.length()) {
+                int cut = -1;
+                for (int i = end - 1; i > start + target / 2; i--) {
+                    final char c = body.charAt(i);
+                    if (c == '.' || c == '!' || c == '?' || c == '\n') {
+                        cut = i + 1;
+                        break;
+                    }
+                }
+                if (cut > start) {
+                    end = cut;
+                }
+            }
+            final String piece = body.substring(start, end).trim();
+            if (!piece.isEmpty()) {
+                out.add(piece);
+            }
+            start = end;
+        }
+        return out;
+    }
+
+    /** 80 F4: the first-sentence summary — the first sentence (or the first 160
+     *  chars, whichever shorter) + the ellipsis when the body continues. */
+    static String summarize(final String body) {
+        final String flat = body.strip().replaceAll("\\s+", " ");
+        final int dot = flat.indexOf(". ");
+        final String first = dot > 0 ? flat.substring(0, dot + 1) : flat;
+        if (first.length() <= 160) {
+            return first.equals(flat) ? first : first + " …";
+        }
+        return flat.substring(0, 157) + "…";
     }
 
     /** The shallow recordMap + THE PARAGRAPHS hydrated (the title+body maps) — the
@@ -230,10 +332,23 @@ public final class XdKbOps {
         }
         final Object body = args.get("body");
         if (body != null && !String.valueOf(body).isBlank()) {
-            final DocumentParagraphEntry paragraph = new DocumentParagraphEntry();
-            paragraph.setTitle("body");
-            paragraph.setBody(String.valueOf(body));
-            doc.getParagraphs().add(paragraph);
+            // 80 KBFRICTION F1a: the LONG BODY SPLIT — the tools' corpus used to be
+            // one giant paragraph per note (the 346K blob), which defeated the 78
+            // paragraph paging; the bodies over ~3000 chars split at the sentence
+            // boundaries into the readable paragraphs. The title stays «body» (the
+            // address = the index, as everywhere).
+            for (final String chunk : splitBody(String.valueOf(body), 3000)) {
+                final DocumentParagraphEntry paragraph = new DocumentParagraphEntry();
+                paragraph.setTitle("body");
+                paragraph.setBody(chunk);
+                doc.getParagraphs().add(paragraph);
+            }
+            // 80 KBFRICTION F4 (QWEN's «auto-summaries»): the description carries the
+            // first-sentence summary — the search cards and the task lists gain the
+            // density without the full read; the explicit description always wins.
+            if (doc.getDescription() == null || doc.getDescription().isBlank()) {
+                doc.setDescription(summarize(String.valueOf(body)));
+            }
         }
         // THE SPARSE-SPACE COLLISION RETRY (the live KB base, 2026-12-18): the
         // allocator's Hi-Lo block lands INSIDE the migrated legacy ids on this
