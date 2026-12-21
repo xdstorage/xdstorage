@@ -62,8 +62,10 @@ public final class XdMcp {
             return 2;
         }
         final Session session = new Session(folder, write);
-        // THE REPLY ENCODING: UTF-8 whatever the platform default is (see protocolStdout).
-        final PrintStream stdout = protocolStdout();
+        // CIWIN DELIBERATE BREAK (the proof-once, reverted by the next commit): the
+        // platform-default stdout = the 75 defect shape — the encoding pin (the forced
+        // charset) AND the ciwin handshake smoke MUST come back RED on this commit.
+        final PrintStream stdout = new PrintStream(new java.io.FileOutputStream(java.io.FileDescriptor.out), true);
         try (final BufferedReader stdin = new BufferedReader(
                 new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
             while (true) {
