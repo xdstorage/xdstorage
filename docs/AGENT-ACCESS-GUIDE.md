@@ -328,6 +328,11 @@ names. THE FIRST READ for any newly connected agent: `memory_read
 route, the conventions and the pitfalls; this section = the short form.
 
 1. **Orient**: `memory_tags {min_count}` — the label counts map; pick a facet.
+**СВЕЖЕСТЬ (83 AUDIT2):** read-only mount видит базу на момент открытия; новые
+записи писателя появляются после checkpoint (compact) или при переподключении.
+Если поиск не видит свежее — переподключись (новый вызов инструмента = новое
+открытие для многих клиентов) или попроси писателя сделать compact.
+
 2. **Find**: `memory_search {tags|text}` — the tags = the ANY-of indexed path;
    the text = the WORD-LEVEL AND over slug/description/labels only (the answer
    names the `mode`). The BODY search = `storage_fulltext_search

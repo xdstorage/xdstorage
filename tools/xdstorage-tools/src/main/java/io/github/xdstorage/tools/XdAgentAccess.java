@@ -301,6 +301,37 @@ public final class XdAgentAccess {
                 answer.put("mode", requireAllTerms ? "and" : "or");
                 answer.put("total", Long.valueOf(out.size()));
                 answer.put("hits", out);
+                // 83 AUDIT2 (the real user's findings): the OR WEAKNESS SIGNAL —
+                // a multi-word query answered entirely by ONE-word matches (the
+                // common-word trap: «векторный поиск эмбеддинги» → 5 hits on «поиск»)
+                if (!out.isEmpty() && queryText != null && queryText.trim().contains(" ")) {
+                    final String[] qWords = queryText.trim().split("\\s+");
+                    boolean allSingle = true;
+                    boolean anyCapped = false;
+                    for (final Map<String, Object> h : out) {
+                        final Object words = h.get("words");
+                        if (words instanceof Map && ((Map<?, ?>) words).size() > 1) {
+                            allSingle = false;
+                        }
+                        final Object cappedMark = h.get("enrichmentCapped");
+                        if (Boolean.TRUE.equals(h.get("indexedPartial"))
+                                || Boolean.TRUE.equals(cappedMark)) {
+                            anyCapped = true;
+                        }
+                    }
+                    if (allSingle) {
+                        answer.put("weakOr", Boolean.TRUE);
+                        answer.put("hint", "all " + out.size() + " matches hit ONE word of "
+                                + qWords.length + " — the common-word trap; use mode=and"
+                                + " for the strict intersect or refine the words");
+                    }
+                    // 83 AUDIT2: the GIANT cards were enriched on the truncated heads
+                    if (anyCapped) {
+                        answer.put("note", "some hits are giant notes — their card counts"
+                                + " = head-based (the first 60K chars per field); read them"
+                                + " via memory_read with char_offset/char_limit windows");
+                    }
+                }
                 if (out.isEmpty()) {
                     // 73 SEARCHFIX: the zero for the class without FTS fields names
                     // the real cause (the content lives on the owner/mirror class —

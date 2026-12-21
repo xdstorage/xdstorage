@@ -318,7 +318,6 @@ public class XdStorageFullTextSearchManager {
         // path (the same-JVM cache hit = the raw saved POJO) masked this: the cards
         // rode empty wordCounts/sentences/best-field on every cold find until now.
         final Object unwrapped = XdStorageObjectUtils.getWrappedObjectOrSameObject(document);
-        final List<String> texts = new ArrayList<>();
         // the metadata = from the UNWRAPPED object's class: the generated wrapper
         // carries no FTS annotations, and getEntityClass does NOT strip the
         // SimpleWrapper naming — getClassInfo of a wrapper class has EMPTY
@@ -327,11 +326,24 @@ public class XdStorageFullTextSearchManager {
         // fields until now (the warm same-JVM path masked it — the cache returns
         // the raw saved POJO)
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(unwrapped.getClass());
+        final List<String> texts = new ArrayList<>();
+        // 83 AUDIT2: THE GIANT-NOTE ENRICHMENT CAP — the 300K-char note × the forms
+        // scan made the card seconds-long (the real user's 1.4-2.6 s measurement).
+        // The card = the head material: per field the first 60K chars feed the
+        // counts/sentences; the full text = memory_read with the windows. The cap
+        // marks the hit (enrichmentCapped) so the tools can hint honestly.
+        final boolean[] capped = {false};
         for (final XdStorageObjectField field : clInfo.getFtsFields().values()) {
             for (final String text : textsOf(field.get(unwrapped))) {
-                texts.add(text);
+                if (text.length() > 60000) {
+                    texts.add(text.substring(0, 60000));
+                    capped[0] = true;
+                } else {
+                    texts.add(text);
+                }
             }
         }
+        hit.setEnrichmentCapped(capped[0]);
         // the word counts: the form occurrences across THIS document's FTS fields
         final Map<String, Integer> counts = new java.util.LinkedHashMap<>();
         for (final java.util.Set<String> forms : matchedForms.values()) {
@@ -425,20 +437,28 @@ public class XdStorageFullTextSearchManager {
     /** The entity's tags (the List<String> via getTags), else null. */
     @SuppressWarnings("unchecked")
     private static java.util.List<String> probeTags(final Object document) {
-        try {
-            final Object value = XdStorageObjectUtils.getEntityClass(document.getClass())
-                    .getMethod("getTags").invoke(document);
-            if (value instanceof java.util.List) {
-                final java.util.List<String> out = new ArrayList<>();
-                for (final Object item : (java.util.List<Object>) value) {
-                    if (item != null) {
-                        out.add(String.valueOf(item));
+        // 83 AUDIT2 (the real user's finding): the KB model carries the tags in
+        // LABELS (DocumentEntry.labels) — the cards used to answer tags:[] while
+        // the records held the labels. Probe getTags first, then getLabels; the
+        // first NON-EMPTY list wins (the empty getTags must not shadow the labels).
+        for (final String getter : new String[] {"getTags", "getLabels"}) {
+            try {
+                final Object value = XdStorageObjectUtils.getEntityClass(document.getClass())
+                        .getMethod(getter).invoke(document);
+                if (value instanceof java.util.List) {
+                    final java.util.List<String> out = new ArrayList<>();
+                    for (final Object item : (java.util.List<Object>) value) {
+                        if (item != null) {
+                            out.add(String.valueOf(item));
+                        }
+                    }
+                    if (!out.isEmpty()) {
+                        return out;
                     }
                 }
-                return out;
+            } catch (final Exception ignored) {
+                // the next getter / the no-tags entity
             }
-        } catch (final Exception ignored) {
-            // the no-tags entity
         }
         return null;
     }

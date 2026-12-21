@@ -35,6 +35,10 @@ public final class XdStorageStringTermsHit {
      *  budget signal BEFORE the read (the user's longest note = 346K chars; one
      *  full read would flood the agent's context). */
     private int bodyChars;
+    /** 83 AUDIT2: true when the card enrichment ran on the TRUNCATED texts (the
+     *  60K-per-field cap) — the word counts/sentences = head-based, the tail not
+     *  scanned. The giant notes answer fast and the hint names it. */
+    private boolean enrichmentCapped;
     /** THE FTS INDEX SCOPE (2026-12-18): the FTS fields of THIS document where ANY
      *  matched form occurs — the carrier for the find(cl, indexName, ...) filter. */
     private Set<String> matchedFields = new LinkedHashSet<>();
@@ -124,6 +128,15 @@ public final class XdStorageStringTermsHit {
 
     public void setBodyChars(int bodyChars) {
         this.bodyChars = bodyChars;
+    }
+
+    /** 83 AUDIT2: the head-based enrichment marker (see the field javadoc). */
+    public boolean isEnrichmentCapped() {
+        return enrichmentCapped;
+    }
+
+    public void setEnrichmentCapped(boolean enrichmentCapped) {
+        this.enrichmentCapped = enrichmentCapped;
     }
 
     public String getField() {
