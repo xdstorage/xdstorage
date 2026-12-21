@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][FTSCALE] The FTS catalogue write amplification — one note = one full-catalogue re-write; the ladder: the batch amortization, the indexed-prefix policy, the delta segment"
 labels: [2.3.0-train, engine, fts, performance, real-user]
-done (2026-12-21) — L0 batch amortization + L1 maxChars prefix both landed and deployed; L2 delta segment = SPLIT to 74-l2-delta-segment.md (the design round, separate file)
+status: done (2026-12-21) — L0 batch amortization + L1 maxChars prefix both landed and deployed; L2 delta segment = SPLIT to 74-l2-delta-segment.md (the design round, separate file)
 ---
 
 ## The source (the real-user report, 2026-12-21)
