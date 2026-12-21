@@ -1,6 +1,7 @@
 package io.github.xdstorage.tools;
 
 import io.github.xdstorage.IXdFileStorage;
+import io.github.xdstorage.transaction.IXdStorageTransaction;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -201,6 +202,26 @@ public final class XdMemoryOps {
      *  rendered id (the numeric records compare equal through their string form). */
     public static Map<String, Object> readById(final IXdFileStorage storage, final String folder,
                                                final String className, final String id) throws Exception {
+        // SIDELOAD: the direct load through the engine's id index — the scan below exported
+        // the WHOLE class per read (0.66 s per /read at 78k records, growing with the base).
+        final Class<?> cl = XdAgentAccess.trustedClass(folder, className);
+        final Class<?> idType = idFieldType(cl);
+        if (idType == Long.class || idType == long.class || idType == Integer.class || idType == int.class
+                || idType == String.class) {
+            final Object key = typedId(idType, id);
+            final Object record = key == null ? null : loadOne(storage, cl, key);
+            final Map<String, Object> answer = new LinkedHashMap<>();
+            if (record != null) {
+                answer.put("found", Boolean.TRUE);
+                answer.put("record", XdAgentAccess.recordMap(cl, record));
+            } else {
+                answer.put("found", Boolean.FALSE);
+                answer.put("hint", "no " + className + " with id " + id
+                        + " — use memory_search (by tags or text) to locate the slug first");
+            }
+            return answer;
+        }
+        // an exotic id type: the string-equality scan stays the fallback
         for (final Map<String, Object> record : exportRecords(storage, folder, className)) {
             final Object recordId = record.get("id");
             if (recordId != null && String.valueOf(recordId).equals(id)) {
@@ -215,6 +236,43 @@ public final class XdMemoryOps {
         answer.put("hint", "no " + className + " with id " + id
                 + " — use memory_search (by tags or text) to locate the slug first");
         return answer;
+    }
+
+    /** The declared type of the class's {@code @XdStorageObjectId} field (superclasses included). */
+    private static Class<?> idFieldType(final Class<?> cl) {
+        for (Class<?> c = cl; c != null && c != Object.class; c = c.getSuperclass()) {
+            for (final java.lang.reflect.Field field : c.getDeclaredFields()) {
+                if (field.isAnnotationPresent(io.github.xdstorage.annotations.XdStorageObjectId.class)) {
+                    return field.getType();
+                }
+            }
+        }
+        return null;
+    }
+
+    /** The rendered id converted to the id field's type; null when it cannot be one (= not found). */
+    private static Object typedId(final Class<?> idType, final String id) {
+        try {
+            if (idType == Long.class || idType == long.class) {
+                return Long.valueOf(id.trim());
+            }
+            if (idType == Integer.class || idType == int.class) {
+                return Integer.valueOf(id.trim());
+            }
+            return id;
+        } catch (final NumberFormatException notThisType) {
+            return null;
+        }
+    }
+
+    private static Object loadOne(final IXdFileStorage storage, final Class<?> cl, final Object id)
+            throws Exception {
+        final IXdStorageTransaction tx = storage.beginTransaction();
+        try {
+            return storage.load(cl, id, tx);
+        } finally {
+            storage.rollbackTransaction(tx);
+        }
     }
 
     /** The id window — the overview slice without the full export. */
