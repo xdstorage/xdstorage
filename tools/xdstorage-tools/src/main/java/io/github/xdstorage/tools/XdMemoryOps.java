@@ -23,7 +23,7 @@ import java.util.TreeMap;
  * caller's side) — or worse, the agents grepped the data YAML files directly,
  * bypassing the engine. These ops move the scan INTO the engine process, keep the
  * answers small (the shallow records, the limits), and embed the recommendation
- * hints: a zero-hit search points at {@code memory_tags}, a read miss points at
+ * hints: a zero-hit search points at {@code memory_labels}, a read miss points at
  * {@code memory_search} — the agent gets the next step inside the answer it already
  * has, and never needs the raw files.</p>
  */
@@ -32,19 +32,19 @@ public final class XdMemoryOps {
     private XdMemoryOps() {
     }
 
-    /** The orientation map: the tags with the record counts, the biggest first,
+    /** The orientation map: the labels with the record counts, the biggest first,
      *  optionally filtered by the minimum count. */
     public static Map<String, Object> tagCounts(final IXdFileStorage storage, final String folder,
                                                 final String className, final int minCount) throws Exception {
         // 78 AGENTUX: the EMPTY base is not the trust-gate refusal — the fresh
         // base declares no classes (nothing saved yet); the honest answer names
         // the next step instead of the misleading guard error
-        final Map<String, Object> raw = tagMapOrEmptyAnswer(storage, folder, className, minCount);
+        final Map<String, Object> raw = labelMapOrEmptyAnswer(storage, folder, className, minCount);
         if (raw.containsKey("hint") && !raw.containsKey("total")) {
             return raw;   // the honest empty-base answer (78)
         }
         @SuppressWarnings("unchecked")
-        final Map<String, Number> tags = (Map<String, Number>) raw.get("tags");
+        final Map<String, Number> tags = (Map<String, Number>) raw.get("labels");
         final Map<String, Number> filtered = new TreeMap<>();
         if (tags != null) {
             for (final Map.Entry<String, Number> entry : tags.entrySet()) {
@@ -57,17 +57,17 @@ public final class XdMemoryOps {
         answer.put("class", className);
         answer.put("min_count", minCount);
         answer.put("distinct_tags", filtered.size());
-        answer.put("tags", filtered);
+        answer.put("labels", filtered);
         return answer;
     }
 
     /** 78 AGENTUX: the empty base is not the trust-gate refusal — the fresh base
      *  declares no classes (nothing saved yet). The honest empty answer names the
      *  next step; a DECLARED-but-foreign class keeps the loud guard. */
-    private static Map<String, Object> tagMapOrEmptyAnswer(final IXdFileStorage storage,
+    private static Map<String, Object> labelMapOrEmptyAnswer(final IXdFileStorage storage,
             final String folder, final String className, final int minCount) throws Exception {
         try {
-            return XdAgentAccess.tagMap(storage, folder, className);
+            return XdAgentAccess.labelMap(storage, folder, className);
         } catch (final Exception undeclared) {
             // THE FRESH BASE = no MODEL.yaml at all (describe refuses it loudly) —
             // the honest empty answer instead of the misleading trust-gate error;
@@ -78,7 +78,7 @@ public final class XdMemoryOps {
                 answer.put("class", className);
                 answer.put("min_count", minCount);
                 answer.put("distinct_tags", Integer.valueOf(0));
-                answer.put("tags", new TreeMap<>());
+                answer.put("labels", new TreeMap<>());
                 answer.put("hint", "the base is EMPTY — no classes declared yet;"
                         + " memory_write creates the first document");
                 return answer;
@@ -95,7 +95,7 @@ public final class XdMemoryOps {
                 answer.put("class", className);
                 answer.put("min_count", minCount);
                 answer.put("distinct_tags", Integer.valueOf(0));
-                answer.put("tags", new TreeMap<>());
+                answer.put("labels", new TreeMap<>());
                 answer.put("hint", "the base is EMPTY — no classes declared yet;"
                         + " memory_write creates the first document");
                 return answer;
@@ -104,12 +104,12 @@ public final class XdMemoryOps {
         }
     }
 
-    /** The search: by tags (the ANY-of indexed path — {@link XdAgentAccess#queryByTags}),
+    /** The search: by tags (the ANY-of indexed path — {@link XdAgentAccess#queryByLabels}),
      *  by free text over the chosen fields (the honest server-side scan), or both.
      *  The fields whitelist names the record map keys (slug/description/body/type/author/…;
      *  the default = slug, description, body). The limit caps the answer. */
     public static Map<String, Object> search(final IXdFileStorage storage, final String folder,
-                                             final String className, final String tagsCsv,
+                                             final String className, final String labelsCsv,
                                              final String text, final String fieldsCsv,
                                              final int limit) throws Exception {
         final List<String> fields = new ArrayList<>();
@@ -126,9 +126,9 @@ public final class XdMemoryOps {
             fields.add("labels");
         }
         final List<Map<String, Object>> candidates;
-        if (tagsCsv != null && !tagsCsv.isBlank()) {
+        if (labelsCsv != null && !labelsCsv.isBlank()) {
             @SuppressWarnings("unchecked")
-            final Map<String, Object> tagged = XdAgentAccess.queryByTags(storage, folder, className, tagsCsv);
+            final Map<String, Object> tagged = XdAgentAccess.queryByLabels(storage, folder, className, labelsCsv);
             @SuppressWarnings("unchecked")
             final List<Map<String, Object>> records = (List<Map<String, Object>>) tagged.get("records");
             candidates = records == null ? new ArrayList<>() : records;
@@ -181,7 +181,7 @@ public final class XdMemoryOps {
         answer.put("count", hits.size());
         answer.put("records", hits);
         if (hits.isEmpty()) {
-            answer.put("hint", "0 hits — start the overview with memory_tags (the tag counts map),"
+            answer.put("hint", "0 hits — start the overview with memory_labels (the label counts map),"
                     + " then re-search by one of the tags; the text path matches the words AND"
                     + " over slug/description/labels only — the bodies live in the ranked /fts");
         }

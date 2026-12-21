@@ -203,8 +203,8 @@ public final class XdMcp {
             // playbook = the base's own documentation (memory_read it first).
             result.put("instructions",
                     "XdStorage knowledge base: the human-readable records in one folder. "
-                    + "THE CYCLE: (1) memory_tags — the orientation map, start every "
-                    + "knowledge question there; (2) memory_search (tags/text) or "
+                    + "THE CYCLE: (1) memory_labels — the orientation map, start every "
+                    + "knowledge question there; (2) memory_search (labels/text) or "
                     + "storage_fulltext_search (the word-level search, the RU/EN stemming); "
                     + "(3) memory_read {slug} — the whole document with the paragraphs. "
                     + "THIS BASE CARRIES ITS OWN PLAYBOOK: memory_read {slug:\"kb-playbook\"} "
@@ -264,16 +264,16 @@ public final class XdMcp {
             // over the mount; the write stays the gated surface). The descriptions
             // carry the routing guidance so the model reaches for them FIRST and never
             // greps the data files.
-            tools.add(tool("memory_tags", "THE ORIENTATION MAP — start every knowledge question here:"
-                    + " the tags with the record counts (min_count filters the noise), pick a tag,"
-                    + " then memory_search {tags} ",
+            tools.add(tool("memory_labels", "THE ORIENTATION MAP — start every knowledge question here:"
+                    + " the labels with the record counts (min_count filters the noise), pick a label,"
+                    + " then memory_search {labels} ",
                     new String[] {"min_count"}));
             tools.add(tool("memory_search", "the documents by tags/labels (ANY-of, the indexed path)"
                     + " and/or free text over the chosen fields (fields=slug,description,labels; the"
                     + " default — the BODY search = storage_fulltext_search, the ranked cards) with"
                     + " the limit; the answer names the id + the slug of every hit —"
                     + " read the whole document with memory_read {id|slug}",
-                    new String[] {"tags", "text", "fields", "limit"}));
+                    new String[] {"labels", "text", "fields", "limit"}));
             tools.add(tool("memory_read", "the document by slug (or by id — the direct read,"
                     + " no scan): the record + the PARAGRAPHS hydrated; bodyChars = the"
                     + " whole-document size (budget the context before reading a long note)."
@@ -301,9 +301,9 @@ public final class XdMcp {
                         new String[] {"op", "class", "id", "fields"}));
                 tools.add(tool("memory_write", "THE DOC WRITE (the gated, the KB model): creates the"
                         + " document in the common project — {slug (the unique identity), description?,"
-                        + " body?, tags?(csv), author?}; the body = paragraphs[0], the search embeds"
+                        + " body?, labels?(csv), author?}; the body = paragraphs[0], the search embeds"
                         + " automatically; the duplicate slug = the loud veto",
-                        new String[] {"slug", "description", "body", "tags", "author"},
+                        new String[] {"slug", "description", "body", "labels", "author"},
                         new String[] {"slug"}));
                 tools.add(tool("memory_update", "THE SEMANTIC UPDATE of a document (gated): append_body"
                         + " lands at the end of the last paragraph (the review-report style),"
@@ -578,13 +578,13 @@ public final class XdMcp {
                     }
                     answer = XdKbOps.acceptance(storage, folder, arguments);
                     break;
-                case "memory_tags":
+                case "memory_labels":
                     answer = XdMemoryOps.tagCounts(storage, folder, XdKbOps.DOCS,
                             intArgument(arguments, "min_count", 1));
                     break;
                 case "memory_search":
                     answer = XdMemoryOps.search(storage, folder, XdKbOps.DOCS,
-                            arguments.get("tags") == null ? null : String.valueOf(arguments.get("tags")),
+                            arguments.get("labels") == null ? null : String.valueOf(arguments.get("labels")),
                             arguments.get("text") == null ? null : String.valueOf(arguments.get("text")),
                             arguments.get("fields") == null ? null : String.valueOf(arguments.get("fields")),
                             intArgument(arguments, "limit", 30));
@@ -714,15 +714,15 @@ public final class XdMcp {
         private static String memoryRelayQuery(final String name, final Map<String, Object> a)
                 throws Exception {
             switch (name) {
-                case "memory_tags": {
+                case "memory_labels": {
                     final String min = a.get("min_count") == null ? "" :
                             "&min_count=" + java.net.URLEncoder.encode(String.valueOf(a.get("min_count")),
                                     java.nio.charset.StandardCharsets.UTF_8);
-                    return "/tags?class=DocumentEntry" + min;
+                    return "/labels?class=DocumentEntry" + min;
                 }
                 case "memory_search": {
                     final StringBuilder q = new StringBuilder("/search?class=DocumentEntry");
-                    appendParam(q, "tags", a.get("tags"));
+                    appendParam(q, "labels", a.get("labels"));
                     appendParam(q, "text", a.get("text"));
                     appendParam(q, "fields", a.get("fields"));
                     appendParam(q, "limit", a.get("limit"));

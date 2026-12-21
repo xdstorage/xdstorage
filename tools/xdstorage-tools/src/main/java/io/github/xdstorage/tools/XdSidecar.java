@@ -272,11 +272,11 @@ public final class XdSidecar {
                                 + " write=" + (System.nanoTime() - __t1) / 1_000_000 + "ms");
                     }
                 }
-            } else if ("/tags".equals(path)) {
+            } else if ("/labels".equals(path)) {
                 final String className = params.get("class");
                 if (className == null) {
                     status = 400;
-                    reply = error("the 'class' parameter is required for /tags");
+                    reply = error("the 'class' parameter is required for /labels");
                 } else {
                     // MEMORY-MCP: min_count filters the singleton noise — the
                     // orientation map answers with the counts and the filter applied.
@@ -305,7 +305,7 @@ public final class XdSidecar {
                         // the default stands
                     }
                     reply = XdAgentStore.toJson(XdMemoryOps.search(storage, folder, className,
-                            params.get("tags"), params.get("text"), params.get("fields"),
+                            params.get("labels"), params.get("text"), params.get("fields"),
                             Math.min(Math.max(limit, 1), 200)));
                 }
             } else if ("/fts".equals(path)) {
@@ -486,13 +486,13 @@ public final class XdSidecar {
             } else if ("/export".equals(path)) {
                 // MEMORY-MCP: the full-class dump is OFF by default — it floods the
                 // agent context; the questions are served by /search /read /range
-                // /recent /tags. The operator's audits: restart with --allow-export.
+                // /recent /labels. The operator's audits: restart with --allow-export.
                 if (!allowExport) {
                     status = 403;
                     reply = error("storage_export is disabled on this sidecar — ask the cheap"
                             + " family instead: /search?class=&tags=|text= , /read?class=&id= ,"
                             + " /range?class=&from_id=&to_id= , /recent?class=&n= ,"
-                            + " /tags?class=&min_count= (the operator re-enables the dump with"
+                            + " /labels?class=&min_count= (the operator re-enables the dump with"
                             + " --allow-export)");
                 } else {
                     final String className = params.get("class");
@@ -507,8 +507,8 @@ public final class XdSidecar {
                 final String className = params.get("class");
                 final String indexName = params.get("index");
                 final String value = params.get("value");
-                final String tagsCsv = params.get("tags");
-                if (className == null || (indexName == null && tagsCsv == null)
+                final String labelsCsv = params.get("labels");
+                if (className == null || (indexName == null && labelsCsv == null)
                         || (indexName != null && value == null)) {
                     status = 400;
                     reply = error("/query needs class + index + value (the indexed seek)"
@@ -517,7 +517,7 @@ public final class XdSidecar {
                     reply = XdAgentStore.toJson(XdAgentAccess.query(storage, folder, className,
                             indexName, params.getOrDefault("op", "EQUALS"), value));
                 } else {
-                    reply = XdAgentStore.toJson(XdAgentAccess.queryByTags(storage, folder, className, tagsCsv));
+                    reply = XdAgentStore.toJson(XdAgentAccess.queryByLabels(storage, folder, className, labelsCsv));
                 }
             } else {
                 status = 404;

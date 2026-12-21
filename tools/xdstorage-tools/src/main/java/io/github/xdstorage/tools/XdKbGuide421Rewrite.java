@@ -61,7 +61,7 @@ public final class XdKbGuide421Rewrite {
             "TaskLinkEntry (рёбра), ProjectEntry, SkillEntry.",
             "",
             "== ЦИКЛ РАБОТЫ ==",
-            "1. memory_tags — карта меток; НАЧНИ С НЕЁ на незнакомом вопросе.",
+            "1. memory_labels — карта меток; НАЧНИ С НЕЁ на незнакомом вопросе.",
             "2. memory_search (метки/текст) или storage_fulltext_search (полнотекст,",
             "   RU/EN стемминг, автотипо-коррекция).",
             "3. memory_read {slug} — весь документ с параграфами. Плейбук базы:",

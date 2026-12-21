@@ -87,7 +87,7 @@ public class XdKbOpsFullTest {
             // the explicit id honored verbatim
             final Map<String, Object> answer = XdKbOps.docWrite(s, db.toString(),
                     args("slug", "explicit-id-note", "id", 2000L, "description", "the explicit",
-                            "body", "the body text", "tags", "kb,ops", "author", "test"));
+                            "body", "the body text", "labels", "kb,ops", "author", "test"));
             assertEquals(Boolean.TRUE, answer.get("ok"));
             assertEquals(2000L, ((Number) answer.get("id")).longValue(), "the id honored");
 
@@ -408,7 +408,7 @@ public class XdKbOpsFullTest {
 
     @org.junit.jupiter.api.Test
     public void emptyBaseAnswersHonestlyNotTrustGate() throws Exception {
-        // the FRESH folder: no MODEL.yaml, no classes — memory_tags = the honest
+        // the FRESH folder: no MODEL.yaml, no classes — memory_labels = the honest
         // empty answer, not the misleading trust-gate refusal (78)
         final java.nio.file.Path fresh = db.getParent().resolve("fresh-"
                 + java.util.UUID.randomUUID());

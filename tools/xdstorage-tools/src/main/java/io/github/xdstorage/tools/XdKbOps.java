@@ -317,7 +317,7 @@ public final class XdKbOps {
             doc.setDescription(String.valueOf(description));
         }
         final LinkedHashSet<String> labels = new LinkedHashSet<>();
-        final Object tags = args.get("tags");
+        final Object tags = args.get("labels");
         if (tags != null && !String.valueOf(tags).isBlank()) {
             for (final String tag : String.valueOf(tags).split(",")) {
                 if (!tag.isBlank()) {

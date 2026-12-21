@@ -124,7 +124,7 @@ later commits become visible at the next mount.
 | `GET /inspect` | — | the per-class counts and the index entries |
 | `GET /export?class=C` | `class` (the declared name or the unique simple name) | **OFF by default** — `403` naming the cheap family (`/search` `/read` `/range` `/recent` `/tags`); the dump floods the agent context. The operator's hatch: restart the sidecar with `--allow-export` → `{class, count, records:[…]}` |
 | `GET /query?class=C&index=I&op=O&value=V` | `op` = `EQUALS` or `IN` (`value=a,b`) | `{class, index, op, value, count, records}` — `I` = any index DECLARED for the class; a class may declare SEVERAL (the repeatable annotation — e.g. one by `status`, another by `label`); each = an independent primary lookup |
-| `GET /search?class=C&tags=a,b` / `&text=…&fields=slug,description,body&limit=N` | `tags` (the ANY-of path) or `text` (the case-insensitive contains over `fields`, the default slug+description+body); `limit` caps the answer | `{class, count, records, hint?}` — the scan runs SERVER-SIDE; a zero-hit answer carries the `memory_tags` hint |
+| `GET /search?class=C&tags=a,b` / `&text=…&fields=slug,description,body&limit=N` | `tags` (the ANY-of path) or `text` (the case-insensitive contains over `fields`, the default slug+description+body); `limit` caps the answer | `{class, count, records, hint?}` — the scan runs SERVER-SIDE; a zero-hit answer carries the `memory_labels` hint |
 | `GET /fts?class=C&q=terms&limit=N&mode=and\|or&index=NAME` | `q` = the query words (the RU/EN stemming applies; the inflections share the root); `mode=and` = every word must match (the default = the OR ranking: the more distinct roots matched = the higher); `index` = the FTS-index scope (the annotation's `index` attribute) — a hit stays only when the document matches in a field of that index; omitted/blank = all the indexes; an unknown name answers empty | **THE KNOWLEDGE CARD** (v3): `{class, query, index, mode, total, hits:[{id, title, words:{form:count}, tags, sentences[≤5]}]}` — the compact card for the context-limited models: the title = the slug, the words = the matched forms with the per-document counts, the sentences = the matched-form quotes; **the body never rides the answer** — the deep read = the explicit `/read` by the id. A zero-hit answer carries the spelling/annotation hint |
 | `GET /fts-status?class=C` | | `{class, state: BUILT\|MISSING, fields, documentCount}` — check before `/fts`; MISSING + empty fields = the class carries no `@XdStorageFullTextSearchField` |
 | `GET /document?slug=S` (или `&id=N`) | | **THE DEEP READ (60-KBMCP)**: `{found, record}` where the record carries the hydrated `paragraphs` (`[{id, title, body}]`) — the body rides the answer deliberately; the shallow family (`/search`, `/recent`) = the paragraph shells. The miss = `found:false` + the hint |
@@ -149,7 +149,7 @@ through this surface (the MCP `memory_*` tools, or these HTTP endpoints) — nev
 grep over `data/<Class>/*.yaml` (it bypasses the engine and the seat contract) and
 never the full `/export` for a single-record question (use `/read`/`/query`). The
 workflow: `/tags` → `/search` → `/read`. The MCP server exposes the same family as the
-`memory_*` tools (memory_tags / memory_search / memory_read / memory_recent /
+`memory_*` tools (memory_labels / memory_search / memory_read / memory_recent /
 memory_tasks / memory_links / memory_by_id_range) — read-only, present without
 `--write`; the writes stay only behind the gated `POST /write`.
 
@@ -327,13 +327,13 @@ names. THE FIRST READ for any newly connected agent: `memory_read
 {slug:"kb-playbook"}` — the base carries its own playbook (id 2000) with the
 route, the conventions and the pitfalls; this section = the short form.
 
-1. **Orient**: `memory_tags {min_count}` — the label counts map; pick a facet.
+1. **Orient**: `memory_labels {min_count}` — the label counts map; pick a facet.
 **СВЕЖЕСТЬ (83 AUDIT2):** read-only mount видит базу на момент открытия; новые
 записи писателя появляются после checkpoint (compact) или при переподключении.
 Если поиск не видит свежее — переподключись (новый вызов инструмента = новое
 открытие для многих клиентов) или попроси писателя сделать compact.
 
-2. **Find**: `memory_search {tags|text}` — the tags = the ANY-of indexed path;
+2. **Find**: `memory_search {labels|text}` — the tags = the ANY-of indexed path;
    the text = the WORD-LEVEL AND over slug/description/labels only (the answer
    names the `mode`). The BODY search = `storage_fulltext_search
    {class:"DocumentEntry", query}` — the knowledge cards (the body never rides

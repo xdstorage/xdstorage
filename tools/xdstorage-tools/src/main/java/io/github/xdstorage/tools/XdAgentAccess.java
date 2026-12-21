@@ -278,7 +278,7 @@ public final class XdAgentAccess {
                     h.put("id", String.valueOf(hit.getObjectId()));
                     h.put("title", hit.getTitle());
                     h.put("words", hit.getWordCounts());
-                    h.put("tags", hit.getTags());
+                    h.put("labels", hit.getTags());
                     h.put("sentences", hit.getSentences());
                     // phase-2: the BM25 score, the fuzzy marker, the best-field
                     h.put("score", Double.valueOf(hit.getScore()));
@@ -974,7 +974,7 @@ public final class XdAgentAccess {
      * records with its count, sorted by the count desc. The model's map of the
      * territory: ~20 lines instead of the whole memory.
      */
-    public static Map<String, Object> tagMap(final IXdFileStorage storage, final String folder,
+    public static Map<String, Object> labelMap(final IXdFileStorage storage, final String folder,
                                              final String className) throws Exception {
         final Class<?> cl = trustedClass(folder, className);
         final IXdStorageTransaction tx = storage.beginTransaction();
@@ -988,7 +988,7 @@ public final class XdAgentAccess {
             final Map<String, Object> answer = new HashMap<>();
             answer.put("class", className);
             answer.put("total", Long.valueOf(counts.values().stream().mapToInt(Integer::intValue).sum()));
-            answer.put("tags", counts);
+            answer.put("labels", counts);
             return answer;
         } finally {
             storage.rollbackTransaction(tx);
@@ -998,11 +998,11 @@ public final class XdAgentAccess {
     /** The TAG-FILTERED read: the records carrying ANY of the requested tags (the ANY
      *  semantics; the ALL = the client-side narrowing). The scan — the honest plan
      *  at the memory scale. */
-    public static Map<String, Object> queryByTags(final IXdFileStorage storage, final String folder,
-                                                  final String className, final String tagsCsv) throws Exception {
+    public static Map<String, Object> queryByLabels(final IXdFileStorage storage, final String folder,
+                                                  final String className, final String labelsCsv) throws Exception {
         final Class<?> cl = trustedClass(folder, className);
         final List<String> wanted = new ArrayList<>();
-        for (final String tag : tagsCsv.split(",")) {
+        for (final String tag : labelsCsv.split(",")) {
             if (!tag.isBlank()) {
                 wanted.add(tag.trim().toLowerCase(java.util.Locale.ROOT));
             }
@@ -1028,7 +1028,7 @@ public final class XdAgentAccess {
             }
             final Map<String, Object> answer = new HashMap<>();
             answer.put("class", className);
-            answer.put("tags", wanted);
+            answer.put("labels", wanted);
             answer.put("count", Long.valueOf(out.size()));
             answer.put("records", out);
             return answer;
@@ -1137,7 +1137,7 @@ public final class XdAgentAccess {
             // THE TAGS FIELD: the resolved Tag objects render as the empty shells on the
             // non-hydrated reads — the STORED NAMES are the truth (getTagNames for the
             // resolved-object schema, the string-list tags for MemoryEntry v2)
-            if (f.getName().equals("tags")) {
+            if (f.getName().equals("labels")) {
                 value = tagsOf(record);
             } else {
                 try {

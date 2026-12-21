@@ -308,7 +308,7 @@ public class XdSidecarTest {
         final String byTagSearch = get("/search?class=DocumentEntry&tags=probe-tag");
         assertTrue(byTagSearch.contains("sidecar-probe"), "the tag search finds the note");
         final String emptySearch = get("/search?class=DocumentEntry&text=no-such-token-xyz");
-        assertTrue(emptySearch.contains("memory_tags"), "the zero-hit answer recommends memory_tags");
+        assertTrue(emptySearch.contains("memory_labels"), "the zero-hit answer recommends memory_labels");
 
         // /read?id= : the direct record read — no slug lookup, no export scan.
         final String read = get("/read?class=DocumentEntry&id=" + noteId);
@@ -324,10 +324,10 @@ public class XdSidecarTest {
         final String recent = get("/recent?class=DocumentEntry&n=1");
         assertTrue(recent.contains("sidecar-probe"), "the recent view lists the note: " + recent);
 
-        // /tags?min_count= : the count-filtered orientation map.
-        final String tags = get("/tags?class=DocumentEntry&min_count=2");
+        // /labels?min_count= : the count-filtered orientation map.
+        final String tags = get("/labels?class=DocumentEntry&min_count=2");
         assertFalse(tags.contains("probe-tag"), "the min_count filter drops the singleton tags: " + tags);
-        final String tagsAll = get("/tags?class=DocumentEntry");
+        final String tagsAll = get("/labels?class=DocumentEntry");
         assertTrue(tagsAll.contains("probe-tag"), "the unfiltered tag map keeps the singleton");
     }
 }

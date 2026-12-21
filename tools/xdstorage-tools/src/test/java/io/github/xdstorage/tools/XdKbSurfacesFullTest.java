@@ -105,7 +105,7 @@ public class XdKbSurfacesFullTest {
                     s, db.toString(), XdKbOps.DOCS, 2);
             assertEquals("DocumentEntry", tags.get("class"));
             @SuppressWarnings("unchecked")
-            final java.util.Map<String, Number> tagMap = (java.util.Map<String, Number>) tags.get("tags");
+            final java.util.Map<String, Number> tagMap = (java.util.Map<String, Number>) tags.get("labels");
             assertFalse(tagMap.containsKey("facet-two"), "the singleton dropped by min_count=2");
 
             // search by the tags → the document found

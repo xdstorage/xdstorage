@@ -1,5 +1,17 @@
 ## [Unreleased]
 
+### **BREAKING** — the tags vocabulary retired in favour of labels
+
+- **(2.3.0/84, the owner's call: «избавиться от tags и перевести все АПИ на
+  labels»)** the KB surfaces speak ONLY `labels` now: the MCP tool `memory_tags`
+  → **`memory_labels`**; the `memory_search`/`/search`/`/query` parameter
+  `tags` → **`labels`**; the sidecar route `/tags` → **`/labels`**; the
+  /document write parameter `tags` → **`labels`**; the FTS cards answer
+  `labels:` instead of `tags:`. THE MODEL FIELD WAS ALWAYS `labels` — `tags`
+  = the legacy name of the retired MemoryEntry era; nothing was lost (the
+  data = the labels all along, the API names caught up). MIGRATION: the
+  clients rename the tool/param calls; the records need nothing.
+
 ### Added
 
 - **The agent-UX wave (2.3.0/78, the real user's report)**: `memory_read`

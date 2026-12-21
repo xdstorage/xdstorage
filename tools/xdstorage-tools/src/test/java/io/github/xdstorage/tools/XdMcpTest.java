@@ -109,7 +109,7 @@ public class XdMcpTest {
         assertTrue(lockedCatalog.contains("storage_query"), lockedCatalog);
         assertFalse(lockedCatalog.contains("storage_write"), "the locked server hides the write tool");
         // MEMORY-MCP: the full-class dump is OFF on the agent surface — the cheap
-        // family (memory_tags/search/read) covers the questions; the dump floods.
+        // family (memory_labels/search/read) covers the questions; the dump floods.
         assertFalse(lockedCatalog.contains("storage_export"), "storage_export is off");
         final Map<String, Object> exportCall = XdMcpTest.parse(locked.process(
                 "{\"jsonrpc\":\"2.0\",\"id\":50,\"method\":\"tools/call\",\"params\":{\"name\":\"storage_export\","
@@ -318,14 +318,14 @@ public class XdMcpTest {
                 add(String.valueOf(((Map<?, ?>) t).get("name")));
             }
         }};
-        for (final String expected : new String[] {"memory_tags", "memory_search", "memory_read",
+        for (final String expected : new String[] {"memory_labels", "memory_search", "memory_read",
                 "memory_recent", "memory_tasks", "memory_links", "memory_by_id_range"}) {
             assertTrue(names.contains(expected), "the tool listed: " + expected + " in " + names);
         }
 
-        // (2) memory_tags = the counts map (the orientation view).
+        // (2) memory_labels = the counts map (the orientation view).
         final Map<String, Object> tags = XdMcpTest.parse(s.process(
-                "{\"jsonrpc\":\"2.0\",\"id\":31,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_tags\","
+                "{\"jsonrpc\":\"2.0\",\"id\":31,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_labels\","
                         + "\"arguments\":{}}}"));
         @SuppressWarnings("unchecked")
         final Map<String, Object> tagsResult = (Map<String, Object>) tags.get("result");
@@ -340,7 +340,7 @@ public class XdMcpTest {
         assertTrue(searchText.contains("seed-probe"), "the tag search finds the note: " + searchText);
 
         // (4) memory_search by TEXT over the scoped fields → the hit; and the ZERO-hit
-        // answer carries the memory_tags hint (Part 3's recommendation rules).
+        // answer carries the memory_labels hint (Part 3's recommendation rules).
         final Map<String, Object> textSearch = XdMcpTest.parse(s.process(
                 "{\"jsonrpc\":\"2.0\",\"id\":33,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_search\","
                         + "\"arguments\":{\"text\":\"declares\",\"fields\":\"description\",\"limit\":\"10\"}}}"));
@@ -349,8 +349,8 @@ public class XdMcpTest {
         final Map<String, Object> emptySearch = XdMcpTest.parse(s.process(
                 "{\"jsonrpc\":\"2.0\",\"id\":34,\"method\":\"tools/call\",\"params\":{\"name\":\"memory_search\","
                         + "\"arguments\":{\"text\":\"no-such-token-xyz\"}}}"));
-        assertTrue(XdMcpTest.contentText(emptySearch).contains("memory_tags"),
-                "the zero-hit answer recommends memory_tags: " + XdMcpTest.contentText(emptySearch));
+        assertTrue(XdMcpTest.contentText(emptySearch).contains("memory_labels"),
+                "the zero-hit answer recommends memory_labels: " + XdMcpTest.contentText(emptySearch));
 
         // (5) memory_read by SLUG and by ID (the direct read — no full export scan).
         final Map<String, Object> bySlug = XdMcpTest.parse(s.process(
@@ -499,7 +499,7 @@ public class XdMcpTest {
             writePayload.put("description", "written through the seat after the mount opened");
             writePayload.put("body", "the fresh body");
             writePayload.put("author", "test");
-            writePayload.put("tags", "fresh-tag");
+            writePayload.put("labels", "fresh-tag");
             final java.net.HttpURLConnection conn = (java.net.HttpURLConnection)
                     new java.net.URL("http://127.0.0.1:" + seatPort + "/document").openConnection();
             conn.setRequestMethod("POST");

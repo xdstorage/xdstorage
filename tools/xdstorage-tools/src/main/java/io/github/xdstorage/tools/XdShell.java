@@ -339,7 +339,7 @@ public final class XdShell {
                             card.append("  " + words);
                         }
                         if (!hit.getTags().isEmpty()) {
-                            card.append("  tags=" + hit.getTags());
+                            card.append("  labels=" + hit.getTags());
                         }
                         card.append("  score=").append(String.format(java.util.Locale.ROOT, "%.2f",
                                 hit.getScore()));
@@ -387,7 +387,7 @@ public final class XdShell {
             out.add("                                              label counts map");
             out.add("ft <terms...> [--and] [--index=<fts-index>]  — the full-text knowledge cards (47/58)");
             out.add("fts-status                                   — the context class's index state");
-            out.add("note <slug> \"<descr>\" \"<body>\" [tags]       — the KB writes, --write only:");
+            out.add("note <slug> \"<descr>\" \"<body>\" [labels]       — the KB writes, --write only:");
             out.add("append <slug> <text...>                      —   the document create / the semantic");
             out.add("link <from> <to> [toKind] [kind]             —   append / the edge / the acceptance");
             out.add("accept <slug> <criteria> | <slug> <i> done   —   checklist (add | toggle)");
@@ -465,17 +465,17 @@ public final class XdShell {
             @SuppressWarnings("unchecked")
             final Map<String, Object> answer = XdMemoryOps.tagCounts(storage, folder,
                     XdKbOps.DOCS, minCount);
-            out.add("labels (count >= " + minCount + "): " + answer.get("tags"));
+            out.add("labels (count >= " + minCount + "): " + answer.get("labels"));
         }
 
-        /** note <slug> "<description>" "<body>" [tags,csv] — the document create (--write). */
+        /** note <slug> "<description>" "<body>" [labels,csv] — the document create (--write). */
         private void note(final List<String> words, final List<String> out) throws Exception {
             if (!writeUnlocked) {
                 out.add("note is a write — the shell is read-only by default; restart with --write");
                 return;
             }
             if (words.size() < 4) {
-                out.add("usage: note <slug> \"<description>\" \"<body>\" [tags,csv]");
+                out.add("usage: note <slug> \"<description>\" \"<body>\" [labels,csv]");
                 return;
             }
             final Map<String, Object> args = new HashMap<>();
@@ -483,7 +483,7 @@ public final class XdShell {
             args.put("description", words.get(2));
             args.put("body", words.get(3));
             if (words.size() > 4) {
-                args.put("tags", words.get(4));
+                args.put("labels", words.get(4));
             }
             args.put("author", "operator");
             final Map<String, Object> answer = XdKbOps.docWrite(storage, folder, args);

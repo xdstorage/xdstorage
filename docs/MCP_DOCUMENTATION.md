@@ -26,7 +26,7 @@
 - **Durability by default.** Journals + EOF sentinels + checkpoints: a crash
   mid-write loses nothing committed; the torn files refuse loudly instead of
   serving partial data.
-- **The orientation-first tool family.** `memory_tags` shows the territory,
+- **The orientation-first tool family.** `memory_labels` shows the territory,
   `memory_search` narrows it, `memory_read` delivers the whole note — with the
   recommendation hints embedded in every empty/miss answer, so the agent is
   never stuck without the next step.
@@ -56,8 +56,8 @@ The MCP server exposes the read family always and the write family behind
 
 | Tool | Arguments | Answer |
 |---|---|---|
-| `memory_tags` | `min_count` | the tag → count map, the orientation view |
-| `memory_search` | `tags`, `text`, `fields`, `limit` | the capped hits; the tags = the ANY-of indexed path; the text = the WORD-LEVEL AND over the chosen fields (the default slug/description/labels — the answer names the `mode`) |
+| `memory_labels` | `min_count` | the tag → count map, the orientation view |
+| `memory_search` | `labels`, `text`, `fields`, `limit` | the capped hits; the tags = the ANY-of indexed path; the text = the WORD-LEVEL AND over the chosen fields (the default slug/description/labels — the answer names the `mode`) |
 | `memory_read` | `slug` or `id`, `paragraph_from?`, `paragraph_limit?` | the note (the direct id read = no scan) with `bodyChars` (the whole-document size); the paging args deliver the paragraph WINDOW with `paragraphsTotal`/`paragraphsDelivered` + the honest `paragraphsTruncated` marker naming the next window; the omitted args = the whole document |
 | `memory_recent` | `n` | the newest notes first |
 | `memory_tasks` | `status`, `train` | the task graph rows (no args = OPEN) |
@@ -73,7 +73,7 @@ tells before the search). The `DocumentEntry`-scoped search covers the bodies
 AND the scalars; a hit with `indexedPartial: true` = the document indexed only
 to its `maxChars` prefix — the mid-body words may be missing |
 | `storage_fts_status` *(47 FTS)* | `class` | `{state: BUILT\|MISSING, fields, documentCount, maxChars?}` — check before the search; MISSING + empty fields = the class carries no FTS annotations; `maxChars` = the indexed-prefix limits (the field → N, 74 FTSCALE) |
-| `memory_write` *(behind `--write`)* *(60-KBMCP)* | `slug`, `description?`, `body?`, `tags?` (csv), `author?`, `type?` | creates the KB document in the `common` project: the body = paragraphs[0], the FTS embeds automatically, `created`/`updated` set (78); the duplicate slug = the loud unique veto; the first write creates the common project |
+| `memory_write` *(behind `--write`)* *(60-KBMCP)* | `slug`, `description?`, `body?`, `labels` (csv), `author?`, `type?` | creates the KB document in the `common` project: the body = paragraphs[0], the FTS embeds automatically, `created`/`updated` set (78); the duplicate slug = the loud unique veto; the first write creates the common project |
 | `memory_update` *(behind `--write`)* *(60-KBMCP)* | `slug`, `append_body?`, `add_labels?` (csv) | the semantic update of YOUR OWN document: the append lands at the end of the last paragraph (the review-report style), the labels add — no whole-body rewrite |
 | `memory_link_add` *(behind `--write`)* *(60-KBMCP)* | `from`, `to`, `to_kind?` (TASK\|DOC\|TEST\|COMMIT), `kind?` (BLOCKS\|RELATES_TO\|SUPERSEDES\|IMPLEMENTS), `note?` | saves ONE graph edge; the defaults DOC + RELATES_TO; the backlinks = `memory_links {slug, dir:"to"}` |
 | `memory_acceptance` *(behind `--write`)* *(60-KBMCP)* | `op` (`add`\|`toggle`), `slug`, `criteria?` / `index?`, `done?` | the task's acceptance checklist as data — the add appends the criterion, the toggle flips one; the answer echoes the whole checklist |
@@ -86,7 +86,7 @@ The behaviors below used to surprise the agents mid-task; now the server sends
 them at the connection time (the `initialize.instructions` field) and the
 hints carry them inside the answers.
 
-- **The cycle**: `memory_tags` → `memory_search`/`storage_fulltext_search` →
+- **The cycle**: `memory_labels` → `memory_search`/`storage_fulltext_search` →
   `memory_read`. The base carries its own playbook —
   `memory_read {slug:"kb-playbook"}` first on an unfamiliar base.
 - **The text search splits by layer**: `memory_search` text = the word-level
@@ -127,8 +127,8 @@ hints carry them inside the answers.
   `/search`, `/read?id=`, `/range`, `/recent`, `/tags?min_count=`,
   `/query?class=C&index=I&op=O&value=V`, and the gated `POST /write`.
 - The example workflow (everything through MCP):
-  1. `memory_tags` → the tag map;
-  2. `memory_search {tags: "mvcc"}` → the hit list;
+  1. `memory_labels` → the tag map;
+  2. `memory_search {labels: "mvcc"}` → the hit list;
   3. `memory_read {slug: "…"}` → the whole note;
   4. `memory_links {slug: "…", dir: "to"}` → who references it.
 - Requirements: the seat-holder process runs with `--write` near the base
@@ -275,10 +275,10 @@ table.
 → {"jsonrpc":"2.0","method":"notifications/initialized"}
 ```
 
-### `memory_tags` — the orientation map (start here)
+### `memory_labels` — the orientation map (start here)
 
 ```
-→ tools/call memory_tags {"min_count":100}
+→ tools/call memory_labels {"min_count":100}
 ← {"class":"DocumentEntry","min_count":100,"distinct_tags":4,
    "tags":{"doc":218,"memory":117,"project":123,"status:active":317}}
 ```
@@ -384,7 +384,7 @@ family only (the deliberate gate).
   (ProjectEntry, SkillEntry) shallow-картами, cap 500 = truncated+hint. Решает «ProjectEntry
   common не находится» — строковые id теперь читает и `/read` (fallback после числового).
 - **`initialize` несёт `instructions`** — ориентацию, которую MCP-клиент показывает
-  модели: цикл работы (memory_tags → memory_search/storage_fulltext_search →
+  модели: цикл работы (memory_labels → memory_search/storage_fulltext_search →
   memory_read), указатель на плейбук самой базы (`memory_read {slug:"kb-playbook"}`
   — читать первым на незнакомой базе), честную пометку о gate: инструменты записи
   существуют только при `--write`.
