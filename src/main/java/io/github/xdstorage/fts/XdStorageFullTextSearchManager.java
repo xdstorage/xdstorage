@@ -72,7 +72,41 @@ public class XdStorageFullTextSearchManager {
                 // the metadata derivation refused — the legacy path decides below
             }
         }
-        final List<XdStorageStringTermsHit> hits = search(searchText, limit);
+        // 84 PHRASE: detect the quoted phrase «"..."» in the query — the phrase
+        // words must appear CONTIGUOUSLY (in order, as a subsequence of the
+        // stemmed document tokens). The phrase = the precision operator: the
+        // stem search finds the candidates, the post-verification narrows to
+        // the documents where the words actually appear in the query's order.
+        String phrase = null;
+        String searchQuery = searchText;
+        if (searchText != null && searchText.contains("\"")) {
+            final java.util.regex.Matcher pm = java.util.regex.Pattern
+                    .compile("\"([^\"]+)\"").matcher(searchText);
+            if (pm.find()) {
+                phrase = pm.group(1);
+                searchQuery = searchText.replace("\"" + phrase + "\"", phrase);
+            }
+        }
+        final String phraseRef = phrase;
+        final String queryRef = searchQuery;
+
+        final List<XdStorageStringTermsHit> hits = search(queryRef, limit);
+
+        // 84 PHRASE: post-verify the quoted phrase — each hit's document text
+        // must contain the stemmed phrase tokens as an ordered subsequence
+        if (phrase != null && !phrase.trim().isEmpty()) {
+            final java.util.List<String> phraseTokens =
+                    XdStorageFullTextAnalyzer.getInstance().analyze(phrase);
+            if (!phraseTokens.isEmpty()) {
+                final java.util.Iterator<XdStorageStringTermsHit> hit_it = hits.iterator();
+                while (hit_it.hasNext()) {
+                    final XdStorageStringTermsHit h = hit_it.next();
+                    if (!phraseTokensPresent(h.getObject(), phraseTokens)) {
+                        hit_it.remove();
+                    }
+                }
+            }
+        }
         final List<XdStorageStringTermsHit> out = new ArrayList<>();
         final boolean scopeByIndex = indexName != null && !indexName.trim().isEmpty();
         final List<String> queryWords =
@@ -255,6 +289,45 @@ public class XdStorageFullTextSearchManager {
             return ranked;
         }
         return hitsBuilder.build();
+    }
+
+    /** 84 PHRASE: checks if the stemmed phrase tokens appear as an ordered
+     *  subsequence of the document's stemmed token stream (the concatenated FTS
+     *  field texts, analyzed through the same pipeline as the index embed).
+     *  The check = stem-level, order-sensitive, gap-tolerant (the stop words
+     *  may intervene between the phrase tokens). */
+    private boolean phraseTokensPresent(final Object document,
+            final java.util.List<String> phraseTokens) {
+        try {
+            final Object unwrapped = XdStorageObjectUtils.getWrappedObjectOrSameObject(document);
+            final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(unwrapped.getClass());
+            final StringBuilder concat = new StringBuilder();
+            for (final XdStorageObjectField field : clInfo.getFtsFields().values()) {
+                for (final String text : textsOf(field.get(unwrapped))) {
+                    if (concat.length() > 0) {
+                        concat.append(' ');
+                    }
+                    concat.append(text);
+                }
+            }
+            if (concat.length() == 0) {
+                return phraseTokens.isEmpty();
+            }
+            final java.util.List<String> docTokens =
+                    XdStorageFullTextAnalyzer.getInstance().analyze(concat.toString());
+            int pi = 0;
+            for (final String dt : docTokens) {
+                if (pi < phraseTokens.size() && dt.equals(phraseTokens.get(pi))) {
+                    pi++;
+                }
+                if (pi == phraseTokens.size()) {
+                    return true;
+                }
+            }
+            return pi == phraseTokens.size();
+        } catch (final Throwable probeFailure) {
+            return false;
+        }
     }
 
     /** phase-2: the BM25 score (k1=1.2; the length normalization b = deferred) +
