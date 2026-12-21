@@ -41,6 +41,15 @@ table stays as-is (the fuzzy mitigates the tears).
       phase-2, the typo, the BK-tree — all green on the swapped stems);
 - [x] both live bases fts-rebuilt (KB 440→449 documents BUILT, APOC 82→85);
       the family queries verified LIVE (базу = the база set; файлам finds);
+- [x] **EN SNOWBALL TOO (2026-12-21, the same day)**: the Porter2 English
+      in-house (`XdStorageSnowballEnglishStemmer`) — the y-vowel rule, R1/R2,
+      the 21 Step-2 pairs, Steps 3-5; the probing fixes: the y-swap guard (the
+      y at the position 1 = after the first letter = NO swap — gyroscopic stayed
+      gyroscopic), the y at the LAST letter included (happy→happi), the
+      short-word = «ends with a short syllable» (the C-V-C-not-wxy — failing
+      stayed fail). THE 65 classic Porter vectors green (the v1-era expectations
+      adjusted to the Porter2 semantics: ties→tie, generalization→gener,
+      electriciti→electr per the R2 removal);
 - [ ] the in-house property pins vs the Snowball reference vocabulary subset:
       the implementation = MY faithful structure (the POS groups + the RV
       condition + the longest-match-wins), the published vectors = the
