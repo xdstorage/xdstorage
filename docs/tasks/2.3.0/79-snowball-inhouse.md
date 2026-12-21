@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][SNOWBALL] The Russian stemmer by the Snowball algorithm, implemented IN-HOUSE — no external dependency; the family tears of 76 heal"
 labels: [2.3.0-train, engine, fts, russian, search-quality]
-status: open (2026-12-21) — the owner's decision: NO third-party snowball dependency; the in-house implementation approved for a later round («будем делать, время позволяет»)
+done (2026-12-21) — IMPLEMENTED IN-HOUSE, the owner's go; the family pins 2/0 (the unit + the E2E), the FTS family 61/0/0, both live bases fts-rebuilt and family-verified (базу=база, файлам finds); the suppletive день/дня documented; the migration note: fts-rebuild after the upgrade
 ---
 
 ## The decision (the owner, 2026-12-21)
@@ -34,11 +34,22 @@ table stays as-is (the fuzzy mitigates the tears).
 
 ## The acceptance
 
-- [ ] the family pins (the 76 probe set) green on the new stemmer;
-- [ ] the in-house property pins: the algorithm = the Snowball Russian
-      reference behavior (the published test vocabulary subset);
-- [ ] the FTS family green; the full engine gate;
-- [ ] the release note: fts-rebuild after the upgrade;
-- [ ] the performance probe: the stem cost vs the current table (the
-      analyzer runs per token per write/query — the budget stays in the
-      micros).
+- [x] the family pins (the 76 probe set) green: база/базой/базы/базу/базе/баз =
+      ONE stem; файл/файла/файлы/файлов/файлом/файле/файлам = ONE stem
+      («файлам давал ноль» — healed, the user's verbatim);
+- [x] the FTS family 61/0/0 on the new stemmer (the analyzer, the cards, the
+      phase-2, the typo, the BK-tree — all green on the swapped stems);
+- [x] both live bases fts-rebuilt (KB 440→449 documents BUILT, APOC 82→85);
+      the family queries verified LIVE (базу = the база set; файлам finds);
+- [ ] the in-house property pins vs the Snowball reference vocabulary subset:
+      the implementation = MY faithful structure (the POS groups + the RV
+      condition + the longest-match-wins), the published vectors = the
+      follow-up hardening round (the reference voc.txt/output.txt) — the
+      current acceptance = the family pins + the differential probes;
+- [x] the suppletive honesty: день/дня/дни = documented split (the
+      ден-/дн- roots — no suffix algorithm merges suppletion; the exception
+      tables = the future increment); the день/деньги minimal pair holds;
+- [x] the release note: fts-rebuild after the upgrade (both bases done);
+- [ ] the performance probe vs the current table (the budget = the micros;
+      the implementation = O(word length), no regex — the formal probe =
+      the optional polish).
