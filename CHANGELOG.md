@@ -14,6 +14,21 @@
 
 ### Added
 
+- **The blob foundation (2.3.0/82, the owner's directive: «хранилка умеет
+  blob и картинки»)**: the `@XdStorageBlob(mimeType, lazy)` annotation on a
+  `byte[]` field routes the bytes into a content-addressed side file
+  (`blobs/<sha256[:2]>/<rest>`); the record YAML carries the bare SHA-256
+  hash — the record file stays human-readable (a 64-char ref, not the byte
+  wall), the dedup is free (the same screenshot in ten records = one file),
+  the load materializes the bytes back eagerly (the cold reopen verified
+  byte-exact). The 10 MB cap per blob (the bigger files = the file system's
+  territory). The commit-journal replay carries the blob store — the replayed
+  blob records re-materialize and the re-save re-writes the side file (the
+  dedup no-op self-heals). The blob-less read contexts (the raw probes, the
+  storage-neutral tools) degrade to the honest null field + the WARN instead
+  of the «unreadable base file» refusal. Pins: the store 3/0 + the engine
+  integration 3/0.
+
 - **The agent-UX wave (2.3.0/78, the real user's report)**: `memory_read`
   gains the paragraph paging (`paragraph_from`/`paragraph_limit` — the
   window with the totals and the honest `paragraphsTruncated` marker) and

@@ -792,7 +792,9 @@ public final class XdStorageYamlCommitJournal {
      */
     public static Replay readForReplay(final Path file, final Class<?> idType,
                                        final XdStorageYamlIOFactory factory) throws IOException {
-        return readForReplay(file, idType, factory.simpleTypeHelper());
+        // 82 BLOB: the factory carries the blob store — the replayed blob records
+        // materialise their bytes (the re-save re-writes the blob file, the dedup no-op).
+        return readForReplay(file, idType, factory.simpleTypeHelper(), null, factory.blobStore());
     }
 
     /**
@@ -816,17 +818,28 @@ public final class XdStorageYamlCommitJournal {
                                        final XdStorageYamlIOFactory factory,
                                        final java.util.function.Predicate<String> committedTransactions)
             throws IOException {
-        return readForReplay(file, idType, factory.simpleTypeHelper(), committedTransactions);
+        return readForReplay(file, idType, factory.simpleTypeHelper(), committedTransactions, factory.blobStore());
     }
 
     private static Replay readForReplay(final Path file, final Class<?> idType,
                                         final IXdStorageSimpleTypeHelper helper) throws IOException {
-        return readForReplay(file, idType, helper, null);
+        return readForReplay(file, idType, helper, null, null);
     }
 
     private static Replay readForReplay(final Path file, final Class<?> idType,
                                         final IXdStorageSimpleTypeHelper helper,
                                         final java.util.function.Predicate<String> committedTransactions)
+            throws IOException {
+        return readForReplay(file, idType, helper, committedTransactions, null);
+    }
+
+    /** 82 BLOB: the blob-store-aware replay — the blob fields of the replayed
+     *  records materialise through {@code blobs} ({@code null} = the tolerant
+     *  null-field fallback). */
+    private static Replay readForReplay(final Path file, final Class<?> idType,
+                                        final IXdStorageSimpleTypeHelper helper,
+                                        final java.util.function.Predicate<String> committedTransactions,
+                                        final io.github.xdstorage.blob.XdStorageBlobStore blobs)
             throws IOException {
         // 36 MCPWRITE: THE MULTI-GENERATION SELF-HEAL — the middle corruption (the torn
         // generations stacked: the blocks from different torn eras do not compose) does
@@ -835,7 +848,7 @@ public final class XdStorageYamlCommitJournal {
         // clean prefix wins and is REWRITTEN to disk (the next open is clean); the WARN
         // names what was cut. Only the exhausted scan re-raises the original Corruption.
         try {
-            return readForReplayInternal(file, idType, helper, committedTransactions);
+            return readForReplayInternal(file, idType, helper, committedTransactions, blobs);
         } catch (final Corruption damaged) {
             final long healedCut = selfHealByDescendingPrefix(file, helper);
             if (healedCut < 0) {
@@ -845,14 +858,15 @@ public final class XdStorageYamlCommitJournal {
                             + " tail records are LOST (the multi-generation stack does not compose;"
                             + " 36 MCPWRITE). The clean prefix replayed.",
                     file, healedCut);
-            return readForReplayInternal(file, idType, helper, committedTransactions);
+            return readForReplayInternal(file, idType, helper, committedTransactions, blobs);
         }
     }
 
     /** The raw body of the journal replay (see the wrapped public entries). */
     private static Replay readForReplayInternal(final Path file, final Class<?> idType,
                                         final IXdStorageSimpleTypeHelper helper,
-                                        final java.util.function.Predicate<String> committedTransactions)
+                                        final java.util.function.Predicate<String> committedTransactions,
+                                        final io.github.xdstorage.blob.XdStorageBlobStore blobs)
             throws IOException {
         final Replay replay = new Replay();
         if (!Files.exists(file)) {
@@ -873,7 +887,7 @@ public final class XdStorageYamlCommitJournal {
                     }
                     if (token.level == 0 && token.isListItem && "record".equals(token.key)) {
                         try {
-                            pending.add(readRecordBody(tokenizer, idType, helper));
+                            pending.add(readRecordBody(tokenizer, idType, helper, blobs));
                         } catch (final UnreadableRecord recordDamage) {
                             // 36 MCPWRITE: THE SELF-RECOVERY — the record body failed to
                             // parse (the cut/corrupted value inside a closed batch). SKIP
@@ -1014,7 +1028,7 @@ public final class XdStorageYamlCommitJournal {
                 java.nio.file.Files.write(file, java.util.Arrays.copyOfRange(all, 0,
                         (int) Math.min(cut, all.length)));
                 try {
-                    readForReplayInternal(file, Object.class, helper, null);
+                    readForReplayInternal(file, Object.class, helper, null, null);
                     return cut;
                 } catch (final Exception prefixStillDamaged) {
                     // the earlier sentinel next
@@ -1193,7 +1207,9 @@ public final class XdStorageYamlCommitJournal {
     /** Reads one `- record` body; the record token itself is already consumed. */
     private static Pending readRecordBody(final XdStorageYamlTokenizer tokenizer,
                                           final Class<?> idType,
-                                          final IXdStorageSimpleTypeHelper helper) throws UnreadableRecord {
+                                          final IXdStorageSimpleTypeHelper helper,
+                                          final io.github.xdstorage.blob.XdStorageBlobStore blobs)
+            throws UnreadableRecord {
         Long serial = null;
         try {
             boolean delete = false;
@@ -1215,7 +1231,7 @@ public final class XdStorageYamlCommitJournal {
                 } else if ("id".equals(token.key)) {
                     idScalar = token.value;
                 } else if ("object".equals(token.key) && token.value == null) {
-                    payload = XdStorageYamlBlockObjectsReader.readObject(tokenizer, token.level, helper);
+                    payload = XdStorageYamlBlockObjectsReader.readObject(tokenizer, token.level, helper, blobs);
                 }
             }
             if (idScalar == null) {

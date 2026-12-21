@@ -111,7 +111,19 @@ public class XdStorageYamlBlockObjectsWriter {
             emitter.writeScalar("'" + fieldType.getName() + "'");
 
             // Запись контента уходит строго внутрь узла value:
-            if (simpleTypeHelper.isSimpleType(c, value)) {
+            // 82 BLOB: the blob field routes the bytes into the content-addressed side
+            // file; the YAML carries the SHA-256 hash — the record file stays readable.
+            if (property.getFieldInfo().isBlob() && value instanceof byte[]) {
+                if (services == null || services.getStorageFolder() == null) {
+                    throw new XdStorageException("82 BLOB: the blob field '" + property.getName()
+                            + "' requires a file-backed storage (no folder in the write context)");
+                }
+                emitter.writeKey("value");
+                // the bare hex spelling: token()'s own quoting is enough — the manual
+                // "'" wrapping double-escaped into literal quotes in the decoded value
+                emitter.writeScalar(XdStorageYamlScalar.token(io.github.xdstorage.blob.XdStorageBlobStore
+                        .forFolder(services.getStorageFolder()).write((byte[]) value)));
+            } else if (simpleTypeHelper.isSimpleType(c, value)) {
                 emitter.writeKey("value");
                 emitter.writeScalar(XdStorageYamlScalar.token(simpleTypeHelper.simpleTypeToString(value)));
             } else if (c.isEnum()) {

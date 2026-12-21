@@ -28,6 +28,7 @@ public final class XdStorageBlobStore {
     private static final int PREFIX_LEN = 2;
     private static final String ALGORITHM = "SHA-256";
     private static final String HEX = "0123456789abcdef";
+    private static final int MAX_BLOB_SIZE = 10 * 1024 * 1024;
 
     private final Path root;
 
@@ -35,9 +36,24 @@ public final class XdStorageBlobStore {
         this.root = baseFolder.resolve("blobs");
     }
 
+    /** The factory from the storage-folder spelling the services locator carries. */
+    public static XdStorageBlobStore forFolder(final String folder) {
+        return new XdStorageBlobStore(java.nio.file.Paths.get(folder));
+    }
+
+    /** The content hash of the bytes — the verify sweep re-derives the references
+     *  from the materialised fields (the record YAML holds the hash only before load). */
+    public String hashOf(final byte[] data) {
+        return hash(data);
+    }
+
     /** Writes the bytes to the content-addressed file. Returns the SHA-256 hex.
      *  The existing file with the same hash = the no-op (the dedup). */
     public String write(final byte[] data) throws IOException {
+        if (data != null && data.length > MAX_BLOB_SIZE) {
+            throw new IllegalArgumentException("82 BLOB: the blob size " + data.length
+                    + " bytes exceeds the 10 MB limit — use the file system for larger files");
+        }
         final String hash = hash(data);
         final Path file = pathFor(hash);
         if (!Files.exists(file)) {

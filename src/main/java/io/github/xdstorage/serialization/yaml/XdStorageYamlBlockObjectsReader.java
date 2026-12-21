@@ -38,6 +38,9 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public class XdStorageYamlBlockObjectsReader {
 
+    private static final org.slf4j.Logger log =
+            org.slf4j.LoggerFactory.getLogger(XdStorageYamlBlockObjectsReader.class);
+
     private static final Map<Class<?>, Map<String, XdStorageObjectField>> propertiesCache = new ConcurrentHashMap<>();
 
     /**
@@ -62,6 +65,17 @@ public class XdStorageYamlBlockObjectsReader {
      */
     public static Object readObject(final XdStorageYamlTokenizer tokenizer, final int parentLevel, final
             IXdStorageSimpleTypeHelper simpleTypeHelper) throws Exception {
+        return readObject(tokenizer, parentLevel, simpleTypeHelper, null);
+    }
+
+    /**
+     * 82 BLOB: the blob-store-aware variant. {@code blobs} materialises the
+     * {@code @XdStorageBlob byte[]} fields (the YAML carries the SHA-256 hash);
+     * {@code null} keeps the legacy behaviour (the hash string stays as-is).
+     */
+    public static Object readObject(final XdStorageYamlTokenizer tokenizer, final int parentLevel, final
+            IXdStorageSimpleTypeHelper simpleTypeHelper, final io.github.xdstorage.blob.XdStorageBlobStore blobs)
+            throws Exception {
         YamlLineToken token = tokenizer.peekToken();
         if (token == null || !"class".equals(token.key)) {
             return null;
@@ -90,7 +104,7 @@ public class XdStorageYamlBlockObjectsReader {
 
                 if (token.isListItem && "field".equals(token.key)) {
                     token = tokenizer.nextToken(); // Честно поглощаем '- field:'
-                    parseAndSetField(tokenizer, token.level, result, props, clInfo, simpleTypeHelper);
+                    parseAndSetField(tokenizer, token.level, result, props, clInfo, simpleTypeHelper, blobs);
                 } else {
                     tokenizer.nextToken();
                 }
@@ -102,7 +116,8 @@ public class XdStorageYamlBlockObjectsReader {
     private static void parseAndSetField(final XdStorageYamlTokenizer tokenizer, final int fieldLevel, final Object
             result,
                                          final Map<String, XdStorageObjectField> props, final XdStorageClassInfo clInfo,
-                                         final IXdStorageSimpleTypeHelper simpleTypeHelper) throws Exception {
+                                         final IXdStorageSimpleTypeHelper simpleTypeHelper,
+                                         final io.github.xdstorage.blob.XdStorageBlobStore blobs) throws Exception {
         String fieldName = null;
         String fieldTypeName = null;
         String rawScalarValue = null;
@@ -152,7 +167,26 @@ public class XdStorageYamlBlockObjectsReader {
         // and a QUOTED 'null' to the four-character string — the check that used to sit here
         // ("null".equals) turned that string into a null field.
         if (rawScalarValue != null) {
-            if (fieldTypeName != null) {
+            if (blobs != null && property != null && property.getFieldInfo().isBlob()) {
+                // 82 BLOB: the YAML carries the SHA-256 hash; the bytes live in the
+                // content-addressed side file — materialise eagerly (the approved mode).
+                // The defensive quote-strip: a value spelled with the literal quotes
+                // (the older writer spelling) still resolves to the bare hash.
+                String hashRef = rawScalarValue.trim();
+                if (hashRef.length() >= 2 && hashRef.charAt(0) == '\''
+                        && hashRef.charAt(hashRef.length() - 1) == '\'') {
+                    hashRef = hashRef.substring(1, hashRef.length() - 1).replace("''", "'");
+                }
+                finalValue = blobs.read(hashRef);
+            } else if (blobs == null && property != null && property.getFieldInfo().isBlob()) {
+                // 82 BLOB: the blob-less reader (the raw probes, the storage-neutral tools)
+                // cannot materialise the bytes — the field loads null instead of dying on
+                // the unresolvable '[B' type. The factory-backed loads and replays carry
+                // the store and never take this branch.
+                log.warn("82 BLOB: the blob field '{}' kept null — no blob store in the read context",
+                        property.getName());
+                finalValue = null;
+            } else if (fieldTypeName != null) {
                 Class<?> targetType = XdStorageClassMetadataRegistry
                         .resolveTrusted(normalizePrimitiveName(fieldTypeName));
                 if (targetType == Object.class) targetType = String.class;
@@ -166,21 +200,22 @@ public class XdStorageYamlBlockObjectsReader {
                 finalValue = XdStorageYamlBlockContainersReader.readEnum(tokenizer);
             } else if ("collection".equals(complexBlockToken.key)) {
                 tokenizer.nextToken();
-                finalValue = XdStorageYamlBlockContainersReader.readCollection(tokenizer, fieldLevel, simpleTypeHelper);
+                finalValue = XdStorageYamlBlockContainersReader.readCollection(tokenizer, fieldLevel, simpleTypeHelper,
+                        blobs);
             } else if ("map".equals(complexBlockToken.key)) {
                 tokenizer.nextToken();
                 // ФИКС СИГНАТУРЫ: Убран лишний параметр simpleTypeHelper!
-                finalValue = XdStorageYamlBlockContainersReader.readMap(tokenizer, simpleTypeHelper, fieldLevel);
+                finalValue = XdStorageYamlBlockContainersReader.readMap(tokenizer, simpleTypeHelper, fieldLevel, blobs);
             } else if ("reference".equals(complexBlockToken.key)) {
                 tokenizer.nextToken(); // Честно потребляем 'reference:' перед входом
-                finalValue = readReference(tokenizer, complexBlockToken.level, null, simpleTypeHelper);
+                finalValue = readReference(tokenizer, complexBlockToken.level, null, simpleTypeHelper, blobs);
             } else if ("array".equals(complexBlockToken.key)) {
                 tokenizer.nextToken(); // Честно потребляем 'array:' перед входом
                 finalValue = XdStorageYamlBlockContainersReader.readArray(tokenizer, complexBlockToken.level,
-                        simpleTypeHelper);
+                        simpleTypeHelper, blobs);
             } else if ("object".equals(complexBlockToken.key)) {
                 tokenizer.nextToken();
-                finalValue = readObject(tokenizer, complexBlockToken.level, simpleTypeHelper);
+                finalValue = readObject(tokenizer, complexBlockToken.level, simpleTypeHelper, blobs);
             }
         }
 
@@ -219,6 +254,14 @@ public class XdStorageYamlBlockObjectsReader {
      */
     public static Object readReference(final XdStorageYamlTokenizer tokenizer, final int parentLevel, final
             XdStorageObjectIdField knownField, final IXdStorageSimpleTypeHelper simpleTypeHelper) throws Exception {
+        return readReference(tokenizer, parentLevel, knownField, simpleTypeHelper, null);
+    }
+
+    /** 82 BLOB: the blob-store-aware variant — the composite-id bodies keep the
+     *  blob materialisation (the ids themselves are never blobs). */
+    public static Object readReference(final XdStorageYamlTokenizer tokenizer, final int parentLevel, final
+            XdStorageObjectIdField knownField, final IXdStorageSimpleTypeHelper simpleTypeHelper,
+            final io.github.xdstorage.blob.XdStorageBlobStore blobs) throws Exception {
         String className = null;
         String idValue = null;
         Object idObject = null;
@@ -237,7 +280,7 @@ public class XdStorageYamlBlockObjectsReader {
                     YamlLineToken next = tokenizer.peekToken();
                     if (next != null && next.level > token.level && "object".equals(next.key)) {
                         tokenizer.nextToken();
-                        idObject = readObject(tokenizer, next.level, simpleTypeHelper);
+                        idObject = readObject(tokenizer, next.level, simpleTypeHelper, blobs);
                     }
                 }
             }

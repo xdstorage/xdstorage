@@ -77,7 +77,11 @@ public class XdStorageYamlIOFactory implements IXdStorageIOFactory {
         // IOTLLEAK: свежий экземпляр на вызов — никакой пер-поточной state (см. javadoc).
         final boolean strict = services.getStorageConfig() == null
                 || !services.getStorageConfig().isAcceptMissingEofSentinel();
-        return new XdStorageYamlObjectsReader(simpleTypeHelper, strict);
+        // 82 BLOB: the file-backed storage hands the reader its blob store — the
+        // @XdStorageBlob fields materialise from the content-addressed side files.
+        final io.github.xdstorage.blob.XdStorageBlobStore blobs = services.getStorageFolder() == null ? null
+                : io.github.xdstorage.blob.XdStorageBlobStore.forFolder(services.getStorageFolder());
+        return new XdStorageYamlObjectsReader(simpleTypeHelper, strict, blobs);
     }
 
     @Override
@@ -95,5 +99,12 @@ public class XdStorageYamlIOFactory implements IXdStorageIOFactory {
     /** W-1: генератор id для writeObjectData при записи тела объекта в журнал. */
     IXdStorageIdGenerator idGenerator() {
         return idGenerator;
+    }
+
+    /** 82 BLOB: the blob store for the journal replay's field materialisation
+     *  ({@code null} for a non-file configuration). */
+    io.github.xdstorage.blob.XdStorageBlobStore blobStore() {
+        return services.getStorageFolder() == null ? null
+                : io.github.xdstorage.blob.XdStorageBlobStore.forFolder(services.getStorageFolder());
     }
 }

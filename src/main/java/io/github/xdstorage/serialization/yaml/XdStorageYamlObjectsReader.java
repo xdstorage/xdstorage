@@ -51,6 +51,10 @@ public class XdStorageYamlObjectsReader implements IXdStorageObjectsReader {
     private final IXdStorageSimpleTypeHelper simpleTypeHelper;
     private final boolean strictEof;
 
+    /** 82 BLOB: the blob store for the {@code @XdStorageBlob} field materialisation
+     *  ({@code null} = the storage-neutral reader — the hash strings stay as-is). */
+    private final io.github.xdstorage.blob.XdStorageBlobStore blobs;
+
     /**
      * Creates a non-strict reader: a resource file missing the S-1 EOF sentinel is
      * accepted with a WARN instead of a load failure (legacy compatibility mode).
@@ -69,8 +73,23 @@ public class XdStorageYamlObjectsReader implements IXdStorageObjectsReader {
      *                  with {@link XdStorageIOException}; {@code false} to accept it with a WARN
      */
     public XdStorageYamlObjectsReader(final IXdStorageSimpleTypeHelper simpleTypeHelper, final boolean strictEof) {
+        this(simpleTypeHelper, strictEof, null);
+    }
+
+    /**
+     * 82 BLOB: the full variant — a file-backed storage passes its blob store so the
+     * {@code @XdStorageBlob byte[]} fields materialise from the content-addressed
+     * side files; the storage-neutral readers keep {@code null} (the hash strings).
+     *
+     * @param simpleTypeHelper the simple-type SPI used to restore scalar attribute values
+     * @param strictEof {@code true} to reject a resource file missing the EOF sentinel
+     * @param blobs     the blob store of the open storage, {@code null} for none
+     */
+    public XdStorageYamlObjectsReader(final IXdStorageSimpleTypeHelper simpleTypeHelper, final boolean strictEof,
+                                      final io.github.xdstorage.blob.XdStorageBlobStore blobs) {
         this.simpleTypeHelper = simpleTypeHelper;
         this.strictEof = strictEof;
+        this.blobs = blobs;
     }
 
     /**
@@ -108,7 +127,8 @@ public class XdStorageYamlObjectsReader implements IXdStorageObjectsReader {
 
                 token = tokenizer.nextToken();
                 if (token.level == 1 && token.isListItem && "object".equals(token.key)) {
-                    Object tmp = XdStorageYamlBlockObjectsReader.readObject(tokenizer, token.level, simpleTypeHelper);
+                    Object tmp = XdStorageYamlBlockObjectsReader.readObject(tokenizer, token.level, simpleTypeHelper,
+                            blobs);
                     if (tmp != null) {
                         result.add(tmp);
                     }

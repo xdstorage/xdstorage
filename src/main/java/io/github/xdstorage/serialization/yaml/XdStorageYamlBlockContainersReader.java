@@ -88,6 +88,14 @@ public class XdStorageYamlBlockContainersReader {
     @SuppressWarnings("unchecked")
     public static Object readCollection(final XdStorageYamlTokenizer tokenizer, final int parentLevel, final
             IXdStorageSimpleTypeHelper simpleTypeHelper) throws Exception {
+        return readCollection(tokenizer, parentLevel, simpleTypeHelper, null);
+    }
+
+    /** 82 BLOB: the blob-store-aware variant — the nested objects materialise
+     *  their {@code @XdStorageBlob} fields. */
+    public static Object readCollection(final XdStorageYamlTokenizer tokenizer, final int parentLevel, final
+            IXdStorageSimpleTypeHelper simpleTypeHelper,
+            final io.github.xdstorage.blob.XdStorageBlobStore blobs) throws Exception {
         YamlLineToken classToken = tokenizer.nextToken();
         if (classToken == null || !"class".equals(classToken.key)) {
             return null;
@@ -120,7 +128,7 @@ public class XdStorageYamlBlockContainersReader {
 
             if (token.isListItem && "item".equals(token.key)) {
                 token = tokenizer.nextToken(); // Потребляем токен '- item:'
-                Object itemValue = readTypedNode(tokenizer, token.level, simpleTypeHelper);
+                Object itemValue = readTypedNode(tokenizer, token.level, simpleTypeHelper, blobs);
                 collection.add(itemValue);
             } else {
                 tokenizer.nextToken();
@@ -144,6 +152,14 @@ public class XdStorageYamlBlockContainersReader {
      */
     public static Object readArray(final XdStorageYamlTokenizer tokenizer, final int parentLevel,
                                    final IXdStorageSimpleTypeHelper simpleTypeHelper) throws Exception {
+        return readArray(tokenizer, parentLevel, simpleTypeHelper, null);
+    }
+
+    /** 82 BLOB: the blob-store-aware variant — the nested objects materialise
+     *  their {@code @XdStorageBlob} fields. */
+    public static Object readArray(final XdStorageYamlTokenizer tokenizer, final int parentLevel,
+                                   final IXdStorageSimpleTypeHelper simpleTypeHelper,
+                                   final io.github.xdstorage.blob.XdStorageBlobStore blobs) throws Exception {
         YamlLineToken classToken = tokenizer.nextToken();
         if (classToken == null || !"class".equals(classToken.key)) {
             return null;
@@ -176,7 +192,7 @@ public class XdStorageYamlBlockContainersReader {
 
             if (token.isListItem && "item".equals(token.key)) {
                 token = tokenizer.nextToken(); // Потребляем '- item:'
-                items.add(readTypedNode(tokenizer, token.level, simpleTypeHelper));
+                items.add(readTypedNode(tokenizer, token.level, simpleTypeHelper, blobs));
             } else {
                 tokenizer.nextToken();
             }
@@ -206,6 +222,14 @@ public class XdStorageYamlBlockContainersReader {
     @SuppressWarnings("unchecked")
     public static Object readMap(final XdStorageYamlTokenizer tokenizer, IXdStorageSimpleTypeHelper simpleTypeHelper,
                                  final int parentLevel) throws Exception {
+        return readMap(tokenizer, simpleTypeHelper, parentLevel, null);
+    }
+
+    /** 82 BLOB: the blob-store-aware variant — the nested objects materialise
+     *  their {@code @XdStorageBlob} fields. */
+    public static Object readMap(final XdStorageYamlTokenizer tokenizer, IXdStorageSimpleTypeHelper simpleTypeHelper,
+                                 final int parentLevel,
+                                 final io.github.xdstorage.blob.XdStorageBlobStore blobs) throws Exception {
         YamlLineToken classToken = tokenizer.nextToken();
         if (classToken == null || !"class".equals(classToken.key)) {
             return null;
@@ -245,10 +269,10 @@ public class XdStorageYamlBlockContainersReader {
 
                     if ("key".equals(sub.key)) {
                         tokenizer.nextToken(); // Потребляем 'key:'
-                        keyObj = readTypedNode(tokenizer, sub.level, simpleTypeHelper);
+                        keyObj = readTypedNode(tokenizer, sub.level, simpleTypeHelper, blobs);
                     } else if ("value".equals(sub.key)) {
                         tokenizer.nextToken(); // Потребляем 'value:'
-                        valObj = readTypedNode(tokenizer, sub.level, simpleTypeHelper);
+                        valObj = readTypedNode(tokenizer, sub.level, simpleTypeHelper, blobs);
                     } else {
                         tokenizer.nextToken();
                     }
@@ -266,6 +290,14 @@ public class XdStorageYamlBlockContainersReader {
 
     private static Object readTypedNode(final XdStorageYamlTokenizer tokenizer, final int parentLevel,
                                         final IXdStorageSimpleTypeHelper simpleTypeHelper) throws Exception {
+        return readTypedNode(tokenizer, parentLevel, simpleTypeHelper, null);
+    }
+
+    /** 82 BLOB: the blob-store-aware variant — the nested object/reference nodes
+     *  materialise their {@code @XdStorageBlob} fields. */
+    private static Object readTypedNode(final XdStorageYamlTokenizer tokenizer, final int parentLevel,
+                                        final IXdStorageSimpleTypeHelper simpleTypeHelper,
+                                        final io.github.xdstorage.blob.XdStorageBlobStore blobs) throws Exception {
         String typeName = null;
         String rawScalar = null;
         YamlLineToken complexBlock = null;
@@ -321,25 +353,26 @@ public class XdStorageYamlBlockContainersReader {
                 return readEnum(tokenizer);
             } else if ("object".equals(complexBlock.key)) {
                 tokenizer.nextToken(); // Потребляем 'object:' перед входом
-                return XdStorageYamlBlockObjectsReader.readObject(tokenizer, complexBlock.level, simpleTypeHelper);
+                return XdStorageYamlBlockObjectsReader.readObject(tokenizer, complexBlock.level, simpleTypeHelper,
+                        blobs);
             } else if ("reference".equals(complexBlock.key)) {
                 tokenizer.nextToken(); // Честно потребляем 'reference:' перед входом — иначе
                 // readReference видит блок-токен с level == parentLevel и мгновенно выходит с null!
                 return XdStorageYamlBlockObjectsReader.readReference(tokenizer, complexBlock.level, null,
-                        simpleTypeHelper);
+                        simpleTypeHelper, blobs);
             } else if ("array".equals(complexBlock.key)) {
                 tokenizer.nextToken(); // Честно потребляем 'array:' перед входом
-                return readArray(tokenizer, complexBlock.level, simpleTypeHelper);
+                return readArray(tokenizer, complexBlock.level, simpleTypeHelper, blobs);
             } else if ("collection".equals(complexBlock.key)) {
                 // PROPTEST (docs/tasks/2.2.0/03): a NESTED container inside a value node —
                 // the writer now emits collection/map blocks for the container items (the
                 // write side recurses), so the read side recurses too; without these branches
                 // a nested container read as null (a silent loss).
                 tokenizer.nextToken(); // Потребляем 'collection:' перед входом
-                return readCollection(tokenizer, complexBlock.level, simpleTypeHelper);
+                return readCollection(tokenizer, complexBlock.level, simpleTypeHelper, blobs);
             } else if ("map".equals(complexBlock.key)) {
                 tokenizer.nextToken(); // Потребляем 'map:' перед входом
-                return readMap(tokenizer, simpleTypeHelper, complexBlock.level);
+                return readMap(tokenizer, simpleTypeHelper, complexBlock.level, blobs);
             }
         }
 
