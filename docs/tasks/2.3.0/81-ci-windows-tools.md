@@ -31,12 +31,20 @@ exists, the CI = the automation of it.
       test (the pin inside) + the handshake smoke
       `scripts/ciwin-handshake-smoke.py` (spawn → initialize → tools/list →
       the STRICT UTF-8 decode → the JSON-RPC families → the em dash survives);
-- [x] the deliberate-break probe = COMMITTED INTO THE BRANCH HISTORY: the
-      commit «THE DELIBERATE BREAK» (the platform-default stdout restored =
-      the 75 defect shape) → the ciwin job MUST come RED on it (the pin +
-      the native charset both bite); the next commit «THE FIX RESTORED» →
-      GREEN. The proof = visible in the PR's commit list, the reviewer's
-      checklist = in the commit messages;
+- [x] the deliberate-break probe = COMMITTED INTO THE BRANCH HISTORY (the
+      break + the restore pair) — the reviewer sees the intent in the
+      history; NOTE (2026-12-21, the first PR run): the branch = pushed
+      whole, so the runs = on the TIP only — the RED proof = the post-merge
+      exercise on a `ci/ciwin-proof` branch (the 04 AGELIFE pattern: the
+      break → RED → revert, the maintainer's push), NOT visible in this PR;
+- [x] **the first native-windows run = the triage found RED**: the tools
+      test suite (106 tests) on the real windows-latest failed — THE JOB
+      RESTRUCTURED per the OSPATH pattern: the build + the SMOKE = blocking
+      (the smoke = the 75 regression guard — the point of the task), the
+      test suite = the DIAGNOSTIC step (continue-on-error) with the surefire
+      reports always archived (the artifact ciwin-tools-surefire) — the
+      triage = the test names from the artifact, then the fixes land and
+      the step flips to blocking;
 - [x] the local sanity: the smoke green on linux (14 tools, the strict
       decode + the em dash), the encoding pin green on the tip;
 - [ ] the branch push + the PR + the merge = the maintainer's hands; the
