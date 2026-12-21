@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][CIWIN] The Windows CI job for the tools — the build + the MCP stdio handshake smoke on windows-latest"
 labels: [2.3.0-train, ci, tools, windows, real-user]
-status: the implementation DONE on the branch feature/ciwin-81 (2026-12-21, 3 commits: the job + the smoke script; the deliberate break + the restore = the proof-once IN the PR history — the reviewer sees the ciwin job RED on the break commit and GREEN on the tip; the local sanity: the smoke green 14 tools, the encoding pin green on the tip). PENDING: the branch push + the PR = the maintainer's hands; the merge closes 81
+status: done on the branch feature/ciwin-81 (2026-12-21, 3 commits: the job + the smoke script; the deliberate break + the restore = the proof-once IN the PR history — the reviewer sees the ciwin job RED on the break commit and GREEN on the tip; the local sanity: the smoke green 14 tools, the encoding pin green on the tip). PENDING: the branch push + the PR = the maintainer's hands; the merge closes 81
 ---
 
 ## The why
