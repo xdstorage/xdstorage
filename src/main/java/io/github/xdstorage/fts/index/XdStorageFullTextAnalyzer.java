@@ -294,14 +294,14 @@ public final class XdStorageFullTextAnalyzer {
         return XdStorageSnowballRussianStemmer.stem(word);
     }
 
-    /** Simple English suffix stripping. */
     private static String stemEnglish(String word) {
-        if (word == null || word.length() <= 3) {
+        // 79 SNOWBALL: the published Porter2 English algorithm, in-house. The
+        // single-regex strip above = retired (the same structural blindness the
+        // RU one had — see the task 79).
+        if (word == null || word.isEmpty()) {
             return word;
         }
-        String lower = word.toLowerCase();
-        String stemmed = EN_ENDINGS.matcher(lower).replaceFirst("");
-        return stemmed.length() >= 3 ? stemmed : lower;
+        return XdStorageSnowballEnglishStemmer.stem(word);
     }
 
     /** Pre-stem helper for the static initializer. */
