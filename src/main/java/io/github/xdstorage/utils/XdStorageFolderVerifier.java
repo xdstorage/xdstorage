@@ -65,6 +65,7 @@ public final class XdStorageFolderVerifier {
     private static final String DATA_DIR = "data";
     private static final String INDEX_DIR = "indexes";
     private static final String STRUCTURE_DIR = "structure";
+    private static final java.util.regex.Pattern BLOB_HEX = java.util.regex.Pattern.compile("[0-9a-f]{64}");
 
     /**
      * PORTREL (docs/tasks/2.2.0/52): a quoted scalar carrying a FOLDER-PREFIXED recorded
@@ -165,6 +166,7 @@ public final class XdStorageFolderVerifier {
 
         // ---- the walk ----------------------------------------------------------------
         final List<Path> contentFiles = new ArrayList<>();
+        final List<Path> blobFiles = new ArrayList<>(); // 82 BLOB: the content-addressed layer
         try (final Stream<Path> walk = Files.walk(folder.toPath())) {
             for (final Path path : walk.filter(Files::isRegularFile).collect(Collectors.toList())) {
                 final String name = path.getFileName().toString();
@@ -181,6 +183,10 @@ public final class XdStorageFolderVerifier {
                 if (name.endsWith(".tmp")) {
                     findings.add("STALE TMP: " + relative(folder, path) + " (S-5 sweeps it at the next open)");
                     warnings = true;
+                    continue;
+                }
+                if (relative(folder, path).replace('\\', '/').startsWith("blobs/")) {
+                    blobFiles.add(path); // 82 BLOB: audited by the blob layer, not the file loop
                     continue;
                 }
                 contentFiles.add(path);
@@ -507,9 +513,131 @@ public final class XdStorageFolderVerifier {
             }
         }
 
+        // ---- 82 BLOB: the content-addressed layer -----------------------------------
+        final BlobStats blobStats = verifyBlobLayer(folder, blobFiles, findings);
+        if (blobStats.corrupt) {
+            corrupt = true;
+        }
+        if (blobStats.warnings) {
+            warnings = true;
+        }
+
         final Verdict verdict = corrupt ? Verdict.CORRUPT : warnings ? Verdict.WARNINGS : Verdict.OK;
         log.info("verify {}: {} ({} file(s), {} finding(s))", folderPath, verdict, files.size(), findings.size());
         return new XdStorageVerifyReport(folderPath, verdict, formatVersion, inUse, files, findings);
+    }
+
+    /** The blob-layer outcome flags threaded back into the verdict. */
+    private static final class BlobStats {
+        boolean corrupt;
+        boolean warnings;
+    }
+
+    /**
+     * 82 BLOB: audits the content-addressed layer. The naming (the 2-hex dir + the
+     * 62-hex file = the 64-hex sha256), the integrity (the content hashes to its
+     * name), the missing (a referenced hash with no file), the orphan (a file no
+     * record references — the sweep candidate, a warning not a corruption).
+     */
+    private static BlobStats verifyBlobLayer(final File folder, final List<Path> blobFiles,
+                                             final List<String> findings) {
+        final BlobStats stats = new BlobStats();
+        final java.util.Set<String> referenced = collectBlobReferences(folder);
+        final java.util.Set<String> present = new java.util.HashSet<>();
+
+        for (final Path file : blobFiles) {
+            final String rel = relative(folder, file).replace('\\', '/');
+            final String[] parts = rel.split("/");
+            if (parts.length != 3 || !BLOB_HEX.matcher(parts[1] + parts[2]).matches()
+                    || parts[1].length() != 2 || parts[2].length() != 62) {
+                findings.add("BLOB NAME MALFORMED: " + rel + " is not a sha256 fan-out name (the sweep candidate)");
+                stats.warnings = true;
+                continue;
+            }
+            final String hash = parts[1] + parts[2];
+            present.add(hash);
+            try {
+                final byte[] content = Files.readAllBytes(file);
+                final String actual = new io.github.xdstorage.blob.XdStorageBlobStore(folder.toPath()).hashOf(content);
+                if (!actual.equals(hash)) {
+                    findings.add("BLOB CORRUPT: " + rel + " content hashes to " + actual);
+                    stats.corrupt = true;
+                }
+            } catch (final IOException e) {
+                findings.add("BLOB UNREADABLE: " + rel + " (" + e.getMessage() + ")");
+                stats.corrupt = true;
+            }
+        }
+
+        for (final String hash : referenced) {
+            if (!present.contains(hash)) {
+                findings.add("BLOB MISSING: the record references blobs/" + hash.substring(0, 2) + "/"
+                        + hash.substring(2) + " but the file is absent — the blob content is lost");
+                stats.corrupt = true;
+            }
+        }
+        for (final String hash : present) {
+            if (!referenced.contains(hash)) {
+                findings.add("BLOB ORPHAN: blobs/" + hash.substring(0, 2) + "/" + hash.substring(2)
+                        + " is not referenced by any record (sweepBlobs removes it)");
+                stats.warnings = true;
+            }
+        }
+        return stats;
+    }
+
+    /**
+     * 82 BLOB: the referenced blob hashes, scanned text-level from the data record
+     * files — the record YAML carries the hash in the '[B'-typed field's value
+     * (the fixed writer shape: name, then type, then value). Used by verify for the
+     * missing/orphan findings and by {@code XdStorageProvider.sweepBlobs} for the
+     * referenced set of the orphan sweep.
+     */
+    public static java.util.Set<String> collectBlobReferences(final File folder) {
+        final java.util.Set<String> referenced = new java.util.HashSet<>();
+        final File dataDir = new File(folder, DATA_DIR);
+        final File[] classDirs = dataDir.listFiles(File::isDirectory);
+        if (classDirs == null) {
+            return referenced;
+        }
+        for (final File classDir : classDirs) {
+            final File[] yamlFiles = classDir.listFiles((dir, name) -> name.endsWith(".yaml"));
+            if (yamlFiles == null) {
+                continue;
+            }
+            for (final File yamlFile : yamlFiles) {
+                collectFromRecordFile(yamlFile, referenced);
+            }
+        }
+        return referenced;
+    }
+
+    private static void collectFromRecordFile(final File yamlFile, final java.util.Set<String> referenced) {
+        boolean blobFieldPending = false;
+        try (final java.io.BufferedReader reader =
+                     io.github.xdstorage.utils.XdStorageTextDecode.openTextReader(yamlFile)) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                final String trimmed = line.trim();
+                if (trimmed.startsWith("name:")) {
+                    blobFieldPending = false; // a new field entry started
+                } else if (trimmed.startsWith("type:") && trimmed.contains("[B")) {
+                    blobFieldPending = true;
+                } else if (blobFieldPending && trimmed.startsWith("value:")) {
+                    String scalar = trimmed.substring("value:".length()).trim();
+                    if (scalar.length() >= 2 && scalar.charAt(0) == '\''
+                            && scalar.charAt(scalar.length() - 1) == '\'') {
+                        scalar = scalar.substring(1, scalar.length() - 1).replace("''", "'");
+                    }
+                    if (BLOB_HEX.matcher(scalar).matches()) {
+                        referenced.add(scalar);
+                    }
+                    blobFieldPending = false;
+                }
+            }
+        } catch (final IOException unreadable) {
+            // the record layer reports its own damage; the blob scan just sees fewer refs
+        }
     }
 
     // ------------------------------------------------------------------ helpers

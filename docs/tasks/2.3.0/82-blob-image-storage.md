@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][BLOB] The blob and image storage — the content-addressed side files, the @XdStorageBlob routing, the streaming API"
 labels: [2.3.0-train, engine, feature, storage, design]
-status: open (2026-12-22) — the ENGINE CORE LANDED (the annotation, the store, the save/load routing, the pins 6/0); the remaining = the streaming API + the verify sweep wiring + the docs
+status: open (2026-12-22) — the CORE + the VERIFY LAYER + THE DOCS LANDED (the pins 7/0, the gate 2343/0/0); the remaining = the lazy mode (the owner's call on the design) + the threshold revisit
 ---
 
 ## The why
@@ -47,19 +47,37 @@ stops being comfortably greppable.
   base file»; the bare-hex spelling is the fix, plus the defensive
   quote-strip in the reader.
 
+## The landed round 2 (2026-12-22, the verify layer + the docs + the numbers)
+
+- **verify()** audits the blob layer: the naming (the sha256 fan-out), the
+  integrity (the content hashes to its name), BLOB MISSING (a record points
+  to nothing = CORRUPT), BLOB ORPHAN (the sweep warning). The reference
+  scan = text-level over the data YAMLs (the fixed writer shape: the
+  '[B' type then the value) — no byte materialization.
+- **sweepBlobs(folder)** = the provider entry: the referenced scan + the
+  store's sweep → the deleted count. Run after the deletes are checkpointed.
+- **MODEL-GUIDE § 17** the blobs; **BENCHMARKS-HISTORY** the first numbers:
+  50×200KB — the save ×8 slower (the file creates + the hash, the honest
+  trade), the folder −25%, the dedup ×29.
+- THE GATE 2343/0/0 (after the concurrent-build corruption triage — the
+  NoClassDefFound scatter was the probe-vs-gate race, not the change).
+
 ## The remaining
 
-- [ ] the streaming API `putBlob/openBlob` + the big-image pin (the heap flat);
 - [ ] the lazy mode (lazy() = the first-getter materialization) — the
-      deferred second step per the owner's «eager first, lazy second»;
-- [ ] the verify() wiring: walk the records, collect the referenced hashes
-      (hashOf on the materialized byte[] fields), the sweep of the orphans,
-      the missing/corrupt blob = the finding;
-- [ ] the inline threshold (~64 KB, the small values stay in the YAML as
-      the base64?) — the design revisit: the current landing routes EVERY
-      blob through the side file (simpler, one shape);
-- [ ] the docs (MODEL-GUIDE § the blobs, the README boundary note) +
-      BENCHMARKS (the blob save/load vs the base64-in-YAML, the dedup ratio).
+      deferred second step. THE DESIGN HOLE FOUND: the LoadByGetMethod
+      rails hold the STUB in the field (the entity reference), byte[] has
+      no stub — the WRAPPER itself must carry the hash + intercept the
+      getter = the code-generator work (the fingerprint + the pre-gen
+      regeneration). A session-scale piece; the alternative contract = the
+      explicit materialize call (simple, honest, different from the owner's
+      «перезложим на обертку» design) — the owner's call pending;
+- [ ] the streaming API putBlob/openBlob — DESCOPED by the owner's round-1
+      decision (the explicit getter-based API only);
+- [ ] the inline threshold (~64 KB) — the design revisit: the landed single
+      shape (every blob side-filed) is simpler and keeps the records
+      greppable; the owner's round-1 sketch had the ≤64KB inline mode;
+- [ ] the blob save amortization (the bulk-import path — ×8 per-record cost).
 
 ## The user stories pulling this
 

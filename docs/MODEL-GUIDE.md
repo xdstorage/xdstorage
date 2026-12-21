@@ -500,6 +500,51 @@ Before the first save of a new model:
 - [ ] `clean` in the build after the last annotation touch;
 - [ ] the write paths: the children join the collections before the parent's save/update — one transaction per operation.
 
+## 17. The blobs — the binary payloads (2.3.0)
+
+A `byte[]` field annotated `@XdStorageBlob` leaves the record file: the bytes
+live in a content-addressed side file, the record YAML carries the bare
+SHA-256 hash — a 64-character ref, not the byte wall.
+
+```java
+@XdStorageObjectPolicy(StoreAsClassObjects)
+public class Note {
+    @XdStorageObjectId private Long id;
+    private String title;
+    @XdStorageBlob(mimeType = "image/png", lazy = false)
+    private byte[] screenshot;
+    // getters + setters as usual
+}
+```
+
+The on-disk shape:
+
+```
+<folder>/
+  data/Note/...            # the record YAML: value: '<sha256>', type: '[B'
+  blobs/
+    63/896720...9b         # the content: blobs/<hash[:2]>/<hash[2:]>
+```
+
+- **The dedup is free**: the same screenshot in ten records = ONE file (the
+  content addressing).
+- **The 10 MB cap** per blob on save — the bigger files are the file system's
+  territory, not the storage's.
+- **The load is eager** today: the reopen materializes the bytes from the side
+  file (byte-exact, pinned). The `lazy` flag is reserved for the next
+  increment (the first-getter materialization through the generated wrapper).
+- **The integrity**: `XdStorageProvider.verify(folder)` audits the layer —
+  the corrupt content (the hash mismatch), the missing file (a record points
+  to nothing) = the CORRUPT findings; the unreferenced file = the ORPHAN
+  warning.
+- **The sweep**: `XdStorageProvider.sweepBlobs(folder)` deletes the orphans
+  (run after the deletes are committed and checkpointed).
+- **The blob-less read contexts** (the raw probes, the storage-neutral data
+  tools) answer `null` for the blob field + a WARN — they see the hash, not
+  the bytes.
+- **The journal replay re-writes the blob** on re-save (the dedup no-op) —
+  a replay self-heals a missing side file from the record's bytes.
+
 ## 18. Your own model in 30 minutes — the end-to-end walkthrough
 
 The complete cycle for a fresh project: the annotations → the build (the wrappers

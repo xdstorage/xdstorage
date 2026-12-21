@@ -9,6 +9,29 @@ the train's claims and as the method archive.
 
 ---
 
+## 2026-12-22: 82 BLOB — the blob mode vs base64-in-YAML (the first numbers)
+
+The probe: 50 records × 200KB binary, one batch transaction, the cold
+reopen load-all; the quiet machine, the isolated run (the first pass ran
+against the gate in flight — the timings died, the clean rerun confirms).
+The A-side = `@XdStorageBlob byte[]` (the side files); the B-side = the
+conventional `String imageB64` in the record YAML.
+
+| The metric | blob side files | base64 in YAML | The read |
+|---|---|---|---|
+| save, 50×200KB batch | 2177 ms | 263 ms | the blob pays ×8: the per-record file create + the sha256 |
+| cold load-all | 960 ms | 220 ms | the bytes materialize from the side files |
+| folder size | **10 148 KB** | 13 479 KB | the base64 = the ×1.37 inflation confirmed |
+| dedup (the same image ×50) | **347 KB** | — | the naive 10 000 KB → **×29** |
+
+The read: the blob mode trades the per-record write speed for the folder
+compactness, the free dedup and the greppable records. For the
+attachment-class workloads (the occasional screenshot into the KB notes)
+the trade is right; the bulk-import path can amortize later (the task
+file's open note).
+
+---
+
 ## 2.1.x → 2.2.0: the growth story (read this first)
 
 The train's measured wins, each an same-tree A/B from its own round; the

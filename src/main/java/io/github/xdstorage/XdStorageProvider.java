@@ -120,6 +120,29 @@ public class XdStorageProvider {
         return io.github.xdstorage.utils.XdStorageFolderVerifier.verify(folder.toFile());
     }
 
+    /**
+     * 82 BLOB: removes the unreferenced blob side files (the orphan sweep). The
+     * referenced set is scanned from the data record files (the '[B'-typed fields'
+     * hash values); every blob file whose hash no record carries is deleted. Run
+     * AFTER the records that dropped their blobs are committed and checkpointed —
+     * a sweep against a live base with pending journal writes can delete a blob a
+     * replayed record would reference back.
+     *
+     * @param folder the storage folder (closed, or open read-only without pending writes)
+     * @return the deleted orphan file count
+     */
+    public static int sweepBlobs(final String folder) {
+        final java.util.Set<String> referenced =
+                io.github.xdstorage.utils.XdStorageFolderVerifier.collectBlobReferences(new File(folder));
+        try {
+            return new io.github.xdstorage.blob.XdStorageBlobStore(java.nio.file.Paths.get(folder))
+                    .sweep(referenced);
+        } catch (final java.io.IOException e) {
+            throw new io.github.xdstorage.exceptions.XdStorageRuntimeException(
+                    "blob sweep failed on " + folder, e);
+        }
+    }
+
 
     /**
      * Opens a storage, or returns the instance already open under this name.

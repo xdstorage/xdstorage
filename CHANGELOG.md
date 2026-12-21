@@ -26,8 +26,14 @@
   blob records re-materialize and the re-save re-writes the side file (the
   dedup no-op self-heals). The blob-less read contexts (the raw probes, the
   storage-neutral tools) degrade to the honest null field + the WARN instead
-  of the «unreadable base file» refusal. Pins: the store 3/0 + the engine
-  integration 3/0.
+  of the «unreadable base file» refusal. The integrity loop closed:
+  `verify(folder)` audits the blob layer (the corrupt content = the CORRUPT
+  finding, the missing referenced file = CORRUPT, the orphan = the sweep
+  warning), `sweepBlobs(folder)` deletes the orphans. Pins: the store 3/0 +
+  the engine integration 3/0 + the verify layer 1/0. The first numbers:
+  50×200KB — the folder −25% vs base64-in-YAML, the dedup ×29 (the same
+  image in 50 records = one file), the save ×8 slower (the honest trade:
+  the per-record file create + the hash — see BENCHMARKS-HISTORY).
 
 - **The agent-UX wave (2.3.0/78, the real user's report)**: `memory_read`
   gains the paragraph paging (`paragraph_from`/`paragraph_limit` — the
