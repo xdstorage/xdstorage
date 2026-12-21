@@ -100,6 +100,35 @@ jobs:
           path: target/surefire-reports/
           if-no-files-found: ignore
 
+  ciwin:
+    # CIWIN (docs/tasks/2.3.0/81): the Windows leg for the TOOLS + the MCP stdio
+    # handshake on the REAL windows-latest platform. The 75-class defects (the
+    # platform-default-charset stdout) hide from every UTF-8-default platform; the
+    # encoding pin forces the charset on every leg, this job proves the REAL platform
+    # end to end: the tools build, the tools tests, then the spawn → initialize →
+    # tools/list with the strict UTF-8 decode + the non-ASCII survival check.
+    # BLOCKING by design (the deliberate-red proof = in the PR history, the 04
+    # AGELIFE lesson: a check never seen red proves the wiring, not the catch).
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Build the engine + the tools on Windows
+        shell: bash
+        run: |
+          LOG="$RUNNER_TEMP/ciwin-build.log"
+          mvn install -DskipTests > "$LOG" 2>&1 || { tail -60 "$LOG"; exit 1; }
+          mvn -f tools/xdstorage-tools clean test > "$LOG" 2>&1 || { tail -80 "$LOG"; exit 1; }
+          grep -q "BUILD SUCCESS" "$LOG" || { echo "tools module FAILURE on Windows"; exit 1; }
+          echo "tools module: BUILD SUCCESS on Windows"
+      - name: MCP stdio handshake smoke (the real platform charset)
+        shell: bash
+        run: python scripts/ciwin-handshake-smoke.py
+
   windows:
     # OSPATH (docs/tasks/2.2.0/04): the non-stress suite on Windows (GitHub windows-latest).
     # The leg is the evidence for EMBEDDING § Supported platforms; its failures get triaged
