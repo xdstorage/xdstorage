@@ -162,6 +162,18 @@ public class XdStorageObjectFieldInfo {
         this.ftsMaxChars = ftsMaxChars;
     }
 
+    /** 82 BLOB: the field = a binary large object routed through the blob store. */
+    private boolean blob;
+
+    /** 82 BLOB: the blob routing flag. */
+    public boolean isBlob() {
+        return blob;
+    }
+
+    public void setBlob(final boolean blob) {
+        this.blob = blob;
+    }
+
     @Override
     public String toString() {
         return "XdStorageObjectFieldInfo{" +

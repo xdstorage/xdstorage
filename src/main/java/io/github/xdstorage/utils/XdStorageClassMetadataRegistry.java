@@ -700,6 +700,10 @@ public final class XdStorageClassMetadataRegistry {
         if (isFullTextSearch) {
             info.setFtsMaxChars(ftsAnnotation.maxChars());
         }
+        // 82 BLOB: the blob routing flag
+        if (field.isAnnotationPresent(io.github.xdstorage.annotations.XdStorageBlob.class)) {
+            info.setBlob(true);
+        }
         return info;
     }
 
