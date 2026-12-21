@@ -284,12 +284,14 @@ public final class XdStorageFullTextAnalyzer {
 
     /** Simple Russian suffix stripping. */
     private static String stemRussian(String word) {
-        if (word == null || word.length() <= 3) {
+        // 79 SNOWBALL: the published Snowball Russian algorithm, in-house. The
+        // suffix-table regex above is retired (kept for the historical reference);
+        // the tears (базой/файлам/день-семьи) = its structural property, see the
+        // task 79. The words ≤ 2 chars and the non-Cyrillic pass through inside.
+        if (word == null || word.isEmpty()) {
             return word;
         }
-        String lower = word.toLowerCase();
-        String stemmed = RU_ENDINGS.matcher(lower).replaceFirst("");
-        return stemmed.length() >= 3 ? stemmed : lower;
+        return XdStorageSnowballRussianStemmer.stem(word);
     }
 
     /** Simple English suffix stripping. */
