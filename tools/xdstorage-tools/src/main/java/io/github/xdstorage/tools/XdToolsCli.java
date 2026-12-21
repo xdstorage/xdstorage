@@ -370,12 +370,34 @@ public final class XdToolsCli {
                 final Class<?> cl = Class.forName(fqcn);
                 final long t0 = System.currentTimeMillis();
                 int done = 0;
+                int skipped = 0;
                 IXdStorageTransaction tx = storage.beginTransaction();
                 int inBatch = 0;
+                // 83 AUDIT2: THE TOLERANT WALK — a record whose lazy children are
+                // broken (the dangling paragraphs of the half-committed writes) used
+                // to poison the whole tx (the rollback-only cascade killed the whole
+                // rebuild). Now: the per-record failure = SKIP the record loudly,
+                // roll back ONLY its poison by abandoning the batch tx and starting
+                // a fresh one; the healthy records rebuild on.
                 for (final Object record : storage.load(cl, tx)) {
-                    storage.update(record);
-                    done++;
-                    inBatch++;
+                    try {
+                        storage.update(record);
+                        done++;
+                        inBatch++;
+                    } catch (final Exception recordFailure) {
+                        skipped++;
+                        System.out.println("  SKIP (broken record, the FTS entry left as-is): "
+                                + recordFailure.getMessage().substring(0, Math.min(120,
+                                recordFailure.getMessage().length())));
+                        try {
+                            storage.rollbackTransaction(tx);
+                        } catch (final Exception ignore) {
+                            // the tx may already be rollback-only
+                        }
+                        tx = storage.beginTransaction();
+                        inBatch = 0;
+                        continue;
+                    }
                     if (inBatch >= batch) {
                         storage.commitTransaction(tx);
                         tx = storage.beginTransaction();
@@ -387,6 +409,10 @@ public final class XdToolsCli {
                     storage.commitTransaction(tx);
                 } else {
                     storage.rollbackTransaction(tx);
+                }
+                if (skipped > 0) {
+                    System.out.println("  " + fqcn + ": " + skipped + " broken record(s) SKIPPED"
+                            + " — repair them or accept the stale FTS entries for those ids");
                 }
                 final io.github.xdstorage.fts.XdStorageFullTextStatus status = storage.fullTextStatus(cl);
                 System.out.println("fts-rebuild: " + fqcn + " — " + done + " record(s) in "
