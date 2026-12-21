@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][BLOB] The blob and image storage — the content-addressed side files, the @XdStorageBlob routing, the streaming API"
 labels: [2.3.0-train, engine, feature, storage, design]
-status: open (2026-12-22) — the CORE + the VERIFY LAYER + THE DOCS LANDED (the pins 7/0, the gate 2343/0/0); the remaining = the lazy mode (the owner's call on the design) + the threshold revisit
+status: open (2026-12-22) — the CORE + THE VERIFY + THE LAZY MODE + THE DOCS LANDED (the pins 8/0); the remaining = the threshold revisit + the bulk-save amortization
 ---
 
 ## The why
@@ -62,16 +62,29 @@ stops being comfortably greppable.
 - THE GATE 2343/0/0 (after the concurrent-build corruption triage — the
   NoClassDefFound scatter was the probe-vs-gate race, not the change).
 
+## The landed round 3 (2026-12-22, the lazy mode — the owner's choice B)
+
+The design question went to the owner (the LoadByGetMethod rails hold the
+stub IN the field; byte[] has no stub — the transparent wrapper-intercept
+= the codegen work). **THE OWNER CHOSE B — the explicit materialize.**
+
+- `lazy = true` → the load leaves the field null; the (class, id)-keyed
+  weak-ish registry remembers (field → hash + store).
+- `XdStorageProvider.materializeBlobs(instance)` fills the bytes (the
+  count; REPEATABLE — any clone of the record fills itself; the cap 50k
+  entries = the coarse clear + the WARN).
+- THE TRAPS: the MVCC reads hand out SimpleWrapper clones (the inherited
+  fields dead — the unwrap before the id read and the sets); the id may
+  parse AFTER a blob field (the alphabetical YAML order) — the registration
+  waits for the loop's end; the id reflection needs setAccessible (the
+  id-field accessor builds separately from the scanner).
+- THE PIN XdStorageBlobLazyPinTest 1/0: the lazy null + the eager filled
+  on one record; the explicit fill byte-exact; the repeat re-fills.
+- THE UPDATE CONTRACT (documented §17): update() of an unloaded lazy field
+  drops its reference — materialise first.
+
 ## The remaining
 
-- [ ] the lazy mode (lazy() = the first-getter materialization) — the
-      deferred second step. THE DESIGN HOLE FOUND: the LoadByGetMethod
-      rails hold the STUB in the field (the entity reference), byte[] has
-      no stub — the WRAPPER itself must carry the hash + intercept the
-      getter = the code-generator work (the fingerprint + the pre-gen
-      regeneration). A session-scale piece; the alternative contract = the
-      explicit materialize call (simple, honest, different from the owner's
-      «перезложим на обертку» design) — the owner's call pending;
 - [ ] the streaming API putBlob/openBlob — DESCOPED by the owner's round-1
       decision (the explicit getter-based API only);
 - [ ] the inline threshold (~64 KB) — the design revisit: the landed single

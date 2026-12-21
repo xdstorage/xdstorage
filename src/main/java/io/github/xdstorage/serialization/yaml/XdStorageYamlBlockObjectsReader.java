@@ -92,6 +92,11 @@ public class XdStorageYamlBlockObjectsReader {
 
         final Object result = cl.getDeclaredConstructor().newInstance();
 
+        // 82 BLOB: the lazy-blob pendings collected during the field parse — the id
+        // field may parse AFTER a blob field (the alphabetical YAML order), so the
+        // (class, id) registration happens after the loop, once the id is set
+        final java.util.Map<String, String> lazyBlobPendings = new java.util.LinkedHashMap<>();
+
         token = tokenizer.peekToken();
         if (token != null && "fields".equals(token.key)) {
             tokenizer.nextToken(); // Честно поглощаем 'fields:'
@@ -104,10 +109,26 @@ public class XdStorageYamlBlockObjectsReader {
 
                 if (token.isListItem && "field".equals(token.key)) {
                     token = tokenizer.nextToken(); // Честно поглощаем '- field:'
-                    parseAndSetField(tokenizer, token.level, result, props, clInfo, simpleTypeHelper, blobs);
+                    parseAndSetField(tokenizer, token.level, result, props, clInfo, simpleTypeHelper, blobs,
+                            lazyBlobPendings);
                 } else {
                     tokenizer.nextToken();
                 }
+            }
+        }
+
+        if (!lazyBlobPendings.isEmpty() && blobs != null) {
+            final io.github.xdstorage.utils.XdStorageObjectIdField pendingIdField = clInfo.getIdField();
+            final Object pendingId;
+            if (pendingIdField == null) {
+                pendingId = null;
+            } else {
+                pendingIdField.field.setAccessible(true);
+                pendingId = pendingIdField.field.get(result);
+            }
+            for (final java.util.Map.Entry<String, String> pending : lazyBlobPendings.entrySet()) {
+                io.github.xdstorage.blob.XdStorageBlobLazyRegistry.remember(cl.getName(), pendingId,
+                        pending.getKey(), pending.getValue(), blobs);
             }
         }
         return result;
@@ -117,7 +138,8 @@ public class XdStorageYamlBlockObjectsReader {
             result,
                                          final Map<String, XdStorageObjectField> props, final XdStorageClassInfo clInfo,
                                          final IXdStorageSimpleTypeHelper simpleTypeHelper,
-                                         final io.github.xdstorage.blob.XdStorageBlobStore blobs) throws Exception {
+                                         final io.github.xdstorage.blob.XdStorageBlobStore blobs,
+                                         final java.util.Map<String, String> lazyBlobPendings) throws Exception {
         String fieldName = null;
         String fieldTypeName = null;
         String rawScalarValue = null;
@@ -169,7 +191,9 @@ public class XdStorageYamlBlockObjectsReader {
         if (rawScalarValue != null) {
             if (blobs != null && property != null && property.getFieldInfo().isBlob()) {
                 // 82 BLOB: the YAML carries the SHA-256 hash; the bytes live in the
-                // content-addressed side file — materialise eagerly (the approved mode).
+                // content-addressed side file. The eager mode materialises them here;
+                // the lazy mode leaves the field null and remembers the hash in the
+                // weak registry — materializeBlobs fills it (the owner's choice B).
                 // The defensive quote-strip: a value spelled with the literal quotes
                 // (the older writer spelling) still resolves to the bare hash.
                 String hashRef = rawScalarValue.trim();
@@ -177,7 +201,13 @@ public class XdStorageYamlBlockObjectsReader {
                         && hashRef.charAt(hashRef.length() - 1) == '\'') {
                     hashRef = hashRef.substring(1, hashRef.length() - 1).replace("''", "'");
                 }
-                finalValue = blobs.read(hashRef);
+                if (property.getFieldInfo().isBlobLazy()) {
+                    // the registration waits for the loop's end — the id may parse later
+                    lazyBlobPendings.put(property.getName(), hashRef);
+                    finalValue = null;
+                } else {
+                    finalValue = blobs.read(hashRef);
+                }
             } else if (blobs == null && property != null && property.getFieldInfo().isBlob()) {
                 // 82 BLOB: the blob-less reader (the raw probes, the storage-neutral tools)
                 // cannot materialise the bytes — the field loads null instead of dying on

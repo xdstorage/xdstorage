@@ -174,6 +174,18 @@ public class XdStorageObjectFieldInfo {
         this.blob = blob;
     }
 
+    /** 82 BLOB: the lazy mode — the load leaves the field null and remembers the
+     *  hash in the weak registry; materializeBlobs fills the bytes. */
+    private boolean blobLazy;
+
+    public boolean isBlobLazy() {
+        return blobLazy;
+    }
+
+    public void setBlobLazy(final boolean blobLazy) {
+        this.blobLazy = blobLazy;
+    }
+
     @Override
     public String toString() {
         return "XdStorageObjectFieldInfo{" +

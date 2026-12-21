@@ -131,6 +131,64 @@ public class XdStorageProvider {
      * @param folder the storage folder (closed, or open read-only without pending writes)
      * @return the deleted orphan file count
      */
+    /**
+     * 82 BLOB (the lazy mode, the owner's choice B): fills the {@code lazy = true}
+     * blob fields of the instance from the content-addressed side files. The load
+     * leaves such fields {@code null} and remembers the hashes in the weak
+     * registry; this call reads the bytes, sets them via the standard setters'
+     * field access and drops the entry (the second call = a no-op). The instance
+     * must be the SAME object the load returned (the identity-keyed registry).
+     *
+     * <p>THE UPDATE CONTRACT: an update() of an instance with a not-yet-materialised
+     * lazy field drops that field's reference (the null replaces the hash) —
+     * materialise (or re-set) the field before the update.
+     *
+     * @param instance the loaded instance whose lazy blob fields to fill
+     * @return the number of the fields materialised now (0 = nothing pending)
+     */
+    public static int materializeBlobs(final Object instance) {
+        if (instance == null) {
+            return 0;
+        }
+        int filled = 0;
+        try {
+            // the MVCC reads hand out WRAPPED instances (the SimpleWrapper subclasses
+            // hold their data in the wrapped object; the inherited fields stay dead) —
+            // unwrap before the id read and the field sets
+            final Object target = io.github.xdstorage.utils.XdStorageObjectUtils
+                    .getWrappedObjectOrSameObject(instance);
+            final Class<?> cl = io.github.xdstorage.utils.XdStorageObjectUtils.getEntityClass(target.getClass());
+            final io.github.xdstorage.utils.XdStorageClassInfo clInfo =
+                    io.github.xdstorage.utils.XdStorageObjectUtils.getClassInfo(cl);
+            Object id = null;
+            if (clInfo.getIdField() != null) {
+                clInfo.getIdField().field.setAccessible(true);
+                id = clInfo.getIdField().field.get(target);
+            }
+            if (id == null) {
+                return 0; // the unsaved instance has no (class, id) pending entry
+            }
+            for (final io.github.xdstorage.utils.XdStorageObjectField field : clInfo.getFields().values()) {
+                if (!field.getFieldInfo().isBlob() || !field.getFieldInfo().isBlobLazy()) {
+                    continue;
+                }
+                final io.github.xdstorage.blob.XdStorageBlobLazyRegistry.Pending pending =
+                        io.github.xdstorage.blob.XdStorageBlobLazyRegistry.pending(cl.getName(), id,
+                                field.getName());
+                if (pending == null) {
+                    continue;
+                }
+                final byte[] bytes = pending.store.read(pending.hash);
+                field.set(target, bytes);
+                filled++;
+            }
+        } catch (final java.io.IOException | ReflectiveOperationException e) {
+            throw new io.github.xdstorage.exceptions.XdStorageRuntimeException(
+                    "blob materialization failed — the side file is missing or unreadable", e);
+        }
+        return filled;
+    }
+
     public static int sweepBlobs(final String folder) {
         final java.util.Set<String> referenced =
                 io.github.xdstorage.utils.XdStorageFolderVerifier.collectBlobReferences(new File(folder));

@@ -29,8 +29,13 @@
   of the «unreadable base file» refusal. The integrity loop closed:
   `verify(folder)` audits the blob layer (the corrupt content = the CORRUPT
   finding, the missing referenced file = CORRUPT, the orphan = the sweep
-  warning), `sweepBlobs(folder)` deletes the orphans. Pins: the store 3/0 +
-  the engine integration 3/0 + the verify layer 1/0. The first numbers:
+  warning), `sweepBlobs(folder)` deletes the orphans. **The lazy mode**
+  (the explicit contract): `@XdStorageBlob(lazy = true)` loads the field
+  `null` and remembers the hash — `materializeBlobs(instance)` fills the
+  bytes on demand (repeatable, clone-safe via the (class, id) registry;
+  an update() of an unloaded lazy field drops its reference — materialise
+  first). Pins: the store 3/0 + the engine integration 3/0 + the verify
+  layer 1/0 + the lazy 1/0. The first numbers:
   50×200KB — the folder −25% vs base64-in-YAML, the dedup ×29 (the same
   image in 50 records = one file), the save ×8 slower (the honest trade:
   the per-record file create + the hash — see BENCHMARKS-HISTORY).

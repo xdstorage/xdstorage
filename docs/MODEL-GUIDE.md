@@ -530,9 +530,14 @@ The on-disk shape:
   content addressing).
 - **The 10 MB cap** per blob on save — the bigger files are the file system's
   territory, not the storage's.
-- **The load is eager** today: the reopen materializes the bytes from the side
-  file (byte-exact, pinned). The `lazy` flag is reserved for the next
-  increment (the first-getter materialization through the generated wrapper).
+- **The load modes**: `lazy = false` (the default) materializes the bytes
+  during the record load (byte-exact, pinned). `lazy = true` leaves the field
+  `null` and remembers the hash — the explicit
+  `XdStorageProvider.materializeBlobs(instance)` fills the bytes (the count of
+  the fields filled; repeatable — any loaded copy of the same record fills
+  itself). THE UPDATE CONTRACT: an `update()` of an instance with a
+  not-yet-materialised lazy field DROPS that field's reference (the null
+  replaces the hash) — materialise or re-set the field before the update.
 - **The integrity**: `XdStorageProvider.verify(folder)` audits the layer —
   the corrupt content (the hash mismatch), the missing file (a record points
   to nothing) = the CORRUPT findings; the unreferenced file = the ORPHAN
