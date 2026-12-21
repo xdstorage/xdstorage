@@ -39,6 +39,11 @@ public final class XdStorageStringTermsHit {
      *  60K-per-field cap) — the word counts/sentences = head-based, the tail not
      *  scanned. The giant notes answer fast and the hint names it. */
     private boolean enrichmentCapped;
+    /** 83 AUDIT2: the count of the DISTINCT MATCHED STEMS for this document
+     *  (not the surface forms — one root = many forms). The weakOr detector:
+     *  the multi-word query answered entirely by the single-stem matches = the
+     *  common-word trap. */
+    private int matchedStems;
     /** THE FTS INDEX SCOPE (2026-12-18): the FTS fields of THIS document where ANY
      *  matched form occurs — the carrier for the find(cl, indexName, ...) filter. */
     private Set<String> matchedFields = new LinkedHashSet<>();
@@ -137,6 +142,15 @@ public final class XdStorageStringTermsHit {
 
     public void setEnrichmentCapped(boolean enrichmentCapped) {
         this.enrichmentCapped = enrichmentCapped;
+    }
+
+    /** 83 AUDIT2: the distinct matched stems (see the field javadoc). */
+    public int getMatchedStems() {
+        return matchedStems;
+    }
+
+    public void setMatchedStems(int matchedStems) {
+        this.matchedStems = matchedStems;
     }
 
     public String getField() {

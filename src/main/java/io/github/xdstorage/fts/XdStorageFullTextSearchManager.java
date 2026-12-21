@@ -344,6 +344,9 @@ public class XdStorageFullTextSearchManager {
             }
         }
         hit.setEnrichmentCapped(capped[0]);
+        // 83 AUDIT2: the distinct matched STEMS (the weakOr detector fuel — the
+        // forms ≠ stems: one root = many surface forms)
+        hit.setMatchedStems(matchedForms.size());
         // the word counts: the form occurrences across THIS document's FTS fields
         final Map<String, Integer> counts = new java.util.LinkedHashMap<>();
         for (final java.util.Set<String> forms : matchedForms.values()) {

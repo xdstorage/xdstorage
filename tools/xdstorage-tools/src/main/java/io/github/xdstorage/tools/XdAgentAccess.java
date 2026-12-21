@@ -291,6 +291,7 @@ public final class XdAgentAccess {
                     // 78 AGENTUX: the size signal BEFORE the read — the agent budgets
                     // the context (the user's longest note = 346K chars)
                     h.put("bodyChars", Integer.valueOf(hit.getBodyChars()));
+                    h.put("matchedStems", Integer.valueOf(hit.getMatchedStems()));
                     out.add(h);
                 }
                 final Map<String, Object> answer = new HashMap<>();
@@ -309,8 +310,10 @@ public final class XdAgentAccess {
                     boolean allSingle = true;
                     boolean anyCapped = false;
                     for (final Map<String, Object> h : out) {
-                        final Object words = h.get("words");
-                        if (words instanceof Map && ((Map<?, ?>) words).size() > 1) {
+                        // 83: the STEMS count (not the surface forms — one root =
+                        // many forms), the engine supplies matchedStems per hit
+                        final Object stems = h.get("matchedStems");
+                        if (stems instanceof Number && ((Number) stems).intValue() > 1) {
                             allSingle = false;
                         }
                         final Object cappedMark = h.get("enrichmentCapped");
