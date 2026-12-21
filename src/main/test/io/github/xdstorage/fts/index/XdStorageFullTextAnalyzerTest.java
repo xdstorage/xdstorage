@@ -57,9 +57,9 @@ public class XdStorageFullTextAnalyzerTest {
     }
 
     @Test
-    @DisplayName("EN: running → runn, checkpoint без изменений")
+    @DisplayName("EN: running → run (79 Snowball — the family merged)")
     public void enStemming() {
-        assertEquals(Arrays.asList("runn"), analyzer.analyze("running"));
+        assertEquals(Arrays.asList("run"), analyzer.analyze("running"));
         assertEquals(Arrays.asList("checkpoint"), analyzer.analyze("checkpoint"));
     }
 
