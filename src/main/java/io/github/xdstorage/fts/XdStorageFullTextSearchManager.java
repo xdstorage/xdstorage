@@ -295,6 +295,34 @@ public class XdStorageFullTextSearchManager {
             score += idf * (tf * (k1 + 1)) / (tf + k1);
         }
         hit.setScore(score);
+        // 84 FTBOOST: the field-name-based multiplier — the title matches are
+        // worth more than the body matches at the same BM25 tier
+        hit.setScore(score * fieldBoost(hit.getField()));
+    }
+
+    /** 84 FTBOOST: the per-field importance multiplier applied to the BM25 score.
+     *  The convention-based mapping (no annotation needed — the field names carry
+     *  the semantics). The search needs the family recall more than the perfect
+     *  weights; the multipliers = the measured-good defaults.
+     *  title/slug ×3.0 — the most informative per character;
+     *  description ×2.0 — the second-pass summary;
+     *  labels ×1.5 — the tag matches = the human-chosen metadata;
+     *  everything else (body, searchText, ...) ×1.0. */
+    static double fieldBoost(final String fieldName) {
+        if (fieldName == null) {
+            return 1.0;
+        }
+        final String lower = fieldName.toLowerCase(java.util.Locale.ROOT);
+        if (lower.contains("title") || lower.contains("slug")) {
+            return 3.0;
+        }
+        if (lower.contains("description")) {
+            return 2.0;
+        }
+        if (lower.contains("label")) {
+            return 1.5;
+        }
+        return 1.0;
     }
 
     /** The hit-card enrichment (v3): the title = the slug (the getter probe), the
