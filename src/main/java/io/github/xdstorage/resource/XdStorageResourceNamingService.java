@@ -173,7 +173,10 @@ public class XdStorageResourceNamingService implements IXdStorageResourceNamingS
     private static boolean isIndexStructureClass(Class<?> cl) {
         return cl == XdStorageBTree.class || cl == XdStorageBTreeNode.class
                 || cl == XdStorageStringTermsCatalogue.class
-                || cl == XdStorageStringTermsLeaf.class;
+                || cl == XdStorageStringTermsLeaf.class
+                // 74 FTSCALE L2: the delta segment lives beside the catalogue —
+                // the machine-object index state, never the application's data tree
+                || cl == io.github.xdstorage.fts.index.XdStorageStringTermsDelta.class;
     }
 
     private String castObjectIdToString(final Object objectId) {
