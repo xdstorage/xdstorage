@@ -163,6 +163,14 @@ public final class XdSidecar {
      *  (the operator's audit hatch; the agents' surface runs with it OFF). */
     static Serving start(final String folder, final int port, final boolean writeUnlocked,
                          final String bindAddress, final boolean allowExport) {
+        // SIDELOAD: the JDK HttpServer answers with Nagle ON unless this property is set BEFORE
+        // its classes load — every request then waits on the client's delayed ACK (~40–75 ms:
+        // a by-id /read measured 75 ms instead of 1.5 ms). The launchers set it (43 SIDEWALL);
+        // the documented `java -jar xdstorage-tools.jar sidecar` did not. An explicit operator
+        // value still wins.
+        if (System.getProperty("sun.net.httpserver.nodelay") == null) {
+            System.setProperty("sun.net.httpserver.nodelay", "true");
+        }
         final IXdFileStorage opened;
         try {
             final XdStorageConfig config = writeUnlocked
