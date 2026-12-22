@@ -27,8 +27,7 @@ import java.util.Arrays;
  * {@code analyze(String)} method produces a sorted list of terms (the
  * postings' term key).
  *
- * @see io.github.xdstorage.search.XdStorageFullTextSearchIndex
- * @see io.github.xdstorage.analysis.XdStorageFullTextAnalyzerTest
+ * @see io.github.xdstorage.fts.XdStorageFullTextSearchManager
  */
 public final class XdStorageFullTextAnalyzer {
 
@@ -162,7 +161,11 @@ public final class XdStorageFullTextAnalyzer {
 
     /** 47 FTS phase-2 (D-TYPO): the Damerau-Levenshtein distance (the insertions,
      *  the deletions, the substitutions + the transpositions). The typo tiers use
-     *  it over the catalogue root keys. */
+     *  it over the catalogue root keys.
+     *
+     * @param a the first string (typically the catalogue root)
+     * @param b the second string (typically the query stem)
+     * @return the edit distance (0 = identical) */
     public static int damerauLevenshtein(final String a, final String b) {
         final int la = a.length(), lb = b.length();
         final int[][] d = new int[la + 1][lb + 1];
@@ -190,7 +193,12 @@ public final class XdStorageFullTextAnalyzer {
     }
 
     /** The typo tier per the stem length (D-TYPO): ≤4 = exact only (0), 5–7 = 1
-     *  edit, ≥8 = 2 edits. */
+     *  edit, ≥8 = 2 edits. The tier bounds the fuzzy candidate search: the short
+     *  stems stay exact (the short-string edit collisions), the long stems get
+     *  the wider net.
+     *
+     * @param stem the query stem whose length decides the tier
+     * @return the allowed edit distance (0, 1 or 2) */
     public static int typoTier(final String stem) {
         if (stem.length() <= 4) {
             return 0;
@@ -199,7 +207,10 @@ public final class XdStorageFullTextAnalyzer {
     }
 
     /** The token splitter — THE PUBLIC utility (the hit-v3 cards reuse it for the
-     *  word counts and the sentence matching: the same boundaries everywhere). */
+     *  word counts and the sentence matching: the same boundaries everywhere).
+     *
+     * @param text the text to split on the non-letter/non-digit boundaries
+     * @return the non-empty tokens in the order of appearance */
     public static List<String> splitTokens(final String text) {
         final List<String> tokens = new ArrayList<>();
         for (final String token : TOKEN_BOUNDARY.split(text)) {
@@ -315,7 +326,11 @@ public final class XdStorageFullTextAnalyzer {
 
     /** 47 FTS v2 «КОРЕНЬ → ОДНОКОРЕННЫЕ СЛОВА»: the PER-WORD analysis — the word
      *  forms grouped under their stems (the roots). The stop-words drop. The
-     *  catalogue keys = the roots; the leaf vocabulary = the forms. */
+     *  catalogue keys = the roots; the leaf vocabulary = the forms.
+     *
+     * @param text the text to analyze (the whole field value)
+     * @return the stem → the set of the word forms seen under it, in the
+     *         first-appearance order */
     public java.util.Map<String, java.util.Set<String>> analyzeByRoot(String text) {
         if (text == null || text.isEmpty()) {
             return java.util.Collections.emptyMap();
@@ -338,6 +353,9 @@ public final class XdStorageFullTextAnalyzer {
 
     /**
      * Checks whether a term is in the stop-core.
+     *
+     * @param term the lowercase term to test
+     * @return {@code true} when the term is a function word the index drops
      */
     public static boolean isStopWord(String term) {
         return STOP_CORE.contains(term);
@@ -345,13 +363,17 @@ public final class XdStorageFullTextAnalyzer {
 
     /**
      * Returns the RU stop-core (read-only view). Used by the DF-cap tests.
+     *
+     * @return the unmodifiable Russian stop-word set
      */
     public static Set<String> getRuStopCore() {
         return Collections.unmodifiableSet(RU_STOP_CORE);
     }
 
     /**
-     * Returns the EN stop-core (read-only view).
+     * Returns the EN stop-core (read-only view). Used by the DF-cap tests.
+     *
+     * @return the unmodifiable English stop-word set
      */
     public static Set<String> getEnStopCore() {
         return Collections.unmodifiableSet(EN_STOP_CORE);

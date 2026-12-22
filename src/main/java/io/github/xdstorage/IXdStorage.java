@@ -318,12 +318,15 @@ public interface IXdStorage {
      * application's own model. THE DIMENSION GUARD: the query length ≠ the
      * field's declared dimensions = the named refusal.
      *
+     * @param <T>   the entity class
      * @param cl    the entity class carrying the {@code @XdStorageVector} field
      * @param query the query vector (the same dimensionality as the field)
      * @param k     the neighbor cap (1..1000)
-     * @param tx    the transaction to read in (must be alive)
+     * @param transaction the transaction to read in (must be alive)
      * @return the hits ranked by the cosine similarity desc (1.0 = the identical
      *         direction); the honest empty when the class carries no vectors
+     * @throws XdStorageException when the transaction is not alive, or the
+     *                            dimension guard refuses the query
      */
     <T> java.util.List<XdStorageVectorHit> findNearest(Class<T> cl, float[] query, int k,
                                                        IXdStorageTransaction transaction)

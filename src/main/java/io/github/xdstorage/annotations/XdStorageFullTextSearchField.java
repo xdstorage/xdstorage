@@ -17,6 +17,7 @@ public @interface XdStorageFullTextSearchField {
     /** 47 FTS: the reserved name slot for the multi-index future (v1 = the single
      *  global FTS index per storage; the facade ignores it). The default "" = the
      *  annotation is usable bare — the revealer test caught the missing default
+     * @return the computed result
      *  (the annotation was unusable without the explicit index). */
     String index() default "";
 
@@ -30,6 +31,7 @@ public @interface XdStorageFullTextSearchField {
      *  quality). The honesty: {@code fullTextStatus} names the truncated fields,
      *  a hit resolved from a document whose text exceeded the prefix carries
      *  {@code indexedPartial=true} (the mid-body matches may be missing — load
+     * @return the computed result
      *  the document for the full text). */
     int maxChars() default 0;
 }

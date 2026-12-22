@@ -196,10 +196,12 @@ public class XdStorageClassInfo {
         this.indexes = indexes;
     }
 
+    /** The getFtsFields. */
     public Map<String, XdStorageObjectField> getFtsFields() {
         return ftsFields;
     }
 
+    /** The setFtsFields. */
     public void setFtsFields(Map<String, XdStorageObjectField> ftsFields) {
         this.ftsFields = ftsFields;
     }

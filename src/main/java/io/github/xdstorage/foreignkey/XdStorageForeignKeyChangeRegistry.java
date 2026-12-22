@@ -131,6 +131,7 @@ public class XdStorageForeignKeyChangeRegistry {
      *  (the pair resolves silently); the child DELETED + the parent ALIVE = the
      *  orphan creation — THE HONEST VETO naming the parent; the child ALIVE = the
      *  pair pending (the parent-update dissolution flow governs it). DETERMINISTIC:
+     * @param transaction the transaction value
      *  the verdict = the transaction's end-state, never the internal order. */
     public void resolveSatisfiedArmedPairs(final IXdStorageTransaction transaction,
                                            final java.util.function.BiFunction<Class<?>, Comparable<?>, Object> loader)

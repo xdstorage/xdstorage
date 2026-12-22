@@ -47,6 +47,9 @@ public interface IXdStorageChildCriterionOperator {
      * The human operator name for the explain text and the criterion renders — the
      * constants are anonymous classes (their JVM toString is useless), so the name
      * resolves by the constant identity (the QPOLISH dictionary style).
+     *
+     * @param operator the constant to name
+     * @return the human-readable operator name
      */
     static String humanName(final IXdStorageChildCriterionOperator operator) {
         if (operator == EQUALS) return "EQUALS";

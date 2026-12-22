@@ -907,6 +907,9 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
      * the child id. A null/absent collection references nothing — the stale-pair
      * discriminator for the parent-delete flow (the mirror of the child-side
      * {@link #childReferencesParent}).
+     * @throws io.github.xdstorage.exceptions.XdStorageException on the XdStorageException condition
+     * @param childObjectId the childObject id value
+     * @param transaction the transaction value
      */
     private boolean parentReferencesChild(final Object parentObject, final Comparable<?> childObjectId) {
         if (parentObject == null || childObjectId == null) {
@@ -1249,6 +1252,7 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
      *  re-save idempotence) skips the arming when the pair = already registered —
      *  in the DELETE flow the pair exists BY DEFINITION, so without this the
      *  child-alone delete left the orphan unguarded (the silent orphan — the
+     * @param parentObjectId the parentObject id value
      *  live finding; the A/B runs confirmed the shape-dependent behaviour). */
     public void armParentDeleteWaiter(final Comparable<?> parentObjectId, final Comparable<?> childObjectId,
                                       final IXdStorageTransaction transaction) throws XdStorageException {

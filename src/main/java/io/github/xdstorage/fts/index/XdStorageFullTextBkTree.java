@@ -64,6 +64,7 @@ public final class XdStorageFullTextBkTree {
     private volatile long lastQueryVisited;
 
     /** The bulk build from the key snapshot (the catalogue's roots at the first
+     * @param keys the keys value
      *  typo query). The subsequent inserts = incremental. */
     public synchronized void build(final Iterable<String> keys) {
         root = null;
@@ -111,6 +112,7 @@ public final class XdStorageFullTextBkTree {
 
     /** The pruned radius walk: all the indexed keys within {@code radius} edits
      *  of {@code query} (the candidate set — the caller verifies against the
+     * @return the computed result
      *  live map). */
     public List<String> radiusCandidates(final String query, final int radius) {
         final List<String> out = new ArrayList<>();

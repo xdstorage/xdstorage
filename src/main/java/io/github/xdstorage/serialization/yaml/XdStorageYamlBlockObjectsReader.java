@@ -62,6 +62,11 @@ public class XdStorageYamlBlockObjectsReader {
      * @return the restored live instance, or {@code null} when the {@code class:} key is absent
      * @throws Exception when the class cannot be resolved or instantiated, or a field value
      *         cannot be materialized
+     * @throws java.lang.Exception on the Exception condition
+     * @param blobs the blobs value
+     * @param parentLevel the parentLevel value
+     * @param simpleTypeHelper the simpleTypeHelper value
+     * @return the computed result
      */
     public static Object readObject(final XdStorageYamlTokenizer tokenizer, final int parentLevel, final
             IXdStorageSimpleTypeHelper simpleTypeHelper) throws Exception {
@@ -72,6 +77,7 @@ public class XdStorageYamlBlockObjectsReader {
      * 82 BLOB: the blob-store-aware variant. {@code blobs} materialises the
      * {@code @XdStorageBlob byte[]} fields (the YAML carries the SHA-256 hash);
      * {@code null} keeps the legacy behaviour (the hash string stays as-is).
+     * @param tokenizer the tokenizer value
      */
     public static Object readObject(final XdStorageYamlTokenizer tokenizer, final int parentLevel, final
             IXdStorageSimpleTypeHelper simpleTypeHelper, final io.github.xdstorage.blob.XdStorageBlobStore blobs)
@@ -281,6 +287,12 @@ public class XdStorageYamlBlockObjectsReader {
      *         {@code class:} key or the id value is absent
      * @throws Exception when the entity class cannot be resolved or instantiated, or the id
      *         value cannot be materialized
+     * @throws java.lang.Exception on the Exception condition
+     * @param tokenizer the tokenizer value
+     * @param parentLevel the parentLevel value
+     * @param blobs the blobs value
+     * @param knownField the knownField value
+     * @return the computed result
      */
     public static Object readReference(final XdStorageYamlTokenizer tokenizer, final int parentLevel, final
             XdStorageObjectIdField knownField, final IXdStorageSimpleTypeHelper simpleTypeHelper) throws Exception {
@@ -288,6 +300,7 @@ public class XdStorageYamlBlockObjectsReader {
     }
 
     /** 82 BLOB: the blob-store-aware variant — the composite-id bodies keep the
+     * @param simpleTypeHelper the simpleTypeHelper value
      *  blob materialisation (the ids themselves are never blobs). */
     public static Object readReference(final XdStorageYamlTokenizer tokenizer, final int parentLevel, final
             XdStorageObjectIdField knownField, final IXdStorageSimpleTypeHelper simpleTypeHelper,

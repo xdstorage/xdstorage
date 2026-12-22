@@ -88,10 +88,13 @@ public interface IXdFileStorage extends IXdStorage {
     /**
      * 86 VECTOR: the semantic search bound to the current thread's transaction.
      *
+     * @param <T>   the entity class
      * @param cl    the entity class carrying the {@code @XdStorageVector} field
      * @param query the query vector (the same dimensionality as the field)
      * @param k     the neighbor cap
      * @return the hits ranked by the cosine similarity desc
+     * @throws XdStorageException when no transaction is bound to the thread,
+     *                            or the dimension guard refuses the query
      */
     <T> java.util.List<XdStorageVectorHit> findNearest(Class<T> cl, float[] query, int k)
             throws XdStorageException;
@@ -168,6 +171,7 @@ public interface IXdFileStorage extends IXdStorage {
      *                  fields to scope the answers (a hit stays only when the document matches in
      *                  a field of that index); null/blank = all the indexes
      * @param searchText the searchable text
+     * @param limit      the hit cap (the positive int)
      * @return the matching objects, shaped by the query
      * @throws XdStorageException           when no transaction is bound to the thread, the
      *                                      class/index pair is unknown, or a criterion is
@@ -180,7 +184,7 @@ public interface IXdFileStorage extends IXdStorage {
 
     /**
      * Loads objects through a declared full text search index inside the given transaction — see
-     * {@link #find(Class, String, String)}.
+     * {@link #find(Class, String, String, int, boolean, IXdStorageTransaction) find}.
      *
      * @param <T>         the entity class
      * @param cl          the entity class
@@ -188,6 +192,7 @@ public interface IXdFileStorage extends IXdStorage {
      *                    fields to scope the answers (null/blank = all the indexes); the filter is
      *                    query-time by the matched fields
      * @param searchText  the searchable text
+     * @param limit       the hit cap (the positive int)
      * @param transaction the transaction to read in (must be alive)
      * @return the matching objects, shaped by the query
      * @throws XdStorageException           when the transaction is not alive, the
@@ -207,7 +212,10 @@ public interface IXdFileStorage extends IXdStorage {
      * @param cl        the entity class
      * @param indexName the {@code index} name of the class's {@code @XdStorageFullTextSearchField}
      *                  fields to scope the answers (null/blank = all the indexes)
-     * @param searchText the searchable text
+     * @param searchText      the searchable text
+     * @param limit           the hit cap (the positive int)
+     * @param requireAllTerms {@code true} = the WORD-LEVEL AND (every query root
+     *                        must match); {@code false} = the OR
      * @return the matching objects, shaped by the query
      * @throws XdStorageException           when no transaction is bound to the thread or
      *                                      the class/index pair is unknown
@@ -218,15 +226,18 @@ public interface IXdFileStorage extends IXdStorage {
 
     /**
      * Loads objects through a declared full text search index inside the given transaction — see
-     * {@link #find(Class, String, String)}.
+     * {@link #find(Class, String, String, int, boolean, IXdStorageTransaction) find}.
      *
      * @param <T>         the entity class
      * @param cl          the entity class
      * @param indexName   the {@code index} name of the class's {@code @XdStorageFullTextSearchField}
      *                    fields to scope the answers (a hit stays only when the document matches in
      *                    a field of that index); null/blank = all the indexes
-     * @param searchText  the searchable text
-     * @param transaction the transaction to read in (must be alive)
+     * @param searchText      the searchable text
+     * @param limit           the hit cap (the positive int)
+     * @param requireAllTerms {@code true} = the WORD-LEVEL AND (every query root
+     *                        must match); {@code false} = the OR
+     * @param transaction     the transaction to read in (must be alive)
      * @return the matching objects, shaped by the query
      * @throws XdStorageException           when the transaction is not alive, the
      *                                      class/index pair is unknown, or a criterion is
@@ -274,6 +285,8 @@ public interface IXdFileStorage extends IXdStorage {
      *
      * @param cl        the entity class the index is declared on
      * @param indexName the declared index name
+     * @throws XdStorageException when the index is undeclared or the rebuild fails
+     *                            (the transaction rolls back, the previous trees stand)
      */
     void rebuildSearchIndex(Class<?> cl, String indexName) throws XdStorageException;
 
@@ -286,6 +299,7 @@ public interface IXdFileStorage extends IXdStorage {
      * @param cl        the entity class the index is declared on
      * @param indexName the declared index name
      * @return the parity report
+     * @throws XdStorageException when the index is undeclared or the verification fails
      */
     IndexVerifyReport verifySearchIndex(Class<?> cl, String indexName) throws XdStorageException;
 

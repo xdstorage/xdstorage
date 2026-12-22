@@ -46,6 +46,13 @@ public class XdStorageFullTextSearchManager {
     /** 74 L2: the open-time strip cleaned something but could not persist (the
      *  strip runs in whatever context touched the catalogue first — often a read
      *  transaction, and a read tx never commits). The nearest WRITE operation
+     * @param searchText the searchText value
+     * @param limit the limit value
+     * @param requireAllTerms the requireAllTerms value
+     * @return the computed result
+     * @throws io.github.xdstorage.exceptions.XdStorageException on the XdStorageException condition
+     * @param transaction the transaction value
+     * @param cl the cl value
      *  flushes both catalogues inside its write transaction. */
     private boolean pendingStripPersist;
 
@@ -58,6 +65,13 @@ public class XdStorageFullTextSearchManager {
 
     /** The class-scoped search — the OR-RANKED default (the builder = the
      *  matched-roots dedupe per object) or the strict AND (the hits with ALL the
+     * @param transaction the transaction value
+     * @param indexName the indexName value
+     * @param cl the cl value
+     * @param searchText the searchText value
+     * @param limit the limit value
+     * @param requireAllTerms the requireAllTerms value
+     * @return the computed result
      *  query roots matched). */
     public List<XdStorageStringTermsHit> find(final Class<?> cl, final String searchText,
             final int limit, final boolean requireAllTerms, final IXdStorageTransaction transaction)
@@ -69,6 +83,7 @@ public class XdStorageFullTextSearchManager {
      *  indexName (the @XdStorageFullTextSearchField index attribute) keeps a hit only
      *  when the document has a match in a field BELONGING to that index; null/blank =
      *  all the indexes (the legacy behavior). Query-time filter over the resolved
+     * @throws io.github.xdstorage.exceptions.XdStorageException on the XdStorageException condition
      *  documents — no catalogue-format change. */
     public List<XdStorageStringTermsHit> find(final Class<?> cl, final String indexName,
             final String searchText, final int limit, final boolean requireAllTerms,
@@ -149,6 +164,9 @@ public class XdStorageFullTextSearchManager {
      *  THE UNWRAP: the hit's object = the generated wrapper on a cold find —
      *  getEntityClass does NOT strip the SimpleWrapper naming, so the class info of
      *  a wrapper class has EMPTY getFtsFields() and the filter would refuse
+     * @param searchText the searchText value
+     * @param limit the limit value
+     * @throws io.github.xdstorage.exceptions.XdStorageException on the XdStorageException condition
      *  everything; unwrap to the delegate first (the enrichCard pattern). */
     private static boolean hitMatchesIndex(final XdStorageStringTermsHit hit, final String indexName) {
         if (hit.getObject() == null) {
@@ -166,6 +184,7 @@ public class XdStorageFullTextSearchManager {
     }
 
     /** The flat root lookup per query stem. The MVCC-consistent document loads;
+     * @return the computed result
      *  the deleted documents drop out naturally. */
     public List<XdStorageStringTermsHit> search(String searchText, int limit)
             throws XdStorageException {
@@ -690,6 +709,8 @@ public class XdStorageFullTextSearchManager {
 
     /** 74 FTSCALE L1: the indexed-prefix limit — the first maxChars chars, cut
      *  back to the last whitespace so no half-word stem pollutes the roots;
+     * @throws io.github.xdstorage.exceptions.XdStorageException on the XdStorageException condition
+     * @param newObject the newObject value
      *  maxChars <= 0 or the shorter text = unchanged. */
     private static String limitText(final String text, final int maxChars) {
         if (maxChars <= 0 || text.length() <= maxChars) {
@@ -707,6 +728,7 @@ public class XdStorageFullTextSearchManager {
      *  delete()+insert() pair staged THE SAME catalogue resource TWICE in one
      *  tx — the committed state kept the retraction but lost the re-embed
      *  (the rebuild-walk replica: 3 docs → 0). Now: one in-memory pass (the
+     * @param oldObject the oldObject value
      *  old roots out, the new roots in, the forms updated), ONE persist. */
     public void update(Object oldObject, Object newObject) throws XdStorageException {
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(newObject.getClass());

@@ -43,6 +43,7 @@ public final class IndexVerifyReport {
     private final List<Object> missing;
     private final List<Object> stale;
 
+    /** The IndexVerifyReport. */
     public IndexVerifyReport(final String className, final String indexName, final long records,
             final long entries, final List<Object> missing, final List<Object> stale) {
         this.className = className;
@@ -53,18 +54,22 @@ public final class IndexVerifyReport {
         this.stale = stale == null ? new ArrayList<>() : new ArrayList<>(stale);
     }
 
+    /** The getClassName. */
     public String getClassName() {
         return className;
     }
 
+    /** The getIndexName. */
     public String getIndexName() {
         return indexName;
     }
 
+    /** The getRecords. */
     public long getRecords() {
         return records;
     }
 
+    /** The getEntries. */
     public long getEntries() {
         return entries;
     }

@@ -28,9 +28,13 @@ public final class XdStorageBlobLazyRegistry {
     private XdStorageBlobLazyRegistry() {
     }
 
-    /** One pending field: the hash and the store the bytes live behind. */
+    /** One pending field: the SHA-256 hash the record YAML carries and the
+     *  blob store the bytes live behind (the store handle rides the entry so
+     *  the materialisation never needs the storage folder again). */
     public static final class Pending {
+        /** The content address the record YAML holds for this field. */
         public final String hash;
+        /** The store the bytes are read from at the materialisation time. */
         public final XdStorageBlobStore store;
 
         Pending(final String hash, final XdStorageBlobStore store) {
@@ -42,12 +46,34 @@ public final class XdStorageBlobLazyRegistry {
     /** (class#id) → (field name → the pending hash + its store). */
     private static final Map<String, Map<String, Pending>> PENDING = new ConcurrentHashMap<>();
 
-    /** The (class, id) registry key. */
+    /**
+     * Builds the registry key for one record: the class name and the id,
+     * joined so the materialisation can find the entry from the loaded
+     * instance alone. Keyed by (class, id) — NOT by the instance identity —
+     * because the MVCC reads hand out clones: any copy of the same record
+     * must be able to fill its own lazy fields.
+     *
+     * @param className the entity class's fully-qualified name
+     * @param id        the record's id value
+     * @return the stable {@code class#id} registry key
+     */
     public static String keyFor(final String className, final Object id) {
         return className + "#" + id;
     }
 
-    /** Records the pending hash for the record's blob field (the load path). */
+    /**
+     * Records the pending hash for one record's blob field — the load path
+     * calls this for every {@code lazy = true} field it parsed. The call
+     * happens AFTER the whole field loop (the id may parse after a blob
+     * field in the alphabetical YAML order, so the registration waits for
+     * the id to be known).
+     *
+     * @param className the entity class's fully-qualified name
+     * @param id        the record's id value
+     * @param fieldName the blob field's name
+     * @param hash      the SHA-256 hash the record YAML carried
+     * @param store     the store the bytes are materialised from later
+     */
     public static void remember(final String className, final Object id, final String fieldName,
                                 final String hash, final XdStorageBlobStore store) {
         if (PENDING.size() >= CAP) {
@@ -59,7 +85,18 @@ public final class XdStorageBlobLazyRegistry {
                 .put(fieldName, new Pending(hash, store));
     }
 
-    /** Answers the pending entry, or {@code null} when the field is not pending. */
+    /**
+     * Answers the pending entry for one record's blob field. The entry
+     * SURVIVES the fills — the materialisation is repeatable, any clone of
+     * the same record fills itself (the MVCC reads hand out clones, so the
+     * identity of one loaded copy proves nothing).
+     *
+     * @param className the entity class's fully-qualified name
+     * @param id        the record's id value
+     * @param fieldName the blob field's name
+     * @return the pending hash + store, or {@code null} when nothing is
+     *         pending (the eager field, or the table was capped out)
+     */
     public static Pending pending(final String className, final Object id, final String fieldName) {
         final Map<String, Pending> fields = PENDING.get(keyFor(className, id));
         return fields == null ? null : fields.get(fieldName);

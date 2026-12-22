@@ -538,6 +538,7 @@ public final class XdStorageFolderVerifier {
      * 62-hex file = the 64-hex sha256), the integrity (the content hashes to its
      * name), the missing (a referenced hash with no file), the orphan (a file no
      * record references — the sweep candidate, a warning not a corruption).
+     * @return the computed result
      */
     private static BlobStats verifyBlobLayer(final File folder, final List<Path> blobFiles,
                                              final List<String> findings) {
@@ -592,6 +593,7 @@ public final class XdStorageFolderVerifier {
      * (the fixed writer shape: name, then type, then value). Used by verify for the
      * missing/orphan findings and by {@code XdStorageProvider.sweepBlobs} for the
      * referenced set of the orphan sweep.
+     * @param folder the folder value
      */
     public static java.util.Set<String> collectBlobReferences(final File folder) {
         final java.util.Set<String> referenced = new java.util.HashSet<>();

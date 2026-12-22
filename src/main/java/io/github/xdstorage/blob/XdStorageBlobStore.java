@@ -32,23 +32,56 @@ public final class XdStorageBlobStore {
 
     private final Path root;
 
+    /**
+     * Opens the blob store over one base folder. The store is a thin view over
+     * {@code <baseFolder>/blobs/} — no locks, no state: every method touches the
+     * files directly, so instances are cheap to create and safe to share.
+     *
+     * @param baseFolder the storage base folder (the same one MODEL.yaml lives in)
+     */
     public XdStorageBlobStore(final Path baseFolder) {
         this.root = baseFolder.resolve("blobs");
     }
 
-    /** The factory from the storage-folder spelling the services locator carries. */
+    /**
+     * Creates the store from the folder spelling the services locator carries
+     * (the convenience form the write/read hooks use — the spelling passes
+     * through {@link java.nio.file.Paths#get} unchanged).
+     *
+     * @param folder the storage folder as spelled at open (absolute or relative)
+     * @return the store over {@code <folder>/blobs/}
+     */
     public static XdStorageBlobStore forFolder(final String folder) {
         return new XdStorageBlobStore(java.nio.file.Paths.get(folder));
     }
 
-    /** The content hash of the bytes — the verify sweep re-derives the references
-     *  from the materialised fields (the record YAML holds the hash only before load). */
+    /**
+     * Computes the SHA-256 hex of the bytes — the content address every record
+     * field carries instead of the payload. The verify layer uses this to
+     * re-derive the references from the materialised fields: a loaded record
+     * holds the bytes (the eager mode), while its YAML on disk holds only this
+     * hash.
+     *
+     * @param data the payload to hash; may be empty, never null-checked here —
+     *             the callers pass the live field values
+     * @return the 64-character lowercase hex digest
+     */
     public String hashOf(final byte[] data) {
         return hash(data);
     }
 
-    /** Writes the bytes to the content-addressed file. Returns the SHA-256 hex.
-     *  The existing file with the same hash = the no-op (the dedup). */
+    /**
+     * Writes the bytes into the content-addressed file and returns their
+     * SHA-256 hex — the value the record field persists. The write is the
+     * dedup no-op when the file already exists (the same content = the same
+     * address), and the 10 MB cap refuses the payloads beyond the attachment
+     * class before any disk touch.
+     *
+     * @param data the payload to persist; the size cap 10 MB applies
+     * @return the 64-character lowercase hex digest — what the record YAML stores
+     * @throws IllegalArgumentException when the payload exceeds the 10 MB cap
+     * @throws IOException              when the directories or the file cannot be written
+     */
     public String write(final byte[] data) throws IOException {
         if (data != null && data.length > MAX_BLOB_SIZE) {
             throw new IllegalArgumentException("82 BLOB: the blob size " + data.length
@@ -63,12 +96,33 @@ public final class XdStorageBlobStore {
         return hash;
     }
 
-    /** Reads the blob bytes. Throws if the file is missing. */
+    /**
+     * Reads the payload back by its content address — the load path of every
+     * {@code @XdStorageBlob} field: the record YAML carried the hash, this call
+     * returns the bytes the hash committed to. The read is all-or-nothing: a
+     * missing or partially written file surfaces as an exception, never as a
+     * silently truncated array.
+     *
+     * @param hash the 64-character hex the record field carries
+     * @return the exact bytes the {@link #write} acknowledged
+     * @throws IOException when the blob file is missing or unreadable — the
+     *                     callers degrade to the null field + the warning per
+     *                     the tolerant-reader contract
+     */
     public byte[] read(final String hash) throws IOException {
         return Files.readAllBytes(pathFor(hash));
     }
 
-    /** Checks the file exists and the content hash matches. */
+    /**
+     * Verifies one blob's integrity: the file exists and its content still
+     * hashes to the address it lives under. The folder-level audit walks every
+     * blob this way (the XdStorageFolderVerifier blob layer).
+     *
+     * @param hash the content address to check
+     * @return {@code true} when the file exists and the content matches the
+     *         address; {@code false} on either the absence or the mismatch
+     * @throws IOException when the file cannot be read
+     */
     public boolean verify(final String hash) throws IOException {
         final Path file = pathFor(hash);
         if (!Files.exists(file)) {
@@ -78,8 +132,18 @@ public final class XdStorageBlobStore {
         return hash(data).equals(hash);
     }
 
-    /** 83 AUDIT2-style sweep: removes the blobs not referenced by any record.
-     *  Returns the deleted file count. */
+    /**
+     * Removes the blobs no record references — the orphan sweep after the
+     * deletes. The referenced set comes from the caller (the text-level scan
+     * of the record YAMLs): this method only diffs and deletes, so the sweep
+     * is safe to run repeatedly. The rollbacks leave such orphans by design
+     * (the write-ahead order protects the commit path), and this is their
+     * cleaner.
+     *
+     * @param referencedHashes the hashes the live records still carry
+     * @return the deleted file count
+     * @throws IOException when the blobs tree cannot be walked or a file deleted
+     */
     public int sweep(final Set<String> referencedHashes) throws IOException {
         if (!Files.isDirectory(root)) {
             return 0;

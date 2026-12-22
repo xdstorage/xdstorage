@@ -129,6 +129,7 @@ public final class XdStorageConfig {
 
     /** 54-FASTDURABLE: the tx-journal fsync mode — the COMMITTED marker (and the
      *  journal entries) are fsynced in the JOURNAL mode (durableJournal=true, the
+     * @return the computed result
      *  default) and in the FULL mode (durableWrites=true). */
     public boolean isJournalFsync() {
         return durableJournal || durableWrites;
@@ -136,6 +137,7 @@ public final class XdStorageConfig {
 
     /** 54-FASTDURABLE: the per-RESOURCE-file fsync (the strict FULL mode) —
      *  the durableWrites flag alone: the JOURNAL mode deliberately skips it
+     * @return the computed result
      *  (the atomic renames stay, the crash = the REDO replay restores). */
     public boolean isResourceFsync() {
         return durableWrites;
@@ -354,6 +356,7 @@ public final class XdStorageConfig {
          *
          * @param value {@code true} to enable
          * @return this builder, for call chaining
+         * @return the computed result
          */
         public Builder durableWrites(final boolean value) {
             this.durableWrites = value;
@@ -361,6 +364,7 @@ public final class XdStorageConfig {
         }
 
         /** 54-FASTDURABLE: the journal-fsync switch (the JOURNAL mode when the
+         * @param value the value value
          *  durableWrites = off). See the field javadoc. */
         public Builder durableJournal(final boolean value) {
             this.durableJournal = value;
@@ -375,6 +379,7 @@ public final class XdStorageConfig {
          */
         private boolean readOnlyMount;
 
+        /** The acceptMissingEofSentinel. */
         public Builder acceptMissingEofSentinel(final boolean value) {
             this.acceptMissingEofSentinel = value;
             // (the readOnlyMount builder field sits beside the config fields below)

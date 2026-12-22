@@ -37,12 +37,23 @@ public interface IXdStorageSearchManager {
     /**
      * E11 (docs/tasks/2.3.0/08): the public rebuild — the declared index's tree pair
      * reset and rebuilt from the records atomically (the 62 machinery).
+     *
+     * @param cl        the entity class the index is declared on
+     * @param indexName the declared index name
+     * @throws io.github.xdstorage.exceptions.XdStorageException when the index is
+     *         undeclared or the rebuild fails (the transaction rolls back)
      */
     void rebuildIndexFromRecords(Class<?> cl, String indexName) throws XdStorageException;
 
     /**
      * E11 (docs/tasks/2.3.0/08): the public verify — the read-only records-vs-entries
      * parity report.
+     *
+     * @param cl        the entity class the index is declared on
+     * @param indexName the declared index name
+     * @return the parity report
+     * @throws io.github.xdstorage.exceptions.XdStorageException when the index is
+     *         undeclared or the verification fails
      */
     io.github.xdstorage.IndexVerifyReport verifyIndexAgainstRecords(Class<?> cl, String indexName)
             throws XdStorageException;
