@@ -17,6 +17,16 @@ public class DocumentParagraphEntry {
 
     private String body;
 
+    /** 82 BLOB: the paragraph's illustration — the bytes live in the content-addressed
+     *  side file (blobs/&lt;sha256&gt;), the record YAML carries the hash. The herb
+     *  portrait, the card picture, the rune glyph — one image per paragraph. */
+    @XdStorageBlob
+    private byte[] image;
+
+    /** The image's MIME type (image/png, image/jpeg) — the annotation's mimeType is
+     *  a per-field static hint; the real content varies per record. */
+    private String imageMime;
+
     public Long getId() {
         return id;
     }
@@ -39,5 +49,21 @@ public class DocumentParagraphEntry {
 
     public void setBody(String body) {
         this.body = body;
+    }
+
+    public byte[] getImage() {
+        return image;
+    }
+
+    public void setImage(byte[] image) {
+        this.image = image;
+    }
+
+    public String getImageMime() {
+        return imageMime;
+    }
+
+    public void setImageMime(String imageMime) {
+        this.imageMime = imageMime;
     }
 }

@@ -14,6 +14,19 @@
 
 ### Added
 
+- **The paragraph image field (the KB model, the real-base proof)**:
+  `DocumentParagraphEntry` gains `@XdStorageBlob byte[] image` + `imageMime` —
+  one illustration per paragraph. THE REAL-BASE TEST (the apocalipsis KB):
+  the Rider-Waite-Smith 1910 deck (78 cards, the Wikimedia Commons, the JPEG
+  thumbs) and the Elder Futhark 24 (the gold-on-dark render) loaded as the
+  gallery documents — one paragraph per card/rune, the bytes in the
+  content-addressed side files, the records carry the hashes; then 86 tarot
+  combination pairs (the threats, the success, the love, the money — the pair
+  image composited on one canvas) + 20 rune combinations. The cold stop/restart
+  cycle verified byte-exact, `verify()` = OK with zero blob findings, the FTS
+  finds the galleries from the cold open. 188 blobs / ~33 MB, the records
+  grew ~1 MB (the hashes only).
+
 - **The blob foundation (2.3.0/82, the owner's directive: «хранилка умеет
   blob и картинки»)**: the `@XdStorageBlob(mimeType, lazy)` annotation on a
   `byte[]` field routes the bytes into a content-addressed side file
