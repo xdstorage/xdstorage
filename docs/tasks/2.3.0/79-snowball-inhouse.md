@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][SNOWBALL] The Russian stemmer by the Snowball algorithm, implemented IN-HOUSE — no external dependency; the family tears of 76 heal"
 labels: [2.3.0-train, engine, fts, russian, search-quality]
-done (2026-12-21) — IMPLEMENTED IN-HOUSE, the owner's go; the family pins 2/0 (the unit + the E2E), the FTS family 61/0/0, both live bases fts-rebuilt and family-verified (базу=база, файлам finds); the suppletive день/дня documented; the migration note: fts-rebuild after the upgrade
+status: done (2026-12-21) — IMPLEMENTED IN-HOUSE, the owner's go; the family pins 2/0 (the unit + the E2E), the FTS family 61/0/0, both live bases fts-rebuilt and family-verified (базу=база, файлам finds); the suppletive день/дня documented; the migration note: fts-rebuild after the upgrade
 ---
 
 ## The decision (the owner, 2026-12-21)

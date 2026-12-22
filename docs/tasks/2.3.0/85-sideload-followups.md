@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][SIDELOAD] The sidecar under load — the follow-ups from the external load test (PR 299)"
 labels: [2.3.0-train, sidecar, performance, reliability, review]
-status: open (2026-12-22) — S3/S4b/S5 LANDED (the pins 2/0, the tools 108/0/0); the remaining = the load-client rerun proof + the config surface if asked
+status: done (2026-12-22) — S3/S4b/S5 landed + THE LIVE PROOF (78 061 writes, 0 lost, 0 phantom, 3 594 honest 503, verify OK); the remaining = only the config surface if the operators ask (not a closing blocker)
 ---
 
 ## The source
