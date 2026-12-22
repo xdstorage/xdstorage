@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][MVCC-F1][P0-candidate] SNAPSHOT-читатель видит состояние, которого никогда не было (x=990 y=1000 z=1000, сумма 2990 вместо 3000) — заявленная причина: запись хранит только одну предыдущую версию"
 labels: [2.3.0-train, engine, mvcc, p0-candidate, reported]
-status: done (REFUTED ON MAIN (2026-12-15, the night session: the held snapshot survived the DOUBLE update consistently …)
+status: reopened (2026-12-22) — the REFUTED verdict was wrong: the pin reproduces on main (F1: x=990 y=1000 z=1000, 3/3 with the disabled deactivated; F4: 300 of 7 306 reads saw a listed child missing). Moved to the 2.4.0 train as the head priority — the multi-version read view design round first
 ---
 
 > done — REFUTED ON MAIN (2026-12-15, the night session: the held snapshot survived the DOUBLE

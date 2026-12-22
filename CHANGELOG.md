@@ -1,4 +1,20 @@
-## [Unreleased]
+## [2.3.0] — 2026-12-22
+
+### Known limitations (honest, confirmed on this tree)
+
+- **F1 — the SNAPSHOT multi-record read can see a mixed state.** A reader
+  whose snapshot predates TWO commits of different records can observe a
+  combination that no committed transaction ever produced (the pin:
+  x=990 y=1000 z=1000; reproduces 3/3 with the disabled condition
+  deactivated). The single-record reads are consistent; the multi-version
+  read view = the 2.4.0 train's head task.
+- **F4 — a parent can enumerate a child already deleted by another
+  commit.** The FK churn stress: 300 of 7 306 read transactions saw a
+  listed child missing (the reproducing run). The fix = the same
+  multi-version read view (2.4.0).
+- Both pins are `@Disabled` with the task references; the tasks 37/40 are
+  REOPENED into the 2.4.0 train — a task closes only with a green
+  deterministic pin.
 
 ### **BREAKING** — the tags vocabulary retired in favour of labels
 

@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][MVCC-F4][P0-candidate] В SNAPSHOT родитель ещё перечисляет ребёнка, которого чужой коммит уже удалил, и тот не загружается"
 labels: [2.3.0-train, engine, mvcc, p0-candidate, reported, foreign-keys]
-status: done (REFUTED ON MAIN (2026-12-15, the night session): the exact reported scenario (the held-SNAPSHOT reader + the …)
+status: reopened (2026-12-22) — the REFUTED verdict was wrong: the pin reproduces on main (F1: x=990 y=1000 z=1000, 3/3 with the disabled deactivated; F4: 300 of 7 306 reads saw a listed child missing). Moved to the 2.4.0 train as the head priority — the multi-version read view design round first
 ---
 
 > done — REFUTED ON MAIN (2026-12-15, the night session): the exact reported scenario (the
