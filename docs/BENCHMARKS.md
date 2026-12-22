@@ -13,6 +13,23 @@ data — the BEFORE side of the claims.
 the per-scale decision table and the boundaries — live in
 [DECISION-GUIDE § The sweet spot](DECISION-GUIDE.md#the-sweet-spot-honestniche-23017).
 
+
+## Current release numbers (2.3.0, the summary)
+
+The evidence: docs/BENCHMARKS-HISTORY.md (every entry cites its run).
+
+- **The FTS write cost is flat** (74-L2 delta segment): ~9–16 ms per
+  record through the folds; the fold every 500 records = one amortized
+  catalogue write. The historical linear world (16→165 ms at 78k) = the
+  before-side in BENCHMARKS-HISTORY.
+- **The sidecar under load** (85): the 78k live profile — the sequential
+  p50 8.6 ms, 113 ops/s; the 128 clients = 374 ok + the honest 503s, 0
+  lost, 0 phantom; the batch 50k one request = 7.2 s.
+- **The semantic search** (86): the exact cosine kNN ~9 ms at 1k vectors,
+  ~64 ms at 10k (256 dims; the 1536-dim models ≈ ×6).
+- **The images**: the data-URL = the base64 ×1.37 of the source
+  (148 KB jpeg → 198 KB URL); the single-fetch cap = LIMITATIONS.md R1.3.
+
 ## The machine
 
 | Component | The spec |

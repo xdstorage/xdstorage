@@ -928,6 +928,25 @@ storage policy.
 
 ## XdStorage as an agent memory store
 
+**The images (2.3.0/82+88).** A paragraph can carry an illustration:
+`@XdStorageBlob byte[] image` on `DocumentParagraphEntry` — the bytes live
+in the content-addressed `blobs/` side files, the record YAML carries the
+hash (the folder stays `cp -r`-able). THE AGENT VIEW: `memory_read` answers
+`hasImage`/`imageMime`/`imageHash`/`imageBytes` per paragraph; the pixels =
+`memory_read_image {paragraph_id}` (one data-URL; the cap = LIMITATIONS.md R1.3) or
+`include_images=data` on the read. **THE UPDATE TRAP**: an `update()` of a
+record whose blob field was never materialised DROPS the reference —
+materialise (`materializeBlobs`) or re-set the bytes first. The full
+contract: LIMITATIONS.md § 1.
+
+**The semantic vs the word search (2.3.0/86).** The FTS finds the WORDS
+(the roots, the phrases, the boosts); `memory_search_semantic {vector}`
+finds the MEANING — the exact cosine kNN over your model's embeddings
+(the engine never embeds; the vector = your provider's output). The
+measured scale: ~9 ms per query at 1k vectors, ~64 ms at 10k (256 dims)
+— Numbers: BENCHMARKS-HISTORY § 86 VECTOR. Start with the FTS (the zero
+setup); add the vectors when the meaning-matching matters.
+
 ### Several agents, one storage (MULTIAGENT, task 59)
 
 One **writer** (the application) + N **lock-free inspectors** (the CLI):
@@ -973,10 +992,10 @@ underneath; the readable surface sits on top:
 - **The recovery recipe** (2.2.0/19): `recipe <folder>` turns every verify finding into
   the concrete steps (what happened → what to do), the backup-first step included.
 
-The boundaries (unchanged from the product review): NOT a vector store, not an
-embedding database, no SQL layer — the criteria engine is the query surface; an MCP
-server and a network protocol are out of scope (the agents run the engine in-process or
-use the CLI).
+The boundaries: no SQL layer — the criteria engine is the query surface; the engine
+never computes the embeddings (a `@XdStorageVector byte[]` field holds YOUR model's
+output; `findNearest` = the exact cosine kNN over it — MODEL-GUIDE § 17.5); the HTTP
+surface = the sidecar + MCP (the agents connect one-line, no pom dependency).
 
 ## Operability: verify, backups, and after a power loss
 

@@ -101,6 +101,12 @@ read-only directory, generate them at build time with the `xdstorage-codegen-mav
 - You need **SQL, joins or analytics** → H2 / SQLite. The full-text search landed in 2.3.0 —
   the word-family matching, the fuzzy correction, the BM25 rank. For phrase/proximity queries
   and the Lucene analyzer ecosystem, stay with Lucene.
+- You need **agent memory with pictures** → `@XdStorageBlob` paragraphs + `memory_read_image` (2.3.0).
+- You need **search by meaning** → `@XdStorageVector` + `findNearest`: your model embeds, the engine
+  answers the exact cosine kNN (2.3.0).
+- You need **many agents on one memory** → the sidecar + MCP: the bounded queue, the idempotent
+  writes ([Two bases as MCP](docs/MCP-TWO-BASES.md)) (2.3.0).
+- The honest constraints page for humans and agents: [LIMITATIONS](docs/LIMITATIONS.md).
 - You run **Graal native-image** — not tested. JRE-only containers are fine: generate the
   wrappers at build time, no JDK at runtime
   ([EMBEDDING § Running on a JRE](docs/EMBEDDING.md#running-on-a-jre)).

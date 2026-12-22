@@ -142,6 +142,14 @@ java -jar xdstorage-tools-2.3.0.jar sidecar /var/lib/kb --port 18096 [--write]
   `/tags`, `/fts`, `/document`…);
 - `--write` открывает gated POST: `/write` (generic CRUD), `/document`,
   `/link`, `/acceptance` (KB-глаголы), `/write` batch («records» = одна tx);
+- **контроль входа (2.3.0/85)**: очередь ограничена (cap 100, свойство
+  `xdstorage.sidecar.queue-cap`); при насыщении — честный `503` +
+  `Retry-After: 2` вместо молчаливой очереди. Заголовок `Idempotency-Key`
+  на `POST /write` делает ретрай после таймаута безопасным (тот же ключ =
+  тот же ответ, двойника нет; окно = жизнь процесса);
+- nodelay выставляется самим сайдкаром (флаг `-D` не обязателен; явное
+  значение оператора выигрывает);
+- полные ограничения — **docs/LIMITATIONS.md** (для человека и агента);
 - полный справочник роутов: AGENT-ACCESS-GUIDE.md § The sidecar reference.
 
 ### 3.2 MCP (Model Context Protocol)
@@ -269,7 +277,8 @@ docs/tasks/2.3.0/59-migrate-kb.md.
 | Задача | Команда |
 |---|---|
 | целостность папки | `verify` (shell/tools) — verdict + findings |
-| бэкап (quiesced self-contained) | `backup <dest>` (после stop_all — cold copy) |
+| бэкап (quiesced self-contained) | `backup <dest>` (после stop_all — cold copy); папка = cp -r-safe: записи несут хеши, байты в `blobs/` — копировать папку целиком |
+| чистка блобов-сирот | `sweepBlobs(folder)` (после удалений; `verify` сначала покажет список) |
 | ребилд индекса (после ручного вмешательства) | `rebuild-index <folder>` |
 | массовый импорт | `import-data` (batch, ids preserved) |
 | обнулить кэш describe | тронуть MODEL.yaml (mtime-кэш самоинвалидация) |

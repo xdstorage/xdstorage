@@ -58,8 +58,10 @@ The MCP server exposes the read family always and the write family behind
 |---|---|---|
 | `memory_labels` | `min_count` | the tag → count map, the orientation view |
 | `memory_search` | `labels`, `text`, `fields`, `limit` | the capped hits; the tags = the ANY-of indexed path; the text = the WORD-LEVEL AND over the chosen fields (the default slug/description/labels — the answer names the `mode`) |
-| `memory_read` | `slug` or `id`, `paragraph_from?`, `paragraph_limit?` | the note (the direct id read = no scan) with `bodyChars` (the whole-document size); the paging args deliver the paragraph WINDOW with `paragraphsTotal`/`paragraphsDelivered` + the honest `paragraphsTruncated` marker naming the next window; the omitted args = the whole document |
+| `memory_read` | `slug` or `id`, `paragraph_from?`, `paragraph_limit?`, `include_images?` | the note (the direct id read = no scan) with `bodyChars` (the whole-document size); the paging args deliver the paragraph WINDOW with `paragraphsTotal`/`paragraphsDelivered` + the `paragraphsTruncated` marker naming the next window; the omitted args = the whole document. IMAGES: a paragraph with an illustration answers `hasImage`/`imageMime`/`imageHash`/`imageBytes` by default (the bytes never ride uninvited); `include_images=data` inlines the data-URLs |
 | `memory_recent` | `n` | the newest notes first |
+| `memory_read_image` | `paragraph_id` | 88 IMAGES: the one paragraph's illustration as the data-URL (`data:mime;base64,…` — feed a vision-capable consumer); the cap = LIMITATIONS.md R1.3, the refusal names the size |
+| `memory_search_semantic` | `vector` (YOUR model's float array), `class?`, `k?` | 86 VECTOR: the exact cosine kNN — the hits ranked by the similarity desc (1.0 = the identical direction); THE DIMENSION GUARD refuses the wrong-length queries by name; the engine never computes the embeddings |
 | `memory_tasks` | `status`, `train` | the task graph rows (no args = OPEN) |
 | `memory_links` | `slug`, `dir: from\|to` | the forward links / the backlinks |
 | `memory_by_id_range` | `class`, `from_id`, `to_id` | the id window |
@@ -124,8 +126,13 @@ hints carry them inside the answers.
 - The `fields` wrapper is required and identity-checked per class: the notes
   carry `slug` (or `title`), the links carry the `fromSlug`/`toSlug` pair.
 - The HTTP twin endpoints (the same ops over the sidecar):
-  `/search`, `/read?id=`, `/range`, `/recent`, `/tags?min_count=`,
-  `/query?class=C&index=I&op=O&value=V`, and the gated `POST /write`.
+  `/search`, `/read?id=`, `/range`, `/recent`, `/labels?class=C`,
+  `/query?class=C&index=I&op=O&value=V`, `/vector` (86: the semantic
+  search — the POST `{"class":…, "vector":[…], "k":…}`), `/document`
+  (the deep read; `include_images=data` for the inline illustrations),
+  and the gated `POST /write` (85: the `Idempotency-Key` header makes a
+  retry after a timeout twin-free; the saturation answers 503 +
+  `Retry-After`; see LIMITATIONS.md § 3).
 - The example workflow (everything through MCP):
   1. `memory_labels` → the tag map;
   2. `memory_search {labels: "mvcc"}` → the hit list;
