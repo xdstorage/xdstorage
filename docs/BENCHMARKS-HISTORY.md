@@ -9,6 +9,40 @@ the train's claims and as the method archive.
 
 ---
 
+## 2026-12-22: 85 — the live load run against the fixed sidecar (78k records)
+
+The PR 299 load client (scripts/sidecar-load.py), the full profile: the
+sequential 2000, the parallel 8/32/128 clients, the mixed 16+16 for 20 s,
+the batches to 50k, the same-record hot updates, the bad-input table, the
+full read-back verification. THE FRESH ENGINE + THE FRESH TOOLS (74-L2 +
+85 both live). The sidecar started WITHOUT the -D nodelay flag (S1 proved:
+the health at 0.9 ms — the sidecar sets the property itself).
+
+| The phase | The external audit (pre-fix) | The live run (post-fix) |
+|---|---|---|
+| sequential p50 @78k | 16→165 ms, 58→6 ops/s (linear) | **8.6 ms flat, 113 ops/s** |
+| 32 clients | the unbounded queue, the latency growth | **134 ops/s, 0 errors** |
+| 128 clients | a quarter timed out SILENTLY | **374 ok + 3594 honest 503 + Retry-After** |
+| committed-after-abandon | 148 writes | **0 phantom** (the read-back proof) |
+| integrity | 78 206 acked, 0 lost | **78 061 acked, 0 lost** |
+| batch 50k one request | — | 7.2 s (6 900 rec/s) |
+| verify | OK | **OK, 0 findings** |
+
+The 128-clients phase is the S3 story: the saturation answers 503 +
+Retry-After instead of the silent wait; the clients that back off lose
+nothing (the idempotency key makes their retry twin-free). The sequential
+flatness is the 74-L2 story: the same 8.6 ms p50 at 2k and at 78k.
+
+**THE OPERATIONS LESSON (the two false starts)**: the sidecar jar EMBEDS
+the engine classes (the tools jar carries its own copy of the engine's
+machinery) — rebuilding the tools jar AFTER the engine's mvn install is
+MANDATORY, otherwise the sidecar runs the STALE embedded manager while the
+fresh jar sits unused in the classpath tail. Two runs were burned on it
+(the write cost grew linearly and the delta file never appeared — the
+symptoms that name the stale-code disease exactly).
+
+---
+
 ## 2026-12-22: 74-L2 — the delta segment flattens the FTS write cost
 
 The probe: 400 documents × ~200-word bodies, the fold threshold 100, the

@@ -91,10 +91,25 @@ not the exception toString.
       The tools estate 108/0/0.
 - [x] 74-L2 landed separately (the S2 cure) — done in its own file.
 
+## THE LIVE PROOF (2026-12-22, the same day)
+
+The full load profile rerun against the fixed sidecar (the fresh engine +
+the fresh tools; the sidecar without the -D nodelay flag — S1 proved live):
+**78 061 acknowledged writes, 0 lost, 0 phantom** (the read-back through
+/range), verify() = OK with 0 findings. THE 128-CLIENTS PHASE: 374 ok +
+**3594 honest 503 + Retry-After** — the saturation answers instead of the
+silent queueing; ZERO committed-after-abandon writes (the audit's pre-fix
+number = 148). THE SEQUENTIAL WRITES: p50 = 8.6 ms FLAT at 78k records
+(the audit's pre-fix: 16→165 ms, 58→6 ops/s). The numbers live in
+BENCHMARKS-HISTORY.
+
+**THE OPERATIONS LESSON**: the tools jar EMBEDS the engine classes — the
+tools rebuild after the engine's mvn install is mandatory, else the
+sidecar runs the stale embedded manager (two runs burned on exactly that;
+the symptoms: the linear write growth + the missing delta file).
+
 ## The remaining (the follow-up work)
 
-- [ ] the load-client rerun at 128 clients against the fixed sidecar — the
-      no committed-after-abandon proof (the PR's scripts/sidecar-load.py is
-      the instrument; the operator's box with the real load = the natural
-      place);
-- [ ] the idempotency TTL/кап = the config surface if the operators ask.
+- [ ] the idempotency TTL/cap = the config surface if the operators ask;
+- [ ] the queue-cap default tuning (100) against the production mix — the
+      operator's call.
