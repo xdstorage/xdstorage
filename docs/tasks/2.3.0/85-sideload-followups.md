@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][SIDELOAD] The sidecar under load — the follow-ups from the external load test (PR 299)"
 labels: [2.3.0-train, sidecar, performance, reliability, review]
-status: open (2026-12-22) — the PR 299 fixes verified locally and approved; the open findings S2/S3/S4b/S5 filed here
+status: open (2026-12-22) — S3/S4b/S5 LANDED (the pins 2/0, the tools 108/0/0); the remaining = the load-client rerun proof + the config surface if asked
 ---
 
 ## The source
@@ -49,9 +49,52 @@ not the exception toString.
       miss; the implementation has always answered null — the contract line
       corrected to match (the PR's readById relies on the null-miss).
 
-## The acceptance
+## THE LANDED (2026-12-22)
 
-- [ ] S3: the load probe at 128 clients — no committed-after-abandon writes;
-- [ ] S4b: the window endpoints O(window) not O(class);
-- [ ] S5: the empty body → the honest JSON error;
-- [ ] 74-L2 lands (the S2 cure) — tracked in its own file.
+- [x] **S3 — the admission control**: the sidecar's executor = the BOUNDED
+      queue (the ArrayBlockingQueue, the cap 100, the system property
+      `xdstorage.sidecar.queue-cap`); the full queue runs the task on the
+      dispatcher itself (CallerRuns) — the accept loop blocks, the kernel
+      backlog bounds the newcomers, the memory no longer grows unboundedly.
+      The saturated state (the queue at 4/5 of the cap) answers **503 +
+      Retry-After: 2** with the honest JSON (the /health probe stays served —
+      the liveness must never back off). **The idempotency key**: the
+      `Idempotency-Key` header on `POST /write` — the same key = the same
+      stored answer (the acknowledged write executes exactly once, the
+      replay carries the `Idempotent-Replay: true` header and the
+      byte-identical body); the failed attempt stores nothing (the retry
+      re-executes); the store = in-memory by design (the per-process window,
+      the restart clears it), the cap 10k + the 15-min TTL sweep bound the
+      memory. THE ROOT CAUSE DOCUMENTED: the old executor ran every request
+      INLINE on the dispatcher (`runnable -> runnable.run()`) and com.sun's
+      internal dispatch queue grew without bound.
+- [x] **S4b — the windows without the full export**: `/range` and `/recent`
+      for the numeric-id classes walk through the id index (the probes in
+      ONE transaction; the span capped — the sparse ranges answer the honest
+      `scannedPartial` marker; `/recent` probes downward from the allocator's
+      counter high-water mark). The exotic id types keep the legacy export
+      fallback.
+- [x] **S5 — the error hygiene**: THE DISCRIMINATOR = THE MESSAGE QUALITY,
+      not the exception type — the engine's honest refusals ride various
+      types (the batch veto rides IllegalStateException; the type-based
+      filter broke the contract pin and was corrected), so a present
+      descriptive message passes; the message-less leaks (the NPE family)
+      and the Throwable-toString junk render the generic honest text with
+      the detail in the server log. THE EMPTY BODY answers the honest «the
+      request body is empty — this endpoint expects a JSON object» (the
+      reported «Index 0…» leak's root).
+- [x] THE PINS `XdStorageSideloadFollowupsPinTest` 2/0: the keyed write
+      executes once (the twin suppressed, the replay marked, the body
+      byte-identical), the legacy unkeyed write lands, /range and /recent
+      probe correctly (the allocator-block ids), the empty/garbage bodies
+      answer the honest refusals, the saturation verdict trips at 4/5.
+      The tools estate 108/0/0.
+- [x] 74-L2 landed separately (the S2 cure) — done in its own file.
+
+## The remaining (the follow-up work)
+
+- [ ] the load-client rerun at 128 clients against the fixed sidecar — the
+      no committed-after-abandon proof (the PR's scripts/sidecar-load.py is
+      the instrument; the operator's box with the real load = the natural
+      place);
+- [ ] the idempotency TTL/кап = the config surface if the operators ask.

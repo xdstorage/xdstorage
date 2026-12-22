@@ -279,6 +279,19 @@ public final class XdMemoryOps {
     public static Map<String, Object> readRange(final IXdFileStorage storage, final String folder,
                                                 final String className, final long fromId,
                                                 final long toId, final int limit) throws Exception {
+        // 85-S4b: the numeric-id classes walk the window through the id index —
+        // O(window + the capped probe span), never the full export (the PR's S4
+        // finding extended to the window endpoints; the export grew with the base)
+        try {
+            final Class<?> cl = XdAgentAccess.trustedClass(folder, className);
+            final Class<?> idType = idFieldType(cl);
+            if (idType == Long.class || idType == long.class || idType == Integer.class
+                    || idType == int.class) {
+                return rangeByProbes(storage, cl, className, fromId, toId, limit);
+            }
+        } catch (final Exception exoticOrForeign) {
+            // the exotic id type / the trust refusal — the legacy export path answers
+        }
         final List<Map<String, Object>> window = new ArrayList<>();
         for (final Map<String, Object> record : exportRecords(storage, folder, className)) {
             final Object recordId = record.get("id");
@@ -300,8 +313,61 @@ public final class XdMemoryOps {
 
     /** The newest records first (the id order as the recency proxy — the engine ids
      *  grow monotonically per the Hi-Lo allocation). */
+    /** 85-S4b: the id-index window — the probes from_id..to_id, one transaction,
+     *  the span capped (the sparse ranges answer the honest partial marker instead
+     *  of the unbounded walk). */
+    private static Map<String, Object> rangeByProbes(final IXdFileStorage storage, final Class<?> cl,
+                                                     final String className, final long fromId,
+                                                     final long toId, final int limit)
+            throws Exception {
+        final List<Map<String, Object>> window = new ArrayList<>();
+        int probes = 0;
+        final int probeCap = Math.max(limit * 4, 1000);
+        boolean partial = false;
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        try {
+            for (long id = fromId; id <= toId && window.size() < limit; id++) {
+                if (++probes > probeCap) {
+                    partial = true;
+                    break;
+                }
+                final Object record = storage.load(cl, id, tx);
+                if (record != null) {
+                    window.add(XdAgentAccess.recordMap(cl, record));
+                }
+            }
+        } finally {
+            storage.rollbackTransaction(tx);
+        }
+        final Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("class", className);
+        answer.put("from_id", fromId);
+        answer.put("to_id", toId);
+        answer.put("count", window.size());
+        answer.put("records", window);
+        if (partial) {
+            answer.put("scannedPartial", Boolean.TRUE);
+        }
+        return answer;
+    }
+
     public static Map<String, Object> recent(final IXdFileStorage storage, final String folder,
                                              final String className, final int n) throws Exception {
+        // 85-S4b: the numeric-id classes probe downward from the allocator's
+        // high-water mark — O(n + the capped miss span), never the full export
+        try {
+            final Class<?> cl = XdAgentAccess.trustedClass(folder, className);
+            final Class<?> idType = idFieldType(cl);
+            if (idType == Long.class || idType == long.class || idType == Integer.class
+                    || idType == int.class) {
+                final Map<String, Object> probed = recentByProbes(storage, cl, n);
+                if (probed != null) {
+                    return probed;
+                }
+            }
+        } catch (final Exception exoticOrForeign) {
+            // the exotic id type / the trust refusal / the absent counter — the legacy path
+        }
         final List<Map<String, Object>> sorted = new ArrayList<>(exportRecords(storage, folder, className));
         sorted.sort(Comparator.comparingLong((Map<String, Object> record) -> {
             final Object id = record.get("id");
@@ -310,6 +376,49 @@ public final class XdMemoryOps {
         final List<Map<String, Object>> head = sorted.size() > n ? sorted.subList(0, n) : sorted;
         final Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("class", className);
+        answer.put("count", head.size());
+        answer.put("records", head);
+        return answer;
+    }
+
+    /** 85-S4b: the newest n through the downward id probes from the allocator's
+     *  high-water mark (the counter record's id = the entity Class itself). The
+     *  counter absent (the never-generated class) = null → the legacy fallback. */
+    private static Map<String, Object> recentByProbes(final IXdFileStorage storage, final Class<?> cl,
+                                                      final int n) throws Exception {
+        Long high = null;
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        try {
+            final io.github.xdstorage.idgeneration.XdStorageLongIdCounterRecord counter = storage.load(
+                    io.github.xdstorage.idgeneration.XdStorageLongIdCounterRecord.class, cl, tx);
+            if (counter != null && counter.getCounter() != null) {
+                high = counter.getCounter();
+            }
+        } finally {
+            storage.rollbackTransaction(tx);
+        }
+        if (high == null || high <= 0) {
+            return null;
+        }
+        final List<Map<String, Object>> head = new ArrayList<>();
+        int probes = 0;
+        final int probeCap = n * 4 + 100;
+        final IXdStorageTransaction walk = storage.beginTransaction(60_000L);
+        try {
+            for (long id = high; id >= 1 && head.size() < n; id--) {
+                if (++probes > probeCap) {
+                    break;
+                }
+                final Object record = storage.load(cl, id, walk);
+                if (record != null) {
+                    head.add(XdAgentAccess.recordMap(cl, record));
+                }
+            }
+        } finally {
+            storage.rollbackTransaction(walk);
+        }
+        final Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("class", cl.getSimpleName());
         answer.put("count", head.size());
         answer.put("records", head);
         return answer;

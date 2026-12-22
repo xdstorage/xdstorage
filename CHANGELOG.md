@@ -14,6 +14,21 @@
 
 ### Added
 
+- **The sidecar admission control + the idempotency (2.3.0/85, from the
+  external load test)**: the request queue is BOUNDED now (the cap 100, the
+  `xdstorage.sidecar.queue-cap` property); the saturated server answers
+  **503 + Retry-After** honestly instead of queueing silently (the external
+  test measured the max latency 51 s at 32 clients and 148 writes committed
+  AFTER their clients gave up — the retries created the twins). The
+  `Idempotency-Key` header on `POST /write` makes the retry safe: the same
+  key = the same stored answer, the acknowledged write executes exactly
+  once (the replay = the `Idempotent-Replay: true` header, the
+  byte-identical body; the failed attempt stores nothing). The window
+  endpoints (`/range`, `/recent`) walk the id index instead of exporting
+  the whole class. The error answers never leak the Java internals: the
+  message-less exceptions render the honest generic text (the detail in the
+  server log); the empty body answers the named refusal. Pins 2/0.
+
 - **The FTS delta segment (2.3.0/74-L2, the write-amplification cure)**: the
   per-record FTS write now lands in a small DELTA segment (kilobytes) instead
   of rewriting the whole term catalogue (31.6 MB at 78k records — the

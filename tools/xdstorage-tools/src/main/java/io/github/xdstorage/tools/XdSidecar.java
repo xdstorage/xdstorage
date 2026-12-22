@@ -195,12 +195,45 @@ public final class XdSidecar {
         }
         final HttpServer server = created;
         final String baseFolder = folder;
-        server.createContext("/", exchange -> handle(exchange, storage, baseFolder, writeUnlocked, allowExport));
-        // the requests stay serialized: one storage, one thread — the engine binds the
-        // transaction to the calling thread, the parallel queries would each need their own
-        server.setExecutor(runnable -> runnable.run());
+        // 85-S3: THE ADMISSION CONTROL — the dispatcher previously ran every request
+        // inline (runnable -> runnable.run()) and com.sun's internal dispatch queue
+        // grew WITHOUT BOUND: at 128 clients a quarter of the requests timed out and
+        // 148 writes committed after their client had given up (the external load
+        // test). Now: the bounded queue; the full queue runs the task on the
+        // dispatcher itself (CallerRuns) — the accept loop blocks, the kernel backlog
+        // bounds the newcomers; the handler answers the saturated state with the
+        // honest 503 + Retry-After (see handle).
+        final int queueCap = queueCapProperty();
+        final java.util.concurrent.ThreadPoolExecutor exec = new java.util.concurrent.ThreadPoolExecutor(
+                1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS,
+                new java.util.concurrent.ArrayBlockingQueue<>(queueCap),
+                new java.util.concurrent.ThreadPoolExecutor.CallerRunsPolicy());
+        server.createContext("/", exchange -> handle(exchange, storage, baseFolder, writeUnlocked,
+                allowExport, exec));
+        server.setExecutor(exec);
         server.start();
         return new Serving(server, storage, writeUnlocked);
+    }
+
+    /** 85-S3: the queue capacity — the system property override, the default 100. */
+    private static int queueCapProperty() {
+        try {
+            final String v = System.getProperty("xdstorage.sidecar.queue-cap");
+            if (v != null && !v.isBlank()) {
+                return Math.max(4, Integer.parseInt(v.trim()));
+            }
+        } catch (final NumberFormatException ignored) {
+            // the default stands
+        }
+        return 100;
+    }
+
+    /** 85-S3: the saturation verdict — the queue depth at 4/5 of the cap.
+     *  Package-visible for the pin. */
+    static boolean saturated(final java.util.concurrent.ThreadPoolExecutor exec) {
+        final int size = exec.getQueue().size();
+        final int cap = size + exec.getQueue().remainingCapacity();   // the ArrayBlockingQueue capacity
+        return size * 5 >= cap * 4;
     }
 
     /** The read-only default: the write surface locked, the loopback bind. */
@@ -211,12 +244,28 @@ public final class XdSidecar {
     /** One HTTP exchange: the route, the JSON answer, the status codes. */
     private static void handle(final HttpExchange exchange, final IXdFileStorage storage,
                                final String folder, final boolean writeUnlocked,
-                               final boolean allowExport) throws IOException {
+                               final boolean allowExport,
+                               final java.util.concurrent.ThreadPoolExecutor exec) throws IOException {
         final String method = exchange.getRequestMethod();
         final String path = exchange.getRequestURI().getPath();
         final Map<String, String> params = queryParams(exchange.getRequestURI().getQuery());
         String reply;
         int status = 200;
+        // 85-S3: THE ADMISSION — the saturated server answers 503 + Retry-After
+        // immediately instead of queueing the request into the silent wait (the
+        // external load test: the unbounded queue drove the max latency to 51 s at
+        // 32 clients). /health stays served — the liveness probe must never back off.
+        if (exec != null && saturated(exec) && !"/health".equals(path)) {
+            exchange.getResponseHeaders().set("Retry-After", "2");
+            exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
+            final byte[] busy = error("the server is saturated — the queue is near its cap;"
+                    + " retry after ~2 seconds (or send fewer parallel requests)").getBytes(StandardCharsets.UTF_8);
+            exchange.sendResponseHeaders(503, busy.length);
+            try (final OutputStream out = exchange.getResponseBody()) {
+                out.write(busy);
+            }
+            return;
+        }
         try {
             if ("/write".equals(path)) {
                 if (!writeUnlocked) {
@@ -226,58 +275,37 @@ public final class XdSidecar {
                     status = 405;
                     reply = error("POST only");
                 } else {
-                    final long __t0 = System.nanoTime();
+                    // 85-S3: THE IDEMPOTENCY KEY — the retry after a timeout must not
+                    // create a twin: the same key = the same stored answer (the
+                    // acknowledged write executes once). No key = the legacy behavior.
                     final Map<String, Object> body = readBody(exchange);
-                    final long __t1 = System.nanoTime();
-                    final String op = (String) body.get("op");
-                    if (op == null) {
-                        throw new IllegalArgumentException("the write body needs op (save/update/delete)");
-                    }
-                    final String className = (String) body.get("class");
-                    if (className == null) {
-                        throw new IllegalArgumentException("the write body needs class");
-                    }
-                    // SIDEBATCH 45 (docs/tasks/2.3.0/45): the batch form — the
-                    // "records" array = ONE engine transaction (the A-6 deferred-index
-                    // batch save); the single-record shape falls through below unchanged.
-                    // The same tolerant coercion as the fields (a string-encoded array
-                    // parses for the string clients).
-                    Object rawRecords = body.get("records");
-                    if (rawRecords instanceof String && !((String) rawRecords).isBlank()) {
-                        try {
-                            rawRecords = XdAgentJson.parse((String) rawRecords);
-                        } catch (final Exception ignored) {
-                            // the honest refusal below names the shape
-                        }
-                    }
-                    if (rawRecords instanceof List) {
-                        if (!"save".equals(op) && !"create".equals(op)) {
-                            throw new IllegalArgumentException(
-                                    "the batch form supports op=save only, got: " + op);
-                        }
-                        reply = XdAgentStore.toJson(XdAgentAccess.writeBatch(storage, folder, className,
-                                batchRecords(rawRecords)));
-                        System.err.println("[SW-TIME] parse=" + (__t1 - __t0) / 1_000_000 + "ms"
-                                + " batch-write=" + (System.nanoTime() - __t1) / 1_000_000 + "ms");
-                    } else {
-                        @SuppressWarnings("unchecked")
-                        // MEMORY-MCP: the same tolerant fields coercion as the MCP server —
-                        // a string-encoded JSON object parses; the empty-map substitution is
-                        // gone (it made the guard's refusal misleading for the string clients).
-                        Object rawFields = body.get("fields");
-                        if (rawFields instanceof String && !((String) rawFields).isBlank()) {
-                            try {
-                                rawFields = io.github.xdstorage.agent.XdAgentJson.parse((String) rawFields);
-                            } catch (final Exception ignored) {
-                                // the honest refusal below names the shape
+                    final String idemKey = exchange.getRequestHeaders().getFirst("Idempotency-Key");
+                    if (idemKey != null && !idemKey.trim().isEmpty()) {
+                        sweepIdempotency();
+                        final Stored[] holder = new Stored[1];
+                        final boolean[] replayed = {false};
+                        IDEMPOTENCY.compute(idemKey.trim(), (k, existing) -> {
+                            if (existing != null) {
+                                replayed[0] = true;
+                                holder[0] = existing;
+                                return existing;
                             }
+                            try {
+                                holder[0] = executeWrite(storage, folder, body);
+                                return holder[0];
+                            } catch (final Exception executionFailure) {
+                                throw new IdempotentFailure(executionFailure);   // nothing stored on failure
+                            }
+                        });
+                        if (replayed[0]) {
+                            exchange.getResponseHeaders().set("Idempotent-Replay", "true");
                         }
-                        final Map<String, Object> fields = rawFields instanceof Map
-                                ? (Map<String, Object>) rawFields : new HashMap<String, Object>();
-                        reply = XdAgentStore.toJson(XdAgentAccess.write(storage, folder, op, className,
-                                body.get("id"), fields));
-                        System.err.println("[SW-TIME] parse=" + (__t1 - __t0) / 1_000_000 + "ms"
-                                + " write=" + (System.nanoTime() - __t1) / 1_000_000 + "ms");
+                        status = holder[0].status;
+                        reply = holder[0].reply;
+                    } else {
+                        final Stored stored = executeWrite(storage, folder, body);
+                        status = stored.status;
+                        reply = stored.reply;
                     }
                 }
             } else if ("/labels".equals(path)) {
@@ -532,9 +560,18 @@ public final class XdSidecar {
                 reply = error("no such endpoint: " + path
                         + " — /health /model /inspect /export /query" + (writeUnlocked ? " /write" : ""));
             }
-        } catch (final Exception failure) {
+        } catch (final IdempotentFailure idem) {
+            // 85-S3: unwrap — the real failure decides the answer, nothing was stored
             status = 400;
-            reply = error(failure.getMessage() == null ? String.valueOf(failure) : failure.getMessage());
+            reply = honestError(path, idem.getCause());
+        } catch (final Exception failure) {
+            // 85-S5: THE ERROR HYGIENE — the internal exception families (the raw
+            // RuntimeException/NPE/IndexOutOfBounds shapes) do not speak for the API:
+            // the honest generic rides in the response, the detail goes to the server
+            // log. The deliberate refusals (the IllegalArgumentException family + the
+            // engine's named XdStorage exceptions) keep their messages.
+            status = 400;
+            reply = honestError(path, failure);
         }
         final byte[] body = reply.getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
@@ -756,6 +793,121 @@ public final class XdSidecar {
         return null;
     }
 
+    /** 85-S3: the /write execution (the op validation, the batch/single branch)
+     *  extracted so the idempotency wrapper runs it exactly once per key. */
+    private static Stored executeWrite(final IXdFileStorage storage, final String folder,
+                                       final Map<String, Object> body) throws Exception {
+        final String op = (String) body.get("op");
+        if (op == null) {
+            throw new IllegalArgumentException("the write body needs op (save/update/delete)");
+        }
+        final String className = (String) body.get("class");
+        if (className == null) {
+            throw new IllegalArgumentException("the write body needs class");
+        }
+        // SIDEBATCH 45 (docs/tasks/2.3.0/45): the batch form — the
+        // "records" array = ONE engine transaction (the A-6 deferred-index
+        // batch save); the single-record shape falls through below unchanged.
+        Object rawRecords = body.get("records");
+        if (rawRecords instanceof String && !((String) rawRecords).isBlank()) {
+            try {
+                rawRecords = XdAgentJson.parse((String) rawRecords);
+            } catch (final Exception ignored) {
+                // the honest refusal below names the shape
+            }
+        }
+        final String reply;
+        if (rawRecords instanceof List) {
+            if (!"save".equals(op) && !"create".equals(op)) {
+                throw new IllegalArgumentException(
+                        "the batch form supports op=save only, got: " + op);
+            }
+            final long t0 = System.nanoTime();
+            reply = XdAgentStore.toJson(XdAgentAccess.writeBatch(storage, folder, className,
+                    batchRecords(rawRecords)));
+            System.err.println("[SW-TIME] batch-write=" + (System.nanoTime() - t0) / 1_000_000 + "ms");
+        } else {
+            @SuppressWarnings("unchecked")
+            Object rawFields = body.get("fields");
+            if (rawFields instanceof String && !((String) rawFields).isBlank()) {
+                try {
+                    rawFields = io.github.xdstorage.agent.XdAgentJson.parse((String) rawFields);
+                } catch (final Exception ignored) {
+                    // the honest refusal below names the shape
+                }
+            }
+            final Map<String, Object> fields = rawFields instanceof Map
+                    ? (Map<String, Object>) rawFields : new HashMap<String, Object>();
+            final long t0 = System.nanoTime();
+            reply = XdAgentStore.toJson(XdAgentAccess.write(storage, folder, op, className,
+                    body.get("id"), fields));
+            System.err.println("[SW-TIME] write=" + (System.nanoTime() - t0) / 1_000_000 + "ms");
+        }
+        return new Stored(200, reply);
+    }
+
+    /** 85-S3: the idempotency record — the acknowledged answer stored per key. */
+    static final class Stored {
+        final int status;
+        final String reply;
+        final long at = System.currentTimeMillis();
+
+        Stored(final int status, final String reply) {
+            this.status = status;
+            this.reply = reply;
+        }
+    }
+
+    /** 85-S3: the wrapper that lets the compute-lambda carry the checked failure
+     *  out — the failed attempt stores nothing, the retry re-executes honestly. */
+    static final class IdempotentFailure extends RuntimeException {
+        IdempotentFailure(final Throwable cause) {
+            super(cause);
+        }
+    }
+
+    /** 85-S3: the idempotency store — the acknowledged /write answers keyed by the
+     *  client's Idempotency-Key header. In-memory by design: the window is
+     *  per-process (the restart clears it — outside a running client's retry
+     *  window). The cap + the TTL sweep bound the memory. */
+    private static final Map<String, Stored> IDEMPOTENCY = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final int IDEMPOTENCY_CAP = 10_000;
+    private static final long IDEMPOTENCY_TTL_MS = 15 * 60_000L;
+
+    private static void sweepIdempotency() {
+        if (IDEMPOTENCY.size() < IDEMPOTENCY_CAP) {
+            return;
+        }
+        final long cutoff = System.currentTimeMillis() - IDEMPOTENCY_TTL_MS;
+        IDEMPOTENCY.values().removeIf(stored -> stored.at < cutoff);
+        if (IDEMPOTENCY.size() >= IDEMPOTENCY_CAP) {
+            // still over the cap (a flood of fresh keys): drop the oldest third
+            IDEMPOTENCY.entrySet().stream()
+                    .sorted(java.util.Map.Entry.comparingByValue(
+                            (final Stored a, final Stored b) -> Long.compare(a.at, b.at)))
+                    .limit(IDEMPOTENCY_CAP / 3)
+                    .forEach(e -> IDEMPOTENCY.remove(e.getKey()));
+        }
+    }
+
+    /** 85-S5: the honest error answer — the named refusals keep their messages;
+     *  the internal leaks (the raw toString/NPE/IndexOutOfBounds shapes) render the
+     *  generic honest text with the detail in the server log. */
+    private static String honestError(final String path, final Throwable failure) {
+        final String message = failure.getMessage();
+        // THE DISCRIMINATOR = THE MESSAGE QUALITY, not the exception type: the
+        // engine's honest refusals ride various types (the batch veto rides
+        // IllegalStateException — hiding it broke the contract pin), so a present
+        // descriptive message passes; the message-less leaks (the NPE family) and
+        // the Throwable-toString junk render the generic text, the detail logged.
+        if (message != null && !message.isBlank() && !message.startsWith("java.")) {
+            return error(message);
+        }
+        System.err.println("[SW-ERROR] " + path + ": " + failure);
+        return error("the request failed inside the storage layer — check the request shape"
+                + " (a valid JSON body, the declared class, the existing id); the detail is in the server log");
+    }
+
     /** SIDEBATCH 45: the batch payload's "records" entries coerced to the field
      * maps — a non-object entry refuses loudly, naming the shape. */
     @SuppressWarnings("unchecked")
@@ -785,6 +937,12 @@ public final class XdSidecar {
             for (String line; (line = reader.readLine()) != null; ) {
                 body.append(line);
             }
+        }
+        // 85-S5: the empty body = the honest refusal (the raw parse answered the
+        // internal «Index 0…» leak the external load test reported)
+        if (body.toString().isBlank()) {
+            throw new IllegalArgumentException(
+                    "the request body is empty — this endpoint expects a JSON object");
         }
         final Object parsed = XdAgentJson.parse(body.toString());
         if (!(parsed instanceof Map)) {
