@@ -308,6 +308,31 @@ public final class XdSidecar {
                         reply = stored.reply;
                     }
                 }
+            } else if ("/vector".equals(path)) {
+                // 86 VECTOR: the semantic search — the POST body {"class": "...",
+                // "vector": [...], "k": 5} (the vector = the application model's
+                // output; the engine never computes the embeddings)
+                final Map<String, Object> body = readBody(exchange);
+                final String className = (String) body.get("class");
+                final Object rawVector = body.get("vector");
+                final int k = body.get("k") == null ? 5 : Integer.parseInt(String.valueOf(body.get("k")));
+                if (className == null || !(rawVector instanceof List)) {
+                    status = 400;
+                    reply = error("/vector needs class + vector (the float array) [k]");
+                } else {
+                    final List<?> raw = (List<?>) rawVector;
+                    final float[] vector = new float[raw.size()];
+                    for (int i = 0; i < raw.size(); i++) {
+                        vector[i] = Float.parseFloat(String.valueOf(raw.get(i)));
+                    }
+                    try {
+                        reply = XdAgentStore.toJson(XdAgentAccess.findNearest(storage, folder, className,
+                                vector, Math.min(Math.max(k, 1), 1000)));
+                    } catch (final IllegalArgumentException named) {
+                        status = 400;
+                        reply = error(named.getMessage());
+                    }
+                }
             } else if ("/labels".equals(path)) {
                 final String className = params.get("class");
                 if (className == null) {
@@ -558,7 +583,7 @@ public final class XdSidecar {
             } else {
                 status = 404;
                 reply = error("no such endpoint: " + path
-                        + " — /health /model /inspect /export /query" + (writeUnlocked ? " /write" : ""));
+                        + " — /health /model /inspect /export /query /vector" + (writeUnlocked ? " /write" : ""));
             }
         } catch (final IdempotentFailure idem) {
             // 85-S3: unwrap — the real failure decides the answer, nothing was stored

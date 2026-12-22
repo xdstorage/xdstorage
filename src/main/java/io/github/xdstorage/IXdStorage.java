@@ -312,6 +312,24 @@ public interface IXdStorage {
     <T> T load(Class<T> cl, Object id, IXdStorageTransaction transaction) throws XdStorageException;
 
     /**
+     * 86 VECTOR: the semantic search — the exact cosine kNN over the class's
+     * {@code @XdStorageVector} field. THE MODEL-AGNOSTIC CONTRACT: the engine
+     * never computes the embeddings — the query vector comes from the
+     * application's own model. THE DIMENSION GUARD: the query length ≠ the
+     * field's declared dimensions = the named refusal.
+     *
+     * @param cl    the entity class carrying the {@code @XdStorageVector} field
+     * @param query the query vector (the same dimensionality as the field)
+     * @param k     the neighbor cap (1..1000)
+     * @param tx    the transaction to read in (must be alive)
+     * @return the hits ranked by the cosine similarity desc (1.0 = the identical
+     *         direction); the honest empty when the class carries no vectors
+     */
+    <T> java.util.List<XdStorageVectorHit> findNearest(Class<T> cl, float[] query, int k,
+                                                       IXdStorageTransaction transaction)
+            throws XdStorageException;
+
+    /**
      * Hydrates every reference of the collection in place (per-element semantics of
      * {@link #load(Object)}). An element invisible in the reader's MVCC snapshot is
      * skipped (stays unfilled), not an error. Requires an open transaction.

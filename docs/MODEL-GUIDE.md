@@ -550,6 +550,31 @@ The on-disk shape:
 - **The journal replay re-writes the blob** on re-save (the dedup no-op) —
   a replay self-heals a missing side file from the record's bytes.
 
+## 17.5 The vectors — semantic search (2.3.0)
+
+A `byte[]` field annotated `@XdStorageVector(dimensions = N)` holds the
+application model's embedding (float32 little-endian, N × 4 bytes). THE
+CONTRACT: the engine NEVER computes the embeddings — the vector comes from
+your model; the engine stores it (through the blob store — the record YAML
+carries the hash), indexes it and answers the exact cosine kNN:
+
+```java
+@XdStorageVector(dimensions = 1536)
+private byte[] embedding;   // your model's output, dim × 4 bytes
+
+// the search:
+List<XdStorageVectorHit> hits = storage.findNearest(Note.class, queryVector, 5);
+```
+
+- the hits rank by the similarity desc (1.0 = the identical direction);
+- THE DIMENSION GUARD: a query of any other length refuses by name;
+- the measured scale: the exact scan = ~9 ms per query at 1k vectors, ~64 ms
+  at 10k (256 dims; the 1536-dim models ≈ 6× more) — the approximate-index
+  round (HNSW) is the future increment, not promised;
+- the index = the per-class machine object (`vector-index-<Class>`); the
+  writes maintain it automatically; the save without the vector answers
+  nothing in the semantic search (the absent speaks for itself).
+
 ## 18. Your own model in 30 minutes — the end-to-end walkthrough
 
 The complete cycle for a fresh project: the annotations → the build (the wrappers

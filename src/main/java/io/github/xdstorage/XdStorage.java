@@ -80,6 +80,9 @@ class XdStorage implements IXdFileStorage {
 
     /** The on-disk folder — used by FP-5 backupTo(). */
     private final String folder;
+
+    /** 86 VECTOR: the semantic-search manager (the index maintenance + the kNN). */
+    private final io.github.xdstorage.vector.XdStorageVectorSearchManager vectorManager;
     private final int fragmentSize;
     /** DATACLI 83: the classes MODEL.yaml already reflects for this storage instance — the
      * first save of a NEW class triggers one descriptor refresh; the repeats are no-ops. */
@@ -112,6 +115,7 @@ class XdStorage implements IXdFileStorage {
             XdStorageConfig config) {
         this.name = name;
         this.folder = folder;
+        this.vectorManager = new io.github.xdstorage.vector.XdStorageVectorSearchManager(this, folder);
         this.fragmentSize = fragmentSize;
         this.config = config == null ? XdStorageConfig.defaults() : config;
         if (this.config.isJournalWrites() && format != FilesFormat.YAML) {
@@ -450,6 +454,10 @@ class XdStorage implements IXdFileStorage {
             } else {
                 ftsManager.insert(object);
             }
+
+            // 86 VECTOR: the semantic index maintenance — the vector-carrying record
+            // registers its blob hash (the no-vector classes = the no-op guard inside)
+            vectorManager.indexObject(object);
         } finally {
             txManager.decrementActiveThreads(transaction.getTransactionId());
             txManager.leaveStagedWrite();
@@ -766,6 +774,41 @@ class XdStorage implements IXdFileStorage {
         } finally {
             txManager.decrementActiveThreads(transaction.getTransactionId());
         }
+    }
+
+    /** 86 VECTOR: the semantic search (the exact cosine kNN over the class's
+     *  @XdStorageVector field). */
+    @Override
+    public <T> java.util.List<XdStorageVectorHit> findNearest(final Class<T> cl, final float[] query,
+                                                              final int k,
+                                                              final IXdStorageTransaction transaction)
+            throws XdStorageException {
+        ensureOpen();
+        if (cl == null)
+            throw new XdStorageException("class cannot be null");
+        if (transaction == null)
+            throw new XdStorageException("transaction cannot be null");
+        if (k < 1 || k > 1000)
+            throw new XdStorageException("k must be 1..1000, got: " + k);
+        try {
+            return vectorManager.findNearest(cl, query, k, transaction);
+        } catch (final io.github.xdstorage.exceptions.XdStorageException honest) {
+            throw honest;
+        } catch (final Exception vectorFailure) {
+            throw new XdStorageException("the semantic search failed: " + vectorFailure.getMessage(),
+                    vectorFailure);
+        }
+    }
+
+    /** 86 VECTOR: the thread-bound form. */
+    @Override
+    public <T> java.util.List<XdStorageVectorHit> findNearest(final Class<T> cl, final float[] query,
+                                                              final int k) throws XdStorageException {
+        ensureOpen();
+        if (!checkIsInTransaction())
+            throw new XdStorageException("method must be executed in transaction");
+        final IXdStorageTransaction transaction = services.getTransactionsManager().getCurrentTransaction();
+        return findNearest(cl, query, k, transaction);
     }
 
     /**
@@ -1451,6 +1494,9 @@ class XdStorage implements IXdFileStorage {
                     ftsManager.insert(object);
                 }
             }
+
+            // 86 VECTOR: the semantic index maintenance on the update flow
+            vectorManager.indexObject(object);
         } finally {
             txManager.decrementActiveThreads(transaction.getTransactionId());
             txManager.leaveStagedWrite();

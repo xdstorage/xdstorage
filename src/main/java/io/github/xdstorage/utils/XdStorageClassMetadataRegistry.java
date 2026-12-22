@@ -705,6 +705,18 @@ public final class XdStorageClassMetadataRegistry {
             info.setBlob(true);
             info.setBlobLazy(field.getAnnotation(io.github.xdstorage.annotations.XdStorageBlob.class).lazy());
         }
+        // 86 VECTOR: the semantic-search dimensions — the vector bytes ride the
+        // blob routing (the same side files, the hash in the YAML)
+        if (field.isAnnotationPresent(io.github.xdstorage.annotations.XdStorageVector.class)) {
+            final int dims = field.getAnnotation(io.github.xdstorage.annotations.XdStorageVector.class)
+                    .dimensions();
+            if (dims <= 0) {
+                throw new IllegalStateException("86 VECTOR: the @XdStorageVector dimensions must be positive on "
+                        + field.getDeclaringClass().getName() + "." + field.getName());
+            }
+            info.setVectorDimensions(dims);
+            info.setBlob(true);   // the vectors ride the blob store
+        }
         return info;
     }
 

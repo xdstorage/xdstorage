@@ -14,6 +14,19 @@
 
 ### Added
 
+- **The semantic search (2.3.0/86 VECTOR)**: `@XdStorageVector(dimensions =
+  N)` on a `byte[]` field stores the application model's embedding through
+  the blob store (the record YAML carries the hash; float32 LE, N × 4
+  bytes); the per-class vector index answers the EXACT cosine kNN via
+  `findNearest(Class, float[] query, k, tx)` — the hits ranked by the
+  similarity, the dimension guard refuses the wrong-length queries by name.
+  THE MODEL-AGNOSTIC CONTRACT: the engine never computes the embeddings —
+  the vector comes from your model. The measured latency: ~9 ms per query
+  at 1k vectors, ~64 ms at 10k (256 dims). The MCP tool
+  `memory_search_semantic` + the sidecar `/vector` route. The honest
+  boundary: the approximate-index round (HNSW) = the future increment for
+  the million scale.
+
 - **The sidecar admission control + the idempotency (2.3.0/85, from the
   external load test)**: the request queue is BOUNDED now (the cap 100, the
   `xdstorage.sidecar.queue-cap` property); the saturated server answers

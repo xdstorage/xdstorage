@@ -86,6 +86,17 @@ public interface IXdFileStorage extends IXdStorage {
     <T> Collection<T> load(Class<T> cl, IXdStoragePredicate<T> predicate) throws XdStorageException;
 
     /**
+     * 86 VECTOR: the semantic search bound to the current thread's transaction.
+     *
+     * @param cl    the entity class carrying the {@code @XdStorageVector} field
+     * @param query the query vector (the same dimensionality as the field)
+     * @param k     the neighbor cap
+     * @return the hits ranked by the cosine similarity desc
+     */
+    <T> java.util.List<XdStorageVectorHit> findNearest(Class<T> cl, float[] query, int k)
+            throws XdStorageException;
+
+    /**
      * Loads every object of the class that passes the predicate, inside the given
      * transaction.
      *

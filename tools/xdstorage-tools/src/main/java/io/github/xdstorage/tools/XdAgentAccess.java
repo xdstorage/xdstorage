@@ -365,6 +365,33 @@ public final class XdAgentAccess {
     }
 
     /** 47 FTS: the class's full-text state (BUILT/MISSING, the fields, the doc count). */
+    /** 86 VECTOR: the semantic search — the honest cards (the key, the score,
+     *  the record via recordMap), never the raw vector bytes. */
+    public static Map<String, Object> findNearest(final IXdFileStorage storage, final String folder,
+                                                  final String className, final float[] query, final int k)
+            throws Exception {
+        final Class<?> cl = trustedClass(folder, className);
+        final Map<String, Object> answer = new LinkedHashMap<>();
+        answer.put("class", className);
+        answer.put("k", k);
+        try {
+            final java.util.List<?> hits = storage.findNearest(cl, query, k);
+            final List<Object> cards = new ArrayList<>();
+            for (final Object hitObject : hits) {
+                final io.github.xdstorage.XdStorageVectorHit hit = (io.github.xdstorage.XdStorageVectorHit) hitObject;
+                final Map<String, Object> card = new LinkedHashMap<>();
+                card.put("score", Math.round(hit.getScore() * 10000) / 10000.0);
+                card.put("record", recordMap(cl, hit.getObject()));
+                cards.add(card);
+            }
+            answer.put("count", cards.size());
+            answer.put("hits", cards);
+        } catch (final io.github.xdstorage.exceptions.XdStorageException named) {
+            answer.put("error", named.getMessage());
+        }
+        return answer;
+    }
+
     public static Map<String, Object> fullTextStatus(final IXdFileStorage storage, final String folder,
                                                      final String className) {
         try {

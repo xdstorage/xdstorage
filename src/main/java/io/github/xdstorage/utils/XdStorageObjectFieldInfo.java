@@ -178,6 +178,18 @@ public class XdStorageObjectFieldInfo {
      *  hash in the weak registry; materializeBlobs fills the bytes. */
     private boolean blobLazy;
 
+    /** 86 VECTOR: the semantic-search dimensionality (0 = not a vector field).
+     *  The vector fields ride the blob routing; findNearest searches them. */
+    private int vectorDimensions;
+
+    public int getVectorDimensions() {
+        return vectorDimensions;
+    }
+
+    public void setVectorDimensions(final int vectorDimensions) {
+        this.vectorDimensions = vectorDimensions;
+    }
+
     public boolean isBlobLazy() {
         return blobLazy;
     }

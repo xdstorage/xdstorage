@@ -888,6 +888,11 @@ public class XdStorageBTreeTest {
 
             @Override public void shutdown() {}
             @Override public void checkpoint() {}
+            @Override
+            public <T> java.util.List<io.github.xdstorage.XdStorageVectorHit> findNearest(final Class<T> cl,
+                    final float[] query, final int k, final io.github.xdstorage.transaction.IXdStorageTransaction tx) {
+                return new java.util.ArrayList<>();
+            }
         };
 
         // Настраиваем дерево на поддержку дубликатов (multiple = true)

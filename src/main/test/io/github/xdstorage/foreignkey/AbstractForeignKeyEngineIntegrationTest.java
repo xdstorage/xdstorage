@@ -106,6 +106,19 @@ public abstract class AbstractForeignKeyEngineIntegrationTest {
                     }
 
                     @Override
+                    public <T> java.util.List<io.github.xdstorage.XdStorageVectorHit> findNearest(
+                            final Class<T> vectorClass, final float[] query, final int k) {
+                        return new java.util.ArrayList<>();
+                    }
+
+                    @Override
+                    public <T> java.util.List<io.github.xdstorage.XdStorageVectorHit> findNearest(
+                            final Class<T> vectorClass, final float[] query, final int k,
+                            final io.github.xdstorage.transaction.IXdStorageTransaction tx) {
+                        return new java.util.ArrayList<>();
+                    }
+
+                    @Override
                     public io.github.xdstorage.fts.XdStorageFullTextStatus fullTextStatus(Class<?> clazz) {
                         return null;   // 47 FTS: the mock storage — the status = unused here
                     }

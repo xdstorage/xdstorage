@@ -203,4 +203,16 @@ public class MockStorage implements IXdStorage {
     public void checkpoint() {
 
     }
+
+    @Override
+    public <T> java.util.List<io.github.xdstorage.XdStorageVectorHit> findNearest(final Class<T> cl,
+            final float[] query, final int k, final IXdStorageTransaction transaction) {
+        return new java.util.ArrayList<>();
+    }
+
+    /** 86 VECTOR: declared on IXdFileStorage (this mock implements IXdStorage only). */
+    public <T> java.util.List<io.github.xdstorage.XdStorageVectorHit> findNearest(final Class<T> cl,
+            final float[] query, final int k) {
+        return new java.util.ArrayList<>();
+    }
 }

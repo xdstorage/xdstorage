@@ -286,6 +286,14 @@ public final class XdMcp {
                             "char_offset?", "char_limit?"}));
             tools.add(tool("memory_recent", "the n newest documents (the id order), n = 1..50, the default 5",
                     new String[] {"n"}));
+            tools.add(tool("memory_search_semantic", "86 VECTOR: the documents by MEANING — the exact"
+                    + " cosine kNN over the embedded vectors. THE VECTOR COMES FROM YOUR MODEL: compute"
+                    + " the embedding of the query text with your provider (the engine never embeds),"
+                    + " pass it as the float array; the dimension must match the class's declared"
+                    + " dimensions exactly (the guard refuses otherwise). The answer = the hits ranked"
+                    + " by the similarity desc (1.0 = the identical direction) with the record cards —"
+                    + " read the whole document with memory_read {id|slug}",
+                    new String[] {"vector", "class?", "k?"}));
             tools.add(tool("memory_tasks", "the task graph: by status and/or train; no arguments"
                     + " = the OPEN working set",
                     new String[] {"status", "train"}));
@@ -606,6 +614,9 @@ public final class XdMcp {
                     answer = XdMemoryOps.recent(storage, folder, XdKbOps.DOCS,
                             Math.min(Math.max(intArgument(arguments, "n", 5), 1), 50));
                     break;
+                case "memory_search_semantic":
+                    answer = semanticSearch(storage, folder, arguments);
+                    break;
                 case "memory_tasks":
                     answer = XdMemoryOps.tasks(storage, folder,
                             arguments.get("status") == null ? null : String.valueOf(arguments.get("status")),
@@ -829,7 +840,35 @@ public final class XdMcp {
         }
 
         /** The integer argument with the default; a malformed value = the honest refusal. */
-        private static int intArgument(final Map<String, Object> arguments, final String name,
+        /** 86 VECTOR: the semantic search tool — the vector from the arguments (the
+     *  float array, the model's output), the class default DocumentEntry, k 1..100. */
+    private static Map<String, Object> semanticSearch(final IXdFileStorage storage, final String folder,
+                                                      final Map<String, Object> arguments) {
+        final Object rawVector = arguments.get("vector");
+        if (!(rawVector instanceof List)) {
+            final Map<String, Object> err = new java.util.LinkedHashMap<>();
+            err.put("error", "memory_search_semantic needs the 'vector' argument — the float array from"
+                    + " your embedding model (the engine never computes the embeddings)");
+            return err;
+        }
+        final List<?> raw = (List<?>) rawVector;
+        final float[] vector = new float[raw.size()];
+        for (int i = 0; i < raw.size(); i++) {
+            vector[i] = Float.parseFloat(String.valueOf(raw.get(i)));
+        }
+        final String className = arguments.get("class") == null ? "DocumentEntry"
+                : String.valueOf(arguments.get("class"));
+        final int k = intArgument(arguments, "k", 5);
+        try {
+            return XdAgentAccess.findNearest(storage, folder, className, vector, Math.min(Math.max(k, 1), 100));
+        } catch (final Exception failure) {
+            final Map<String, Object> err = new java.util.LinkedHashMap<>();
+            err.put("error", String.valueOf(failure.getMessage()));
+            return err;
+        }
+    }
+
+    private static int intArgument(final Map<String, Object> arguments, final String name,
                                        final int fallback) {
             final Object value = arguments.get(name);
             if (value == null) {

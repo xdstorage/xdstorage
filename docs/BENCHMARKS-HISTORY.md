@@ -9,6 +9,25 @@ the train's claims and as the method archive.
 
 ---
 
+## 2026-12-22: 86 VECTOR — the exact cosine kNN latency (v1, brute-force)
+
+The probe: the 256-dim vectors (float32 LE via the blob store), the warm
+queries, the exact scan through the blob files:
+
+| The vectors | The ms per query |
+|---|---|
+| 1 000 | **9.2** |
+| 10 000 | **64** |
+
+The linear scaling (10× the vectors ≈ 7× the time — the blob reads
+dominate, the cosine arithmetic is trivial). THE 1536-DIM MODELS: ~6×
+the dimension cost → ~400 ms per query at 10k vectors — the honest
+boundary where the v2 approximate-index round starts to matter. Our KB
+corpora (the hundreds-to-low-thousands records) sit deep in the
+comfortable zone.
+
+---
+
 ## 2026-12-22: 85 — the live load run against the fixed sidecar (78k records)
 
 The PR 299 load client (scripts/sidecar-load.py), the full profile: the
