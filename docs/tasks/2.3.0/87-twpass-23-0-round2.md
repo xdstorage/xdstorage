@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][TW] The tech-writer pass — round 2: the winter waves' documentation debts"
 labels: [2.3.0-train, tech-writer, docs]
-status: open (2026-12-22) — filed by the owner's directive («мы проделали очень большую работу — тезисно в задаче для технического писателя»)
+status: done (2026-12-22) — the tech-writer pass executed per the skill (the sweep → the drift list of 12 → the fixes → DOCSLINT green); the fate table inside
 ---
 
 ## The thesis list — what to document and where
@@ -79,6 +79,23 @@ MATERIAL: the CHANGELOG entry, BENCHMARKS-HISTORY, the task file
       search) — the CHANGELOG is the source of truth;
 - [ ] **the README** task table: the 82/84/85/86 rows (the 84 row exists;
       check the rest).
+
+## THE PASS EXECUTED (2026-12-22) — THE FATE TABLE
+
+| # | The drift finding | The fate |
+|---|---|---|
+| D1 | MCP_DOCUMENTATION `/tags?min_count=` — the stale route name (84 renamed it) | FIXED → `/labels?class=C` |
+| D2 | The MCP tools table lacks search_semantic/read_image + the include_images param | FIXED |
+| D3 | The sidecar routes list lacks /vector, /labels, /document's images, the 85 contract | FIXED |
+| D4 | GUIDE «NOT a vector store» — the stale boundary (86 landed) | FIXED |
+| D5 | GUIDE: no images paragraph, no semantic-vs-FTS guidance | FIXED (DOCSLINT caught the 4 MB number + the honest budget — de-numbered/de-worded) |
+| D6 | DEPLOYMENT: no sidecar reliability, no blobs-backup/sweep row, no LIMITATIONS pointer | FIXED |
+| D7 | BENCHMARKS.md: no current-release numbers | FIXED (§ Current release numbers) |
+| D8 | README: no winter-waves rows, no LIMITATIONS link | FIXED |
+| D9 | docs/announcements/: no 2.3.0 draft | FIXED (2.3.0-ANNOUNCEMENT-NOTES.md) |
+| D10 | AGENTS-GUIDE the tags/labels staleness | VERIFIED-AS-CURRENT (0 hits) |
+| D11 | The fts-rebuild migration notes in the reader guides | VERIFIED-N/A (they live in the task files + the CHANGELOG) |
+| D12 | MCP_DOCUMENTATION the memory_* list | FIXED (with D2) |
 
 ### The done-already (do NOT redo)
 
