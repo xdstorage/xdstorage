@@ -85,6 +85,21 @@ public final class XdKbOps {
                                                    final Integer paragraphLimit,
                                                    final Integer charOffset,
                                                    final Integer charLimit) throws Exception {
+        return readDocument(storage, folder, slug, id, paragraphFrom, paragraphLimit, charOffset, charLimit,
+                "metadata");
+    }
+
+    /** 88 IMAGES (the external user's feedback — «нефиг по папкам гулять»): the
+     *  paragraphs carry the image METADATA by default (the hash, the mime, the
+     *  size — the bytes stay behind), includeImages="data" inlines the data-URLs
+     *  (the caller's explicit choice — the base64 costs the context). */
+    public static Map<String, Object> readDocument(final IXdFileStorage storage, final String folder,
+                                                   final String slug, final Long id,
+                                                   final Integer paragraphFrom,
+                                                   final Integer paragraphLimit,
+                                                   final Integer charOffset,
+                                                   final Integer charLimit,
+                                                   final String includeImages) throws Exception {
         if (charOffset != null && paragraphFrom != null
                 || charOffset != null && paragraphLimit != null
                 || charLimit != null && paragraphFrom != null) {
@@ -169,7 +184,7 @@ public final class XdKbOps {
                 final int from = Math.max(0, Math.min(paragraphFrom == null ? 0 : paragraphFrom, total));
                 final int limit = paragraphLimit == null || paragraphLimit < 0
                         ? total - from : Math.min(paragraphLimit, total - from);
-                answer.put("record", deepMap(doc, tx, from, from + limit));
+                answer.put("record", deepMap(doc, tx, from, from + limit, includeImages, folder));
                 answer.put("paragraphsTotal", Integer.valueOf(total));
                 answer.put("paragraphsDelivered", Integer.valueOf(limit));
                 if (from + limit < total) {
@@ -178,7 +193,7 @@ public final class XdKbOps {
                             + " not delivered — the next window: paragraph_from=" + (from + limit));
                 }
             } else {
-                answer.put("record", deepMap(doc, tx, 0, total));
+                answer.put("record", deepMap(doc, tx, 0, total, includeImages, folder));
                 answer.put("paragraphsTotal", Integer.valueOf(total));
             }
             storage.rollbackTransaction(tx);
@@ -222,6 +237,62 @@ public final class XdKbOps {
         return out;
     }
 
+    /** 88 IMAGES: the single paragraph's image as the data-URL — the direct
+     *  fetch the external user asked for («storage_read_blob(paragraphId)»).
+     *  The cap 4 MB: the bigger blobs = the context budget killer; the refusal
+     *  names the size and the alternative (the record's metadata path). */
+    public static Map<String, Object> readImage(final IXdFileStorage storage, final String folder,
+                                                final Long paragraphId) throws Exception {
+        final Map<String, Object> answer = new LinkedHashMap<>();
+        if (paragraphId == null || paragraphId <= 0) {
+            answer.put("found", Boolean.FALSE);
+            answer.put("hint", "needs the paragraph id (the positive long) — take it from"
+                    + " memory_read's paragraphs[].id");
+            return answer;
+        }
+        final Class<?> pcl;
+        try {
+            pcl = XdAgentAccess.trustedClass(folder, "DocumentParagraphEntry");
+        } catch (final Exception undeclared) {
+            answer.put("found", Boolean.FALSE);
+            answer.put("hint", "DocumentParagraphEntry is not declared in this base");
+            return answer;
+        }
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        try {
+            final Object loaded = storage.load(pcl, paragraphId, tx);
+            if (!(loaded instanceof DocumentParagraphEntry)) {
+                answer.put("found", Boolean.FALSE);
+                answer.put("hint", "no paragraph with id " + paragraphId);
+                return answer;
+            }
+            final DocumentParagraphEntry p = (DocumentParagraphEntry) loaded;
+            if (p.getImage() == null || p.getImage().length == 0) {
+                answer.put("found", Boolean.FALSE);
+                answer.put("hint", "the paragraph " + paragraphId + " carries no image");
+                return answer;
+            }
+            if (p.getImage().length > 4 * 1024 * 1024) {
+                answer.put("found", Boolean.FALSE);
+                answer.put("hint", "the image is " + p.getImage().length + " bytes — over the 4 MB"
+                        + " data-URL cap; read it via the blob file (the hash rides the record)");
+                return answer;
+            }
+            final String mime = p.getImageMime() == null || p.getImageMime().isBlank()
+                    ? "application/octet-stream" : p.getImageMime();
+            answer.put("found", Boolean.TRUE);
+            answer.put("paragraphId", paragraphId);
+            answer.put("title", p.getTitle());
+            answer.put("mime", mime);
+            answer.put("bytes", p.getImage().length);
+            answer.put("dataUrl", "data:" + mime + ";base64,"
+                    + java.util.Base64.getEncoder().encodeToString(p.getImage()));
+            return answer;
+        } finally {
+            storage.rollbackTransaction(tx);
+        }
+    }
+
     /** 80 F4: the first-sentence summary — the first sentence (or the first 160
      *  chars, whichever shorter) + the ellipsis when the body continues. */
     static String summarize(final String body) {
@@ -238,10 +309,14 @@ public final class XdKbOps {
      *  lazy getter fires inside the caller's tx (the thread-bound contract). */
     private static Map<String, Object> deepMap(final DocumentEntry doc,
                                                final IXdStorageTransaction tx,
-                                               final int from, final int to) throws Exception {
+                                               final int from, final int to,
+                                               final String includeImages,
+                                               final String folder) throws Exception {
         final Map<String, Object> map = XdAgentAccess.recordMap(DocumentEntry.class, doc);
         final List<Map<String, Object>> paragraphs = new ArrayList<>();
         final List<DocumentParagraphEntry> all = doc.getParagraphs();
+        final io.github.xdstorage.blob.XdStorageBlobStore blobs =
+                io.github.xdstorage.blob.XdStorageBlobStore.forFolder(folder);
         for (int i = from; all != null && i < Math.min(to, all.size()); i++) {
             final DocumentParagraphEntry p = all.get(i);
             final Map<String, Object> pm = new LinkedHashMap<>();
@@ -250,6 +325,21 @@ public final class XdKbOps {
             pm.put("body", p.getBody());
             // 78: the per-paragraph size — the agent budgets the next window
             pm.put("bodyChars", p.getBody() == null ? 0 : p.getBody().length());
+            // 88 IMAGES: the paragraph's illustration surfaces as the METADATA
+            // (the hash + the mime + the size) or the inline data-URL — the bytes
+            // never ride uninvited (the agent's context budget)
+            if (p.getImage() != null && p.getImage().length > 0) {
+                final String mime = p.getImageMime() == null || p.getImageMime().isBlank()
+                        ? "application/octet-stream" : p.getImageMime();
+                pm.put("hasImage", Boolean.TRUE);
+                pm.put("imageMime", mime);
+                pm.put("imageHash", blobs.hashOf(p.getImage()));
+                pm.put("imageBytes", p.getImage().length);
+                if ("data".equals(includeImages)) {
+                    pm.put("imageUrl", "data:" + mime + ";base64,"
+                            + java.util.Base64.getEncoder().encodeToString(p.getImage()));
+                }
+            }
             paragraphs.add(pm);
         }
         map.put("paragraphs", paragraphs);

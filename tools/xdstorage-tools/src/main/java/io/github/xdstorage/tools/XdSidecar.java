@@ -453,7 +453,8 @@ public final class XdSidecar {
                             params.get("char_offset") == null ? null
                                     : Integer.valueOf(params.get("char_offset").trim()),
                             params.get("char_limit") == null ? null
-                                    : Integer.valueOf(params.get("char_limit").trim())));
+                                    : Integer.valueOf(params.get("char_limit").trim()),
+                            params.getOrDefault("include_images", "metadata")));
                 }
             } else if ("/doc-update".equals(path)) {
                 // 60-KBMCP: THE SEMANTIC UPDATE (memory_update's twin) — the append to

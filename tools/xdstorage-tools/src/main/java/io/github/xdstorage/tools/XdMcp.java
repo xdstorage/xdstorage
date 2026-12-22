@@ -281,9 +281,13 @@ public final class XdMcp {
                     + " char_offset/char_limit = the FLAT TEXT window over the concatenated"
                     + " bodies (for the legacy one-paragraph blobs) — both carry the honest"
                     + " truncated marker naming the next offset; the omitted args = the whole"
-                    + " document. One window at a time. The miss = the honest hint",
+                    + " document. One window at a time. The miss = the honest hint."
+                    + " IMAGES: the paragraphs with illustrations answer hasImage/imageMime/"
+                    + " imageHash/imageBytes by default (88 IMAGES — no bytes uninvited);"
+                    + " include_images=data inlines the data-URLs; the single fetch ="
+                    + " memory_read_image {paragraph_id}",
                     new String[] {"slug", "id", "paragraph_from?", "paragraph_limit?",
-                            "char_offset?", "char_limit?"}));
+                            "char_offset?", "char_limit?", "include_images?"}));
             tools.add(tool("memory_recent", "the n newest documents (the id order), n = 1..50, the default 5",
                     new String[] {"n"}));
             tools.add(tool("memory_search_semantic", "86 VECTOR: the documents by MEANING — the exact"
@@ -608,11 +612,18 @@ public final class XdMcp {
                             arguments.get("char_offset") == null ? null
                                     : Integer.valueOf(intArgument(arguments, "char_offset", 0)),
                             arguments.get("char_limit") == null ? null
-                                    : Integer.valueOf(intArgument(arguments, "char_limit", -1)));
+                                    : Integer.valueOf(intArgument(arguments, "char_limit", -1)),
+                            arguments.get("include_images") == null ? "metadata"
+                                    : String.valueOf(arguments.get("include_images")));
                     break;
                 case "memory_recent":
                     answer = XdMemoryOps.recent(storage, folder, XdKbOps.DOCS,
                             Math.min(Math.max(intArgument(arguments, "n", 5), 1), 50));
+                    break;
+                case "memory_read_image":
+                    answer = XdKbOps.readImage(storage, folder,
+                            arguments.get("paragraph_id") == null ? null
+                                    : Long.valueOf(intArgument(arguments, "paragraph_id", 0)));
                     break;
                 case "memory_search_semantic":
                     answer = semanticSearch(storage, folder, arguments);
