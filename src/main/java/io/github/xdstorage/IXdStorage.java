@@ -286,9 +286,11 @@ public interface IXdStorage {
      * @param <T> the entity class
      * @param cl the entity class
      * @param id the id to load by
-     * @return the loaded object
-     * @throws XdStorageException           when no transaction is bound to the thread, or
-     *                                      no object with this id exists in the snapshot
+     * @return the loaded object, or {@code null} when no object with this id exists
+     *         in the snapshot (SIDELOAD review 299: the javadoc used to promise a
+     *         throw on the miss; the implementation has always answered null — the
+     *         contract line is corrected to match, the tools' readById relies on it)
+     * @throws XdStorageException           when no transaction is bound to the thread
      * @throws XdStorageException on a storage-level I/O failure
      */
     <T> T load(Class<T> cl, Object id) throws XdStorageException;
@@ -300,9 +302,10 @@ public interface IXdStorage {
      * @param cl          the entity class
      * @param id          the id to load by
      * @param transaction the transaction to read in (must be alive)
-     * @return the loaded object
-     * @throws XdStorageException           when the transaction is not alive, or no object
-     *                                      with this id exists in the snapshot
+     * @return the loaded object, or {@code null} when no object with this id exists
+     *         in the snapshot (SIDELOAD review 299: the contract line corrected to
+     *         match the implementation — the B-tree/dao read answers null on the miss)
+     * @throws XdStorageException           when the transaction is not alive
      * @throws XdStorageException on a storage-level I/O failure
      */
     @SuppressWarnings("unchecked")
