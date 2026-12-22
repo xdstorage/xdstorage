@@ -9,6 +9,24 @@ the train's claims and as the method archive.
 
 ---
 
+## 2026-12-22: 74-L2 — the delta segment flattens the FTS write cost
+
+The probe: 400 documents × ~200-word bodies, the fold threshold 100, the
+chunk times per 100 records (the JIT-fair second run on a fresh base):
+
+| The chunk | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| 100-record batch | 290 ms | 292 ms | 362 ms | 420 ms |
+
+**The growth = ×1.45 over 400 records** — flat against the pre-L2 linear
+catalogue rewrite (the external load test measured the linear world: 16→165
+ms per save at 78k records, 58→6 ops/s). The mild residual growth = the
+B-tree id index and the data folder, not the FTS catalogue. ~3–4 ms per
+record through the folds. The write now lands in the kilobyte delta; the
+base catalogue rewrites once per fold (100 records at this setting).
+
+---
+
 ## 2026-12-22: 82 BLOB — the blob mode vs base64-in-YAML (the first numbers)
 
 The probe: 50 records × 200KB binary, one batch transaction, the cold

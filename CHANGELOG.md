@@ -14,6 +14,20 @@
 
 ### Added
 
+- **The FTS delta segment (2.3.0/74-L2, the write-amplification cure)**: the
+  per-record FTS write now lands in a small DELTA segment (kilobytes) instead
+  of rewriting the whole term catalogue (31.6 MB at 78k records — the
+  external load test measured 16→165 ms per save, 58→6 ops/s). The search
+  reads the merged view `(base − tombstones) ∪ delta`; the retraction of the
+  base postings = the tombstones applied once at the FOLD (every 500 records
+  by default) — one big write amortized over many records. The folds are
+  crash-safe both ways (the collector dedups the torn fold's duplicates).
+  `fts-rebuild` after the upgrade is NOT required. The measured write cost:
+  flat ×1.45 over 400 records (the linear world was ×10 at scale). The
+  exited-class strip now persists through the nearest write operation (a
+  read transaction never commits — the old defer-to-next-save never fired
+  under the delta regime).
+
 - **The paragraph image field (the KB model, the real-base proof)**:
   `DocumentParagraphEntry` gains `@XdStorageBlob byte[] image` + `imageMime` —
   one illustration per paragraph. THE REAL-BASE TEST (the apocalipsis KB):

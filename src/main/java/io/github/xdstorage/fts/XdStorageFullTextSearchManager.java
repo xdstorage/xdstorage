@@ -34,6 +34,21 @@ public class XdStorageFullTextSearchManager {
 
     private final IXdFileStorage storage;
 
+    /** 74 FTSCALE L2: the write-hot delta segment (see XdStorageStringTermsDelta). */
+    private final AtomicReference<io.github.xdstorage.fts.index.XdStorageStringTermsDelta> deltaReference =
+            new AtomicReference<>();
+
+    /** 74 FTSCALE L2: the fold trigger — the distinct documents in the delta before
+     *  it merges into the base (one big write amortized over many records).
+     *  Package-visible so the pin can tighten it. */
+    static int DELTA_FOLD_DOCUMENTS = 500;
+
+    /** 74 L2: the open-time strip cleaned something but could not persist (the
+     *  strip runs in whatever context touched the catalogue first — often a read
+     *  transaction, and a read tx never commits). The nearest WRITE operation
+     *  flushes both catalogues inside its write transaction. */
+    private boolean pendingStripPersist;
+
     private final AtomicReference<XdStorageStringTermsCatalogue> catalogueReference =
             new AtomicReference<>();
 
@@ -156,14 +171,16 @@ public class XdStorageFullTextSearchManager {
             throws XdStorageException {
         final XdStorageFullTextAnalyzer analyzer = XdStorageFullTextAnalyzer.getInstance();
         final XdStorageStringTermsCatalogue catalogue = peekCatalogue();
+        final io.github.xdstorage.fts.index.XdStorageStringTermsDelta searchDelta = peekDelta();
 
         final XdStorageStringTermsHit.Builder hitsBuilder = XdStorageStringTermsHit.builder();
         final Map<String, Boolean> stemFuzzy = new java.util.LinkedHashMap<>();   // the stem → the fuzzy match?
-        if (catalogue != null) {
+        if (catalogue != null || searchDelta != null) {
             // the matched forms per stem — the card material (v3)
             final Map<String, java.util.Set<String>> matchedForms = new java.util.LinkedHashMap<>();
             for (final String stem : analyzer.analyze(searchText)) {
-                XdStorageStringTermsLeaf leaf = catalogue.getRoot(stem);
+                // 74 L2: the merged view — (base − tombstones) ∪ delta
+                XdStorageStringTermsLeaf leaf = leafView(stem, catalogue, searchDelta);
                 // 67 FTYSPOSTEM: THE TYPO MATCH = THE EXACT ROOT + ALL THE WITHIN-TIER
                 // ROOTS (the union of their documents). The phase-2 original ran the
                 // Damerau scan ONLY on the exact miss and took the FIRST hit in the
@@ -188,9 +205,21 @@ public class XdStorageFullTextSearchManager {
                             matchedRoots.add(key);
                         }
                     }
+                    // 74 L2: the delta's own roots join the fuzzy pool — the fresh
+                    // writes live in the delta, the base's BK-tree does not know them
+                    // yet (the fold introduces them). The delta is small (the fold
+                    // threshold), the O(delta-roots) scan = ms-level.
+                    if (searchDelta != null) {
+                        for (final String key : searchDelta.getRoots().keySet()) {
+                            if (!matchedRoots.contains(key)
+                                    && XdStorageFullTextAnalyzer.damerauLevenshtein(key, stem) <= tier) {
+                                matchedRoots.add(key);
+                            }
+                        }
+                    }
                 }
                 for (final String key : matchedRoots) {
-                    final XdStorageStringTermsLeaf rootLeaf = catalogue.getRoot(key);
+                    final XdStorageStringTermsLeaf rootLeaf = leafView(key, catalogue, searchDelta);
                     if (rootLeaf == null) {
                         continue;
                     }
@@ -238,7 +267,7 @@ public class XdStorageFullTextSearchManager {
             final List<XdStorageStringTermsHit> hits = hitsBuilder.build();
             for (final XdStorageStringTermsHit hit : hits) {
                 enrichCard(hit, hit.getObject(), matchedForms);
-                enrichPhase2(hit, catalogue, matchedForms);
+                enrichPhase2(hit, catalogue, searchDelta, matchedForms);
                 // 74 FTSCALE L1: the honest partial-index marker — the document's
                 // FTS field carries a maxChars limit and the FULL text exceeded it
                 try {
@@ -335,13 +364,14 @@ public class XdStorageFullTextSearchManager {
      *  catalogue (the leaf postings sizes; the union-walk for N). */
     private void enrichPhase2(final XdStorageStringTermsHit hit,
             final XdStorageStringTermsCatalogue catalogue,
+            final io.github.xdstorage.fts.index.XdStorageStringTermsDelta delta,
             final Map<String, java.util.Set<String>> matchedForms) {
         // N = the distinct documents across the matched roots' leaves (the honest
         // local corpus = the union of the matched stems' postings)
         final java.util.Set<String> corpus = new java.util.HashSet<>();
         double score = 0;
         for (final String stem : matchedForms.keySet()) {
-            final XdStorageStringTermsLeaf leaf = catalogue.getRoot(stem);
+            final XdStorageStringTermsLeaf leaf = leafView(stem, catalogue, delta);
             if (leaf == null) {
                 continue;
             }
@@ -352,7 +382,7 @@ public class XdStorageFullTextSearchManager {
         final int n = Math.max(1, corpus.size());
         final double k1 = 1.2;
         for (final String stem : matchedForms.keySet()) {
-            final XdStorageStringTermsLeaf leaf = catalogue.getRoot(stem);
+            final XdStorageStringTermsLeaf leaf = leafView(stem, catalogue, delta);
             if (leaf == null) {
                 continue;
             }
@@ -578,6 +608,7 @@ public class XdStorageFullTextSearchManager {
         final String entityFqcn = XdStorageObjectUtils.getEntityClass(object.getClass()).getName();
 
         final XdStorageStringTermsCatalogue catalogue = getOrCreateTermsCatalogue();
+        final io.github.xdstorage.fts.index.XdStorageStringTermsDelta delta = getOrCreateDelta();
         final XdStorageFullTextAnalyzer analyzer = XdStorageFullTextAnalyzer.getInstance();
 
         boolean mutated = false;
@@ -587,18 +618,74 @@ public class XdStorageFullTextSearchManager {
             for (final String text : textsOf(field.get(object))) {
                 // 74 FTSCALE L1: the indexed-prefix limit (0 = the unlimited)
                 final String limited = limitText(text, maxChars);
-                // v2.1: the in-memory batch mutation; ONE catalogue persist per record
+                // 74 L2: the postings land in the DELTA — the small write; the base
+                // catalogue is touched only by the fold
                 for (final Map.Entry<String, java.util.Set<String>> root
                         : analyzer.analyzeByRoot(limited).entrySet()) {
-                    final XdStorageStringTermsLeaf leaf = catalogue.getOrCreateRoot(root.getKey());
+                    final XdStorageStringTermsLeaf leaf = delta.getOrCreateRoot(root.getKey());
                     leaf.addDocument(objectId, entityFqcn, root.getValue());
                     mutated = true;
                 }
             }
         }
         if (mutated) {
-            storage.update(catalogue);   // the single document write (the leaves inside)
+            flushPendingStrip(catalogue, delta);
+            delta.setDocumentCount(delta.getDocumentCount() + 1);
+            storage.update(delta);   // the small delta write (the base untouched)
+            maybeFold(delta);
         }
+    }
+
+    /** 74 FTSCALE L2: the fold — the delta merged into the base once the delta's
+     *  document count crosses the threshold. THE ORDER IS CRASH-SAFE BOTH WAYS:
+     *  the base write lands FIRST, the delta clear SECOND — a crash between them
+     *  leaves the document in both sides and the search's collector dedups by
+     *  the composite key (the next fold heals); a crash before it leaves
+     *  everything in the delta. */
+    private void maybeFold(final io.github.xdstorage.fts.index.XdStorageStringTermsDelta delta)
+            throws XdStorageException {
+        if (delta.getDocumentCount() < DELTA_FOLD_DOCUMENTS) {
+            return;
+        }
+        final long t0 = System.currentTimeMillis();
+        final XdStorageStringTermsCatalogue catalogue = getOrCreateTermsCatalogue();
+        // 1. the tombstones applied to the base (the retracted postings dropped)
+        int retractedApplied = 0;
+        for (final Map.Entry<String, java.util.Set<String>> e : delta.getRetracted().entrySet()) {
+            final XdStorageStringTermsLeaf baseLeaf = catalogue.getRoot(e.getKey());
+            if (baseLeaf == null) {
+                continue;   // the base never had this root — the tombstone is dead
+            }
+            for (final String key : e.getValue()) {
+                final int hash = key.indexOf('#');
+                if (hash <= 0) {
+                    continue;
+                }
+                if (baseLeaf.removeDocument(key.substring(0, hash), key.substring(hash + 1))) {
+                    retractedApplied++;
+                }
+            }
+        }
+        // 2. the postings merged into the base (the direct map merge — exact)
+        int mergedPostings = 0;
+        for (final XdStorageStringTermsLeaf leaf : delta.getRoots().values()) {
+            final XdStorageStringTermsLeaf baseLeaf = catalogue.getOrCreateRoot(leaf.getId());
+            baseLeaf.getWords().addAll(leaf.getWords());
+            for (final Map.Entry<String, String> posting : leaf.getDocuments().entrySet()) {
+                if (baseLeaf.getDocuments().put(posting.getKey(), posting.getValue()) == null) {
+                    mergedPostings++;
+                }
+            }
+        }
+        // 3. the ONE big base write, then the delta cleared
+        storage.update(catalogue);
+        delta.getRoots().clear();
+        delta.getRetracted().clear();
+        delta.setDocumentCount(0);
+        storage.update(delta);
+        log.info("74-L2 fold: " + mergedPostings + " postings merged, " + retractedApplied
+                + " tombstones applied, " + delta.getDocumentCount() + " docs since — "
+                + (System.currentTimeMillis() - t0) + " ms");
     }
 
     /** 74 FTSCALE L1: the indexed-prefix limit — the first maxChars chars, cut
@@ -632,9 +719,14 @@ public class XdStorageFullTextSearchManager {
         final String entityFqcn = XdStorageObjectUtils.getEntityClass(newObject.getClass()).getName();
         final XdStorageFullTextAnalyzer analyzer = XdStorageFullTextAnalyzer.getInstance();
         final XdStorageStringTermsCatalogue catalogue = peekCatalogue();
-        if (catalogue == null) {
+        final io.github.xdstorage.fts.index.XdStorageStringTermsDelta existingDelta = peekDelta();
+        if (catalogue == null && existingDelta == null) {
             return;
         }
+        // 74 L2: the retraction and the additions both land in the DELTA — the
+        // base catalogue is never mutated per record (the tombstones exclude the
+        // base postings until the fold applies them)
+        final io.github.xdstorage.fts.index.XdStorageStringTermsDelta delta = getOrCreateDelta();
         boolean mutated = false;
         // the old roots out (the walk-only retraction) — the SAME prefix limit as
         // the embed computed (74 L1: the symmetric root sets)
@@ -644,12 +736,13 @@ public class XdStorageFullTextSearchManager {
                 for (final String text : textsOf(field.get(oldObject))) {
                     final String limited = limitText(text, maxChars);
                     for (final String stem : analyzer.analyze(limited)) {
-                        final XdStorageStringTermsLeaf leaf = catalogue.getRoot(stem);
-                        // 73 SEARCHFIX: the composite-key retraction (+ the legacy
-                        // bare-key fallback inside)
-                        if (leaf != null && leaf.removeDocument(entityFqcn, objectId)) {
+                        // the delta's own posting retracts directly (the delta = the truth)
+                        if (delta.removeDocument(stem, entityFqcn, objectId)) {
                             mutated = true;
                         }
+                        // 74 L2: the base-side posting = the tombstone until the fold
+                        delta.retract(stem, XdStorageStringTermsLeaf.postingKey(entityFqcn, objectId));
+                        mutated = true;
                     }
                 }
             }
@@ -661,14 +754,16 @@ public class XdStorageFullTextSearchManager {
                 final String limited = limitText(text, maxChars);
                 for (final Map.Entry<String, java.util.Set<String>> root
                         : analyzer.analyzeByRoot(limited).entrySet()) {
-                    final XdStorageStringTermsLeaf leaf = catalogue.getOrCreateRoot(root.getKey());
+                    final XdStorageStringTermsLeaf leaf = delta.getOrCreateRoot(root.getKey());
                     leaf.addDocument(objectId, entityFqcn, root.getValue());
                     mutated = true;
                 }
             }
         }
         if (mutated) {
-            storage.update(catalogue);   // the single persist
+            flushPendingStrip(catalogue, delta);
+            storage.update(delta);   // the small delta write
+            maybeFold(delta);
         }
     }
 
@@ -683,9 +778,11 @@ public class XdStorageFullTextSearchManager {
         final String entityFqcn = XdStorageObjectUtils.getEntityClass(object.getClass()).getName();
 
         final XdStorageStringTermsCatalogue catalogue = peekCatalogue();
-        if (catalogue == null) {
+        final io.github.xdstorage.fts.index.XdStorageStringTermsDelta existingDelta = peekDelta();
+        if (catalogue == null && existingDelta == null) {
             return;   // nothing indexed — nothing to retract
         }
+        final io.github.xdstorage.fts.index.XdStorageStringTermsDelta delta = getOrCreateDelta();
 
         final XdStorageFullTextAnalyzer analyzer = XdStorageFullTextAnalyzer.getInstance();
         boolean mutated = false;
@@ -695,17 +792,20 @@ public class XdStorageFullTextSearchManager {
                 // the walk-only removal by the roots: nothing is created here
                 // (74 L1: the same prefix limit as the embed — the symmetric roots)
                 for (final String stem : analyzer.analyze(limitText(text, maxChars))) {
-                    final XdStorageStringTermsLeaf leaf = catalogue.getRoot(stem);
-                    // 73 SEARCHFIX: the composite-key retraction (+ the legacy
-                    // bare-key fallback inside)
-                    if (leaf != null && leaf.removeDocument(entityFqcn, objectId)) {
+                    // 74 L2: the delta's own posting retracts directly, the base's
+                    // through the tombstone
+                    if (delta.removeDocument(stem, entityFqcn, objectId)) {
                         mutated = true;
                     }
+                    delta.retract(stem, XdStorageStringTermsLeaf.postingKey(entityFqcn, objectId));
+                    mutated = true;
                 }
             }
         }
         if (mutated) {
-            storage.update(catalogue);   // the single document write
+            flushPendingStrip(catalogue, delta);
+            storage.update(delta);   // the small delta write
+            maybeFold(delta);
         }
     }
 
@@ -762,11 +862,13 @@ public class XdStorageFullTextSearchManager {
      *  next catalogue save persists the stripped state. The UNRESOLVABLE class
      *  name is kept (the narrow-classpath mount may index it elsewhere — the
      *  tolerant reader governs at the query time, fts-rebuild heals those). */
-    private void stripExitedPostings(final XdStorageStringTermsCatalogue catalogue) {
+    private void stripExitedPostings(final XdStorageStringTermsCatalogue catalogue)
+            throws XdStorageException {
         final java.util.Set<String> names = new java.util.HashSet<>();
         for (final XdStorageStringTermsLeaf leaf : catalogue.getRoots().values()) {
             names.addAll(leaf.getDocuments().values());
         }
+        boolean anyStripped = false;
         for (final String fqcn : names) {
             final boolean exited;
             try {
@@ -792,7 +894,34 @@ public class XdStorageFullTextSearchManager {
                 log.warn("FTS hygiene: stripped " + stripped + " stale postings of " + fqcn
                         + " — the class resolves but carries no @XdStorageFullTextSearchField"
                         + " fields (the searchable text moved to the owner/mirror class)");
+                anyStripped = true;
             }
+        }
+        // 74 L2: the strip DEFERS its persist to the nearest write operation —
+        // the strip runs in whatever context touched the catalogue first (often a
+        // read transaction, and a read tx never commits; an update here would be
+        // silently lost). Under the delta regime the per-record writes never touch
+        // the base, so the old defer-to-next-save never fired either — the flag +
+        // the write-path flush is the honest middle.
+        if (anyStripped) {
+            pendingStripPersist = true;
+        }
+    }
+
+    /** 74 L2: the write-path flush of the deferred strip — called from the write
+     *  operations whose transaction is a WRITE transaction (the persist commits). */
+    private void flushPendingStrip(final XdStorageStringTermsCatalogue catalogue,
+            final io.github.xdstorage.fts.index.XdStorageStringTermsDelta delta)
+            throws XdStorageException {
+        if (!pendingStripPersist) {
+            return;
+        }
+        pendingStripPersist = false;
+        if (catalogue != null) {
+            storage.update(catalogue);   // the stripped graph persists (the write tx)
+        }
+        if (delta != null) {
+            storage.update(delta);       // the stripped delta persists
         }
     }
 
@@ -816,9 +945,54 @@ public class XdStorageFullTextSearchManager {
                 stripExitedPostings(catalogue);
                 catalogueReference.set(catalogue);
             }
+            // 74 L2: the delta gets the same open-time hygiene (its tombstones of
+            // the exited classes are dead weight; its postings the same walk).
+            // peekDelta() FORCES the load — the reference may still be empty here.
+            final io.github.xdstorage.fts.index.XdStorageStringTermsDelta openDelta = peekDelta();
+            if (openDelta != null) {
+                stripDeltaExitedPostings(openDelta);
+            }
             return catalogue;
         } finally {
             lock.unlock();
+        }
+    }
+
+    /** 74 L2: the open-time hygiene for the delta — the exited-class postings
+     *  and their tombstones dropped (the small document: persist immediately). */
+    private void stripDeltaExitedPostings(final io.github.xdstorage.fts.index.XdStorageStringTermsDelta delta)
+            throws XdStorageException {
+        final java.util.Set<String> names = new java.util.HashSet<>();
+        for (final XdStorageStringTermsLeaf leaf : delta.getRoots().values()) {
+            names.addAll(leaf.getDocuments().values());
+        }
+        boolean mutated = false;
+        for (final String fqcn : names) {
+            try {
+                final Class<?> cl = Class.forName(fqcn);
+                if (!XdStorageObjectUtils.getClassInfo(cl).getFtsFields().isEmpty()) {
+                    continue;
+                }
+            } catch (final Throwable unresolvedOrForeign) {
+                continue;   // keep — the tolerant reader governs at the query time
+            }
+            int removed = 0;
+            for (final XdStorageStringTermsLeaf leaf : delta.getRoots().values()) {
+                final int before = leaf.getDocuments().size();
+                leaf.getDocuments().entrySet().removeIf(p -> fqcn.equals(p.getValue()));
+                removed += before - leaf.getDocuments().size();
+            }
+            final int tombs = delta.stripRetractedOf(fqcn);
+            if (removed > 0 || tombs > 0) {
+                mutated = true;
+                log.warn("74-L2 hygiene: the delta stripped " + (removed + tombs)
+                        + " stale postings/tombstones of " + fqcn);
+            }
+        }
+        if (mutated) {
+            // the delta's strip defers to the write-path flush as well — the same
+            // read-tx-context constraint (a read tx never commits)
+            pendingStripPersist = true;
         }
     }
 
@@ -840,6 +1014,88 @@ public class XdStorageFullTextSearchManager {
         } finally {
             lock.unlock();
         }
+    }
+
+    /** 74 L2: the read-only delta access (the live reference or the load-at-open;
+     *  the absent delta = null — the pre-L2 bases never wrote one). */
+    private io.github.xdstorage.fts.index.XdStorageStringTermsDelta peekDelta() throws XdStorageException {
+        io.github.xdstorage.fts.index.XdStorageStringTermsDelta delta = deltaReference.get();
+        if (delta != null) {
+            return delta;
+        }
+        lock.lock();
+        try {
+            delta = deltaReference.get();
+            if (delta != null) {
+                return delta;
+            }
+            delta = storage.load(io.github.xdstorage.fts.index.XdStorageStringTermsDelta.class,
+                    io.github.xdstorage.fts.index.XdStorageStringTermsDelta.FTS_DELTA_ID);
+            if (delta != null) {
+                deltaReference.set(delta);
+            }
+            return delta;
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /** 74 L2: the delta for the writes — creates (and persists) when absent. */
+    private io.github.xdstorage.fts.index.XdStorageStringTermsDelta getOrCreateDelta()
+            throws XdStorageException {
+        final io.github.xdstorage.fts.index.XdStorageStringTermsDelta existing = peekDelta();
+        if (existing != null) {
+            return existing;
+        }
+        lock.lock();
+        try {
+            if (deltaReference.get() == null) {
+                final io.github.xdstorage.fts.index.XdStorageStringTermsDelta fresh =
+                        new io.github.xdstorage.fts.index.XdStorageStringTermsDelta();
+                fresh.setId(io.github.xdstorage.fts.index.XdStorageStringTermsDelta.FTS_DELTA_ID);
+                if (deltaReference.compareAndSet(null, fresh)) {
+                    storage.save(fresh);
+                }
+            }
+            return deltaReference.get();
+        } finally {
+            lock.unlock();
+        }
+    }
+
+    /** 74 L2: THE MERGED ROOT VIEW — {@code (base − tombstones) ∪ delta}, or null
+     *  when neither side has the stem. The search and the BM25 read through this:
+     *  the per-record writes never touch the base, the view stitches the truth
+     *  together at the query time. The tombstoned base postings are skipped; the
+     *  delta's postings win (they are the fresher truth for the same document). */
+    private XdStorageStringTermsLeaf leafView(final String stem,
+            final XdStorageStringTermsCatalogue catalogue,
+            final io.github.xdstorage.fts.index.XdStorageStringTermsDelta delta) {
+        final XdStorageStringTermsLeaf baseLeaf = catalogue == null ? null : catalogue.getRoot(stem);
+        final XdStorageStringTermsLeaf deltaLeaf = delta == null ? null : delta.getRoot(stem);
+        final java.util.Set<String> tombstones =
+                delta == null ? null : delta.getRetracted().get(stem);
+        if (baseLeaf == null && deltaLeaf == null) {
+            return null;
+        }
+        boolean needsStitch = deltaLeaf != null || (tombstones != null && !tombstones.isEmpty());
+        if (!needsStitch) {
+            return baseLeaf;   // the pure-base root: the hot path, no copy
+        }
+        final XdStorageStringTermsLeaf merged = new XdStorageStringTermsLeaf(stem);
+        if (baseLeaf != null) {
+            merged.getWords().addAll(baseLeaf.getWords());
+            for (final Map.Entry<String, String> posting : baseLeaf.getDocuments().entrySet()) {
+                if (tombstones == null || !tombstones.contains(posting.getKey())) {
+                    merged.getDocuments().put(posting.getKey(), posting.getValue());
+                }
+            }
+        }
+        if (deltaLeaf != null) {
+            merged.getWords().addAll(deltaLeaf.getWords());
+            merged.getDocuments().putAll(deltaLeaf.getDocuments());
+        }
+        return merged;
     }
 
     /** 47 FTS (the design §2): the class's FTS state — the fields from the class
@@ -897,6 +1153,25 @@ public class XdStorageFullTextSearchManager {
                     ids.add(posting.getKey());
                 }
             }
+        }
+        // 74 L2: the delta's postings count too (the tombstoned base keys excluded)
+        try {
+            final io.github.xdstorage.fts.index.XdStorageStringTermsDelta delta = peekDelta();
+            if (delta != null) {
+                final java.util.Set<String> tombstoned = new java.util.HashSet<>();
+                for (final java.util.Set<String> keys : delta.getRetracted().values()) {
+                    tombstoned.addAll(keys);
+                }
+                for (final XdStorageStringTermsLeaf leaf : delta.getRoots().values()) {
+                    for (final Map.Entry<String, String> posting : leaf.getDocuments().entrySet()) {
+                        if (fqcn.equals(posting.getValue()) && !tombstoned.contains(posting.getKey())) {
+                            ids.add(posting.getKey());
+                        }
+                    }
+                }
+            }
+        } catch (final XdStorageException ignore) {
+            // the status probe stays side-effect-free on the delta read failure
         }
         return ids.size();
     }

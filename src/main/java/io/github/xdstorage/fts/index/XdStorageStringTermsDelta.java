@@ -1,0 +1,126 @@
+package io.github.xdstorage.fts.index;
+
+import io.github.xdstorage.XdStoragePolicy;
+import io.github.xdstorage.annotations.XdStorageMachineObject;
+import io.github.xdstorage.annotations.XdStorageObjectId;
+import io.github.xdstorage.annotations.XdStorageObjectPolicy;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+/**
+ * 74 FTSCALE L2: THE DELTA SEGMENT — the write-hot companion of
+ * {@link XdStorageStringTermsCatalogue}. The per-record FTS writes land HERE
+ * (the small document, kilobytes) instead of rewriting the whole base
+ * catalogue (megabytes — the write amplification the external load test
+ * measured: 16→165 ms per save at 78k records, the 31.6 MB catalogue cloned
+ * per write). The search reads BOTH: {@code (base − tombstones) ∪ delta}.
+ *
+ * <p>THE TOMBSTONES: a retraction cannot mutate the base catalogue (that
+ * would restore the amplification) — the delta remembers
+ * {@code root → the struck composite posting keys} and the search filters
+ * the base postings through it. The tombstones apply to the base once, at
+ * the FOLD (the manager merges the delta into the base past the document
+ * threshold — one big write amortized over many records).</p>
+ *
+ * <p>The machine object: never exposed through the describe/data surfaces;
+ * the crash-safety: the fold applies the base write FIRST, the delta clear
+ * SECOND — a crash between them leaves the document in both sides and the
+ * search's collector dedups by the composite key (the next fold heals the
+ * persisted state); a crash before it leaves everything in the delta.</p>
+ */
+@XdStorageMachineObject
+@XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsSingleObject)
+public class XdStorageStringTermsDelta {
+
+    /** The deterministic id — the load-at-open key (the base catalogue's twin). */
+    public static final String FTS_DELTA_ID = "fts-fulltext-catalogue-delta";
+
+    @XdStorageObjectId
+    private String id;
+
+    /** The write-hot postings: the stem → the leaf (the same shape as the base's roots). */
+    private Map<String, XdStorageStringTermsLeaf> roots = new ConcurrentHashMap<>();
+
+    /** The base-side retractions: the stem → the composite posting keys
+     *  ({@code fqcn#id}) the search must skip in the BASE leaves. */
+    private Map<String, Set<String>> retracted = new ConcurrentHashMap<>();
+
+    /** The distinct documents embedded into the delta since the last fold —
+     *  the manager's fold trigger. */
+    private int documentCount;
+
+    public String getId() {
+        return id;
+    }
+
+    public void setId(String id) {
+        this.id = id;
+    }
+
+    public Map<String, XdStorageStringTermsLeaf> getRoots() {
+        return roots;
+    }
+
+    public void setRoots(Map<String, XdStorageStringTermsLeaf> roots) {
+        this.roots = roots;
+    }
+
+    public Map<String, Set<String>> getRetracted() {
+        return retracted;
+    }
+
+    public void setRetracted(Map<String, Set<String>> retracted) {
+        this.retracted = retracted;
+    }
+
+    public int getDocumentCount() {
+        return documentCount;
+    }
+
+    public void setDocumentCount(int documentCount) {
+        this.documentCount = documentCount;
+    }
+
+    /** The read-only root lookup. */
+    public XdStorageStringTermsLeaf getRoot(String stem) {
+        return roots.get(stem);
+    }
+
+    /** The write-side root lookup — creates the leaf when absent. */
+    public XdStorageStringTermsLeaf getOrCreateRoot(String stem) {
+        roots.putIfAbsent(stem, new XdStorageStringTermsLeaf(stem));
+        return roots.get(stem);
+    }
+
+    /** Records the base-side retraction: the (root, posting key) the search
+     *  must skip in the base catalogue until the fold applies it. */
+    public void retract(String stem, String compositePostingKey) {
+        retracted.computeIfAbsent(stem, k -> ConcurrentHashMap.newKeySet())
+                .add(compositePostingKey);
+    }
+
+    /** Drops one posting from the delta's own leaf (the update's direct
+     *  retraction — the delta is the truth for its own postings). */
+    public boolean removeDocument(String stem, String entityFqcn, Object objectId) {
+        final XdStorageStringTermsLeaf leaf = roots.get(stem);
+        return leaf != null && leaf.removeDocument(entityFqcn, objectId);
+    }
+
+    /** Drops the tombstoned keys naming the exited class (the open-time
+     *  hygiene walk — the tombstones of a dead class are dead too). */
+    public int stripRetractedOf(String fqcn) {
+        int stripped = 0;
+        for (final Set<String> keys : retracted.values()) {
+            final java.util.Iterator<String> it = keys.iterator();
+            while (it.hasNext()) {
+                if (it.next().startsWith(fqcn + "#")) {
+                    it.remove();
+                    stripped++;
+                }
+            }
+        }
+        return stripped;
+    }
+}

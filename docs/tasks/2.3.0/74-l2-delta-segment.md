@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][DELTA] The delta segment — the FTS catalogue write path scaled to O(delta) per record"
 labels: [2.3.0-train, engine, fts, performance, design]
-status: open (2026-12-21) — split from 74 (the L2 design round; the L0+L1 mitigations landed)
+status: done (2026-12-22) — the delta segment landed (the design approved by the owner; the pins 3/0; the benchmark flat ×1.45 vs the linear ×10; fts-rebuild NOT required)
 ---
 
 ## The why

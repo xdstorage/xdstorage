@@ -151,9 +151,27 @@ public class XdStorageFullTextExitedClassStripPinTest {
             final IXdStorageTransaction probe = third.beginTransaction(60_000L);
             final XdStorageStringTermsCatalogue persisted = third.load(
                     XdStorageStringTermsCatalogue.class, XdStorageStringTermsCatalogue.FTS_CATALOGUE_ID, probe);
+            // 74 L2: the strip persists at the open itself now (the per-record writes
+            // never touch the base) — the persisted base answers no PlainDoc and no
+            // FtsDoc (the indexed postings live in the delta below)
             int plainPostings = 0;
-            final java.util.Set<String> ftsKeys = new HashSet<>();
+            final java.util.Set<String> baseKeys = new HashSet<>();
             for (final XdStorageStringTermsLeaf leaf : persisted.getRoots().values()) {
+                for (final Map.Entry<String, String> posting : leaf.getDocuments().entrySet()) {
+                    if (PlainDoc.class.getName().equals(posting.getValue())) {
+                        plainPostings++;
+                    } else {
+                        baseKeys.add(posting.getKey());
+                    }
+                }
+            }
+            // 74 L2: the delta carries the write-hot postings — the same composite
+            // key contract, the same no-PlainDoc contract
+            final io.github.xdstorage.fts.index.XdStorageStringTermsDelta persistedDelta = third.load(
+                    io.github.xdstorage.fts.index.XdStorageStringTermsDelta.class,
+                    io.github.xdstorage.fts.index.XdStorageStringTermsDelta.FTS_DELTA_ID, probe);
+            final java.util.Set<String> ftsKeys = new HashSet<>();
+            for (final XdStorageStringTermsLeaf leaf : persistedDelta.getRoots().values()) {
                 for (final Map.Entry<String, String> posting : leaf.getDocuments().entrySet()) {
                     if (PlainDoc.class.getName().equals(posting.getValue())) {
                         plainPostings++;
@@ -170,6 +188,8 @@ public class XdStorageFullTextExitedClassStripPinTest {
             third.rollbackTransaction(probe);
             assertEquals(0, plainPostings, "the stale posting left the persisted catalogue");
             assertEquals(2, ftsKeys.size(), "both indexed documents under the composite keys");
+            assertTrue(baseKeys.stream().noneMatch(k -> k.startsWith(PlainDoc.class.getName())),
+                    "the base keeps no exited-class postings either");
             // and the guard still answers zero on the fresh open
             final IXdStorageTransaction tx = third.beginTransaction(60_000L);
             assertTrue(third.find(PlainDoc.class, null, "alpha", 10, false, tx).isEmpty(),
