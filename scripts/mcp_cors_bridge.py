@@ -13,7 +13,9 @@ import http.server
 import urllib.error
 import urllib.request
 
-UPSTREAM = "http://127.0.0.1:9900"
+import os
+UPSTREAM = os.environ.get("MCP_UPSTREAM", "http://127.0.0.1:9900")
+LISTEN_PORT = int(os.environ.get("MCP_CORS_PORT", "9901"))
 CORS = {
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
@@ -109,5 +111,5 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print("the CORS wrapper on http://127.0.0.1:9901 → upstream %s" % UPSTREAM)
-    http.server.ThreadingHTTPServer(("127.0.0.1", 9901), Handler).serve_forever()
+    print("the CORS wrapper on http://127.0.0.1:%d → upstream %s" % (LISTEN_PORT, UPSTREAM))
+    http.server.ThreadingHTTPServer(("127.0.0.1", LISTEN_PORT), Handler).serve_forever()
