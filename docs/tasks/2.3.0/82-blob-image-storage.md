@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][BLOB] The blob and image storage — the content-addressed side files, the @XdStorageBlob routing, the streaming API"
 labels: [2.3.0-train, engine, feature, storage, design]
-status: open (2026-12-22) — the CORE + THE VERIFY + THE LAZY MODE + THE DOCS LANDED (the pins 8/0); the remaining = the threshold revisit + the bulk-save amortization
+status: done (2026-12-22) — the CORE + THE VERIFY + THE LAZY + THE DOCS + THE REAL-BASE PROOF LANDED; the threshold resolved-as-landed, the amortization measured-and-closed (the ×8 was the cold-JVM artifact, the warm delta ×2); the pins 8/0, the gates 2344/0/0 and the estate green
 ---
 
 ## The why
@@ -83,14 +83,34 @@ stub IN the field; byte[] has no stub — the transparent wrapper-intercept
 - THE UPDATE CONTRACT (documented §17): update() of an unloaded lazy field
   drops its reference — materialise first.
 
-## The remaining
+## THE CLOSED (2026-12-22, commit 6f2a9df9 + the close-out)
 
-- [ ] the streaming API putBlob/openBlob — DESCOPED by the owner's round-1
-      decision (the explicit getter-based API only);
-- [ ] the inline threshold (~64 KB) — the design revisit: the landed single
-      shape (every blob side-filed) is simpler and keeps the records
-      greppable; the owner's round-1 sketch had the ≤64KB inline mode;
-- [ ] the blob save amortization (the bulk-import path — ×8 per-record cost).
+- [x] THE REAL-BASE PROOF: the apocalipsis KB — the RWS-1910 deck (78), the
+      Elder Futhark 24, the 86 combination pairs; 188 blobs / 33MB, the
+      records +1MB (the hashes); the cold stop/restart byte-exact, verify()
+      = OK 0 findings, the FTS finds from the cold open. The owner's
+      «отлично получилось!» + the commit approved.
+- [x] THE INLINE THRESHOLD — RESOLVED AS LANDED: the single shape (every
+      blob through the side file) stays. The rationale: the real-base
+      images are all far above any sensible threshold (the 400px thumbs =
+      ~170KB), the single shape keeps every record greppable (the inline
+      mode would return the base64 wall into the YAML for the small blobs),
+      and one parse shape = one trap surface. Revisit only if a
+      tiny-blob-heavy workload appears (the many <8KB icons).
+- [x] THE SAVE AMORTIZATION — MEASURED AND CLOSED: the ×8 was the cold-JVM
+      measurement artifact; the fair rerun shows the warm delta ×2 (16 vs 8
+      ms/record at 200KB), the blob machinery itself = trivial (the hash
+      0.16ms + the file write 0.26ms). The safe deferral (the queue until
+      the commit) REJECTED: it trades the write-ahead guarantee for ~7ms
+      and the crash in the window loses the blob permanently (the journal
+      carries the hash, not the bytes). The eager write stays. The full
+      breakdown in BENCHMARKS-HISTORY.
+- [x] the streaming API putBlob/openBlob — DESCOPED by the owner's round-1
+      decision (the explicit getter-based API only).
+
+**82 CLOSED.** The paragraphs of the KB now carry images; the herbals vision
+(the picture per herb) needs ZERO further engine work — the loader pattern
+lives in ~/tarot-work/ (the scratch mains outside the repo).
 
 ## The user stories pulling this
 

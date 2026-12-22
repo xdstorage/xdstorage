@@ -30,6 +30,22 @@ attachment-class workloads (the occasional screenshot into the KB notes)
 the trade is right; the bulk-import path can amortize later (the task
 file's open note).
 
+**THE CORRECTION (2026-12-22, the close-out probe):** the ×8 save delta was
+a MEASUREMENT ARTIFACT — the first run paid the JVM's cold start (the JIT +
+the lazy engine paths). The fair both-orders rerun: the blob run1 = 1991ms,
+**run2 = 803ms (16 ms/record)** vs the text control = 412ms (8 ms/record) —
+**the warm delta = ×2, not ×8**. The micro breakdown: the sha256 of 200KB =
+0.16 ms, the raw side-file write = 0.26 ms — the blob machinery itself is
+trivial; the remaining delta = the extra serialization pass (the fragment +
+the journal payload both walk writeObjectData) and the test's own image
+generation. The amortization item closes as measured: the safe deferral
+(the blobs queued until the commit) was REJECTED — it trades the
+write-ahead guarantee (the blob always precedes the record commit) for
+~7 ms/record, and the crash in the deferral window loses the blob
+permanently (the replayed journal carries the hash, not the bytes). The
+eager write stays: the rollbacks leave only the sweepable orphans, the
+crashes leave nothing missing.
+
 ---
 
 ## 2.1.x → 2.2.0: the growth story (read this first)
