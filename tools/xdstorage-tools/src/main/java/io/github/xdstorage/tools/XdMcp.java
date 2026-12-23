@@ -340,6 +340,13 @@ public final class XdMcp {
                         + " {slug, index, done} flips one — the machine-checkable progress",
                         new String[] {"op", "slug", "criteria", "index", "done"},
                         new String[] {"op", "slug"}));
+                tools.add(tool("memory_task_update", "THE TASK UPDATE (gated): the semantic"
+                        + " update of an EXISTING task — {slug, append_body? (the end of the"
+                        + " last paragraph), title?, status? (OPEN|WIP|DONE|ARCHIVED),"
+                        + " status_note?, labels? (csv, replaces)}; nothing given = the honest"
+                        + " refusal; the acceptances stay anchored",
+                        new String[] {"slug", "append_body", "title", "status", "status_note", "labels"},
+                        new String[] {"slug"}));
             }
             final Map<String, Object> result = new HashMap<>();
             result.put("tools", tools);
@@ -433,13 +440,16 @@ public final class XdMcp {
             // MULTIREAD mount and refuse («the writes belong to the writer process»).
             if (writeProxyUrl != null && !writeProxyUrl.isEmpty()
                     && ("memory_write".equals(name) || "memory_link_add".equals(name)
-                    || "memory_acceptance".equals(name) || "memory_update".equals(name))) {
+                    || "memory_acceptance".equals(name) || "memory_update".equals(name)
+                    || "memory_task_update".equals(name) || "memory_task_add".equals(name))) {
                 final String base = writeProxyUrl.endsWith("/write")
                         ? writeProxyUrl.substring(0, writeProxyUrl.length() - "/write".length())
                         : writeProxyUrl;
                 final String route = "memory_write".equals(name) ? "/document"
                         : "memory_link_add".equals(name) ? "/link"
-                        : "memory_update".equals(name) ? "/doc-update" : "/acceptance";
+                        : "memory_update".equals(name) ? "/doc-update"
+                        : "memory_task_update".equals(name) ? "/task-update"
+                        : "memory_task_add".equals(name) ? "/task-add" : "/acceptance";
                 try {
                     final String seatAnswer = seatPost(base + route, arguments);
                     final Map<String, Object> contentItem = new HashMap<>();
@@ -543,8 +553,7 @@ public final class XdMcp {
                     answer = XdKbOps.docUpdate(storage, folder, require(arguments, "slug"),
                             arguments.get("append_body") == null ? null
                                     : String.valueOf(arguments.get("append_body")),
-                            arguments.get("add_labels") == null ? null
-                                    : String.valueOf(arguments.get("add_labels")));
+                            arguments.get("add_labels"));
                     break;
                 case "memory_write":
                     if (!writeUnlocked) {
@@ -578,6 +587,17 @@ public final class XdMcp {
                         return lockedRefusal;
                     }
                     answer = XdKbOps.taskAdd(storage, folder, arguments);
+                    break;
+                case "memory_task_update":
+                    if (!writeUnlocked) {
+                        final Map<String, Object> lockedRefusal = new HashMap<>();
+                        lockedRefusal.put("content", java.util.Collections.singletonList(java.util.Collections
+                                .singletonMap("text", "memory_task_update is locked — the server must be"
+                                        + " spawned with --write")));
+                        lockedRefusal.put("isError", Boolean.TRUE);
+                        return lockedRefusal;
+                    }
+                    answer = XdKbOps.taskUpdate(storage, folder, arguments);
                     break;
                 case "memory_acceptance":
                     if (!writeUnlocked) {

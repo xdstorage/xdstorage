@@ -408,8 +408,26 @@ public final class XdKbOps {
         }
         final LinkedHashSet<String> labels = new LinkedHashSet<>();
         final Object tags = args.get("labels");
-        if (tags != null && !String.valueOf(tags).isBlank()) {
-            for (final String tag : String.valueOf(tags).split(",")) {
+        // 88-FIX: the labels arrive BOTH as a JSON array (the agent clients) and as
+        // the CSV string (the curl/script clients). The old shape String.valueOf'ed
+        // the List into "[a, b]" and split it — the brackets stuck to the first and
+        // the last label ("[личность", "психология]"). Both forms parse properly now.
+        if (tags instanceof List) {
+            for (final Object tag : (List<?>) tags) {
+                final String s = String.valueOf(tag).trim();
+                if (!s.isBlank()) {
+                    labels.add(s);
+                }
+            }
+        } else if (tags != null && !String.valueOf(tags).isBlank()) {
+            String csv = String.valueOf(tags).trim();
+            if (csv.startsWith("[")) {
+                csv = csv.substring(1);
+            }
+            if (csv.endsWith("]")) {
+                csv = csv.substring(0, csv.length() - 1);
+            }
+            for (final String tag : csv.split(",")) {
                 if (!tag.isBlank()) {
                     labels.add(tag.trim());
                 }
@@ -512,8 +530,13 @@ public final class XdKbOps {
      *  labels. The whole-record cascade update, one tx. */
     public static Map<String, Object> docUpdate(final IXdFileStorage storage, final String folder,
                                                 final String slug, final String appendBody,
-                                                final String addLabelsCsv) throws Exception {
-        if ((appendBody == null || appendBody.isBlank()) && (addLabelsCsv == null || addLabelsCsv.isBlank())) {
+                                                final Object addLabelsCsv) throws Exception {
+        // the throw ONLY when BOTH channels are empty (the inverted shape broke the
+        // append-only updates — the MCP shell test caught it immediately)
+        final boolean appendGiven = appendBody != null && !appendBody.isBlank();
+        final boolean labelsGiven = addLabelsCsv != null
+                && !String.valueOf(addLabelsCsv).isBlank();
+        if (!appendGiven && !labelsGiven) {
             throw new IllegalArgumentException("nothing to update — pass append_body and/or add_labels");
         }
         final Class<?> cl = XdAgentAccess.trustedClass(folder, DOCS);
@@ -539,12 +562,29 @@ public final class XdKbOps {
                             ? appendBody : last.getBody() + "\n\n" + appendBody);
                 }
             }
-            if (addLabelsCsv != null && !addLabelsCsv.isBlank()) {
+            if (addLabelsCsv != null && !String.valueOf(addLabelsCsv).isBlank()) {
                 final List<String> labels = doc.getLabels() == null
                         ? new ArrayList<>() : new ArrayList<>(doc.getLabels());
-                for (final String label : addLabelsCsv.split(",")) {
-                    if (!label.isBlank()) {
-                        labels.add(label.trim());
+                // 88-FIX: both the JSON-array and the CSV forms parse clean
+                if (addLabelsCsv instanceof List) {
+                    for (final Object tag : (List<?>) addLabelsCsv) {
+                        final String s = String.valueOf(tag).trim();
+                        if (!s.isBlank()) {
+                            labels.add(s);
+                        }
+                    }
+                } else {
+                    String csv = String.valueOf(addLabelsCsv).trim();
+                    if (csv.startsWith("[")) {
+                        csv = csv.substring(1);
+                    }
+                    if (csv.endsWith("]")) {
+                        csv = csv.substring(0, csv.length() - 1);
+                    }
+                    for (final String label : csv.split(",")) {
+                        if (!label.isBlank()) {
+                            labels.add(label.trim());
+                        }
                     }
                 }
                 doc.setLabels(labels);
@@ -773,5 +813,93 @@ public final class XdKbOps {
         answer.put("slug", task.getSlug());
         answer.put("status", task.getStatus() == null ? null : task.getStatus().name());
         return answer;
+    }
+
+    /** THE TASK UPDATE (gated): {slug, append_body?, title?, status?, status_note?,
+     *  labels?(csv, replace)} — the semantic update of an EXISTING task (the twin
+     *  of docUpdate's channels). The gap this closes (2026-12-23, the Qwen
+     *  verify-journal-entry-001 reminder): taskAdd accepts the body only at
+     *  CREATE, acceptance touches only the checklist — the body/labels/status of
+     *  a living task had NO verb, so a reminder's content could never move into
+     *  the task. The whole-record cascade update, one tx; the acceptances stay
+     *  anchored (the loaded graph mutates, the engine cascades). */
+    public static Map<String, Object> taskUpdate(final IXdFileStorage storage, final String folder,
+                                                 final Map<String, Object> args) throws Exception {
+        final String slug = String.valueOf(args.get("slug"));
+        if (slug == null || slug.isBlank() || "null".equals(slug)) {
+            throw new IllegalArgumentException("task update needs the slug (the unique identity)");
+        }
+        final String appendBody = args.get("append_body") == null ? null
+                : String.valueOf(args.get("append_body"));
+        final boolean bodyGiven = appendBody != null && !appendBody.isBlank();
+        final boolean titleGiven = args.get("title") != null && !String.valueOf(args.get("title")).isBlank();
+        final boolean statusGiven = args.get("status") != null && !String.valueOf(args.get("status")).isBlank();
+        final boolean noteGiven = args.get("status_note") != null
+                && !String.valueOf(args.get("status_note")).isBlank();
+        final boolean labelsGiven = args.get("labels") != null && !String.valueOf(args.get("labels")).isBlank();
+        if (!bodyGiven && !titleGiven && !statusGiven && !noteGiven && !labelsGiven) {
+            throw new IllegalArgumentException("nothing to update — pass append_body and/or title"
+                    + " and/or status and/or status_note and/or labels");
+        }
+        final Class<?> cl = XdAgentAccess.trustedClass(folder, TASKS);
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        try {
+            final Collection<?> found = storage.load(cl, "by_slug", eq(slug), tx);
+            if (found.isEmpty()) {
+                storage.rollbackTransaction(tx);
+                throw new IllegalArgumentException("no " + TASKS + " with slug '" + slug
+                        + "' — nothing to update; create it first with memory_task_add");
+            }
+            final TaskEntry task = (TaskEntry) found.iterator().next();
+            if (titleGiven) {
+                task.setTitle(String.valueOf(args.get("title")));
+            }
+            if (statusGiven) {
+                task.setStatus(TaskStatus.valueOf(String.valueOf(args.get("status"))
+                        .trim().toUpperCase(Locale.ROOT)));
+            }
+            if (noteGiven) {
+                task.setStatusNote(String.valueOf(args.get("status_note")));
+            }
+            if (labelsGiven) {
+                final ArrayList<String> list = new ArrayList<>();
+                for (final String label : String.valueOf(args.get("labels")).split(",")) {
+                    if (!label.isBlank()) {
+                        list.add(label.trim());
+                    }
+                }
+                task.setLabels(list);
+            }
+            final List<TaskParagraphEntry> paragraphs = task.getParagraphs();
+            if (bodyGiven) {
+                if (paragraphs.isEmpty()) {
+                    final TaskParagraphEntry paragraph = new TaskParagraphEntry();
+                    paragraph.setTitle("body");
+                    paragraph.setBody(appendBody);
+                    paragraphs.add(paragraph);
+                } else {
+                    final TaskParagraphEntry last = paragraphs.get(paragraphs.size() - 1);
+                    last.setBody(last.getBody() == null || last.getBody().isEmpty()
+                            ? appendBody : last.getBody() + "\n\n" + appendBody);
+                }
+            }
+            task.syncSearchText();
+            task.setUpdated(java.time.LocalDateTime.now());
+            storage.update(task, tx);
+            storage.commitTransaction(tx);
+            final Map<String, Object> answer = new LinkedHashMap<>();
+            answer.put("ok", Boolean.TRUE);
+            answer.put("op", "task-update");
+            answer.put("class", TASKS);
+            answer.put("slug", slug);
+            answer.put("status", task.getStatus() == null ? null : task.getStatus().name());
+            answer.put("paragraphs", paragraphs.size());
+            answer.put("acceptances", task.getAcceptances().size());
+            answer.put("labels", task.getLabels());
+            return answer;
+        } catch (final Exception failure) {
+            storage.rollbackTransaction(tx);
+            throw failure;
+        }
     }
 }

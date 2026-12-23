@@ -473,11 +473,14 @@ public final class XdSidecar {
                             body.get("add_labels") == null ? null : String.valueOf(body.get("add_labels"))));
                 }
             } else if ("/document".equals(path) || "/link".equals(path) || "/acceptance".equals(path)
-                    || "/task-add".equals(path)) {
+                    || "/task-add".equals(path) || "/task-update".equals(path)) {
                 // 60-KBMCP: the KB write verbs — the gated POSTs (the twins of the
-                // memory_write / memory_link_add / memory_acceptance MCP tools).
+                // memory_write / memory_link_add / memory_acceptance / memory_task_add /
+                // memory_task_update MCP tools).
                 // POST /document = the create; POST /link = the edge; POST
-                // /acceptance = the checklist op {op: add|toggle, ...}.
+                // /acceptance = the checklist op {op: add|toggle, ...}; POST
+                // /task-update = the semantic task update (2026-12-23: the body/labels/
+                // status of a LIVING task had no verb — the Qwen reminder gap).
                 if (!writeUnlocked) {
                     status = 403;
                     reply = error("the write surface is locked — restart the sidecar with --write");
@@ -492,6 +495,8 @@ public final class XdSidecar {
                         reply = XdAgentStore.toJson(XdKbOps.linkAdd(storage, folder, body));
                     } else if ("/task-add".equals(path)) {
                         reply = XdAgentStore.toJson(XdKbOps.taskAdd(storage, folder, body));
+                    } else if ("/task-update".equals(path)) {
+                        reply = XdAgentStore.toJson(XdKbOps.taskUpdate(storage, folder, body));
                     } else {
                         reply = XdAgentStore.toJson(XdKbOps.acceptance(storage, folder, body));
                     }
