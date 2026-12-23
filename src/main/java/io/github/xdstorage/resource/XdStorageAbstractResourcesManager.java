@@ -845,6 +845,25 @@ public abstract class XdStorageAbstractResourcesManager {
         return null;
     }
     /**
+     * F4 (docs/tasks/2.4.0/02): the data-fragment ids known for the entity class —
+     * the fallback walk for a SNAPSHOT reader the live routing cannot answer (a foreign
+     * structural delete removed the id→fragment mapping, but the reader's snapshot
+     * still owns the record; the record layer's version chain holds the reader's
+     * version as the delete scar). The counters map IS the fragment inventory.
+     *
+     * @param cl the entity class
+     * @return the known fragment resource ids (a snapshot; may be empty)
+     */
+    public java.util.Collection<Object> dataFragmentIdsOf(final Class<?> cl) {
+        final Map<Object, AtomicLong> objectsCounters = countObjects.get(cl);
+        if (objectsCounters == null || objectsCounters.isEmpty()) {
+            return java.util.Collections.emptyList();
+        }
+        return java.util.Collections.unmodifiableCollection(
+                new java.util.ArrayList<>(objectsCounters.keySet()));
+    }
+
+    /**
      * W-4c (docs/tasks/2.1.0/32, W4-DESIGN.md): best-effort shutdown checkpoint of every
      * journal-bearing resource — full committed-state rewrite + journal reset. After a
      * clean close every journal is empty, so a later power loss loses nothing even with

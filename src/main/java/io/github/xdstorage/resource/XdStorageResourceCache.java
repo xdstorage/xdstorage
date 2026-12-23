@@ -211,6 +211,56 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
     }
 
     @Override
+    public XdStorageSnapshotVersionRegistry snapshotVersions() {
+        return services.getSnapshotVersions();
+    }
+
+    /**
+     * F4 (docs/tasks/2.4.0/02): СТРОГОЕ снимковое чтение для фолбэка маршрутизации
+     * (routing-miss: чужой структурный delete убрал id→фрагмент). Отвечает телом
+     * ТОЛЬКО если у записи есть снимковая история (непустая цепочка) и новейший узел
+     * на/ниже снимка читателя — т.е. читатель реально «владеет» записью. Пустая цепочка
+     * (реплей-рождённая запись: тело восстановлено из data-журнала, а маршрутизация
+     * убита тем же коммитом = запись для читателя НЕ существует) → null. ИНАЧЕ
+     * ходок воскрешал бы тела из data-журнала, ломая WAL-контракт рваного хвоста
+     * (XdStorageJournalCrashRecoveryTest: expected 2, got 3).
+     */
+    public Object readSnapshotScar(final Object id, final XdStorageTransaction transaction)
+            throws io.github.xdstorage.exceptions.XdStorageException {
+        final XdStorageCacheRecord record = cache.get(id);
+        if (System.getProperty("f4.debug") != null && id != null && id.toString().startsWith("c-")) { // TEMP
+            log.warn("[scar-in] id={} record={} history={} reader={}", id,
+                    record == null ? "ABSENT" : "present",
+                    record != null && record.hasSnapshotHistory(),
+                    transaction.getSnapshotSerial());
+        }
+        if (record == null || !record.hasSnapshotHistory()) {
+            // пустая цепочка = реплей-рождённая запись (тело из data-журнала, маршрутизация
+            // убита тем же коммитом) — для читателя её НЕ существует (WAL-контракт рваного хвоста)
+            return null;
+        }
+        synchronized (record) {
+            final Long readerSerial = transaction.getSnapshotSerial();
+            if (readerSerial == null || readerSerial <= 0) {
+                return null;
+            }
+            final XdStorageSnapshotVersion served = record.snapshotNodeVisibleTo(readerSerial);
+            if (served == null || served.object == null) {
+                return null;
+            }
+            final Object cloned = cloner.cloneAndWrap(served.object, services.getStorage(), transaction);
+            final Map<Object, XdStorageCacheObjectChange> readObjects =
+                    workspace.readObjectsOf(transaction);
+            final XdStorageCacheObjectChange oc = new XdStorageCacheObjectChange(cloned,
+                    XdStorageCacheChange.read, served.commitTimeNano != 0
+                            ? served.commitTimeNano - 1 : -1L);
+            oc.recordVersion = record.getVersion();
+            readObjects.put(id, oc);
+            return readObjects.get(id).object;
+        }
+    }
+
+    @Override
     public XdStorageCacheRecord createReadRecord(final Object object) {
         return XdStorageCacheRecord.newReadRecord(this, field, object);
     }
@@ -1079,6 +1129,20 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
         final Map<Object, XdStorageCacheObjectChange> readObjects = tmpReadObjects;
 
         XdStorageCacheRecord record = cache.get(id);
+        if (System.getProperty("f4.debug") != null && id != null && id.toString().startsWith("c-")) { // TEMP
+            String serials = "";
+            if (record != null) {
+                final StringBuilder sb = new StringBuilder();
+                for (final io.github.xdstorage.resource.cache.XdStorageSnapshotVersion n
+                        : record.snapshotVersionsView()) {
+                    sb.append(n.commitSerial).append(':')
+                            .append(n.object == null ? "null" : "body").append(' ');
+                }
+                serials = sb.toString();
+            }
+            log.warn("[f1-frag] id={} reader={} record={} chain=[{}]", id,
+                    transaction.getSnapshotSerial(), record == null ? "ABSENT" : "present", serials);
+        }
 
         // W-4d step 2: the disk-anchored reload — a miss on an EVICTED cache (the flag
         // set by the eviction pass) re-anchors to base+journal through the context; a miss

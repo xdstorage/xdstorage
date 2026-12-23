@@ -299,6 +299,16 @@ public class XdStorageResource extends XdStorageAbstractResource implements IXdS
         cache.records().remove(id);
     }
 
+    /**
+     * F4 (docs/tasks/2.4.0/02): СТРОГОЕ снимковое чтение для фолбэка маршрутизации —
+     * тело ТОЛЬКО если у записи есть снимковая история и узел на/ниже снимка читателя.
+     * Делегируется в кэш (readSnapshotScar).
+     */
+    public Object readSnapshotScar(final Object id, final XdStorageTransaction transaction) throws
+            XdStorageException {
+        return cache.readSnapshotScar(id, transaction);
+    }
+
     /** SEARCHREBUILD 62 probe: the cache view for the eviction diagnostics (removed with the probe). */
     XdStorageResourceCache cacheForRebuild() {
         return cache;

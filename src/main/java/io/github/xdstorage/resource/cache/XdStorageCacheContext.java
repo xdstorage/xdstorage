@@ -86,6 +86,14 @@ public interface XdStorageCacheContext {
     Class<?> entityClass();
 
     /**
+     * F1/F4 (docs/tasks/2.4.0/01, 02): реестр версий снимков этого хранилища. null в
+     * мок/тестовых контекстах — вызывающие обязаны null-guard.
+     */
+    default XdStorageSnapshotVersionRegistry snapshotVersions() {
+        return null;
+    }
+
+    /**
      * Жива ли транзакция (контур мертвых владельцев записей).
      *
      * @param transaction the transaction to test

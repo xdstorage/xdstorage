@@ -598,6 +598,21 @@ public class XdStorageServicesLocator {
             new io.github.xdstorage.resource.XdStorageCanonicalInstanceRegistry();
 
     /**
+     * F1/F4 (docs/tasks/2.4.0/01, 02): реестр версий снимков — на один storage,
+     * независим от жизненного цикла фрагментных кэшей (шрамы удалений переживают
+     * release/re-anchor фрагментов).
+     */
+    private final io.github.xdstorage.resource.cache.XdStorageSnapshotVersionRegistry snapshotVersions =
+            new io.github.xdstorage.resource.cache.XdStorageSnapshotVersionRegistry();
+
+    /**
+     * Returns the per-storage registry of the committed snapshot versions.
+     */
+    public io.github.xdstorage.resource.cache.XdStorageSnapshotVersionRegistry getSnapshotVersions() {
+        return snapshotVersions;
+    }
+
+    /**
      * Returns the per-storage registry of canonical B+tree instances.
      *
      * @return the registry (created with the locator, empty until the tree managers populate it)
@@ -650,6 +665,8 @@ public class XdStorageServicesLocator {
             this.executor.shutdownNow();
         }
         this.canonicalInstances.clear();
+        // F1/F4: история снимков умирает вместе с хранилищем (документированная граница).
+        this.snapshotVersions.clear();
         // FNKEY: release FK resources so their changeRegistry / cache does not
         // pollute the next storage (the same resourceId = class-based key is reused).
         getForeignKeyEngine().getForeignKeyResourcesManager().getResources().clear();

@@ -849,12 +849,6 @@ public class XdStorageForeignKeyChurnStressTest {
     @Test
     @Timeout(value = 120, unit = TimeUnit.SECONDS)
     @DisplayName("a SNAPSHOT reader never sees a parent listing a child that does not load")
-    @org.junit.jupiter.api.Disabled("TME MVCCFCW F4 (out of scope, docs/tasks/2.3.0/"
-            + "09-mvcc-first-committer-wins.md): a SNAPSHOT reader whose snapshot predates a "
-            + "foreign child delete is served a stale parent list whose children no longer "
-            + "resolve — the same single-prevObject read-view limitation as F1; the mechanism "
-            + "needs its own design round, so the cell is disabled with the task reference "
-            + "until that task lands")
     public void readerNeverSeesAListedChildMissing() throws Exception {
         final Rig rig = new Rig(tmp.resolve("view"));
         try {
@@ -904,7 +898,13 @@ public class XdStorageForeignKeyChurnStressTest {
                                     final FkChurnParent parent = s.load(FkChurnParent.class, parentId, tx);
                                     LockSupport.parkNanos(linger);
                                     for (final String childId : childIds(parent)) {
-                                        if (childId == null || s.load(FkChurnChild.class, childId, tx) == null) {
+                                        final Object loadedChild = childId == null ? null
+                                                : s.load(FkChurnChild.class, childId, tx);
+                                        if (childId == null || loadedChild == null) {
+                                            final long missSerial = ((io.github.xdstorage.transaction
+                                                    .XdStorageTransaction) tx).getSnapshotSerial(); // TEMP
+                                            System.out.println("[f4-MISS] child=" + childId
+                                                    + " reader=" + missSerial);
                                             missing.add("parent " + parentId + " lists child " + childId
                                                     + " that does not load in the same transaction");
                                         }

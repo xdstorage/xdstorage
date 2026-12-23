@@ -112,6 +112,27 @@ Do: the bytes = memory_read_image / include_images=data only.
 
 ## 5. The general
 
+**R5.M1 — a SNAPSHOT multi-record read can see a mixed state (F1, in flight).**
+One previous version per record; two foreign commits since the reader's begin serve
+the middle version — a state that never existed.
+Why it stands: the fix (the version chain on the commit-serial grid + the class-level
+snapshot-version registry) is validated and IN FLIGHT — the 2.4.0 head tasks
+(docs/tasks/2.4.0/01; the approved contract = docs/SNAPSHOT-CONTRACT.md).
+Do: agents must not build conclusions on cross-record reads during the churn windows;
+the six contract pins are red-before (XdStorageSnapshotContractPinTest + the F1 cell
++ the churn cell + the F4 probe).
+
+**R5.M2 — a parent can enumerate a child another commit already deleted (F4, in
+flight).**
+The routing (the id_index/hash map) is infrastructure = always READ COMMITTED; the
+structural delete blocks the snapshot-aware record layer; the delete scar dies with
+the fragment's cache (re-anchor/checkpoint).
+Why it stands: the same wave (docs/tasks/2.4.0/02; the deterministic repro pin =
+XdStorageF4DeterministicProbeTest, @Disabled, red by design).
+Do: same as R5.M1 — the strict semantics approved (docs/SNAPSHOT-CONTRACT.md).
+
+
+
 **R5.1 — The records are human-readable; the blobs are not.**
 The YAML = the hashes by design (the greppable folder).
 Do: the humans read the records; the bytes = through the API (R1.2).

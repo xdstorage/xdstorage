@@ -218,6 +218,7 @@
                          directory) — an -Xlog file path whose directory does not exist stops the JVM
                          from starting, and /tmp is not a Windows path. -->
                     <argLine>@{argLine} -Xmx2g -Xlog:gc:file=target/gc-fork.log:time,uptime,level,tags:filecount=2,filesize=50m</argLine>
+                    <systemPropertyVariables><f4.debug>1</f4.debug></systemPropertyVariables>
                     <includes>
                         <include>**/*Test.java</include>
                     </includes>

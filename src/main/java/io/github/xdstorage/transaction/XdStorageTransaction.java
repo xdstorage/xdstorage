@@ -72,6 +72,30 @@ public class XdStorageTransaction implements IXdStorageTransaction {
     private static final AtomicLong COMMIT_SEQUENCE = new AtomicLong(1);
 
     /**
+     * F1 (docs/tasks/2.4.0/01): реестр АКТИВНЫХ снимков — snapshotSerial каждой живой
+     * транзакции со счетчиком ссылок. Кормит GC цепочек версий записей: полка хранения =
+     * минимум по этому реестру. Регистрация — в конструкторе, снятие — в markFinished
+     * (единственная терминальная точка менеджера). Моки не регистрируются.
+     */
+    private static final java.util.concurrent.ConcurrentHashMap<Long, java.util.concurrent.atomic.LongAdder>
+            ACTIVE_SNAPSHOT_SERIALS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /**
+     * Полка хранения цепочек версий: минимальный активный snapshotSerial. Читатель,
+     * стоящий ровно на полке, берет якорь — новейший узел на/ниже полки; мусор — строго
+     * старше якоря. Нет активных читателей — Long.MAX_VALUE.
+     */
+    public static long minActiveSnapshotSerial() {
+        long minimum = Long.MAX_VALUE;
+        for (final Long serial : ACTIVE_SNAPSHOT_SERIALS.keySet()) {
+            if (serial != null && serial > 0 && serial < minimum) {
+                minimum = serial;
+            }
+        }
+        return minimum;
+    }
+
+    /**
      * Allocates the next global commit serial — the engine-wide order of commits, independent of
      * wall clocks. Feeds the snapshot visibility boundary: a record written under serial N
      * becomes visible to readers whose snapshot is at least N.
@@ -207,6 +231,12 @@ public class XdStorageTransaction implements IXdStorageTransaction {
         this.resources = new ConcurrentHashMap<>();
         this.forCommit = new PriorityBlockingQueue<>();
         this.lockedResources = new ArrayList<>();
+        // F1: активный читатель регистрирует снимок — полка GC не поднимется выше его
+        // номера, пока транзакция не дойдет до markFinished.
+        if (snapshotSerial != null && snapshotSerial > 0) {
+            ACTIVE_SNAPSHOT_SERIALS.computeIfAbsent(snapshotSerial,
+                    key -> new java.util.concurrent.atomic.LongAdder()).increment();
+        }
     }
 
     /** Снапшот-номер транзакции; null для мок-транзакций, созданных мимо конструктора.
@@ -234,6 +264,16 @@ public class XdStorageTransaction implements IXdStorageTransaction {
      * fully released the transaction's resources.
      */
     public void markFinished() {
+        // F1: читатель снят с учета — его снимок больше не держит версии цепочек.
+        if (snapshotSerial != null && snapshotSerial > 0) {
+            final java.util.concurrent.atomic.LongAdder readers = ACTIVE_SNAPSHOT_SERIALS.get(snapshotSerial);
+            if (readers != null) {
+                readers.decrement();
+                if (readers.sum() <= 0) {
+                    ACTIVE_SNAPSHOT_SERIALS.remove(snapshotSerial, readers);
+                }
+            }
+        }
         synchronized (transactionState) {
             transactionState.set(TransactionState.Finished);
             transactionState.notifyAll();

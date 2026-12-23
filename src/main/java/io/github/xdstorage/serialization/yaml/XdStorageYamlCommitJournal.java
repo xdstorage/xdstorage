@@ -647,6 +647,30 @@ public final class XdStorageYamlCommitJournal {
         if (records.isEmpty()) {
             return;
         }
+        // F1/F4 (docs/tasks/2.4.0/01) ИДЕМПОТЕНТНОСТЬ ДУБЛЬ-ПУБЛИКАЦИИ: commit()
+        // выполняется дважды на одну публикацию (клон из workspace + живая запись —
+        // архитектура «клон + синк живой», подмена при dirtyread), и обе фазы-1
+        // аппендят redo-батч в журнал. Дубль-батч воскрешал потерянный коммит при
+        // рваном хвосте: тест резал журнал до трейлера последней партии, но ВТОРАЯ
+        // (полная) копия пережила порез и реплейлась (XdStorageJournalCrashRecoveryTest:
+        // expected 2, got 3). Guard: если последний батч файла — та же (serial, tx),
+        // дублируемая публикация пропускается.
+        long incomingMaxSerial = 0L;
+        for (final Record record : records) {
+            incomingMaxSerial = Math.max(incomingMaxSerial, record.serial);
+        }
+        final long incomingTxHash = txHash(transactionId);
+        final long[] lastState = appendStateOf(file);
+        if (lastState.length >= 3 && lastState[1] == incomingMaxSerial
+                && lastState[2] == incomingTxHash
+                && lastBatchTrailerMatches(file, incomingMaxSerial, transactionId)) {
+            org.slf4j.LoggerFactory.getLogger(XdStorageYamlCommitJournal.class)
+                    .warn("the duplicate publication of serial {} (tx {}) into {} is SKIPPED "
+                            + "(the clone+live double commit — the committed clone is the live "
+                            + "record at dirtyread)", incomingMaxSerial, transactionId,
+                            file.getFileName());
+            return;
+        }
         final StringWriter out = new StringWriter();
         final XdStorageYamlEmitter emitter = new XdStorageYamlEmitter(out);
         final IXdStorageSimpleTypeHelper helper = factory.simpleTypeHelper();
@@ -683,7 +707,47 @@ public final class XdStorageYamlCommitJournal {
                     channel.force(true);   // S-2 parity: fd.sync() ≡ force(true)
                 }
             }
-            appendStateOf(file)[0] += bytes.length;
+            final long[] state = appendStateOf(file);
+            state[0] += bytes.length;
+            if (state.length < 3) {
+                APPEND_STATE.put(file, new long[]{state[0], incomingMaxSerial, incomingTxHash});
+            } else {
+                state[1] = incomingMaxSerial;
+                state[2] = incomingTxHash;
+            }
+        }
+    }
+
+    /** Стабильный хеш идентификатора транзакции (state-ключ; -1 = без tx). */
+    private static long txHash(final String transactionId) {
+        return transactionId == null ? -1L : transactionId.hashCode();
+    }
+
+    /**
+     * ХВОСТ-подтверждение: последний sentinel-трейлер файла называет (serial, tx) —
+     * совпадает с входящей партией? Читает последние ~2 КБ (трейлер крошечный).
+     */
+    private static boolean lastBatchTrailerMatches(final Path file, final long maxSerial,
+                                                   final String transactionId) {
+        try {
+            final long size = java.nio.file.Files.size(file);
+            final int window = (int) Math.min(size, 2048);
+            final java.io.RandomAccessFile raf = new java.io.RandomAccessFile(file.toFile(), "r");
+            raf.seek(size - window);
+            final byte[] tail = new byte[window];
+            raf.readFully(tail);
+            raf.close();
+            final String tailText = new String(tail, java.nio.charset.StandardCharsets.UTF_8);
+            final int sentinel = tailText.lastIndexOf("EOF");
+            if (sentinel < 0) {
+                return false;
+            }
+            final String after = tailText.substring(sentinel);
+            final String expectedTx = transactionId == null || transactionId.isEmpty()
+                    ? "tx=null" : "tx=" + transactionId;
+            return after.contains("serial=" + maxSerial) && after.contains(expectedTx);
+        } catch (final Exception tailFailure) {
+            return false; // не смогли прочитать хвост — не рискуем пропуском
         }
     }
 

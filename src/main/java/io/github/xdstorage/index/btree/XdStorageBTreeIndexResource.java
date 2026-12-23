@@ -669,6 +669,20 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
         final Object objectId = objectIdField.get(reference);
         final Object resourceId = getObjectResourceId(objectId, transaction);
         if (resourceId == null) {
+            // F4 (docs/tasks/2.4.0/02): маршрут удален чужим структурным коммитом —
+            // SNAPSHOT-читатель, чей снимок старее, ребенком все еще владеет; снимаем
+            // его версию с цепочки записей через фрагменты класса (readByReference
+            // заполняет инстанс, если запись в снимке видна; иначе — честный raw-отказ,
+            // как и сегодня для действительно отсутствующих).
+            for (final Object fragmentId : manager.dataFragmentIdsOf(objectClInfo.getClazz())) {
+                final IXdStorageDaoResource fragment = manager.lockResource(fragmentId, objectClInfo, transaction);
+                try {
+                    fragment.readByReference(reference, transaction);
+                    return;
+                } catch (final XdStorageException invisibleOrAbsent) {
+                    // этот фрагмент не хранит снимко-видимую версию id — идем дальше
+                }
+            }
             throw new XdStorageException("cannot load by reference object of class " + reference.getClass() +
                     " with id " + objectId);
         }
@@ -692,7 +706,12 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
 
         final Object resourceId = getObjectResourceId(id, transaction);
         if (resourceId == null) {
-            return null;
+            // F4 (docs/tasks/2.4.0/02): дерево маршрутизации живое (инфраструктура всегда
+            // READ COMMITTED) — чужой delete удаляет ключ СТРУКТУРНО, до снимко-осознанного
+            // слоя записей. SNAPSHOT-читатель, чей снимок старее этого удаления, ребенком
+            // все еще владеет: обходим фрагменты класса и даем слою записей ответить из
+            // цепочки версий (шрам удаления = узел на/ниже снимка читателя).
+            return readThroughClassFragments(id, transaction);
         }
         final IXdStorageDaoResource resource = manager.lockResource(resourceId, objectClInfo, transaction);
         final Object object = resource.read(id, transaction);
@@ -701,6 +720,60 @@ public class XdStorageBTreeIndexResource implements IXdStorageIndexResourceObjec
             rememberSeenKey(transaction, id, resourceId);
         }
         return object;
+    }
+
+    /**
+     * F4 (docs/tasks/2.4.0/02): the snapshot fallback walk over the entity class's data
+     * fragments. The routing tree is infrastructure (always READ COMMITTED): a foreign
+     * structural delete removes the id→fragment key FOR EVERY reader — including the
+     * SNAPSHOT reader whose snapshot predates that delete and who still owns the record
+     * (the record layer holds the reader's version as the delete scar). This walk locks
+     * every known fragment of the class and lets its cache resolve the reader's version;
+     * it fires only on a routing miss, so the steady-state cost is zero. A served id is
+     * remembered in the transaction's seen-keys snapshot.
+     *
+     * @param id          the object id the routing tree could not resolve
+     * @param transaction the reading transaction whose snapshot defines visibility
+     * @return the version visible to this transaction, or {@code null} when the record is
+     *         absent from the reader's snapshot in every fragment
+     * @throws XdStorageException on a storage-level failure
+     */
+    private Object readThroughClassFragments(final Object id, final XdStorageTransaction transaction) throws
+            XdStorageException {
+        // F4: ПЕРВЫЙ рубеж — РЕЕСТР версий хранилища (независим от жизни фрагментов:
+        // файл поименнованного фрагмента выпадает из инвентаря при удалении ребёнка).
+        final io.github.xdstorage.resource.cache.XdStorageSnapshotVersionRegistry registry =
+                services.getSnapshotVersions();
+        final Long readerSerial = transaction.getSnapshotSerial();
+        if (registry != null && readerSerial != null && readerSerial > 0) {
+            final io.github.xdstorage.resource.cache.XdStorageSnapshotVersion node =
+                    registry.readVisible(objectClInfo.getClazz(), id, readerSerial);
+            if (node != null && node.object != null) {
+                final Object cloned = services.getCloner().cloneAndWrap(node.object,
+                        services.getStorage(), transaction);
+                rememberSeenKey(transaction, id, null);
+                return cloned;
+            }
+            if (node != null) {
+                return null; // узел удаления на/ниже снимка — записи в снимке нет
+            }
+        }
+        // ВТОРОЙ рубеж — фрагменты (живые до-исторные записи без реестрового узла)
+        for (final Object fragmentId : manager.dataFragmentIdsOf(objectClInfo.getClazz())) {
+            final IXdStorageDaoResource fragment = manager.lockResource(fragmentId, objectClInfo, transaction);
+            Object object = null;
+            if (fragment instanceof io.github.xdstorage.resource.XdStorageResource) {
+                object = ((io.github.xdstorage.resource.XdStorageResource) fragment)
+                        .readSnapshotScar(id, transaction);
+            } else {
+                object = fragment.read(id, transaction);
+            }
+            if (object != null) {
+                rememberSeenKey(transaction, id, fragmentId);
+                return object;
+            }
+        }
+        return null;
     }
 
     private final Lock createTreeLock = new ReentrantLock();

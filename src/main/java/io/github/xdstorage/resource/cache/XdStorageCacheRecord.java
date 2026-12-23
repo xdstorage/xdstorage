@@ -135,6 +135,15 @@ public class XdStorageCacheRecord {
      */
     private volatile long commitSerial;
 
+    /**
+     * F1 (docs/tasks/2.4.0/01): ИСТОРИЯ ЗАКОММИЧЕННЫХ версий, новейшая первая. Узел
+     * добавляется ТОЛЬКО в {@link #commit()} — стейджинг/откат не трогают. SNAPSHOT-
+     * читатель берет новейший узел с commitSerial ≤ его snapshotSerial — СВОЮ версию
+     * на любой глубине. Узел object=null = коммит удаления. GC: голова + якорь ниже
+     * полки активных снимков.
+     */
+    private java.util.List<XdStorageSnapshotVersion> snapshotVersions = new java.util.ArrayList<>();
+
     private Map<String, Long> blockingTime = new HashMap<>();
 
     XdStorageCacheRecord(final XdStorageCacheContext cache) {
@@ -375,9 +384,36 @@ public class XdStorageCacheRecord {
      *         version was served, the read moment otherwise
      */
     public long readEvidenceStampFor(final XdStorageTransaction transaction, final long readMoment) {
-        if (this.state == State.committed && this.commitTimeNano != 0
-                && !isChangedByTransaction(transaction) && servesCommittedVersion(transaction)) {
-            return this.commitTimeNano - 1;
+        if (this.state == State.committed && this.commitTimeNano != 0 && !isChangedByTransaction(transaction)) {
+            if (servesSnapshotChainView(transaction)) {
+                // F1 (2.4.0/01): «evidence должен соответствовать данным, которые несет
+                // инстанс» (правило задачи 09) — читатель, обслуженный узлом цепочки,
+                // штампуется моментом коммита ЭТОЙ версии; узел-голова = свежий. Базовый
+                // узел дисковой базы (nano 0) = старые prevObject-семантики: момент
+                // коммита головы минус эпсилон (любой ин-JVM коммит = конфликт).
+                final XdStorageSnapshotVersion node = snapshotNodeFor(transaction);
+                if (node == null) {
+                    if (snapshotVersions.isEmpty()) {
+                        // пустая цепочка (дисковый fill / юнит-фикстура): легаси-семантика —
+                        // штамп по гейту служенной версии, как до цепочки
+                        if (servesCommittedVersion(transaction)) {
+                            return this.commitTimeNano - 1;
+                        }
+                        return readMoment;
+                    }
+                    return readMoment; // запись родилась после снимка — нечего штамповать
+                }
+                if (node.commitSerial == this.commitSerial && this.commitSerial != 0) {
+                    return readMoment;
+                }
+                if (node.commitTimeNano != 0) {
+                    return node.commitTimeNano - 1;
+                }
+                return this.commitTimeNano != 0 ? this.commitTimeNano - 1 : readMoment;
+            }
+            if (servesCommittedVersion(transaction)) {
+                return this.commitTimeNano - 1;
+            }
         }
         return readMoment;
     }
@@ -969,6 +1005,40 @@ public class XdStorageCacheRecord {
             return;
         }
 
+        // F1 (2.4.0/01): serial вычисляется ДО публикации — узлы цепочки appended'ятся
+        // с ним же (сериальная сетка R-45 = ось цепочки).
+        final long txCommitSerial = tx instanceof XdStorageTransaction
+                ? ((XdStorageTransaction) tx).getCommitSerial() : 0;
+        final long publishSerial = txCommitSerial != 0 ? txCommitSerial : XdStorageTransaction.nextCommitSerial();
+        final long publishCommitTimeNano = System.nanoTime();
+
+        // F1 (2.4.0/01): ИСТОРИЯ СНИМКОВ — только закоммиченные версии, только здесь.
+        // Базовый узел первым (до-коммитное состояние: serial = его собственный, 0 =
+        // дисковая база, видимая всем читателям), затем публикуемая версия (null =
+        // коммит удаления). Стейджинг и откат цепочку не трогают.
+        if (!cache.isInfrastructureCache()) {
+            if (snapshotVersions.isEmpty() && this.object != null) {
+                snapshotVersions.add(new XdStorageSnapshotVersion(this.commitSerial, this.object,
+                        this.commitTimeNano, this.timestamp));
+            }
+            snapshotVersions.add(0, new XdStorageSnapshotVersion(publishSerial, this.newObject,
+                    publishCommitTimeNano, tx != null ? tx.getTimestart() : System.nanoTime()));
+            truncateSnapshotVersionsBelowTheFloor();
+            // F4 (2.4.0/02): ЗЕРКАЛО в реестр уровня хранилища — шрам удаления и история
+            // переживают release/re-anchor фрагмента (файл поименнованного фрагмента
+            // выпадает из инвентаря при удалении ребёнка — ходок терял шрам).
+            final XdStorageSnapshotVersionRegistry mirror = cache.snapshotVersions();
+            if (mirror != null) {
+                final long floor = XdStorageTransaction.minActiveSnapshotSerial();
+                if (snapshotVersions.get(snapshotVersions.size() - 1).commitSerial == 0
+                        && snapshotVersions.size() >= 2) {
+                    mirror.append(cache.entityClass(), id, snapshotVersions.get(snapshotVersions.size() - 1));
+                }
+                mirror.append(cache.entityClass(), id, snapshotVersions.get(0));
+                mirror.truncateBelow(cache.entityClass(), id, floor);
+            }
+        }
+
         this.prevObject = this.object;
         this.object = this.newObject;
         this.newObject = null;
@@ -989,7 +1059,7 @@ public class XdStorageCacheRecord {
         // compares against (first-committer-wins). timestamp stays the writer's
         // timestart (pinned contract, see the field javadoc).
         this.prevCommitTimeNano = this.commitTimeNano;
-        this.commitTimeNano = System.nanoTime();
+        this.commitTimeNano = publishCommitTimeNano;
 
         // LOSTUPD diagnostics: the durable version stamp (the conflict-check comparator).
         if (io.github.xdstorage.utils.XdStorageDiag.ENABLED) {
@@ -1002,9 +1072,7 @@ public class XdStorageCacheRecord {
         // начавшим в окне [начало владельца, коммит]: версия еще не была видна,
         // когда они стартовали. R-45: ВСЕ записи транзакции получают ОДИН serial,
         // зарезервированный в начале коммита — атомарная видимость между ресурсами.
-        final long txCommitSerial = tx instanceof XdStorageTransaction
-                ? ((XdStorageTransaction) tx).getCommitSerial() : 0;
-        this.commitSerial = txCommitSerial != 0 ? txCommitSerial : XdStorageTransaction.nextCommitSerial();
+        this.commitSerial = publishSerial;
 
         // =========================================================================
         // ФИНАЛЬНЫЙ АРХИТЕКТУРНЫЙ ШТРИХ: Свобождаем тип изменения ноды!
@@ -1160,7 +1228,16 @@ public class XdStorageCacheRecord {
         if (isChangedByTransaction(transaction)) {
             // СОБСТВЕННЫЕ незакоммиченные мутации: newObject (null после своего delete = скрыто)
             object = this.newObject;
+        } else if (servesSnapshotChainView(transaction)) {
+            // F1 (2.4.0/01): СВОЯ версия читателя из цепочки — на любой глубине коммитов.
+            // Узел object=null (чужой delete на/ниже снимка) или промах мимо старейшего
+            // узла (запись родилась после снимка) = записи в этом снимке нет. Пустая
+            // цепочка (дисковый fill/re-anchor, не коммитившийся в этой JVM) = базовое
+            // состояние, видимое всем — сегодняшняя семантика.
+            final XdStorageSnapshotVersion node = snapshotNodeFor(transaction);
+            object = node != null ? node.object : (snapshotVersions.isEmpty() ? this.object : null);
         } else if (servesCommittedVersion(transaction)) {
+            // ЛЕГАСИ-ФОЛБЭК (моки/безномерные читатели — их контракты запинены):
             // читатель зафиксировал снапшот ДО фактического коммита текущей версии — видит предыдущую
             object = this.prevObject;
         } else if (canBeChangedByTransaction(transaction)) {
@@ -1199,6 +1276,75 @@ public class XdStorageCacheRecord {
                     : transaction.getTimestart() < this.timestamp;
         }
         return transaction.getTimestart() < this.timestamp;
+    }
+
+    /**
+     * F1 (2.4.0/01): применяется ли цепочка версий — настоящий SNAPSHOT-читатель (не
+     * инфраструктура, не READ_COMMITTED, с реальным snapshotSerial). Моки идут
+     * легаси-ветками (prevObject/timestart) — их контракты запинены.
+     */
+    private boolean servesSnapshotChainView(final XdStorageTransaction transaction) {
+        if (cache.isInfrastructureCache() || cache.getIsolationLevel() == XdStorageIsolationLevel.READ_COMMITTED) {
+            return false;
+        }
+        final Long readerSerial = transaction.getSnapshotSerial();
+        return readerSerial != null && readerSerial > 0;
+    }
+
+    /**
+     * F1 (2.4.0/01): узел цепочки, ВИДИМЫЙ читателю — новейшая закоммиченная версия с
+     * commitSerial ≤ snapshotSerial (узлы новейшими первыми). null = в снимке читателя
+     * записи НЕТ. Вызывается под монитором записи.
+     */
+    private XdStorageSnapshotVersion snapshotNodeFor(final XdStorageTransaction transaction) {
+        final Long readerSerial = transaction.getSnapshotSerial();
+        if (readerSerial == null || readerSerial <= 0) {
+            return null;
+        }
+        for (final XdStorageSnapshotVersion node : snapshotVersions) {
+            if (node.commitSerial <= readerSerial) {
+                return node;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * F1 (2.4.0/01): GC цепочки в конце коммита. Полка = минимум активных
+     * snapshotSerial; хранится голова + ЯКОРЬ (новейший узел на/ниже полки — ровно его
+     * берет читатель, стоящий на полке); строго старше якоря — мусор. Список новейшими
+     * первыми. Вызывается под монитором записи.
+     */
+    private void truncateSnapshotVersionsBelowTheFloor() {
+        if (snapshotVersions.size() <= 1) {
+            return;
+        }
+        final long floor = XdStorageTransaction.minActiveSnapshotSerial();
+        // ГАРАНТ базового узла: дисковое состояние (serial 0) НЕ вычищается никогда —
+        // оно единственный честный ответ читателю, чей снимок старее всей ин-JVM истории
+        // (штамп = момент коммита головы минус эпсилон, FCW-конфликт корректен). Цена —
+        // один узел на запись. Без него полка, поднятая утечкой/отсутствием читателей,
+        // отрезала бы базу, и «читатель в прошлом» получал бы голову вместо отказа.
+        final int baseIndex = snapshotVersions.isEmpty() ? -1
+                : (snapshotVersions.get(snapshotVersions.size() - 1).commitSerial == 0
+                        ? snapshotVersions.size() - 1 : -1);
+        int limit = snapshotVersions.size();
+        if (floor != Long.MAX_VALUE) {
+            for (int i = 0; i < limit; i++) {
+                if (snapshotVersions.get(i).commitSerial < floor) {
+                    limit = i + 1; // якорь = новейший на/ниже полки
+                    break;
+                }
+            }
+        } else {
+            limit = Math.min(limit, baseIndex >= 0 ? 2 : 1); // нет читателей: голова (+якорь/база)
+        }
+        if (baseIndex >= 0 && limit < baseIndex + 1) {
+            limit = baseIndex + 1; // базу не отрезать
+        }
+        if (limit < snapshotVersions.size()) {
+            snapshotVersions.subList(limit, snapshotVersions.size()).clear();
+        }
     }
 
     /**
@@ -1246,6 +1392,9 @@ public class XdStorageCacheRecord {
         this.locked = new AtomicBoolean(src.locked.get());
         this.version = src.version;
         this.commitSerial = src.commitSerial;
+        // F1 (2.4.0/01): стейджинг-клон видит ту же историю (узлы неизменяемы; список
+        // свой — аппенды живой записи в клон не текут, клон ничего не аппендит).
+        this.snapshotVersions = new java.util.ArrayList<>(src.snapshotVersions);
     }
 
     /**
@@ -1253,6 +1402,33 @@ public class XdStorageCacheRecord {
      * ({@code 0} = never committed through a real two-phase commit).
      * @return the wall-nano commit moment of the last committed change, 0 when never committed
      */
+    /**
+     * F1/F4: снимко-видимый узел для читателя (новейший с commitSerial ≤ снимка) или
+     * null — деликатный доступ из кэша для строгого шрам-чтения (routing-miss фолбэк).
+     */
+    public XdStorageSnapshotVersion snapshotNodeVisibleTo(final long readerSerial) {
+        for (final XdStorageSnapshotVersion node : snapshotVersions) {
+            if (node.commitSerial <= readerSerial) {
+                return node;
+            }
+        }
+        return null;
+    }
+
+    /** Есть ли у записи снимковая история (непустая цепочка). */
+    public int chainSizeForDiag() {
+        return snapshotVersions.size();
+    }
+
+    public boolean hasSnapshotHistory() {
+        return !snapshotVersions.isEmpty();
+    }
+
+    /** Диагностика: снимок цепочки (новейшие первыми; node.object: null = удаление). */
+    public java.util.List<XdStorageSnapshotVersion> snapshotVersionsView() {
+        return java.util.Collections.unmodifiableList(snapshotVersions);
+    }
+
     public long getCommitTimeNano() {
         return this.commitTimeNano;
     }

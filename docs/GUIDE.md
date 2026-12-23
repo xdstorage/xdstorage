@@ -1048,6 +1048,8 @@ surface = the sidecar + MCP (the agents connect one-line, no pom dependency).
 - **Rollback safety.** Any failure during commit triggers rollback of the already-processed phases
   (including index changes), returning the database to the last valid state.
 
+> SNAPSHOT: the approved target contract (the version chain, the strict insert invisibility, the retention floor, the loud stale-snapshot refusal) = docs/SNAPSHOT-CONTRACT.md; the implementation is the 2.4.0 train's head (docs/tasks/2.4.0/01+02); until it lands the known limitations F1/F4 apply (CHANGELOG, LIMITATIONS § 5).
+
 ## Performance
 
 Two measurement sources back this section: JMH facade benchmarks
