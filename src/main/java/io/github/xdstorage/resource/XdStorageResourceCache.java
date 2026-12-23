@@ -26,6 +26,9 @@ import io.github.xdstorage.observing.IXdStorageIdObservableWrapper;
 import io.github.xdstorage.services.XdStorageServicesLocator;
 import io.github.xdstorage.transaction.XdStorageTransaction;
 import io.github.xdstorage.transaction.XdStorageTransactionResourceChanges;
+import io.github.xdstorage.utils.XdStorageAutoSaveFieldInfo;
+import io.github.xdstorage.utils.XdStorageObjectField;
+import io.github.xdstorage.utils.XdStorageClassInfo;
 import io.github.xdstorage.utils.XdStorageObjectIdField;
 import io.github.xdstorage.utils.XdStorageObjectUtils;
 
@@ -1237,6 +1240,21 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
                         // The task-40 aliasing channel this call once closed does not
                         // exist in the per-transaction-clone architecture.
                         Object cloned = cloner.cloneAndWrap(object, services.getStorage(), transaction);
+                        // F4 (docs/tasks/2.4.0/02): СНИМКОВАЯ ГИДРАЦИЯ ССЫЛОК КОЛЛЕКЦИЙ —
+                        // независимо от кодогенерации. Сгенерированная обёртка несет ленивый
+                        // fill (R-58: невидимые элементы вычищаются при первом доступе) только
+                        // для полей с @XdStorageLoadByGetMethod; коллекции @XdStorageAutoSave
+                        // генерируются ГОЛОЙ делегацией — вычистки негде жить, и читатель
+                        // получал список, содержащий детей, невидимых в его снимке (чужие
+                        // недоопубликованные коммиты — «ребенок в списке родителя, но не
+                        // грузится» в churn). Правило единое: каждый элемент снимковой
+                        // коллекции обязан грузиться в снимке читателя — иначе элемент
+                        // вычищается (контракт R-58 «не входит в вашу версию графа»).
+                        if (cloned != null && io.github.xdstorage.utils.XdStorageObjectUtils
+                                .isSimpleWrappedObject(cloned)) {
+                            pruneSnapshotInvisibleCollectionElements(
+                                    (io.github.xdstorage.code.IXdStorageSimpleWrapper) cloned, transaction);
+                        }
                         final XdStorageCacheObjectChange oc = new XdStorageCacheObjectChange(cloned,
                                 XdStorageCacheChange.read,
                                 preservedReadStamp != null ? preservedReadStamp
@@ -1254,6 +1272,92 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
             }
         }
         return null;
+    }
+
+    /**
+     * F4 (docs/tasks/2.4.0/02): снимковая гидрация ссылок-коллекций обёртки. Обходит
+     * AutoSave-коллекции делегата обёртки (глубина 1) и вычищает элементы, чьи записи
+     * НЕВИДИМЫ в снимке читателя: чужой недоопубликованный коммит, осиротевшая ссылка.
+     * Контракт R-58 «не входит в вашу версию графа», исполненный на уровне движка —
+     * независимо от того, сгенерировал ли кодогенератор ленивый fill для поля.
+     * Работает только для настоящих SNAPSHOT-читателей (с реальным snapshotSerial);
+     * READ_COMMITTED и моки обслуживаются как раньше.
+     *
+     * @param wrapper     the freshly cloned reader wrapper (its delegate holds the collections)
+     * @param transaction the reader whose snapshot defines visibility
+     */
+    private void pruneSnapshotInvisibleCollectionElements(
+            final io.github.xdstorage.code.IXdStorageSimpleWrapper wrapper,
+            final XdStorageTransaction transaction) throws XdStorageException {
+        if (infrastructureCache || isolationLevel == XdStorageIsolationLevel.READ_COMMITTED) {
+            return;
+        }
+        final Long readerSerial = transaction.getSnapshotSerial();
+        if (readerSerial == null || readerSerial <= 0) {
+            return; // моки/безномерные читатели — легаси-контракты
+        }
+        final Object delegate = wrapper.getWrappedObject__();
+        if (delegate == null) {
+            return;
+        }
+        final XdStorageClassInfo clInfo = io.github.xdstorage.utils.XdStorageObjectUtils.getClassInfo(
+                io.github.xdstorage.utils.XdStorageObjectUtils.getEntityClass(delegate.getClass()));
+        for (final XdStorageAutoSaveFieldInfo info : clInfo.getAutoSaveFields()) {
+            // ЖИВОЙ список поля (не защитная копия childrenOf): вычистка обязана
+            // менять коллекцию делегата, иначе prune работает впустую
+            final XdStorageObjectField liveField = clInfo.getFields().get(info.getFieldName());
+            final Object collection = liveField != null ? liveField.get(delegate)
+                    : info.childrenOf(delegate);
+            if (!(collection instanceof java.util.Collection)) {
+                continue;
+            }
+            final java.util.Iterator<?> it = ((java.util.Collection<?>) collection).iterator();
+            while (it.hasNext()) {
+                final Object element = it.next();
+                if (element == null) {
+                    continue;
+                }
+                // стабы (нетронутые ссылки) проверяются наравне с материализованными:
+                // prune ничего не пишет в элемент — только читает id и решает видимость,
+                // поэтому каскадное правило «стаб не трогаем» здесь не применяется
+                final Class<?> elementClass = io.github.xdstorage.utils.XdStorageObjectUtils
+                        .getEntityClass(element.getClass());
+                final XdStorageClassInfo elementInfo = io.github.xdstorage.utils.XdStorageObjectUtils
+                        .getClassInfo(elementClass);
+                // ГРАНИЦА ДОВЕРИЯ: класс без объявленной политики хранения (незадекларированный
+                // вложенный граф) не маршрутизируется хранилищем вообще — обслуживается как есть,
+                // prune его не трогает
+                final io.github.xdstorage.XdStoragePolicy elementPolicy = elementInfo.getPolicy();
+                if (elementPolicy != io.github.xdstorage.XdStoragePolicy.StoreAsClassObjects
+                        && elementPolicy != io.github.xdstorage.XdStoragePolicy.StoreAsSingleObject) {
+                    continue;
+                }
+                final XdStorageObjectIdField elementIdField = elementInfo.getIdField();
+                if (elementIdField == null) {
+                    continue;
+                }
+                final Object elementId = elementIdField.get(element);
+                if (elementId == null) {
+                    continue;
+                }
+                // проверка видимости — ПОЛНЫМ маршрутом хранилища (load-by-id):
+                // ребёнок может жить в другом фрагменте класса, локальная карта кэша
+                // родителей ответит неправильно в обе стороны
+                boolean visible;
+                try {
+                    visible = services.getStorage().load(elementClass, elementId,
+                            transaction) != null;
+                } catch (final io.github.xdstorage.exceptions.XdStorageReferenceInvisibleException
+                        invisibleInSnapshot) {
+                    visible = false; // контракт R-58: не входит в версию графа читателя
+                } catch (final XdStorageException loadFailure) {
+                    throw loadFailure; // честные отказы (бюджет/снимок остыл) — не глотаем
+                }
+                if (!visible) {
+                    it.remove();
+                }
+            }
+        }
     }
 
     /**
@@ -1341,6 +1445,7 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
                 // и остальной свой снапшот.
                 object = record.resolveVisible(transaction, XdStorageCacheRecord.View.BY_ID,
                         record.committingSerialVisibleTo(transaction));
+
 
                 if (object != null) {
                     // READ COMMITTED: наполняем ссылку последним закоммиченным состоянием,

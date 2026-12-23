@@ -128,7 +128,12 @@ The routing (the id_index/hash map) is infrastructure = always READ COMMITTED; t
 structural delete blocks the snapshot-aware record layer; the delete scar dies with
 the fragment's cache (re-anchor/checkpoint).
 Why it stands: the same wave (docs/tasks/2.4.0/02; the deterministic repro pin =
-XdStorageF4DeterministicProbeTest, @Disabled, red by design).
+XdStorageF4DeterministicProbeTest, @Disabled, red by design). Round 4 (2026-12-24)
+landed the resolver chain gates for delete/insert/update (the single reading rule on
+every branch; the legacy timestart-gate disease of the delete branch is gone); the
+publication-watermark experiment was REVERTED (a JVM-wide static too fragile — one
+leaked serial stalls every reader) and the remaining leak lives in the pack/wrapper
+path — the task file has the exact trace and the next step.
 Do: same as R5.M1 — the strict semantics approved (docs/SNAPSHOT-CONTRACT.md).
 
 

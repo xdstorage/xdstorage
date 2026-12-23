@@ -272,6 +272,14 @@ public class XdStorageCacheRecord {
         return String.valueOf(state);
     }
 
+    /** R-40 диагностика отказов: состояние записи на момент отказа обновления.
+     * Дубликат-диагностика alongside {@link #getRecordTimestamp()} — intentional
+     * (R-40's refusal dumps print both the state and the version stamp); the pair
+     * stays, see also {@link #getRecordTimestamp()}.
+     *
+     * @return the record's current internal state as text (one of {@code undefined},
+     *         {@code locked}, {@code committed}, {@code rolledback})
+     */
     /** R-40 диагностика отказов: id транзакции-владельца записи (или null).
      *
      * @return the id of the transaction currently owning this record, or {@code null} if unowned
@@ -560,6 +568,13 @@ public class XdStorageCacheRecord {
      */
     public Object resolveVisible(final XdStorageTransaction transaction, final View view, final long committingSerial) {
         if (isUpdateChange()) {
+            // F4 (2.4.0/02): настоящий SNAPSHOT-читатель читает ЧЕРЕЗ ЦЕПОЧКУ даже на
+            // committed-записи с change=update — голова без проверки снимка обслуживала
+            // читателю версии выше его serial (чужие недоопубликованные коммиты).
+            if (isCommittedState() && servesSnapshotChainView(transaction)) {
+                final XdStorageSnapshotVersion node = snapshotNodeFor(transaction);
+                return node != null ? node.object : null;
+            }
             if (isCommittedState()) {
                 return object;
             }
@@ -582,6 +597,12 @@ public class XdStorageCacheRecord {
             return object;
         }
         if (isInsertChange()) {
+            // F4 (2.4.0/02): симметрично update — закоммиченная вставка для SNAPSHOT-читателя
+            // видна только если ее commitSerial внутри его снимка (цепочка решает).
+            if (isCommittedState() && servesSnapshotChainView(transaction)) {
+                final XdStorageSnapshotVersion node = snapshotNodeFor(transaction);
+                return node != null ? node.object : null;
+            }
             if (isCommittedState()) {
                 return object;
             }
@@ -596,6 +617,17 @@ public class XdStorageCacheRecord {
         if (isDeleteChange()) {
             if (!isCommittedState()) {
                 return !isChangedByTransaction(transaction) ? object : null;
+            }
+            // F4 (2.4.0/02): настоящий SNAPSHOT-читатель получает ответ ИЗ ЦЕПОЧКИ —
+            // новейший узел с commitSerial ≤ snapshotSerial (тело до удаления или «нет»).
+            // Легаси-гейт servesSnapshotVersion сравнивал TIMESTART'ы (начало читателя vs
+            // начало делитера) и удалял из вида детей, чьё удаление ВНЕ снимка читателя:
+            // читатель, начавший после НАЧАЛА делитера, но до его публикации, обязан видеть
+            // до-удаленное тело (его serial < serial удаления), а timestart-сравнение
+            // говорило «нет» — «ребенок в списке родителя, но не грузится» в churn.
+            if (servesSnapshotChainView(transaction)) {
+                final XdStorageSnapshotVersion node = snapshotNodeFor(transaction);
+                return node != null ? node.object : null;
             }
             return servesSnapshotVersion(transaction) ? prevObject : null;
         }
@@ -1073,6 +1105,7 @@ public class XdStorageCacheRecord {
         // когда они стартовали. R-45: ВСЕ записи транзакции получают ОДИН serial,
         // зарезервированный в начале коммита — атомарная видимость между ресурсами.
         this.commitSerial = publishSerial;
+
 
         // =========================================================================
         // ФИНАЛЬНЫЙ АРХИТЕКТУРНЫЙ ШТРИХ: Свобождаем тип изменения ноды!

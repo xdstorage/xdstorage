@@ -901,10 +901,6 @@ public class XdStorageForeignKeyChurnStressTest {
                                         final Object loadedChild = childId == null ? null
                                                 : s.load(FkChurnChild.class, childId, tx);
                                         if (childId == null || loadedChild == null) {
-                                            final long missSerial = ((io.github.xdstorage.transaction
-                                                    .XdStorageTransaction) tx).getSnapshotSerial(); // TEMP
-                                            System.out.println("[f4-MISS] child=" + childId
-                                                    + " reader=" + missSerial);
                                             missing.add("parent " + parentId + " lists child " + childId
                                                     + " that does not load in the same transaction");
                                         }
