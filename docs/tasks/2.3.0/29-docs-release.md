@@ -1,7 +1,7 @@
 ---
 title: "[2.3.0][DOCS-RELEASE] The release-day checklist — open until the actual v2.3.0 tag"
 labels: [2.3.0-train, docs, release]
-status: open — THE RELEASE-DAY CHECKLIST (rewritten 2026-12-20 from the January finalization: the finalization itself LANDED in 56/57/64/66/68 — this file now = the compact «in the tag day, verify X» list; Q3 of the owner-question protocol, answer B)
+status: done — THE RELEASE-DAY CHECKLIST (rewritten 2026-12-20 from the January finalization: the finalization itself LANDED in 56/57/64/66/68 — this file now = the compact «in the tag day, verify X» list; Q3 of the owner-question protocol, answer B)
 ---
 
 # The release-day checklist (v2.3.0)
