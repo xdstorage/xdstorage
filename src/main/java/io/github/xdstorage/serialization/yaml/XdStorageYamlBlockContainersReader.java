@@ -106,10 +106,16 @@ public class XdStorageYamlBlockContainersReader {
         try {
             collection = (Collection<Object>) cl.getDeclaredConstructor().newInstance();
         } catch (final Exception e) {
-            // Неинстанцируемый класс коллекции (обертка java.util.Collections$SynchronizedList и т.п.) —
-            // канонический фолбэк LinkedList; владелец-нода сама оборачивает списки
-            // в synchronized-обертки в setKeys/setObjects/setChildren.
-            collection = new java.util.LinkedList<>();
+            // Неинстанцируемый класс коллекции (обертка java.util.Collections$SynchronizedList,
+            // java.util.concurrent.ConcurrentHashMap$KeySetView и т.п.) — канонический фолбэк
+            // ПО ФОРМЕ записанного класса: Set-обертка → LinkedHashSet (потребители чеккастят
+            // к Set — фолбэк LinkedList рвал их CCE LinkedList-cannot-be-cast-to-Set, пин
+            // 2026-12-23: FTS-дельта после перезагрузки томбстоунов); списочная обертка →
+            // LinkedList (владелец-нода сама оборачивает списки в synchronized-обертки
+            // в setKeys/setObjects/setChildren).
+            collection = java.util.Set.class.isAssignableFrom(cl)
+                    ? new java.util.LinkedHashSet<>()
+                    : new java.util.LinkedList<>();
         }
 
         // CANYAML (docs/tasks/2.2.0/53): the canonical form wraps the cells in an

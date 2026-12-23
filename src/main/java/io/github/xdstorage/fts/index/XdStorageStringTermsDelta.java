@@ -5,6 +5,7 @@ import io.github.xdstorage.annotations.XdStorageMachineObject;
 import io.github.xdstorage.annotations.XdStorageObjectId;
 import io.github.xdstorage.annotations.XdStorageObjectPolicy;
 
+import java.util.Collection;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -95,9 +96,15 @@ public class XdStorageStringTermsDelta {
     }
 
     /** Records the base-side retraction: the (root, posting key) the search
-     *  must skip in the base catalogue until the fold applies it. */
+     *  must skip in the base catalogue until the fold applies it. The value
+     *  collections must be INSTANTIABLE (LinkedHashSet, not the
+     *  ConcurrentHashMap$KeySetView runtime shape): the writer records the
+     *  runtime class, and the reader's fallback for a non-instantiable wrapper
+     *  must stay shape-correct — the CCE-pin of 2026-12-23 (Qwen's append_body
+     *  crash: the reloaded tombstone values came back as LinkedList where every
+     *  consumer checkcasts to Set). */
     public void retract(String stem, String compositePostingKey) {
-        retracted.computeIfAbsent(stem, k -> ConcurrentHashMap.newKeySet())
+        retracted.computeIfAbsent(stem, k -> new java.util.LinkedHashSet<>())
                 .add(compositePostingKey);
     }
 
@@ -122,5 +129,25 @@ public class XdStorageStringTermsDelta {
             }
         }
         return stripped;
+    }
+
+    /** THE TOMBSTONE SHAPE SANITIZER (2026-12-23, the Qwen append_body CCE): the
+     *  delta file can carry tombstone values in three shapes — HashSet (the current
+     *  writer), the non-instantiable legacy wrappers (the shape-correct reader
+     *  fallback heals those) and REAL LinkedLists (a pre-fix session persisted the
+     *  old fallback verbatim — an instantiable class, no fallback fires). Every
+     *  Set-typed consumer checkcasts, so a List value explodes the first retract.
+     *  Called once at the load-at-open: converts every Collection value into a
+     *  LinkedHashSet (order-stable, instantiable). Returns the converted count. */
+    public int normalizeRetractedShapes() {
+        int converted = 0;
+        for (final Map.Entry<String, Set<String>> entry : retracted.entrySet()) {
+            final Object value = entry.getValue();
+            if (value instanceof Collection && !(value instanceof Set)) {
+                entry.setValue(new java.util.LinkedHashSet<>((Collection<String>) value));
+                converted++;
+            }
+        }
+        return converted;
     }
 }

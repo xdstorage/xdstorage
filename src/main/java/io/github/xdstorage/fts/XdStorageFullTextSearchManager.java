@@ -1054,6 +1054,16 @@ public class XdStorageFullTextSearchManager {
             delta = storage.load(io.github.xdstorage.fts.index.XdStorageStringTermsDelta.class,
                     io.github.xdstorage.fts.index.XdStorageStringTermsDelta.FTS_DELTA_ID);
             if (delta != null) {
+                // THE TOMBSTONE SHAPE SANITIZER (2026-12-23): a pre-fix session could
+                // persist the LinkedList fallback verbatim (an instantiable class — the
+                // reader cannot tell disease from data); every Set-typed consumer
+                // checkcasts, so normalize ONCE at the load-at-open, before any retract.
+                final int converted = delta.normalizeRetractedShapes();
+                if (converted > 0) {
+                    log.warn("the FTS delta carried {} tombstone value(s) in a List shape"
+                            + " — converted to LinkedHashSet (the Qwen append_body CCE heal)",
+                            converted);
+                }
                 deltaReference.set(delta);
             }
             return delta;

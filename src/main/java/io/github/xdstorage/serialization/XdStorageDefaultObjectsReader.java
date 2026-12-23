@@ -516,10 +516,14 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
         try {
             collection = (Collection<Object>) cl.getDeclaredConstructor().newInstance();
         } catch (final Exception e) {
-            // R-43: неинстанцируемый класс коллекции (обертка java.util.Collections$SynchronizedList
-            // и т.п.) — канонический фолбэк LinkedList; владелец-нода сама оборачивает списки
-            // в synchronized-обертки в setKeys/setObjects/setChildren.
-            collection = new java.util.LinkedList<>();
+            // R-43 + пин 2026-12-23: неинстанцируемый класс коллекции (обертка
+            // java.util.Collections$SynchronizedList, ConcurrentHashMap$KeySetView и т.п.) —
+            // канонический фолбэк ПО ФОРМЕ: записанный Set → LinkedHashSet (потребители
+            // чеккастят к Set — LinkedList-фолбэк рвал их CCE), списочная обертка →
+            // LinkedList (владелец-нода сама оборачивает списки).
+            collection = java.util.Set.class.isAssignableFrom(cl)
+                    ? new java.util.LinkedHashSet<>()
+                    : new java.util.LinkedList<>();
         }
         final String[] fn = new String[]{null};
         while (xmlReader.hasNext()) {
@@ -895,10 +899,14 @@ public class XdStorageDefaultObjectsReader implements IXdStorageObjectsReader {
         try {
             collection = (Collection<Object>) cl.getDeclaredConstructor().newInstance();
         } catch (final Exception e) {
-            // R-43: неинстанцируемый класс коллекции (обертка java.util.Collections$SynchronizedList
-            // и т.п.) — канонический фолбэк LinkedList; владелец-нода сама оборачивает списки
-            // в synchronized-обертки в setKeys/setObjects/setChildren.
-            collection = new java.util.LinkedList<>();
+            // R-43 + пин 2026-12-23: неинстанцируемый класс коллекции (обертка
+            // java.util.Collections$SynchronizedList, ConcurrentHashMap$KeySetView и т.п.) —
+            // канонический фолбэк ПО ФОРМЕ: записанный Set → LinkedHashSet (потребители
+            // чеккастят к Set — LinkedList-фолбэк рвал их CCE), списочная обертка →
+            // LinkedList (владелец-нода сама оборачивает списки).
+            collection = java.util.Set.class.isAssignableFrom(cl)
+                    ? new java.util.LinkedHashSet<>()
+                    : new java.util.LinkedList<>();
         }
         final String[] fn = new String[]{null};
         while (xmlReader.hasNext()) {

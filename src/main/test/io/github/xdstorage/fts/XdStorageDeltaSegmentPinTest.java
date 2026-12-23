@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -242,6 +243,158 @@ public class XdStorageDeltaSegmentPinTest {
             qtx.rollback();
         } finally {
             s2.shutdown();
+        }
+    }
+
+    @Test
+    @DisplayName("the diseased tombstone shapes heal: the reader fallback + the open sanitize")
+
+    public void reloadedTombstonesStaySets() throws Exception {
+        final Path folder = temp.resolve("tombset");
+
+        // THE DELTA WITH THE DISEASED SHAPES ON DISK (the Qwen append_body CCE of
+        // 2026-12-23): (1) the pre-fix writer recorded the runtime tombstone class —
+        // ConcurrentHashMap$KeySetView, non-instantiable, the reader's fallback landed
+        // a LinkedList; (2) a pre-fix SESSION then PERSISTED that fallback verbatim —
+        // real LinkedLists on disk (instantiable: no fallback fires, the reader
+        // faithfully loads the disease). Every Set-typed consumer checkcasts.
+        final IXdFileStorage s = XdStorageProvider.newOrGetFileStorage(
+                "tset-1", folder.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction tx = s.beginTransaction(300_000L);
+            final io.github.xdstorage.fts.index.XdStorageStringTermsDelta delta =
+                    new io.github.xdstorage.fts.index.XdStorageStringTermsDelta();
+            delta.setId(io.github.xdstorage.fts.index.XdStorageStringTermsDelta.FTS_DELTA_ID);
+            delta.getRetracted().put("кластер", ConcurrentHashMap.newKeySet());
+            delta.getRetracted().get("кластер").add("io.github.xdstorage.fts.XdStorageDeltaSegmentPinTest$Note#1");
+            // the persisted-LinkedList disease: the List value goes in through the
+            // raw map (the generic type says Set — the disease never type-checked)
+            @SuppressWarnings({"rawtypes", "unchecked"})
+            final java.util.Map<String, java.util.Set<String>> rawRetracted = delta.getRetracted();
+            ((java.util.Map) rawRetracted).put("морковк", new java.util.LinkedList<>(
+                    java.util.Arrays.asList(
+                            "io.github.xdstorage.fts.XdStorageDeltaSegmentPinTest$Note#2")));
+            s.save(delta, tx);
+            s.commitTransaction(tx);
+        } finally {
+            s.shutdown();
+        }
+
+        // THE RAW-LEVEL TRUTH: the shape-correct reader fallback heals the
+        // KeySetView shape; the persisted LinkedList loads FAITHFULLY (the
+        // instantiable class = the disease survives the raw read) — the heal for
+        // it lives at the manager's load-at-open, not in the reader.
+        final IXdFileStorage s2 = XdStorageProvider.newOrGetFileStorage(
+                "tset-2", folder.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction rtx = s2.beginTransaction(300_000L);
+            final io.github.xdstorage.fts.index.XdStorageStringTermsDelta raw = s2.load(
+                    io.github.xdstorage.fts.index.XdStorageStringTermsDelta.class,
+                    io.github.xdstorage.fts.index.XdStorageStringTermsDelta.FTS_DELTA_ID, rtx);
+            rtx.rollback();
+            assertTrue(raw.getRetracted().get("кластер") instanceof java.util.Set,
+                    "the KeySetView-recorded tombstone loads as a Set (the reader fallback)");
+            assertTrue(!(raw.getRetracted().get("морковк") instanceof java.util.Set),
+                    "the persisted LinkedList loads faithfully — the manager sanitizes it");
+            // the raw delta instance is the manager's source: the sanitize converts
+            // the List shape before any Set-typed consumer checkcasts
+            assertEquals(1, raw.normalizeRetractedShapes(),
+                    "the sanitizer converts exactly the List-shaped value");
+            assertTrue(raw.getRetracted().get("морковк") instanceof java.util.Set,
+                    "after the sanitize both shapes are Sets");
+        } finally {
+            s2.shutdown();
+        }
+
+        // THE MANAGER-LEVEL HEAL (the Qwen repro end-to-end): the diseased delta in
+        // the folder + the update flow — the manager's load-at-open sanitizes BEFORE
+        // the first retract, so the update stays green.
+        final IXdFileStorage s3 = XdStorageProvider.newOrGetFileStorage(
+                "tset-3", folder.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction tx = s3.beginTransaction(300_000L);
+            final Note n = new Note();
+            n.setBody("кластеры и морковка");
+            s3.save(n, tx);
+            s3.commitTransaction(tx);
+        } finally {
+            s3.shutdown();
+        }
+        final IXdFileStorage s4 = XdStorageProvider.newOrGetFileStorage(
+                "tset-4", folder.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction wtx = s4.beginTransaction(300_000L);
+            final Note changed = new Note();
+            changed.setId(1L);
+            changed.setBody("тихий вечер");
+            s4.update(changed, wtx);
+            s4.commitTransaction(wtx);
+            final IXdStorageTransaction qtx = s4.beginTransaction(300_000L);
+            assertEquals(0, s4.find(Note.class, null, "кластеры", 10, false, qtx).size(),
+                    "the retracted word stops answering (no ClassCastException)");
+            assertEquals(1, s4.find(Note.class, null, "вечер", 10, false, qtx).size(),
+                    "the new word answers");
+            qtx.rollback();
+        } finally {
+            s4.shutdown();
+        }
+    }
+
+    @Test
+    @DisplayName("the update-update across a cold reopen: the Qwen append_body repro stays green")
+    public void updateTwiceAcrossReopen() throws Exception {
+        final Path folder = temp.resolve("twice");
+
+        // session 1: the doc + the fold filler (the doc's postings land in the base)
+        final IXdFileStorage s = XdStorageProvider.newOrGetFileStorage(
+                "tw-1", folder.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction tx = s.beginTransaction(300_000L);
+            final Note n = new Note();
+            n.setBody("кластеры и морковка");
+            s.save(n, tx);
+            final Note filler = new Note();
+            filler.setBody("другой текст про помидоры");
+            s.save(filler, tx);
+            s.commitTransaction(tx);
+        } finally {
+            s.shutdown();
+        }
+
+        // session 2: update #1 — «кластеры» exits, tombstones land in the delta
+        final IXdFileStorage s2 = XdStorageProvider.newOrGetFileStorage(
+                "tw-2", folder.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction wtx = s2.beginTransaction(300_000L);
+            final Note changed = new Note();
+            changed.setId(1L);
+            changed.setBody("тихий вечер");
+            s2.update(changed, wtx);
+            s2.commitTransaction(wtx);
+        } finally {
+            s2.shutdown();
+        }
+
+        // session 3 (THE QWEN CRASH WINDOW): update #2 with a word set overlapping
+        // the tombstoned stem — the manager retracts through the reloaded delta
+        final IXdFileStorage s3 = XdStorageProvider.newOrGetFileStorage(
+                "tw-3", folder.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction wtx = s3.beginTransaction(300_000L);
+            final Note changed = new Note();
+            changed.setId(1L);
+            changed.setBody("вечер и снова кластеры");
+            s3.update(changed, wtx);
+            s3.commitTransaction(wtx);
+
+            final IXdStorageTransaction qtx = s3.beginTransaction(300_000L);
+            assertEquals(1, s3.find(Note.class, null, "кластеры", 10, false, qtx).size(),
+                    "the re-added word answers from the delta after the reopen");
+            assertEquals(0, s3.find(Note.class, null, "морковка", 10, false, qtx).size(),
+                    "the tombstoned word stays retracted across the sessions");
+            qtx.rollback();
+        } finally {
+            s3.shutdown();
         }
     }
 }
