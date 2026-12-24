@@ -195,10 +195,10 @@ public final class XdStorageYamlCommitJournal {
      *  addressability between checkpoints) and live with the class's data, not with the
      *  index layout.
      *
-     * @param baseFileName the path of the index base file (indexes/<Class>/<name>.yaml)
+     * @param baseFileName the path of the index base file (indexes/{@code <Class>/<name>}.yaml)
      * @param dataClassJournalDir the class's data journal dir (the naming service's
      *                            getDataClassJournalDir)
-     * @return the journal path inside data/<Class>/journal/ (which may not exist yet)
+     * @return the journal path inside {@code data/<Class>/journal/} (which may not exist yet)
      */
     public static Path dataJournalFileFor(final String baseFileName, final Object dataClassJournalDir) {
         if (dataClassJournalDir == null) {
