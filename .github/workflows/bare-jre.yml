@@ -41,11 +41,30 @@ jobs:
           path: ./artifacts
 
       # A compiler-less runtime: the Adoptium JRE bundle carries bin/java and NO javac.
+      # RESILIENCE (the live CI catch 2026-12-25): the Adoptium API goes down (it served
+      # the HTML maintenance page instead of the archive — the tar died on «not in gzip
+      # format»). The chain: the Adoptium API (the retries) → the GitHub releases of
+      # temurin17-binaries (the direct asset, verified live). The archive is validated
+      # BEFORE the extraction so the failure names the stage.
       - name: Download a bare JRE (Temurin 17 JRE, linux x64)
         run: |
-          curl -sL -o jre.tar.gz \
-            "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jre/hotspot/normal/eclipse"
-          mkdir -p ./jre && tar -xzf jre.tar.gz -C ./jre --strip-components=1
+          mkdir -p ./jre
+          ok=""
+          for attempt in 1 2 3; do
+            curl -fsSL -o jre.tar.gz \
+              "https://api.adoptium.net/v3/binary/latest/17/ga/linux/x64/jre/hotspot/normal/eclipse" \
+              && file jre.tar.gz | grep -q gzip && ok=adoptium && break
+            echo "Adoptium attempt $attempt failed (down or not gzip)"; sleep 20
+          done
+          if [ -z "$ok" ]; then
+            echo "falling back to the temurin17-binaries GitHub releases"
+            ASSET_URL=$(curl -fsSL https://api.github.com/repos/adoptium/temurin17-binaries/releases/latest \
+              | grep -oE '"browser_download_url": *"[^"]*jre_x64_linux_hotspot[^"]*\.tar\.gz"' \
+              | grep -oE 'https[^"]*' | head -1)
+            [ -n "$ASSET_URL" ] && curl -fsSL -o jre.tar.gz "$ASSET_URL" && file jre.tar.gz | grep -q gzip && ok=github
+          fi
+          [ -n "$ok" ] || { echo "no JRE archive obtained from any source"; exit 2; }
+          tar -xzf jre.tar.gz -C ./jre --strip-components=1
           JRE="./jre"
           test ! -x "$JRE/bin/javac" || { echo "REFUSING: javac present — this is not a bare JRE"; exit 2; }
           "$JRE/bin/java" -version
