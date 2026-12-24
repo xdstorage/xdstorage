@@ -209,3 +209,27 @@ lockResource по фрагментам на элемент; оба не дотя
     prune (ожидаемо возвращает большую часть просадки; отдельная задача).
 
 Пуш состоялся до замера — регрессия уже в main. Раунд 6 = разбор и варианты.
+
+## Раунд 6-бис (2026-12-24, ночь: перф-раунд (в) — ДВЕ ПОПЫТКИ, ОБЕ ЧЕСТНО ОТКАТЕНЫ)
+
+Попытка 1 — «лёгкий проб» (lockResource-маршрут + codegen fill на пробе):
+parentUpdate всё ещё −92% @10/10000; churn 22/1566. Откат.
+
+Попытка 2 — **lock-free проб** (без lockResource: lock регистрировал фрагмент-ресурс
+в транзакции, и коммит родителя тащил Nchild фрагментов через 2PC/журнал —
+вот откуда −92%): **проб ускорился, но сломал семантику** — lockResource нёс БАРЬЕР
+ОЖИДАНИЯ чужих недоигранных коммитов; без него prune/fill решают на чужих
+середина-коммитах → FK-veto отказы («the child ... has referencing records»),
+3/3 клеток churn красные. Откат.
+
+**Задел (stash `F4 perf round-6 WIP #2`):** probeSnapshotVisible (tri-state) на
+IXdStorageDaoResource/AbstractResource/ResourceCache; manager probeSnapshotVisible
+(lock-free walk); XdStorage.isVisibleInSnapshot; codegen @XdStorageAutoSave ⇒
+load-by-get с проб-веткой. **Следующий заход:** lock-free проб + ВОССТАНОВИТЬ
+БАРЬЕР (wait on the record's in-flight commit — по образцу waitForRecordResolution
+инфраструктуры) → замер parentUpdate → если −10..20% вместо −92% — производственная
+ветка. Инвентарь фрагментов НЕ кэшировать (новые фрагменты терялись —
+fill писателя вычищал список целиком, / by zero).
+
+Вердикт владельцу отправлен: перф-регрессия реальна, варианты (а)/(б)/(в) описаны;
+(в) начат, требует инженерии барьера ожидания.
