@@ -1,0 +1,31 @@
+import io.github.xdstorage.*;
+import io.github.xdstorage.transaction.IXdStorageTransaction;
+import io.github.xdstorage.serialization.FilesFormat;
+import java.nio.file.*;
+
+public class ReproReopen {
+    @io.github.xdstorage.annotations.XdStorageObjectPolicy(policy = io.github.xdstorage.XdStoragePolicy.StoreAsClassObjects)
+    public static class Rec { @io.github.xdstorage.annotations.XdStorageObjectId private Long id; public Long getId(){return id;} public void setId(Long v){this.id=v;} private String slug; public String getSlug(){return slug;} public void setSlug(String v){this.slug=v;} }
+
+    public static void main(String[] a) throws Exception {
+        final Path dir = Files.createTempDirectory("repro-reopen");
+        final String folder = dir.toString();
+        // instance 1: write 2 records, shutdown
+        IXdFileStorage s1 = XdStorageProvider.newOrGetFileStorage("w1", folder, 128, FilesFormat.YAML);
+        IXdStorageTransaction t1 = s1.beginTransaction(60000);
+        Rec r1 = new Rec(); r1.setSlug("seed-1"); s1.save(r1, t1);
+        Rec r2 = new Rec(); r2.setSlug("seed-2"); s1.save(r2, t1);
+        s1.commitTransaction(t1);
+        s1.shutdown();
+        System.out.println("instance1: saved 2, ids=" + r1.getId() + "," + r2.getId());
+        // instance 2: reopen, load by id in a FRESH snapshot tx
+        IXdFileStorage s2 = XdStorageProvider.newOrGetFileStorage("w2", folder, 128, FilesFormat.YAML);
+        IXdStorageTransaction t2 = s2.beginTransaction(60000);
+        Rec loaded1 = s2.load(Rec.class, r1.getId(), t2);
+        Rec loaded2 = s2.load(Rec.class, r2.getId(), t2);
+        System.out.println("instance2: load(id1)=" + (loaded1 == null ? "NULL" : loaded1.getSlug())
+                + ", load(id2)=" + (loaded2 == null ? "NULL" : loaded2.getSlug()));
+        s2.rollbackTransaction(t2);
+        s2.shutdown();
+    }
+}
