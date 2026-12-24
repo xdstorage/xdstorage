@@ -593,7 +593,9 @@ public final class XdStorageFolderVerifier {
      * (the fixed writer shape: name, then type, then value). Used by verify for the
      * missing/orphan findings and by {@code XdStorageProvider.sweepBlobs} for the
      * referenced set of the orphan sweep.
-     * @param folder the folder value
+     *
+     * @param folder the storage folder to scan
+     * @return the referenced blob hashes found in the data records
      */
     public static java.util.Set<String> collectBlobReferences(final File folder) {
         final java.util.Set<String> referenced = new java.util.HashSet<>();

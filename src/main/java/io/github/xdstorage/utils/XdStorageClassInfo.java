@@ -196,12 +196,18 @@ public class XdStorageClassInfo {
         this.indexes = indexes;
     }
 
-    /** The getFtsFields. */
+    /** The FTS-annotated fields of the class (the field name → the metadata).
+     *
+     * @return the FTS fields map
+     */
     public Map<String, XdStorageObjectField> getFtsFields() {
         return ftsFields;
     }
 
-    /** The setFtsFields. */
+    /** Sets the FTS-annotated fields of the class.
+     *
+     * @param ftsFields the FTS fields map
+     */
     public void setFtsFields(Map<String, XdStorageObjectField> ftsFields) {
         this.ftsFields = ftsFields;
     }

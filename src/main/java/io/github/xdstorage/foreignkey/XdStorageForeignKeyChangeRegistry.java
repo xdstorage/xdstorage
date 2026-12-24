@@ -132,7 +132,12 @@ public class XdStorageForeignKeyChangeRegistry {
      *  orphan creation — THE HONEST VETO naming the parent; the child ALIVE = the
      *  pair pending (the parent-update dissolution flow governs it). DETERMINISTIC:
      * @param transaction the transaction value
-     *  the verdict = the transaction's end-state, never the internal order. */
+     *  the verdict = the transaction's end-state, never the internal order.
+     *
+     * @param transaction the committing transaction (the end-state defines the verdicts)
+     * @param loader      the (class, id) → record resolver at the transaction's state
+     * @throws io.github.xdstorage.exceptions.XdStorageException on a storage-level failure
+     */
     public void resolveSatisfiedArmedPairs(final IXdStorageTransaction transaction,
                                            final java.util.function.BiFunction<Class<?>, Comparable<?>, Object> loader)
             throws XdStorageException {

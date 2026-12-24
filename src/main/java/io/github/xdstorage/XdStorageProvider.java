@@ -189,6 +189,12 @@ public class XdStorageProvider {
         return filled;
     }
 
+    /** Sweeps the unreferenced blob files (the referenced set = the text-level
+     *  scan of the data records; orphans move to the quarantine).
+     *
+     * @param folder the storage folder
+     * @return the number of the swept (quarantined) blob files
+     */
     public static int sweepBlobs(final String folder) {
         final java.util.Set<String> referenced =
                 io.github.xdstorage.utils.XdStorageFolderVerifier.collectBlobReferences(new File(folder));

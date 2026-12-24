@@ -88,6 +88,8 @@ public interface XdStorageCacheContext {
     /**
      * F1/F4 (docs/tasks/2.4.0/01, 02): реестр версий снимков этого хранилища. null в
      * мок/тестовых контекстах — вызывающие обязаны null-guard.
+     *
+     * @return the storage-level snapshot version registry, or null in the mock contexts
      */
     default XdStorageSnapshotVersionRegistry snapshotVersions() {
         return null;

@@ -89,3 +89,19 @@ StringTermsHit (11) — пул продолжает раскрываться п�
 
 Текущий верх: Catalogue 12, yaml-reader 11, StringTermsHit 11, ObjectFieldInfo 10.
 Оценка пула: ~150-170 суммарно; каждый проход съедает ~25-40 и вскрывает новый слой.
+## Копенгагенский гвоздь (2026-12-25): «ровно 100» = КАП ИНСТРУМЕНТА
+
+`-Xmaxwarns` javadoc по умолчанию = 100. Пул больше: каждый проход с чистого
+листа выдаёт ровно 100, но состав плавает (исправленные исчезают — мой фикc
+IndexVerifyReport/FullTextStatus/NullCriterion/Registry/manager подтверждён
+отсутствием в свежих списках). Для честного подсчёта пула: <additionalJOptions>
+в pom с -Xmaxwarns 2000 (два отдельных аргумента — через -Dproperty
+комма-склейка даёт «invalid flag»).
+
+Исправлено в этом заходе (батчи 1–3): гейты резолвера (2), CacheContext,
+ClassInfo ×2, ClasspathException ×2, ExceptionSurface (3-арговый wrap),
+FolderVerifier, ChangeRegistry, FKResource (3-арговый arm), Analyzer (ctor +
+getInstance), FullTextSearchField (аннотация), Provider (sweepBlobs),
+ServicesLocator — ~15 предупреждений.
+
+Дальше — тем же протоколом по свежему списку.

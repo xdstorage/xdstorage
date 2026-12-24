@@ -12,6 +12,9 @@ import java.lang.annotation.Target;
 //  weights = the phase-2 BM25F decision, see FULLTEXT-SEARCH-DESIGN.md §2).
 //  Also add: the String-collection fields (List<String>/Set<String>) = the elements
 //  indexed per-element (the maintainer's spec — the tags field is the prime case).
+/** Marks the entity field as the full-text-searchable (the presence = the FTS
+ *  flag itself; the per-field weights = the phase-2 BM25F decision,
+ *  FULLTEXT-SEARCH-DESIGN.md §2). */
 public @interface XdStorageFullTextSearchField {
 
     /** 47 FTS: the reserved name slot for the multi-index future (v1 = the single

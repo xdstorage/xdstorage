@@ -29,7 +29,11 @@ public class XdStorageClasspathException extends XdStorageRuntimeException {
 
     private static final long serialVersionUID = 1L;
 
-    /** The XdStorageClasspathException. */
+    /** Builds the classpath failure (the missing/generated-code class).
+     *
+     * @param message the failure description
+     * @param cause   the reflective/compile failure underneath
+     */
     public XdStorageClasspathException(final String message, final Throwable cause) {
         super(message, cause);
     }

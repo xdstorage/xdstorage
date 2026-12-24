@@ -86,7 +86,12 @@ public final class XdStorageExceptionSurface implements InvocationHandler {
         return wrap(delegate, false);
     }
 
-    /** The same with the MULTIREAD flag: the mounted view refuses the public mutations. */
+    /** The same with the MULTIREAD flag: the mounted view refuses the public mutations.
+     *
+     * @param delegate      the raw facade instance
+     * @param readOnlyMount the MULTIREAD flag: true = the mutations refuse
+     * @return the contract-enforcing view of the same storage
+     */
     public static IXdFileStorage wrap(final IXdFileStorage delegate, final boolean readOnlyMount) {
         return (IXdFileStorage) Proxy.newProxyInstance(
                 IXdFileStorage.class.getClassLoader(),

@@ -1252,8 +1252,13 @@ public class XdStorageForeignKeyResource implements IXdStorageForeignKeyResource
      *  re-save idempotence) skips the arming when the pair = already registered —
      *  in the DELETE flow the pair exists BY DEFINITION, so without this the
      *  child-alone delete left the orphan unguarded (the silent orphan — the
-     * @param parentObjectId the parentObject id value
-     *  live finding; the A/B runs confirmed the shape-dependent behaviour). */
+     *  live finding; the A/B runs confirmed the shape-dependent behaviour).
+     *
+     * @param parentObjectId the parent record's id
+     * @param childObjectId  the child record's id (the waiter's key)
+     * @param transaction    the DELETE-flow transaction that arms the waiter
+     * @throws io.github.xdstorage.exceptions.XdStorageException on a storage-level failure
+     */
     public void armParentDeleteWaiter(final Comparable<?> parentObjectId, final Comparable<?> childObjectId,
                                       final IXdStorageTransaction transaction) throws XdStorageException {
         final IXdStorage storage = services.getStorage();

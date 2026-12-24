@@ -607,6 +607,8 @@ public class XdStorageServicesLocator {
 
     /**
      * Returns the per-storage registry of the committed snapshot versions.
+     *
+     * @return the registry of the committed snapshot versions
      */
     public io.github.xdstorage.resource.cache.XdStorageSnapshotVersionRegistry getSnapshotVersions() {
         return snapshotVersions;

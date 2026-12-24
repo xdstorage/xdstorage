@@ -382,6 +382,10 @@ public final class XdStorageFullTextAnalyzer {
     /** The analyzer singleton (stateless — safe to share across threads). */
     private static final XdStorageFullTextAnalyzer INSTANCE = new XdStorageFullTextAnalyzer();
 
+    /** The singleton accessor (the analyzer is stateless — safe to share).
+     *
+     * @return the shared instance
+     */
     public static XdStorageFullTextAnalyzer getInstance() {
         return INSTANCE;
     }

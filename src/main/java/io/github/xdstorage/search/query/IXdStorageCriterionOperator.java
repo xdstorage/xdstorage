@@ -40,7 +40,9 @@ public interface IXdStorageCriterionOperator {
      * QPOLISH (docs/tasks/2.3.0/22): the human operator name for the explain text and
      * the criterion {@code toString()} renders — the constants are anonymous classes
      * (their JVM toString is useless), so the name resolves by the constant identity.
-     * @return the computed result
+     *
+     * @param operator the constant to name
+     * @return the human-readable operator name
      */
     static String humanName(final IXdStorageCriterionOperator operator) {
         if (operator == EQUALS) return "EQUALS";

@@ -84,6 +84,8 @@ public class XdStorageTransaction implements IXdStorageTransaction {
      * Полка хранения цепочек версий: минимальный активный snapshotSerial. Читатель,
      * стоящий ровно на полке, берет якорь — новейший узел на/ниже полки; мусор — строго
      * старше якоря. Нет активных читателей — Long.MAX_VALUE.
+     *
+     * @return the minimum active snapshot serial, or Long.MAX_VALUE with no readers
      */
     public static long minActiveSnapshotSerial() {
         long minimum = Long.MAX_VALUE;
