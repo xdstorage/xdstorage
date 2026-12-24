@@ -33,6 +33,9 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @XdStorageMachineObject
 @XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsSingleObject)
+/** The FTS delta: the in-memory catalogue overlay (the roots, the retractions,
+ *  the document count) flushed to the small delta write and folded into the
+ *  catalogue on the threshold. */
 public class XdStorageStringTermsDelta {
 
     /** The deterministic id — the load-at-open key (the base catalogue's twin). */
@@ -52,44 +55,86 @@ public class XdStorageStringTermsDelta {
      *  the manager's fold trigger. */
     private int documentCount;
 
+    /** The persisted identity of the delta resource.
+     *
+     * @return the delta id
+     */
     public String getId() {
         return id;
     }
 
+    /** Sets the persisted identity of the delta resource.
+     *
+     * @param id the delta id
+     */
     public void setId(String id) {
         this.id = id;
     }
 
+    /** The stem → leaf map.
+     *
+     * @return the roots map
+     */
     public Map<String, XdStorageStringTermsLeaf> getRoots() {
         return roots;
     }
 
+    /** Sets the stem → leaf map.
+     *
+     * @param roots the roots map
+     */
     public void setRoots(Map<String, XdStorageStringTermsLeaf> roots) {
         this.roots = roots;
     }
 
+    /** The retracted postings map.
+     *
+     * @return the retractions map
+     */
     public Map<String, Set<String>> getRetracted() {
         return retracted;
     }
 
+    /** Sets the retracted postings map.
+     *
+     * @param retracted the retractions map
+     */
     public void setRetracted(Map<String, Set<String>> retracted) {
         this.retracted = retracted;
     }
 
+    /** The distinct documents embedded since the last fold.
+     *
+     * @return the document count
+     */
     public int getDocumentCount() {
         return documentCount;
     }
 
+    /** Sets the distinct document count.
+     *
+     * @param documentCount the count
+     */
     public void setDocumentCount(int documentCount) {
         this.documentCount = documentCount;
     }
 
     /** The read-only root lookup. */
+    /** The read-only root lookup.
+     *
+     * @param stem the stemmed term
+     * @return the leaf, or null when absent
+     */
     public XdStorageStringTermsLeaf getRoot(String stem) {
         return roots.get(stem);
     }
 
     /** The write-side root lookup — creates the leaf when absent. */
+    /** The write-side root lookup — creates the leaf when absent.
+     *
+     * @param stem the stemmed term
+     * @return the leaf (never null after the call)
+     */
     public XdStorageStringTermsLeaf getOrCreateRoot(String stem) {
         roots.putIfAbsent(stem, new XdStorageStringTermsLeaf(stem));
         return roots.get(stem);
@@ -103,6 +148,11 @@ public class XdStorageStringTermsDelta {
      *  must stay shape-correct — the CCE-pin of 2026-12-23 (Qwen's append_body
      *  crash: the reloaded tombstone values came back as LinkedList where every
      *  consumer checkcasts to Set). */
+    /** Retracts one composite posting from the leaf.
+     *
+     * @param stem               the stemmed term
+     * @param compositePostingKey the class#id posting key to retract
+     */
     public void retract(String stem, String compositePostingKey) {
         retracted.computeIfAbsent(stem, k -> new java.util.LinkedHashSet<>())
                 .add(compositePostingKey);
@@ -110,6 +160,12 @@ public class XdStorageStringTermsDelta {
 
     /** Drops one posting from the delta's own leaf (the update's direct
      *  retraction — the delta is the truth for its own postings). */
+    /**
+     * @param stem       the stemmed term
+     * @param entityFqcn the entity class name of the posting
+     * @param objectId   the record id of the posting
+     * @return true when the delta changed
+     */
     public boolean removeDocument(String stem, String entityFqcn, Object objectId) {
         final XdStorageStringTermsLeaf leaf = roots.get(stem);
         return leaf != null && leaf.removeDocument(entityFqcn, objectId);

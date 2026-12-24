@@ -82,19 +82,19 @@ io/github/xdstorage/fts/index/XdStorageStringTermsCatalogue.java|52|no comment
 io/github/xdstorage/fts/index/XdStorageStringTermsCatalogue.java|60|no comment
 io/github/xdstorage/fts/index/XdStorageStringTermsCatalogue.java|56|no comment
 io/github/xdstorage/fts/index/XdStorageStringTermsCatalogue.java|64|no comment
-io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|88|no @param for stem
-io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|88|no @return
-io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|93|no @param for stem
-io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|93|no @return
-io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|106|no @param for stem
-io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|106|no @param for compositePostingKey
-io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|113|no @param for stem
-io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|113|no @param for entityFqcn
-io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|113|no @param for objectId
-io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|113|no @return
-io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|120|no @param for fqcn
-io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|120|no @return
-io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|142|no @return
-io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|36|use of default constructor, which does not provide a comment
-io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|79|no comment
-io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|55|no comment
+io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|164|no main description
+io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|176|no @param for fqcn
+io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|176|no @return
+io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|198|no @return
+io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|39|use of default constructor, which does not provide a comment
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|121|no @return
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|130|no @return
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|139|no @return
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|148|no @return
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|165|no @return
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|6|no comment
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|173|no comment
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|51|no comment
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|156|no comment
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|68|no comment
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|60|no comment
