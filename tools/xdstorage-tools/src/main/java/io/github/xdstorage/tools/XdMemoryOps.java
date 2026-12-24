@@ -402,7 +402,13 @@ public final class XdMemoryOps {
         }
         final List<Map<String, Object>> head = new ArrayList<>();
         int probes = 0;
-        final int probeCap = n * 4 + 100;
+        // F4 (2026-12-24): the allocator's counter = the BLOCK END (the Hi-Lo reservation
+        // by 100), not the last used id — the block-end gap (200..103 in the pin) eats the
+        // old cap (140) before the walk reaches the disk-base records at the low ids
+        // (the sideload pin: count 2 instead of 4 — the seeds at 1..2 never probed).
+        // The cap covers the whole downward span to id 1; the walk still stops early
+        // once n records are found.
+        final int probeCap = Math.max(n * 4 + 100, (int) Math.min(high, 1_000_000L));
         final IXdStorageTransaction walk = storage.beginTransaction(60_000L);
         try {
             for (long id = high; id >= 1 && head.size() < n; id--) {
