@@ -19,9 +19,13 @@ package io.github.xdstorage.resource.cache;
  * сериала видит тело предыдущего узла, правее — отсутствие записи).
  */
 public final class XdStorageSnapshotVersion {
+    /** The commit serial of this version (the R-45 grid). */
     public final long commitSerial;
+    /** The committed body; {@code null} = the delete commit. */
     public final Object object;
+    /** The commit moment (the FCW evidence stamp source). */
     public final long commitTimeNano;
+    /** The writer's timestart (the legacy timestamp grid). */
     public final long writerTimestart;
 
     XdStorageSnapshotVersion(final long commitSerial, final Object object,

@@ -25,10 +25,19 @@ package io.github.xdstorage.exceptions;
  */
 public class XdStorageStaleSnapshotException extends XdStorageRuntimeException {
 
+    /** Builds the stale-snapshot refusal with the message.
+     *
+     * @param message the record identity and the reader's serial
+     */
     public XdStorageStaleSnapshotException(final String message) {
         super(message);
     }
 
+    /** Builds the stale-snapshot refusal with the cause.
+     *
+     * @param message the record identity and the reader's serial
+     * @param cause   the underlying reload/recovery failure
+     */
     public XdStorageStaleSnapshotException(final String message, final Throwable cause) {
         super(message, cause);
     }

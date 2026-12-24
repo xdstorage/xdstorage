@@ -59,7 +59,10 @@ public final class XdStorageSnowballRussianStemmer {
     private static final String[] ENDINGS = {"и", "ы", "ь", "ю", "й"};
 
     /** Stems a Russian word per the Snowball algorithm. The non-Cyrillic input and
-     *  the null return unchanged. The lowercasing and ё→е = the first pass. */
+     *  the null return unchanged. The lowercasing and ё→е = the first pass.  *
+     * @param word the input word (null-safe)
+     * @return the stemmed word
+     */
     public static String stem(final String word) {
         if (word == null) {
             return null;

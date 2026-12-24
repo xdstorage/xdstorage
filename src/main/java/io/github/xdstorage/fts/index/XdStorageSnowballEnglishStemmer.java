@@ -81,7 +81,10 @@ public final class XdStorageSnowballEnglishStemmer {
     }
 
     /** Stems an English word per the Porter2 algorithm. The null passes through;
-     *  the words ≤ 2 letters and the non-letters-heavy shorts pass unchanged. */
+     *  the words ≤ 2 letters and the non-letters-heavy shorts pass unchanged.  *
+     * @param word the input word (null-safe)
+     * @return the stemmed word
+     */
     public static String stem(final String word) {
         if (word == null) {
             return null;

@@ -60,3 +60,23 @@ session's own additions). THE TRUE DEBT > 100. The ratchet stays at 100 (the
 freeze), the precise fresh list = 07-javadoc-warnings-2026-12-25.txt (regenerated
 each wave). The counter stays suspiciously round — never trust the count, diff
 the LISTS.
+
+## Раунд 2 (2026-12-25, продолжение волны)
+
+Починено: fts-менеджер (20→0 — find ×2, search, insert/update/delete, statusOf,
+ctor), FullTextStatus (10→2: enum-константы BUILT/MISSING получили javadoc),
+SnapshotVersionRegistry (15→1: append/readVisible/hasEntry/truncateBelow/clear/
+ctor), SnapshotVersion (4 поля), StaleSnapshotException (2 ctor), Snowball-стеммеры
+(@param/@return). NullCriterion (5→0, + починена битая @link).
+
+**ОТКРЫТИЕ ИНСТРУМЕНТАЛЬНОЕ:** doclint за прогон emits ~100 warnings MAX при
+пуле БОЛЬШЕ — состав плавает между прогонами (исправленные исчезают, другие
+появляются). Итерации до нуля = несколько проходов волны. Честный пересчёт
+только после `rm -rf target/reports/apidocs` (apidocs живут в target/reports,
+не в target/apidocs — две очистки не туда съели час). javadoc:jar skip'ается
+по timestamp javadoc-jar — rm jar не помогает, только mvn clean или rm
+reports/apidocs.
+
+Текущий список: 07-javadoc-warnings-2026-12-25.txt (100 строк, свежий срез —
+файлы-победители из списка ушли). Верхушка остатка: StringTermsDelta 13,
+StringTermsCatalogue 12, yaml-reader 11, ObjectFieldInfo 10.

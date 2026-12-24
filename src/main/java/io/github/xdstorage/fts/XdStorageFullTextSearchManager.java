@@ -59,20 +59,27 @@ public class XdStorageFullTextSearchManager {
     private final AtomicReference<XdStorageStringTermsCatalogue> catalogueReference =
             new AtomicReference<>();
 
+    /** Builds the manager over the storage (the catalogue and the deltas persist
+     *  through the storage's own resources).
+     *
+     * @param storage the file storage backing the FTS catalogue
+     */
     public XdStorageFullTextSearchManager(IXdFileStorage storage) {
         this.storage = storage;
     }
 
     /** The class-scoped search — the OR-RANKED default (the builder = the
      *  matched-roots dedupe per object) or the strict AND (the hits with ALL the
-     * @param transaction the transaction value
-     * @param indexName the indexName value
-     * @param cl the cl value
-     * @param searchText the searchText value
-     * @param limit the limit value
-     * @param requireAllTerms the requireAllTerms value
-     * @return the computed result
-     *  query roots matched). */
+     *  query roots matched).
+     *
+     * @param cl              the entity class to search within
+     * @param searchText      the query text (the quoted "..." = the phrase operator)
+     * @param limit           the maximum hits returned
+     * @param requireAllTerms the strict AND: the hits must contain ALL the query roots
+     * @param transaction     the reader whose snapshot defines visibility
+     * @return the hits ranked by the matched roots (or the AND-strict hits)
+     * @throws io.github.xdstorage.exceptions.XdStorageException on a storage-level failure
+     */
     public List<XdStorageStringTermsHit> find(final Class<?> cl, final String searchText,
             final int limit, final boolean requireAllTerms, final IXdStorageTransaction transaction)
             throws XdStorageException {
@@ -84,7 +91,18 @@ public class XdStorageFullTextSearchManager {
      *  when the document has a match in a field BELONGING to that index; null/blank =
      *  all the indexes (the legacy behavior). Query-time filter over the resolved
      * @throws io.github.xdstorage.exceptions.XdStorageException on the XdStorageException condition
-     *  documents — no catalogue-format change. */
+     *  documents — no catalogue-format change.
+     *
+     * @param cl              the entity class to search within
+     * @param indexName       the @XdStorageFullTextSearchField index attribute filter
+     *                        (null/blank = all the indexes)
+     * @param searchText      the query text (the quoted "..." = the phrase operator)
+     * @param limit           the maximum hits returned
+     * @param requireAllTerms the strict AND: the hits must contain ALL the query roots
+     * @param transaction     the reader whose snapshot defines visibility
+     * @return the hits scoped to the class and the index
+     * @throws io.github.xdstorage.exceptions.XdStorageException on a storage-level failure
+     */
     public List<XdStorageStringTermsHit> find(final Class<?> cl, final String indexName,
             final String searchText, final int limit, final boolean requireAllTerms,
             final IXdStorageTransaction transaction) throws XdStorageException {
@@ -184,8 +202,13 @@ public class XdStorageFullTextSearchManager {
     }
 
     /** The flat root lookup per query stem. The MVCC-consistent document loads;
-     * @return the computed result
-     *  the deleted documents drop out naturally. */
+     *  the deleted documents drop out naturally.
+     *
+     * @param searchText the query text (the stems drive the lookup)
+     * @param limit      the maximum hits returned
+     * @return the hits with the matched roots deduped per document
+     * @throws io.github.xdstorage.exceptions.XdStorageException on a storage-level failure
+     */
     public List<XdStorageStringTermsHit> search(String searchText, int limit)
             throws XdStorageException {
         final XdStorageFullTextAnalyzer analyzer = XdStorageFullTextAnalyzer.getInstance();
@@ -616,6 +639,13 @@ public class XdStorageFullTextSearchManager {
         return null;
     }
 
+    /** Cascades the FTS insert: indexes the object's FTS fields into the catalogue
+     *  and the delta (the no-FTS classes return quietly without creating the
+     *  Catalogue).
+     *
+     * @param object the saved object to index
+     * @throws io.github.xdstorage.exceptions.XdStorageException on a storage-level failure
+     */
     public void insert(Object object) throws XdStorageException {
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(object.getClass());
         if (clInfo.getFtsFields().isEmpty()) {
@@ -728,8 +758,12 @@ public class XdStorageFullTextSearchManager {
      *  delete()+insert() pair staged THE SAME catalogue resource TWICE in one
      *  tx — the committed state kept the retraction but lost the re-embed
      *  (the rebuild-walk replica: 3 docs → 0). Now: one in-memory pass (the
-     * @param oldObject the oldObject value
-     *  old roots out, the new roots in, the forms updated), ONE persist. */
+     *  old roots out, the new roots in, the forms updated), ONE persist.
+     *
+     * @param oldObject the before-image (may be a fresh wrapper of the same id)
+     * @param newObject the after-image to re-index
+     * @throws io.github.xdstorage.exceptions.XdStorageException on a storage-level failure
+     */
     public void update(Object oldObject, Object newObject) throws XdStorageException {
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(newObject.getClass());
         if (clInfo.getFtsFields().isEmpty()) {
@@ -789,6 +823,12 @@ public class XdStorageFullTextSearchManager {
         }
     }
 
+    /** Cascades the FTS delete: retracts the object's postings from the catalogue
+     *  and the delta (the no-FTS classes: nothing to remove).
+     *
+     * @param object the deleted object to retract
+     * @throws io.github.xdstorage.exceptions.XdStorageException on a storage-level failure
+     */
     public void delete(Object object) throws XdStorageException {
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(object.getClass());
         if (clInfo.getFtsFields().isEmpty()) {
@@ -1132,7 +1172,12 @@ public class XdStorageFullTextSearchManager {
 
     /** 47 FTS (the design §2): the class's FTS state — the fields from the class
      *  metadata, the state from the catalogue presence, the doc count = the
-     *  distinct postings of the class (the read-only walk). */
+     *  distinct postings of the class (the read-only walk).
+     *
+     * @param clazz the entity class to report
+     * @return the status (the fields, the state, the doc count, the truncation limits)
+     * @throws io.github.xdstorage.exceptions.XdStorageException on a storage-level failure
+     */
     public XdStorageFullTextStatus statusOf(final Class<?> clazz) throws XdStorageException {
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(clazz);
         final List<String> fields = new ArrayList<>(clInfo.getFtsFields().keySet());

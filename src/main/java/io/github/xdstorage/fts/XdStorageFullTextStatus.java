@@ -15,9 +15,13 @@ import java.util.List;
  *  phase-2 (the analyzer-version stamp). */
 public final class XdStorageFullTextStatus {
 
-    /** The indexing state: BUILT = the trie serves the class, MISSING = no fields
-     *  or no trie. */
-    public enum State { BUILT, MISSING }
+    /** The indexing state. */
+    public enum State {
+        /** The trie serves the class's FTS fields. */
+        BUILT,
+        /** The class carries no FTS fields or the storage has no trie yet. */
+        MISSING
+    }
 
     /** The indexed entity class. */
     private final String className;

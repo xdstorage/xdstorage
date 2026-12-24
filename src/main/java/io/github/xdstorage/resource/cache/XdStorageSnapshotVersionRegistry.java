@@ -30,6 +30,10 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class XdStorageSnapshotVersionRegistry {
 
+    /** Создаёт пустой реестр — заполняется коммитами движка. */
+    public XdStorageSnapshotVersionRegistry() {
+    }
+
     private static final int SWEEP_EVERY = 64;
 
     private final ConcurrentHashMap<Class<?>, ConcurrentHashMap<Object, List<XdStorageSnapshotVersion>>>
@@ -37,12 +41,18 @@ public final class XdStorageSnapshotVersionRegistry {
 
     private final AtomicLong appendsSinceSweep = new AtomicLong();
 
+    /** Полная очистка реестра (тесты/выгрузка хранилища). */
     public void clear() {
         versions.clear();
         appendsSinceSweep.set(0);
     }
 
-    /** Добавляет узел в цепочку (класс, id) — новейшим первым. */
+    /** Добавляет узел в цепочку (класс, id) — новейшим первым.
+     *
+     * @param cl   the entity class of the record
+     * @param id   the record id
+     * @param node the committed version node to prepend
+     */
     public void append(final Class<?> cl, final Object id, final XdStorageSnapshotVersion node) {
         if (cl == null || id == null || node == null) {
             return;
@@ -57,6 +67,14 @@ public final class XdStorageSnapshotVersionRegistry {
     }
 
     /** Видимый узел для читателя: новейший с commitSerial ≤ snapshotSerial; null = нет. */
+    /** The visible version for the reader: the newest node with commitSerial ≤
+     *  readerSerial, or null when the record is not held / born after the snapshot.
+     *
+     * @param cl           the entity class of the record
+     * @param id           the record id
+     * @param readerSerial the snapshot serial of the reader
+     * @return the visible node, or null when none qualifies
+     */
     public XdStorageSnapshotVersion readVisible(final Class<?> cl, final Object id, final long readerSerial) {
         final ConcurrentHashMap<Object, List<XdStorageSnapshotVersion>> perClass = versions.get(cl);
         if (perClass == null) {
@@ -76,13 +94,35 @@ public final class XdStorageSnapshotVersionRegistry {
         return null;
     }
 
-    /** Есть ли вообще история этой записи (отличает «вычищено» от «не знаю»). */
+    /** Есть ли вообще история этой записи (отличает «вычищено» от «не знаю»).
+     *
+     * @param cl the entity class of the record
+     * @param id the record id
+     * @return true when the registry holds the record's chain
+     */
+    /** Есть ли вообще история этой записи в реестре.
+     *
+     * @param cl the entity class of the record
+     * @param id the record id
+     * @return true when the chain exists
+     */
     public boolean hasEntry(final Class<?> cl, final Object id) {
         final ConcurrentHashMap<Object, List<XdStorageSnapshotVersion>> perClass = versions.get(cl);
         return perClass != null && perClass.containsKey(id);
     }
 
-    /** GC одной цепочки: якорь = новейший узел на/ниже полки; строго старше — мусор. */
+    /** GC одной цепочки: якорь = новейший узел на/ниже полки; строго старше — мусор.
+     *
+     * @param cl    the entity class of the record
+     * @param id    the record id
+     * @param floor the minimum active snapshot serial (the shelf)
+     */
+    /** GC одной цепочки: якорь = новейший узел на/ниже полки; строго старше — мусор.
+     *
+     * @param cl    the entity class of the record
+     * @param id    the record id
+     * @param floor the minimum active snapshot serial (the shelf)
+     */
     public void truncateBelow(final Class<?> cl, final Object id, final long floor) {
         final ConcurrentHashMap<Object, List<XdStorageSnapshotVersion>> perClass = versions.get(cl);
         if (perClass == null) {
