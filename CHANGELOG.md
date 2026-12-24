@@ -1,3 +1,20 @@
+## [Unreleased] — 2.4.0 train (in development)
+
+### Fixed
+- **MVCC F1**: a SNAPSHOT reader could see a mixed record state (x=990 y=1000 z=1000)
+  that no committed transaction ever produced. Fixed: the per-record version chain on
+  the commit-serial grid + the storage-level snapshot-version registry — a snapshot
+  reader resolves the newest version with commitSerial ≤ its own serial, at any depth
+  of foreign commits.
+- **MVCC F4**: a parent could enumerate a child already deleted (or not yet born) by
+  another commit. Fixed, two layers: the resolver routes a real SNAPSHOT reader through
+  the version chain on every branch (delete/insert/update — the legacy timestart-gate
+  serving is gone), and the engine prunes every AutoSave collection element whose
+  record is invisible in the reader's snapshot (R-58, enforced independently of the
+  code generation; the trust boundary — undeclared classes — is never routed).
+  INSERT SEMANTICS (deliberate change): records born after a snapshot reader's begin
+  are invisible to it (docs/SNAPSHOT-CONTRACT.md).
+
 ## [2.3.0] — 2026-12-22
 
 ### Known limitations (honest, confirmed on this tree)

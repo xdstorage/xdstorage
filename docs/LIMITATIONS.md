@@ -112,28 +112,23 @@ Do: the bytes = memory_read_image / include_images=data only.
 
 ## 5. The general
 
-**R5.M1 — a SNAPSHOT multi-record read can see a mixed state (F1, in flight).**
-One previous version per record; two foreign commits since the reader's begin serve
-the middle version — a state that never existed.
-Why it stands: the fix (the version chain on the commit-serial grid + the class-level
-snapshot-version registry) is validated and IN FLIGHT — the 2.4.0 head tasks
-(docs/tasks/2.4.0/01; the approved contract = docs/SNAPSHOT-CONTRACT.md).
-Do: agents must not build conclusions on cross-record reads during the churn windows;
-the six contract pins are red-before (XdStorageSnapshotContractPinTest + the F1 cell
-+ the churn cell + the F4 probe).
+**R5.M1 — a SNAPSHOT multi-record read can see a mixed state (F1) — FIXED (landed
+2026-12-24, unpushed; docs/tasks/2.4.0/01).**
+The fix: the version chain on the commit-serial grid + the storage-level
+snapshot-version registry; a snapshot reader resolves the newest version with
+commitSerial ≤ its serial on every layer. The full estate gate 2356/0.
+Do: the semantics are strict — inserts born after the snapshot are invisible by
+design (docs/SNAPSHOT-CONTRACT.md).
 
-**R5.M2 — a parent can enumerate a child another commit already deleted (F4, in
-flight).**
-The routing (the id_index/hash map) is infrastructure = always READ COMMITTED; the
-structural delete blocks the snapshot-aware record layer; the delete scar dies with
-the fragment's cache (re-anchor/checkpoint).
-Why it stands: the same wave (docs/tasks/2.4.0/02; the deterministic repro pin =
-XdStorageF4DeterministicProbeTest, @Disabled, red by design). Round 4 (2026-12-24)
-landed the resolver chain gates for delete/insert/update (the single reading rule on
-every branch; the legacy timestart-gate disease of the delete branch is gone); the
-publication-watermark experiment was REVERTED (a JVM-wide static too fragile — one
-leaked serial stalls every reader) and the remaining leak lives in the pack/wrapper
-path — the task file has the exact trace and the next step.
+**R5.M2 — a parent can enumerate a child another commit already deleted (F4) — FIXED
+(landed 2026-12-24, unpushed; docs/tasks/2.4.0/02).**
+The fix, two layers: the resolver chain gates (delete/insert/update route a real
+SNAPSHOT reader through the version chain — the legacy timestart-gate disease of the
+delete branch is gone) + the engine-side snapshot prune (every AutoSave collection
+element is verified against the reader's snapshot through the storage's full load
+route and removed when invisible; the trust boundary — classes without a declared
+storage policy — is never routed nor pruned). The churn cell green across sequential
+runs; the full estate gate 2356/0.
 Do: same as R5.M1 — the strict semantics approved (docs/SNAPSHOT-CONTRACT.md).
 
 

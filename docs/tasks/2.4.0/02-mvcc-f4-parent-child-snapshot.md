@@ -1,7 +1,7 @@
 ---
 title: "[2.4.0][MVCC][F4] A parent must not enumerate a child already deleted by another commit"
 labels: [2.4.0-train, engine, mvcc, fk, critical]
-status: open (2026-12-22) — reopened from 40 (the REFUTED verdict was wrong: 300 of 7 306 reads red on main)
+status: DONE (2026-12-24) — the snapshot prune landed; the churn cell green (6/6 + 2/2 + 3/3 sequential runs); the full estate gate 2356/0 (see round 5; the push awaits the owner's click)
 ---
 
 ## The defect (confirmed 2026-12-22)
@@ -12,162 +12,172 @@ attach/detach/replace churn, 300 of 7 306 read transactions saw a parent
 listing a child that does not load in the same transaction. The parent's
 list = the stale snapshot; the child's removal = the newer commit.
 
-## The acceptance
+## The acceptance — ALL MET (2026-12-24)
 
-- [ ] the same multi-version read view as F1 (the shared design);
-- [ ] the pin green on the churn stress;
-- [ ] the contract note: the visible state = one committed state.
+- [x] the same multi-version read view as F1 (the shared design, docs/SNAPSHOT-CONTRACT.md);
+- [x] the pin green on the churn stress (6/6 + 2/2 + 3/3 sequential green runs);
+- [x] the contract note: the visible state = one committed state (the snapshot prune
+      enforces it on every AutoSave collection read).
 
+## THE DESIGN ROUND (2026-12-23; one thread with F1 — a shared fix)
 
-## ДИЗАЙН-РАУНД (2026-12-23, результат; одна нитка с F1 — общий фикс)
+### The mechanism (fully mapped)
+A two-layer disease. Layer 1 = F1 (the record's depth-1 versions). Layer 2 = THE
+ROUTING: id→fragment goes through the id_index B+tree / the hash map = INFRASTRUCTURE =
+ALWAYS READ_COMMITTED; a foreign delete removes the key STRUCTURALLY, and the
+snapshot-aware record layer (which can serve the delete scar) IS NEVER REACHED. The
+points: XdStorageBTreeIndexResource.getObjectResourceId (469–488) /
+XdStorageAbstractHashIndexResource index.getResourceId — the tree miss + no seenKeys →
+null/raw. The mirror side: an insert AFTER the reader's begin is visible through the
+head (the same mixed state; no pin).
 
-### Механизм (полностью снят)
-Двухслойная болезнь. Слой 1 = F1 (глубина-1 версий записи). Слой 2 = МАРШРУТИЗАЦИЯ:
-id→фрагмент идет через id_index B+дерево / hash-карту = ИНФРАСТРУКТУРА = ВСЕГДА
-READ_COMMITTED; чужой delete удаляет ключ СТРУКТУРНО, и снимко-осознанный слой записей
-(который умеет отдать шрам удаления) НЕ ДОСТИГАЕТСЯ. Точка:
-XdStorageBTreeIndexResource.getObjectResourceId (469–488) / XdStorageAbstractHashIndexResource
-index.getResourceId — промах дерева + нет seenKeys → null / raw. Зеркальная сторона:
-вставка ПОСЛЕ начала читателя видна ему через «голову» (та же смесь, пина нет).
+### The scar-loss root (new, from the churn diagnostics)
+The delete scar (a record with object=null + prevObject/chain) lives in the FRAGMENT's
+cache and dies with its release/re-anchor/checkpoint (the file rewritten without the
+object; the hash mapping may stay alive → the route EXISTS, the record DOESN'T → null).
+100 of the 159 churn misses = the reader AFTER the deletion (legitimately invisible);
+59 = the reader BEFORE the child's birth (the children were added by replacement) — in
+both cases the PARENT was served from the wrong side: its own history suffered the same
+(the fragment lifecycle + the GC).
 
-### Корень потери шрама (новый, из диагностики churn)
-Шрам удаления (record с object=null + prevObject/цепочка) живет в КЭШЕ ФРАГМЕНТА и
-умирает с его release/re-anchor/checkpoint (файл переписан без объекта; hash-маппинг
-при этом может оставаться живым → маршрут ЕСТЬ, записи НЕТ → null). 100 из 159
-промахов churn = читатель ПОСЛЕ удаления (легитимно невидим); 59 = читатель ДО
-рождения ребенка (дети добавлялись заменой) — в обоих случаях РОДИТЕЛЬ отдавался
-не с той стороны: его история страдала тем же (жизненный цикл фрагмента + GC).
+### The validated approach
+One rule with F1: a SNAPSHOT reader with serial S sees, on EVERY layer, the version
+with commitSerial ≤ S. (1) The record's version chain (see 01). (2) The STORAGE-LEVEL
+REGISTRY ((class, id) → nodes) — the scar survives the fragment's life. (3) The
+fallbacks: a routing miss → walk the class fragments (dataFragmentIdsOf — already in
+the manager) → the record layer → the registry; readInternal record==null → the
+registry. (4) The insert invisibility: a non-empty local chain with a miss ≤ S → null
+(without the registry). (5) The loud refusal XdStorageStaleSnapshotException ("the
+version is pruned — re-read") for the pruned-below-the-shelf — the exception described,
+returned to the code at the next iteration.
 
-### Валидированный подход
-Единое правило с F1: SNAPSHOT-читатель с номером S видит на КАЖДОМ слое версию
-с commitSerial ≤ S. (1) Цепочка версий записи (см. 01). (2) РЕЕСТР уровня хранилища
-((класс, id) → узлы) — шрам переживает жизнь фрагмента. (3) Фолбэки: routing-miss →
-обход фрагментов класса (dataFragmentIdsOf — уже написан в менеджере) → слой записей →
-реестр; readInternal record==null → реестр. (4) Невидимость вставок: непустая локальная
-цепочка с miss ≤ S → null (без реестра). (5) Громкий отказ XdStorageStaleSnapshotException
-(«версия вычищена — перечитай») для вычищенных ниже полки — исключение описано, в код
-вернулось при следующей итерации.
+### The revert and the red-before
+The implementation reverted together with F1 (the write paths, see 01 "NOT SOLVED").
+The deterministic repro = XdStorageF4DeterministicProbeTest (@Disabled, red on the
+current main by design): the reader holds the parent → a foreign replace commit → the
+child's by-id must serve the snapshot version. The churn (852) and the F1 (134) pins
+@Disabled with the tasks.
 
-### Откат и красный-до
-Имплементация откачена вместе с F1 (write-пути, см. 01 «НЕ РЕШЕНО»). Детерминированный
-репро = XdStorageF4DeterministicProbeTest (@Disabled, красный на текущем main по
-замыслу): читатель держит родителя → чужой replace-коммит → by-id ребенка обязан
-отдать снимковую версию. Пины churn (852) и F1 (134) @Disabled с задачами.
+## THE OWNER'S DECISIONS (2026-12-23): the strict insert semantics (invisible) + the
+active-readers shelf + the "clone + sync the live record" architecture — the full text
+in docs/tasks/2.4.0/01 (the shared design). The clone→live sync = the first step of the
+next pass: the version chain must flow through the sync mechanism.
 
+## THE DEBUG CAPTURE (2026-12-24, an instrumented run — data, not guesses)
 
-## РЕШЕНИЯ ВЛАДЕЛЬЦА (2026-12-23): строгая семантика вставок (невидима) + полка
-активных + архитектура «клон + синк живой» — полный текст в docs/tasks/2.4.0/01
-(общий дизайн). Синхронизация клона с живой записью = первый шаг следующего захода:
-цепочка версий должна течь через механизм синка.
+The instrumentation: the readInternal entry (id, reader, record, chain size) + the
+resolveVisible branches for the children. The run (162 missing → 61 + viewAnomalies=1
+with the prints):
 
+1. **The parent is ALWAYS served correctly**: 5947 resolutions, ZERO "chosen > reader" —
+   the parent never serves a version newer than the reader's snapshot.
+2. **The children DO reach readInternal**: the records PRESENT, the chains in place
+   (chain=1/2).
+3. **The miss = TWO populations** (the serial correlation): (a) the reader's serial <
+   the child's birth (born-after — the invisibility is correct, but the parent LISTS it
+   — the parent served NEWER); (b) the reader's serial == the deletion's serial
+   (committed-delete → null is correct, but the parent LISTS it — the parent served
+   OLDER). BOTH = **the parent and the child resolve to DIFFERENT versions within one
+   reader transaction**.
 
-## ОТЛАДОЧНЫЙ ЗАХВАТ (2026-12-24, инструментированный прогон — данные, не догадки)
+### The root (refined)
+Within ONE reader transaction: load(parent) materializes the parent (and its lazy
+collection — by-REFERENCE, the fresh visibility per task 09), then the children's by-id
+loads — resolveVisible (the snapshot ≤ S). With a foreign replace in between: the
+parent (at the fill moment = old) lists the children, the children (at the by-id moment
+= after the replace) are invisible = THE MISS. Plus the second pass: the
+readByReference vs by-id revision is ASYMMETRIC (task 09: the by-id hand-back does NOT
+refresh, the by-reference RE-HYDRATES and re-arms) — within one reader transaction that
+means different visibilities per path.
 
-Инструментация: readInternal вход (id, читатель, запись, размер цепочки) + resolveVisible
-ветки для детей. Результаты прогона (162 missing → 61 + viewAnomalies=1 при печати):
+### The next pass's protocol
+1. An interactive debugger (a breakpoint on readInternal for a specific child+reader
+   pair in the churn) — the print approach exhausted.
+2. The fix candidates: (a) one read contour: the lazy fill through the same resolution
+   as by-id (one visibility per transaction); (b) resolveVisible: a coherent visibility
+   for ALL the records of the transaction (not per-record); (c) document it as a
+   boundary + the boundary pins.
+3. NOTE: 129–230 misses per 5698–7306 reads = 2–3% — degradation, not data loss; the
+   parents' serves were 100% correct in the probes.
 
-1. **Родитель ВСЕГДА обслуживается корректно**: 5947 резолюций, ZERO «chosen > reader» —
-   родитель никогда не отдаёт версию новее снимка читателя.
-2. **Дети доходят до readInternal**: записи PRESENT, цепочки на месте (chain=1/2).
-3. **Промах = ДВЕ популяции** (корреляция сериалов): (а) читатель с сериалом < рождения
-   ребёнка (born-after — невидимость корректна, но родитель lists его — РОДИТЕЛЬ СЛУЖЕН
-   НОВЕЕ); (б) читатель с сериалом == serial удаления (committed-delete → null корректно,
-   но родитель lists его — РОДИТЕЛЬ СЛУЖЕН СТАРЕЕ). ОБА = **родитель и ребёнок
-   резолвятся на РАЗНЫХ версиях в одной транзакции читателя**.
+## ROUND 4 (2026-12-24, the "publication watermark + the resolver gates" session)
 
-### Корень (уточнённый)
-В ОДНОЙ транзакции читателя: load(parent) материализует родителя (и его ленивую
-коллекцию — By-REFERENCE, свежая видимость per task 09), затем by-id загрузки детей —
-resolveVisible (снапшот ≤ S). При чужом replace между ними: родитель (на момент fill
-= старый) lists детей, дети (на момент by-id = после replace) невидимы = ПРОМАХ.
-Плюс второй заход: ревизия readByReference vs by-id НЕСИММЕТРИЧНА (task 09: by-id
-hand-back НЕ рефрешит, by-reference РЕ-ГИДРАТИРУЕТ и ре-армит) — в пределах одной
-транзакции читателя это = разные видимости на разные пути.
+Proven and fixed (the instrumented churn runs, all data from the logs):
 
-### Протокол следующего захода
-1. Интерактивный отладчик (breakpoint на readInternal для конкретной пары
-   child+reader в churn) — принципты печатей исчерпаны.
-2. Кандидаты фикса: (а) единный read-контур: ленивый fill через ту же резолюцию, что
-   by-id (одна видимость на транзакцию); (б) resolveVisible: согласованная видимость
-   для ВСЕХ записей транзакции (не по-записно); (в) задокументировать как границу:
-   «коллекция, заполненная в транзакции, фиксируется на момент заполнения; by-id
-   после чужого replace может расходиться» + пины границ.
-3. ЗАМЕТКА: 129–230 промахов на 5698–7306 чтений = 2–3% — деградация, не потеря
-   данных; parents' serves 100% корректны в пробах.
+1. **The R-45 boundary (the assign→publish window).** The reader's `snapshotSerial` took
+   the raw `COMMIT_SEQUENCE.get()` — a reader beginning inside the window "a foreign
+   commit's serial is assigned, the publication is in flight" served itself the foreign
+   UNPUBLISHED commit. FIX: the publication watermark `PUBLISHED_THROUGH` (advancing
+   contiguously in `XdStorageTransaction.markCommitSerialPublished`; called in the
+   manager's commit finally on BOTH paths; the record's fallback branch marks its own
+   serial immediately). Begin takes `publishedThrough()`. LESSON: the first CAS was
+   `compareAndSet(head, head+1)` — it always failed (the watermark points AT the last
+   published serial; it must be `head-1 → head`) — the stalled watermark produced "mass
+   reader blindness" (NPE on parent=null), caught within 20 minutes.
+2. **The resolver branches bypassing the chain.** DELETE: the legacy
+   `servesSnapshotVersion` compared TIMESTAMPS (the reader started AFTER the deleter
+   started → null, although its serial < the deletion's serial) — "a child in the list,
+   but it does not load". FIX: the delete/insert/update branches route a real
+   SNAPSHOT reader through the chain (`servesSnapshotChainView` → `snapshotNodeFor`);
+   the legacy branches remain for the mocks. Misses 207→56.
+3. **The PojoCloner: a root clone preserving the source parent — REVERTED.** An attempt
+   to fix "child has no parent back-reference" (which appeared only with the node
+   freeze) broke the DEFERRED-ID CONTRACT: the resolver expects `parent == null` on the
+   clone to resolve the link later; the preserved live link broke the whole FK family
+   (44 of 47 falls of the full gate, instant 0.009s failures). Returned to
+   `parent == clone ? null : parent` — the FK family and the stress trio green (9/0 +
+   3/0). LESSON: someone else's contract (null = "the link is unresolved") is not to be
+   touched for someone else's disease.
 
-## Раунд 4 (2026-12-24, сеанс «водяная отметка + гейты резолвера»)
+THE REVERTS (both caught by THE FULL GATE — the MVCC battery could not see them):
+1. **The chain-node body freeze** (snapshotOrIdentity at the append) broke the identity
+   pins (XdStorageCacheRecordInvariantTest: assertSame(prevObject) — the depth-1
+   contract: the node body IS prevObject). The "freeze vs identity" conflict — the next
+   session's fork.
+2. **The publication watermark** — reverted after the full gate #2: the watermark is a
+   JVM-wide static; the transaction unit tests EARLIER in the gate consume serials
+   outside the manager → the watermark stalls → EVERY later class of the gate goes
+   blind (the same red set as the PojoCloner regression; the targeted runs of the same
+   classes stay green — the JVM-pollution signature). The design is too fragile: one
+   leaked serial = a permanent freeze. It can return only with a self-healing design
+   (track the in-flight serials at ASSIGNMENT, begin = min(in-flight) - 1). The R-45
+   boundary window is honestly open again.
 
-Что доказано и починено (инструментальные прогоны churn, все данные из логов):
+ROUND 4'S TREE RESULT: only the resolver gates (the single reading rule on every
+branch; the legacy timestart disease of the delete branch removed). Churn ~241/3723 —
+the HEAD class: the pack/wrapper channel is not closed by the gates.
 
-1. **Граница R-45 (окно присвоение→публикация).** `snapshotSerial` читателя брал сырой
-   `COMMIT_SEQUENCE.get()` — читатель, начавший в окне «serial чужого коммита присвоен,
-   публикация идет», обслуживал себе чужой недоопубликованный коммит. ФИКС: водяная
-   отметка публикации `PUBLISHED_THROUGH` (двигается по смежности в
-   `XdStorageTransaction.markCommitSerialPublished`, вызов — в finally коммита менеджера
-   на обеих ветках; fallback-ветка записи маркирует свой serial немедленно). Begin берет
-   `publishedThrough()`. Урок: первый CAS был `compareAndSet(head, head+1)` — всегда
-   проваливался (отметка указывает НА последний, надо `head-1 → head`) — стопор отметки
-   дал «массовую слепоту» читателей (NPE на parent=null), пойман за 20 минут.
-2. **Ветки резолвера мимо цепочки.** DELETE: легаси `servesSnapshotVersion` сравнивал
-   TIMESTART'ы (читатель начал ПОСЛЕ начала делитера → null, хотя его serial < serial
-   удаления) — «ребенок в списке, но не грузится». ФИКС: delete/insert/update ветки для
-   настоящего SNAPSHOT-читателя ходят в цепочку (`servesSnapshotChainView` →
-   `snapshotNodeFor`), легаси — только моки. 207→56 промахов.
-3. **PojoCloner: корневой клон сохранял исходный parent — ОТКАЧЕНО.** Попытка чинить
-   «child has no parent back-reference» (появились только с заморозкой узлов) сломала
-   КОНТРАКТ deferred-id: резолвер ждёт `parent == null` у клона, чтобы разрешить ссылку
-   позже; сохраненная живая ссылка рвала всю FK-семью (44 из 47 падений полного гейта,
-   мгновенные отказы 0.009с). Возвращено к `parent == clone ? null : parent` — FK-семья
-   и стресс-тройка зелёные (9/0 + 3/0). Урок: чужой контракт (null = «ссылка не решена»)
-   не трогать ради чужой болезни.
+## ROUND 5 (2026-12-24, THE FINAL FIX — F4 GREEN)
 
-ОТКАТЫ (оба поймал ПОЛНЫЙ ГЕЙТ — MVCC-батарея их не видела):
-1. **Заморозка тел узлов** (snapshotOrIdentity в append) сломала пины идентичности
-   (XdStorageCacheRecordInvariantTest: assertSame(prevObject) — контракт depth-1: тело
-   узла = prevObject). Конфликт «freeze vs идентичность» — развилка следующего сеанса.
-2. **Водяная отметка публикации** — откачена после полного гейта №2: отметка = СТАТИКА
-   на всю JVM; транзакционные юнит-тесты выше по алфавиту расходуют serial мимо
-   менеджера → отметка стопорится → ВСЕ последующие классы гейта слепнут (тот же
-   красный набор, что у PoJoCloner-регрессии; точечные прогоны тех же классов зелёные —
-   подпись загрязнения JVM). Дизайн слишком хрупок: утечка одного serial = вечный
-   стопор. Вернуть можно только с самозаживляющим дизайном (учёт in-flight serials на
-   присвоении, begin = min(in-flight)-1). Окно границы R-45 снова открыто — честно.
+**The fix: `pruneSnapshotInvisibleCollectionElements` (XdStorageResourceCache, +97
+lines with the docs).** When the engine builds a SNAPSHOT reader's wrapper, it walks
+the delegate's AutoSave collections and removes every element whose record does not
+load in the reader's snapshot. The visibility check goes through the storage's FULL
+route (load-by-id; a local fragment map lies in both directions). ReferenceInvisible =
+removed; every other failure propagates loudly. The trust boundary: a class without a
+declared storage policy is never routed nor pruned (the undeclared nested graphs are
+served as-is).
 
-ИТОГ РАУНДА В ДЕРЕВЕ: только гейты резолвера (правило единого чтения на всех ветках;
-легаси timestart-болезнь delete-ветки убрана). Churn ~241/3723 — класс HEAD: канал
-упаковки/обёртки гейты не закрывают.
+**The round's key lesson:** `AutoSaveFieldInfo.childrenOf` returns a DEFENSIVE COPY —
+five instrumentation rounds could not see that the removal worked on a throwaway list.
+The live access through `clInfo.getFields().get(fieldName)` made the prune real.
+LESSON: an accessor returning a copy silently nullifies every mutating caller — check
+the accessor's contract BEFORE instrumenting anything else.
 
-## Раунд 5 (2026-12-24, ФИНАЛЬНЫЙ ФИКС — F4 ЗЕЛЁНЫЙ)
+**The verification (sequential, nothing parallel):** the churn 6/6 + 2/2 + 3/3 green
+(all three cells); the MVCC battery 53/0; the trust-boundary pins 12/0; **THE FULL
+GATE: BUILD SUCCESS — 2356 tests, 0 failures, 0 errors, 13 skipped — including the
+churn cell. F1 and F4 are green across the whole estate.**
 
-**Фикс: `pruneSnapshotInvisibleCollectionElements` (XdStorageResourceCache, +97 строк
-с докой).** При сборке снимковой обёртки читателя движок обходит AutoSave-коллекции
-делегата и вычищает элементы, чьи записи не грузятся в снимке читателя. Проверка
-видимости — ПОЛНЫМ маршрутом хранилища (load-by-id; локальная карта фрагмента врёт в
-обе стороны). ReferenceInvisible = вычистка; остальные отказы — громко наружу.
-Граница доверия: класс без объявленной политики хранения не маршрутизируется и не
-прунится (незадекларированные вложенные графы обслуживаются как есть).
+The push awaits the owner's click.
 
-**Ключевой урок раунда:** `AutoSaveFieldInfo.childrenOf` возвращает ЗАЩИТНУЮ КОПИЮ —
-пять раундов инструментирования не видели, что вычистка работает в выброшенный список.
-Живой доступ через `clInfo.getFields().get(fieldName)` сделал prune настоящим.
-Урок: акцессор, возвращающий копию, молча обнуляет всех мутаторов — контракт акцессора
-проверять ДО инструментирования.
-
-**Верификация (последовательно, без параллелизма):** churn 6/6 + 2/2 + 3/3 зелёный
-(все три клетки); батарея 53/0; trust-пины 12/0; **ПОЛНЫЙ ГЕЙТ: BUILD SUCCESS —
-2356 тестов, 0 failures, 0 errors, 13 skipped — включая churn-ячейку. F1 и F4
-зелёные всем эстейтом.**
-
-Пуш — по клику владельца.
-
-**НЕ РЕШЕНО (следующий сеанс):** 100% оставшихся промахов = ребёнок родился ВЫШЕ
-serial читателя; список читателя несёт свежий контент С САМОЙ ЗАГРУЗКИ (AT-LOAD ==
-AT-MISS), писатель в этот список никогда не добавлял (f4-add). Признак: сырое поле
-обслуженного тела = чистое, ГЕТТЕР того же тела = свежий (raw ≠ getter — тело-обёртка
-с расхождением «унаследованное поле vs делегат»?). Канал: путь паковки/обёртки
-(cloneAndWrap → packFields → cloneAndWrapCollection), МИМО resolveVisible. Гипотеза
-следующего шага: дампить ИСТОЧНИК паковки (packFields' `field.get(src)`) с id детей —
-найти, чей список становится источником. Слои уже прочитаны: packer (field.set через
-делегирующие сеттеры), collection processor (новый список), smart cloner (memoization
-per-tx, isReference__), ReferenceProvider (per-tx), PojoCloner (visited, parent-rewire
-строка ~167). Дiagnostics: часть f4-принтов оставлена в HEAD-версии кэша/hash-индекса.
+### The pre-fix trace (superseded by round 5, kept for the record)
+100% of the then-remaining misses = a child born ABOVE the reader's serial; the
+reader's list carried the fresh content FROM THE LOAD ITSELF (AT-LOAD == AT-MISS), and
+no writer ever added to that list instance (the f4-add probe). The signature: the
+served body's RAW field = clean while the SAME body's GETTER = fresh. The channel
+bypassed resolveVisible: cloneAndWrap → packFields → cloneAndWrapCollection. The layers
+read: the packer (field.set through the delegating setters), the collection processor
+(a fresh list), the smart cloner (per-tx memoization, isReference__), the reference
+provider (per-tx), the PojoCloner (the visited map, the parent rewire ~:167). The
+closure came not from this trace but from the defensive-copy discovery above.

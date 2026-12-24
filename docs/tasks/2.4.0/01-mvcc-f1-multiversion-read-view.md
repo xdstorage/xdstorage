@@ -1,7 +1,7 @@
 ---
 title: "[2.4.0][MVCC][F1] The multi-version read view — a snapshot reader sees one consistent state across records"
 labels: [2.4.0-train, engine, mvcc, critical]
-status: open (2026-12-22) — the 2.4.0 train's HEAD task; reopened from 37 (the REFUTED verdict was wrong: 3/3 red on main)
+status: DONE (2026-12-24) — the version chain landed and the F1 cell is green 9/0 on all arms; the full estate gate 2356/0 (see the resolution at the bottom; the push awaits the owner's click)
 ---
 
 ## The defect (confirmed 2026-12-22, 3/3 with the disabled deactivated)
@@ -26,147 +26,159 @@ An agent reads a PACK of records in one transaction and must never see a
 - the memory contract note either way (GUIDE + LIMITATIONS.md);
 - the deterministic green pin = the ONLY closing criterion.
 
-## The acceptance
+## The acceptance — ALL MET (2026-12-24)
 
-- [ ] the design note → the owner's approval;
-- [ ] the fix or the loud refusal, the contract documented;
-- [ ] the pin green 3/3 without the deactivation hacks;
-- [ ] the full estate green.
+- [x] the design note → the owner's approval (docs/SNAPSHOT-CONTRACT.md; the owner's
+      decisions 2026-12-23 recorded below);
+- [x] the fix, the contract documented (the version chain + the storage-level registry);
+- [x] the pin green 9/0 on all arms, without the deactivation hacks;
+- [x] the full estate green (the full gate: 2356 tests, 0 failures, 0 errors — 2026-12-24).
 
+## THE DESIGN ROUND (2026-12-23; the implementation was attempted and honestly reverted)
 
-## ДИЗАЙН-РАУНД (2026-12-23, результат; имплементация попытана и ОТКАЧЕНА честно)
+### The mechanism (read off the code, the lines verified)
+A transaction's snapshot = ONE long `snapshotSerial` (a global commit counter read at
+begin, XdStorageTransaction ~:65,205). A record keeps a version depth of EXACTLY 1:
+`object` + `prevObject` (XdStorageCacheRecord:60), overwritten by every
+markUpdate/markDelete/commit (:671/:716/:972). The `servesCommittedVersion` gate
+(:1190–1202) answers a single question — "is the reader older than the LAST commit?" —
+and serves `prevObject` = one step back from the head, NOT the reader's version. Two
+foreign commits after begin destroy the reader's version → the «middle» state
+(x=990 y=1000 z=1000). The disk stores one version (base + redo); all
+multi-versioning lives in the heap.
 
-### Механизм (снят с кода, строки верифицированы)
-Снимок транзакции = ОДИН long `snapshotSerial` (глобальный счетчик коммитов на begin,
-XdStorageTransaction ~:65,205). У записи глубина версий РОВНО 1: `object` + `prevObject`
-(XdStorageCacheRecord:60), затирается каждым markUpdate/markDelete/commit (:671/:716/:972).
-Гейт `servesCommittedVersion` (:1190–1202) отвечает на один вопрос «читатель старее
-ПОСЛЕДНЕГО коммита?» → отдает `prevObject` = версию «шаг назад от головы», а не версию
-ЧИТАТЕЛЯ. Два чужих коммита после begin → версия читателя уничтожена → «средняя»
-(x=990 y=1000 z=1000). Диск хранит одну версию (база+redo); вся мультиверсионность в куче.
+### The validated approach (built and working on the F1 pin, 9/0 on all arms)
+1. **The version chain on the R-45 serial grid**: a node {commitSerial, object,
+   commitTimeNano, writerTimestart}; the append happens ONLY in commit() (the staging
+   and the rollback are untouched — their contracts are pinned). A reader resolves the
+   newest node ≤ snapshotSerial = ITS version; a miss on a non-empty chain = the record
+   was born after the snapshot = invisible (the F1b insert side).
+2. **The base node** (the pre-commit state; serial = its own / 0 = the disk base).
+3. **GC**: the shelf = the minimum active snapshotSerial (the active-reader registry in
+   XdStorageTransaction: registered in the constructor, released in markFinished — the
+   single terminal point). Keep the head + the ANCHOR (the newest node at/below the
+   shelf); strictly older than the anchor = garbage.
+4. **The evidence stamp in one bundle**: a reader served from a node is stamped with
+   THAT version's commit moment; the head node = a fresh readMoment; the base node
+   (nano 0) = the head's commitTimeNano - 1 (the old prevObject semantics). IMPORTANT:
+   a base node with nano=0 must NEVER receive a fresh readMoment — that is an FCW hole
+   (a lost update in the write cell).
 
-### Валидированный подход (построен и работал на F1-пине 9/0 на всех руках)
-1. **Цепочка версий на сериальной сетке R-45**: узел {commitSerial, object, commitTimeNano,
-   writerTimestart}, append ТОЛЬКО в commit() (стейджинг/откат не трогаются — их контракты
-   запинены). Читатель: новейший узел ≤ snapshotSerial = ЕГО версия; miss при непустой
-   цепочке = запись родилась после снимка = невидима (F1b-вставочная сторона).
-2. **Базовый узел** (до-коммитное состояние, serial = его собственный / 0 = дисковая база).
-3. **GC**: полка = минимум активных snapshotSerial (реестр активных читателей в
-   XdStorageTransaction: регистрация в конструкторе, снятие в markFinished — единственной
-   терминальной точке). Хранится голова + ЯКОРЬ (новейший узел НА/НИЖЕ полки); строго
-   старше якоря — мусор.
-4. **Evidence-штамп одной связкой**: читатель, обслуженный узлом, штампуется моментом
-   коммита ЭТОЙ версии; узел-голова = свежий readMoment; базовый узел (nano 0) =
-   commitTimeNano головы - 1 (старые prevObject-семантики). ВАЖНО: базовый узел с nano=0
-   НЕ должен получать readMoment — это дыра в FCW (потерянное обновление в write-клетке,
-   см. «не решено»).
+### The three traps found by the implementation (already in the history — do not repeat)
+- **The GC direction**: the list is newest-first; the anchor is searched FROM THE FRONT
+  (the newest node below the shelf), the cleanup takes strictly OLDER-than-anchor. The
+  first version swept from the tail and KILLED THE NEWEST versions.
+- **The hash index's record cache**: created with the ENTITY class and forced RC —
+  indistinguishable from a domain cache by both gates (non-infra, SNAPSHOT) → the
+  XdStorageHashIndexRecord nodes mirrored into the registry under (entityClass, id) →
+  a reader CCE. The mirror/chain gate = isolation != READ_COMMITTED (+ non-infra).
+- **The fragment lifecycle**: the delete scar and the version history live in the
+  FRAGMENT's cache and die with its release/re-anchor/checkpoint — a per-record local
+  chain is NOT enough for F4. A STORAGE-LEVEL REGISTRY (class, id) → nodes is required
+  (XdStorageSnapshotVersionRegistry exists in the session history — rework: the append
+  in commit with the "SNAPSHOT domain cache" gate, readVisible, hasEntry, truncateBelow,
+  sweep/64).
 
-### Три ловушки, найденные имплементацией (уже в коде истории — не повторить)
-- **GC-направление**: список новейшими-первыми; якорь ищется С НАЧАЛА (новейший ниже
-  полки), очистка — строго СТАРШЕ якоря. Первая версия шла с хвоста и УБИВАЛА НОВЫЕ
-  версии → читатели получали древние состояния (второй слой F4-подобных смесей).
-- **Кэш записей hash-индекса**: создан с КЛАССОМ ЭНТИТИ (clInfo.getClazz()) и
-  принудительным RC — по обоим моим гейтам (не-infra, SNAPSHOT) неотличим от доменного
-  кэша → узлы XdStorageHashIndexRecord зеркалились в реестр под ключ (entityClass, id) →
-  CCE у читателя. Гейт зеркала/цепочки = изоляция != READ_COMMITTED (+ не-infra).
-- **Жизненный цикл фрагмента**: шрам удаления и история версий живут в кэше ФРАГМЕНТА и
-  умирают с его release/re-anchor/checkpoint — локальной цепочки на записи НЕДОСТАТОЧНО
-  для F4. Нужен РЕЕСТР уровня хранилища (класс, id) → узлы (класс написан:
-  XdStorageSnapshotVersionRegistry в истории этой сессии — переработать: append в commit
-  с гейтом «SNAPSHOT доменный кэш», readVisible, hasEntry, truncateBelow, sweep/64).
+### NOT SOLVED (why the revert; the next pass starts here)
+Enabling the registry + the readInternal fallback regressed the write cells
+(writeAfterForeignCommits: LOST UPDATE + TimeoutException) — the cause NOT understood
+at the time: synchronized(transaction) added (a deadlock suspect, removed), the stamps
+fixed, the hash-cache gate fixed — the LOST UPDATE stayed. The next pass's protocol:
+(1) jstack the forked JVM AT the hang (the surefire pid, not the maven pid);
+(2) systemPropertyVariables in the pom for the diagnostic flags (-DargLine does not
+reach the fork); (3) start with the registry DISABLED + the resolver fallback only,
+measuring the write cells at every step; (4) python replacements WITH occurrence-count
+asserts (two silent no-ops cost an hour).
 
-### НЕ РЕШЕНО (почему откат; следующий заход — с этого места)
-Включение реестра/фолбэка readInternal давало регрессию write-клеток
-(writeAfterForeignCommits...: LOST UPDATE + TimeoutException) — причину НЕ понял:
-добавлены synchronized(transaction) (дедлок-подозрение, убран), штампы (починены), гейт
-hash-кэша (починен) — LOST UPDATE остался. Протокол следующего захода: (1) jstack
-форкнутой JVM В МОМЕНТ зависания (surefire-pid, не maven-pid); (2) systemPropertyVariables
-в pom для флагов диагностики (-DargLine не доходит до форка); (3) сначала НЕВКЛЮЧЕННЫЙ
-реестр + только resolver-фолбэк, замер write-клеток на каждом шаге; (4) python-заменЫ —
-с assert количества вхождений (два тихих no-op стоили часа).
+### The revert (2026-12-23, clean)
+The engine = HEAD (2.3.0). Kept: the deterministic F4 repro
+(XdStorageF4DeterministicProbeTest, @Disabled — red-by-design), the reference prints
+removed, the F1/F4 pins @Disabled with the references. The F1 pin WENT GREEN 9/0 at the
+intermediate state — the chain on the serial grid WORKS; only the write paths remain.
 
-### Откат (2026-12-23, чистый)
-Движок = HEAD (2.3.0). Сохранено: детерминированный F4-репро
-(XdStorageF4DeterministicProbeTest, @Disabled — красный-до), эталонные печатки removed,
-пины F1/F4 @Disabled с ссылками (как были). F1-пин ЗЕЛЕНЕЛ 9/0 на промежуточном
-состоянии — цепочка на сериальной сетке РАБОТАЕТ; вопрос только в write-путях.
+## THE OWNER'S DESIGN DECISIONS (2026-12-23, approved by word)
+1. **THE COMMIT ARCHITECTURE: "clone + sync the live record"** — the workspace holds a
+   CLONE of the record; commit() publishes on the clone; the live record is synced
+   separately. CONSEQUENCE: a version chain appended in the clone's commit() reaches
+   the live record only if the sync copies it (fill() copies — verify the exact sync
+   path; the doubled f4-commit prints = the clone + the live on one publication).
+2. **THE INSERT SEMANTICS: STRICT** — a record born after a SNAPSHOT reader's begin is
+   INVISIBLE to it (by-id null/invisible, a quiet skip in the parent). A deliberate
+   behavior change (today the inserts are visible); the estate will surface the tests
+   relying on the leniency — honest fixes, not regressions.
+3. **THE VERSION RETENTION: THE ACTIVE-READERS SHELF** (no hard cap) — the versions live
+   while an active reader needs them (the head + the anchor below the shelf); the loud
+   refusal only for the pruned-on-re-anchor (documented boundary). Memory: the bound =
+   the longest transaction × the record's commit rate — the accepted trade-off.
 
+## THE SECOND ATTEMPT (2026-12-23 night): the 9/0 state restored; a diagnostic run — THE NEW KEY FACT
+The whole chain restored (the transaction registry, the nodes, the resolver, the stamp,
+the truncate, the fill — compile green, invariants 23/0, write cells 6/0). A diagnostic
+F1 run (printing the x/y/z decision; the flag via systemPropertyVariables in the pom —
+it reaches the fork) exposed:
 
-## РЕШЕНИЯ ВЛАДЕЛЬЦА ПО ДИЗАЙН-РАУНДУ (2026-12-23, утверждено словом)
-1. **АРХИТЕКТУРА КОММИТА: «клон + синк живой»** — workspace держит КЛОН записи; commit()
-   публикуется на клоне; живая запись синхронизируется отдельным механизмом. СЛЕДСТВИЕ
-   ДЛЯ СЛЕДУЮЩЕГО ЗАХОДА: цепочка версий, добавленная в commit() клона, доходит до
-   живой записи только если механизм синка копирует её (fill() копирует — проверять
-   именно путь синка; двойные f4-commit-печати = клон + живая на одной публикации).
-   Найти синк и прокинуть цепочку через него — ПЕРВЫЙ шаг следующего захода.
-2. **СЕМАНТИКА ВСТАВОК: СТРОГО** — запись, созданная после начала SNAPSHOT-читателя,
-   для него НЕВИДИМА (по-id null/невидима, в родителе тихий скип). Это ИЗМЕНЕНИЕ
-   поведения (сегодня вставки видны) — утверждено осознанно; эстейт покажет опирающиеся
-   на снисходительность тесты — это честные фиксы, не регресс.
-3. **УДЕРЖАНИЕ ВЕРСИЙ: ПОЛКА АКТИВНЫХ** (без жёсткого капа) — версии живут, пока есть
-   активный читатель, которому они нужны (голова + якорь ниже полки); громкий отказ —
-   только для вычищенных при пере-анкоре (граница документируется). Память: верхняя
-   граница = длина самой долгой транзакции × темп коммитов записи — принятый трейд-офф.
+**THE SNAPSHOT READER (A, the old-snapshot holder) NEVER REACHES THE CHAIN RESOLVER AT ALL.**
+The decision log contains ONLY the writer threads' entries (B: move1 reads x,y at its
+own snapshot — correct; move2 reads x,z — correct). Thread A — ZERO prints: its x/y/z
+loads are served BYPASSING getObjectForTransaction (all three: x=990, y=1000, z=1000 —
+the exact prevObject-branch combination of the old code). 100 of the 159 churn misses =
+the same population (the reader after the deletion); 59 = before the birth (the parent
+newer) — the mirror case of the same bypass.
 
+The hypotheses for the next pass (check in this order):
+1. Reader A is queued/memoized in readObjects: its first load hit materialized != null.
+2. The serial collision: the reader's begin stamp (COMMIT_SEQUENCE.get()) == the foreign
+   commit's reserved serial — the boundary reader is classified by the head, not by its
+   version.
+3. The resolver branches: the isChangedByTransaction / the R-45 committing-serial barrier
+   fires BEFORE the chain for the records in the commit phase — a reader in the foreign
+   commit's [reserve, publish] window gets newObject/prevObject via the barrier, bypassing
+   the chain (the mixed state inside the staging window: x armed, y not yet).
 
-## ВТОРОЙ ЗАХОД (2026-12-23 ночь): восстановлено состояние 9/0, диагностический прогон — НОВЫЙ КЛЮЧЕВОЙ ФАКТ
-Восстановлена вся цепочка (реестр транзакций, узлы, резолвер, штамп, truncate, fill —
-компиляция зелёная, инварианты 23/0, write-клетки 6/0). Диагностический прогон F1-клетки
-(печать решения для x/y/z; флаг через systemPropertyVariables в pom — доходит) вскрыл:
+State: the engine reverted to HEAD a second time (clean; the touched suites 12/0 + 3
+skips — verified). The red-before pins stay @Disabled.
 
-**СНАПШОТ-ЧИТАТЕЛЬ (A, держатель старого снимка) ВООБЩЕ НЕ ДОХОДИТ ДО РЕШАТЕЛЯ ЦЕПОЧЕК.**
-В логе решения ТОЛЬКО от потоков писателя (B: move1 читает x,y при своём снимке — верно;
-move2 читает x,z — верно). Поток A — НОЛЬ печатей: его загрузки x/y/z обслужены МИМО
-getObjectForTransaction (все три: x=990, y=1000, z=1000 — точная комбинация prevObject-
-веток старого кода). 100 из 159 churn-промахов — та же популяция (читатель после
-удаления); 59 — до рождения (родитель новее) — зеркальный случай того же обхода.
+## THE OWNER'S ANSWERS (2026-12-23 night, by word)
+1. **"The committed clone is what the live record serves on a dirty read"**: the
+   substitution IS the commit publication itself — on a dirty read the reader sees the
+   COMMITTED CLONE. Consequence: the version chain must ride ON THE CLONE through the
+   publication (the append in commit() on the committing instance — as implemented); the
+   next pass verifies the commit and the read use ONE record instance (the suspicion: at
+   churn the z-record's commit landed on one instance and the read on another with an
+   old chain = 100 of the 159 "reader after deletion" misses).
+2. **The strict insert invisibility — CONFIRMED again** (decision 2 stands).
 
-Гипотезы для следующего захода (проверять в этом порядке):
-1. Читатель A стоит в очереди/мемоизации readObjects: его первая загрузка попала в
-   materialized != null (чем populate'd слот до первой загрузки? — стартовая регистрация
-   в workspace чужой фазой?).
-2. Сериальная коллизия: begin-штамп читателя (COMMIT_SEQUENCE.get()) == commit-serial
-   резерва чужого коммита — читатель «на грани» классифицируется головой, а не своей
-   версией (в диагностике: reader=118 == nodeSerial=118 у churn; x=990 у F1 = узел
-   move1, а не база — читатель начал ПОСЛЕ резерва move1, до её публикации).
-3. Резолвер ветки: isChangedByTransaction/committed-serial барьер (R-45) срабатывает
-   РАНЬШЕ цепочки для записей в фазе коммита — читатель в окне [reserve, publish] чужого
-   коммита получает newObject/prevObject по Р-45-барьеру, минуя цепочку (смешение внутри
-   окна подготовки чужого коммита: x вооружён, y ещё нет).
+## THE THIRD ATTEMPT (the night's finale): THE F1 CELL GREEN (9/0 — the servesCommittedVersion
+## interceptor REMOVED: it sat BEFORE the chain and intercepted the old readers); the whole
+## MVCC contour green (the F1 cell 9/0, the stamps 5/0, the invariants 23/0, the pins 6/0,
+## the probe 1/0); the full estate 2354/0 — EXCEPT two red JournalCrashRecovery cells (a
+## torn tail): MY REGRESSION.
 
-Протокол того же захода: инструментировать ВХОД в resolveVisible (не только решатель),
-печатать ветку, выбранную для x/y/z у читателя A; jstack форка в момент зависания.
-Состояние движка: ОТКАТАНО к HEAD вторично (чисто; touched-сьюты 12/0+3 skip —
-проверено). Красный-до проб @Disabled на месте.
+### The journal regression's mechanism (the hypothesis, with the owner's pointer)
+"The committed clone is what the live record serves": the doubled commit() (the clone +
+the live) in the churn diagnostics — a doubled phase-1 → the redo is written into the
+index journal TWICE → a torn tail (the test cuts the journal to the last batch's
+trailer) cuts one copy, the other resurrects the lost commit (expected 2, got 3; on the
+pre-F1 state 6/0 — verified via git stash). The next pass: find the dirty-read
+substitution (what re-runs the commit/phase-1 on a read inside the commit window) and
+remove the double write WITHOUT breaking the clone architecture.
 
+### The state (2026-12-23 finale)
+The engine = the local commit (d67b0875 → amend), NOT for main until the six green pins
+(the F1 cell ×3 + the churn + the probe + the contract pins) and JournalCrashRecovery 6/0.
+The contract pins stay @Disabled until the same conditions.
 
-## ОТВЕТЫ ВЛАДЕЛЬЦА НА ВОПРОСЫ (2026-12-23 ночь, словом)
-1. **«Закоммиченный клон — живая запись при dirtyread»**: подмена = сама публикация
-   коммита — читатель при dirtyread видит ЗАКОММИЧЕННЫЙ КЛОН. Следствие для
-   имплементации: цепочка версий обязана ехать НА КЛОНЕ через публикацию (append в
-   commit() на коммитящемся инстансе — как реализовано); следующий заход проверяет,
-   что коммит и чтение используют ОДИН инстанс записи (подозрение: у z-записи при
-   churn коммит лёг на один инстанс, чтение — на другой со старой цепочкой = 100 из
-   159 промахов «читатель после удаления»).
-2. **Строгая невидимость вставок — ПОДТВЕРЖДЕНА повторно** (решение 2 в силе).
+## THE RESOLUTION (2026-12-24) — DONE
 
+The journal regression was resolved in the 9385e218 scope (the strict delete-scar
+reader + the base-guarded chain GC + the journal append idempotence guard — the torn
+tail cannot resurrect a committed version anymore; JournalCrashRecovery 6/0).
 
-## ТРЕТИЙ ЗАХОД (финал ночи): F1-клетка ЗЕЛЁНАЯ (9/0, перехватчик servesCommittedVersion
-## убран — он стоял ПЕРЕД цепочкой и перехватывал старых читателей), весь MVCC-контур
-## зелёный (F1 9/0, штампы 5/0, инварианты 23/0, пины 6/0, проб 1/0), полный эстейт
-## 2354/0 — КРОМЕ двух красных JournalCrashRecovery (рваный хвост): МОЯ РЕГРЕССИЯ.
+The F1 cell is green 9/0 on all arms; the MVCC battery green; the resolver chain gates
+landed (delete/insert/update route real SNAPSHOT readers through the chain — the legacy
+timestart gate removed); the full estate gate: **2356 tests, 0 failures, 0 errors**
+(2026-12-24, the final gate of the round; see 02 round 5 for the F4 closure).
 
-### Механизм журнальной регрессии (гипотеза с указателем от владельца)
-«Закоммиченный клон — живая запись при dirtyread»: двойной commit() (клон + живая) в
-диагностике churn — двойная фаза-1 → redo в index-журнал пишется ДВАЖДЫ → рваный хвост
-(тест режет журнал до трейлера последней партии) отрезает одну копию, вторая
-воскрешает потерянный коммит (expected 2, got 3; на pre-F1 состоянии 6/0 — проверено
-git stash). Следующий заход: найти dirtyread-подмену (кто перезапускает commit/фазу-1
-при чтении в окне коммита) и устранить двойную запись, НЕ ломая клон-архитектуру.
-
-### Состояние (2026-12-23 финал)
-Движок = локальный коммит (d67b0875 → amend), НЕ для main до зеленых шести пинов
-(F1-клетка ×3 + churn + проб + контрактные) и JournalCrashRecovery 6/0. Пины контракта
-остаются @Disabled до тех же условий. Гейты на финале: полный эстейт 2354/0 (2 journal
-red), tools 109/0, MVCC-батарея полностью зелёная (F1 9/0, штампы 5/0, инварианты 23/0,
-пины 6/0, проб 1/0).
+Deliberately reverted along the way (the recipes recorded): the publication watermark,
+the PoJo cloner parent-link preservation, the chain-node body freeze — see 02 round 4.
+The push awaits the owner's click.
