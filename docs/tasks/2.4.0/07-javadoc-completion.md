@@ -49,3 +49,14 @@ fixed 2026-12-25 as the pattern demo).
 flip the pom's failOnWarnings=true, drop the CI ratchet to 0, close the task.
 THE TRAP: javadoc:jar skips the regeneration when the apidocs look fresh —
 `mvn clean` before every honest count.
+
+## The wave status (2026-12-25, session 1)
+
+Cleaned: IndexVerifyReport (13→0), FullTextStatus (10→0), NullCriterion (5→0)
+— 28 warnings fixed. THE SURPRISE: the fresh full scan re-lists 100 — the
+composition MOVED (the early scans covered fewer sources): ObjectFieldInfo 10,
+Resource +4, ResourceCache +4 are the newly surfaced members (including the
+session's own additions). THE TRUE DEBT > 100. The ratchet stays at 100 (the
+freeze), the precise fresh list = 07-javadoc-warnings-2026-12-25.txt (regenerated
+each wave). The counter stays suspiciously round — never trust the count, diff
+the LISTS.

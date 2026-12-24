@@ -34,7 +34,7 @@ import io.github.xdstorage.search.data.XdStorageSearchIndexRecord;
  * }</pre>
  *
  * <p>The secondary-field null tests over an ALREADY-MATCHED record keep using the
- * {@link IXdStorageCriterionOperator#IS_NULL} / {@link #IS_NOT_NULL} operators
+ * {@link io.github.xdstorage.search.query.IXdStorageCriterionOperator} constants IS_NULL / IS_NOT_NULL operators
  * (the index-record form); this class is the query driver that reaches the records
  * the index does not hold.</p>
  */
@@ -58,17 +58,27 @@ public class XdStorageNullCriterion implements IXdStorageCriterion {
         this.inverted = inverted;
     }
 
-    /** The tested field's name. */
+    /** The tested field's name.
+     *
+     * @return the field name
+     */
     public String getFieldName() {
         return fieldName;
     }
 
-    /** {@code true} = IS NOT NULL; {@code false} = IS NULL. */
+    /** {@code true} = IS NOT NULL; {@code false} = IS NULL.
+     *
+     * @return the inversion flag
+     */
     public boolean isInverted() {
         return inverted;
     }
 
-    /** The honest null compare: {@code null} to {@code null}, never a string form. */
+    /** The honest null compare: {@code null} to {@code null}, never a string form.
+     *
+     * @param value the record's field value to test
+     * @return whether the record passes this criterion
+     */
     public boolean passedValue(final Object value) {
         return inverted ? value != null : value == null;
     }
