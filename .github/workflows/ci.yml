@@ -24,6 +24,23 @@ jobs:
           grep -E "BUILD (SUCCESS|FAILURE)" /tmp/mvn-gate.log
           grep -q "BUILD SUCCESS" /tmp/mvn-gate.log || { echo "BUILD FAILURE detected"; exit 1; }
           grep -E "Tests run: [0-9]+, Failures" /tmp/mvn-gate.log | tail -1
+      - name: Javadoc drift watch (2.4.0/07 — the doclint debt caught on EVERY push, not at the release)
+        run: |
+          mvn -o javadoc:jar -Dmaven.javadoc.quiet=false > /tmp/mvn-javadoc.log 2>&1 || { tail -50 /tmp/mvn-javadoc.log; exit 1; }
+          WARN=$(grep -cE "warning: " /tmp/mvn-javadoc.log || true)
+          echo "doclint warnings: $WARN"
+          echo "$WARN" > /tmp/javadoc-warn-count.txt
+          grep -E "warning: " /tmp/mvn-javadoc.log | head -30 || true
+          # the ratchet: the debt is frozen at the audited 100 (2026-12-25, docs/tasks/2.4.0/07)
+          # and can only SHRINK — the growth on a wave = the push is blocked (the early catch)
+          THRESHOLD=100
+          if [ "$WARN" -gt "$THRESHOLD" ]; then
+            echo "::error::doclint warnings GREW: $WARN > $THRESHOLD — the wave added the javadoc debt; fix before the merge (docs/tasks/2.4.0/07)"
+            exit 1
+          fi
+          if [ "$WARN" -gt 0 ]; then
+            echo "::warning::doclint warnings remaining: $WARN (the 2.4.0/07 debt; the goal = 0, then failOnWarnings=true)"
+          fi
       - name: Artifact check — jar ships no logging backend and no SLF4J binding (L-3)
         run: |
           JAR=$(ls target/xdstorage-*.jar | grep -vE "sources|javadoc" | head -1)

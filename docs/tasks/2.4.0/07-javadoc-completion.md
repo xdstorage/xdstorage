@@ -1,7 +1,7 @@
 ---
 title: "[2.4.0][DOCS] Javadoc completion — clear ~100 missing-doc warnings, restore the strict release gate"
 labels: [2.4.0-train, docs, quality]
-status: open (2026-12-22) — the 2.3.0 release unblocker documented honestly
+status: IN PROGRESS (2026-12-25) — the drift watch wired into the CI (the ratchet at 100, the growth blocks the push); IndexVerifyReport cleared as the pattern demo; the remaining ~100 mechanical warnings tracked in 07-javadoc-warnings-2026-12-25.txt
 ---
 
 ## The debt
@@ -23,3 +23,29 @@ the remainder = the mechanical completion.
 - [ ] the pom returns to `failOnWarnings=true`;
 - [ ] the docs written to the house standard (the semantics, not the
       «the X value» stubs).
+
+## The drift watch (2026-12-25) — РАНЬШЕ ОТМЕЧАТЬ, как приказал владелец
+
+**The CI gate (ci.yml) carries the javadoc drift-watch step on every push:**
+the release-profile javadoc runs fresh, the doclint warnings are counted and
+reported (::warning), and the count is RATCHETED at 100 (the audited
+2026-12-25 level): the growth on a wave blocks the push. The ratchet drops to
+0 as the wave clears, then the pom flips back to failOnWarnings=true.
+
+**The precise debt list:** 07-javadoc-warnings-2026-12-25.txt (100 rows:
+file | line | warning). The distribution: 29 no @return, 21 no comment,
+7 no @throws, 3 no @param for transaction, 2 default-ctor, the rest = the
+missing @params (the fts manager, the yaml reader, IndexVerifyReport's ctor —
+fixed 2026-12-25 as the pattern demo).
+
+**THE FIX PATTERN (proven on IndexVerifyReport, 13 → 0):**
+- the ctor @params: the javadoc block with one line per param;
+- the getters/setters: doclint wants the EXPLICIT `@return` tag — the
+  summary line alone does NOT count (the trap of the wave);
+- the "no comment" members: the semantics, not the «the X value» stubs.
+
+**The wave protocol:** take the list file → fix a file → `mvn clean -o -q
+&& mvn -Prelease javadoc:jar -o` → recount → repeat. When the count hits 0:
+flip the pom's failOnWarnings=true, drop the CI ratchet to 0, close the task.
+THE TRAP: javadoc:jar skips the regeneration when the apidocs look fresh —
+`mvn clean` before every honest count.

@@ -43,7 +43,16 @@ public final class IndexVerifyReport {
     private final List<Object> missing;
     private final List<Object> stale;
 
-    /** The IndexVerifyReport. */
+    /**
+     * Builds the parity report for one index.
+     *
+     * @param className the entity class whose records the index must answer
+     * @param indexName the index identity within the class
+     * @param records   the record count of the class
+     * @param entries   the entry count of the index
+     * @param missing   the record ids the index does not answer
+     * @param stale     the ids the index answers without a record behind them
+     */
     public IndexVerifyReport(final String className, final String indexName, final long records,
             final long entries, final List<Object> missing, final List<Object> stale) {
         this.className = className;
@@ -54,37 +63,58 @@ public final class IndexVerifyReport {
         this.stale = stale == null ? new ArrayList<>() : new ArrayList<>(stale);
     }
 
-    /** The getClassName. */
+    /** The entity class whose records the index must answer.
+     *
+     * @return the entity class name
+     */
     public String getClassName() {
         return className;
     }
 
-    /** The getIndexName. */
+    /** The index identity within the class.
+     *
+     * @return the index name
+     */
     public String getIndexName() {
         return indexName;
     }
 
-    /** The getRecords. */
+    /** The record count of the class.
+     *
+     * @return the records
+     */
     public long getRecords() {
         return records;
     }
 
-    /** The getEntries. */
+    /** The entry count of the index.
+     *
+     * @return the entries
+     */
     public long getEntries() {
         return entries;
     }
 
-    /** The record ids the index does not answer. */
+    /** The record ids the index does not answer.
+     *
+     * @return the defensive copy of the missing ids
+     */
     public List<Object> getMissing() {
         return new ArrayList<>(missing);
     }
 
-    /** The ids the index answers without a record behind them. */
+    /** The ids the index answers without a record behind them.
+     *
+     * @return the defensive copy of the stale ids
+     */
     public List<Object> getStale() {
         return new ArrayList<>(stale);
     }
 
-    /** Whether the index is in parity with the records (no missing, no stale). */
+    /** Whether the index is in parity with the records (no missing, no stale).
+     *
+     * @return {@code true} when both the missing and the stale lists are empty
+     */
     public boolean isInParity() {
         return missing.isEmpty() && stale.isEmpty();
     }
