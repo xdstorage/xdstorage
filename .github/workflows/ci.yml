@@ -26,7 +26,9 @@ jobs:
           grep -E "Tests run: [0-9]+, Failures" /tmp/mvn-gate.log | tail -1
       - name: Javadoc drift watch (2.4.0/07 — the doclint debt caught on EVERY push, not at the release)
         run: |
-          mvn -o javadoc:jar -Dmaven.javadoc.quiet=false > /tmp/mvn-javadoc.log 2>&1 || { tail -50 /tmp/mvn-javadoc.log; exit 1; }
+          # no -o: the CI runner's .m2 lacks the plugin descriptors — the offline
+          # resolution dies before the javadoc even starts (the live CI catch)
+          mvn javadoc:jar -Dmaven.javadoc.quiet=false > /tmp/mvn-javadoc.log 2>&1 || { tail -50 /tmp/mvn-javadoc.log; exit 1; }
           WARN=$(grep -cE "warning: " /tmp/mvn-javadoc.log || true)
           echo "doclint warnings: $WARN"
           echo "$WARN" > /tmp/javadoc-warn-count.txt
