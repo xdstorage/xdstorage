@@ -24,7 +24,7 @@ jobs:
           grep -E "BUILD (SUCCESS|FAILURE)" /tmp/mvn-gate.log
           grep -q "BUILD SUCCESS" /tmp/mvn-gate.log || { echo "BUILD FAILURE detected"; exit 1; }
           grep -E "Tests run: [0-9]+, Failures" /tmp/mvn-gate.log | tail -1
-      - name: Javadoc drift watch (2.4.0/07 — the doclint debt caught on EVERY push, not at the release)
+      - name: Javadoc drift watch (2.4.0/07 — THE ABSOLUTE GATE: any doclint warning blocks the push)
         run: |
           # no -o: the CI runner's .m2 lacks the plugin descriptors — the offline
           # resolution dies before the javadoc even starts (the live CI catch).
@@ -38,20 +38,20 @@ jobs:
           echo "doclint warnings: $WARN"
           echo "$WARN" > /tmp/javadoc-warn-count.txt
           grep -E "warning: " /tmp/mvn-javadoc.log | head -30 || true
-          # THE RATCHET (the self-tightening quality gate): the baseline = the committed
-          # warning list (docs/tasks/2.4.0/07-javadoc-warnings-2026-12-25.txt). The debt
-          # CLEARED 2026-12-25 → the list is empty → the threshold is a hard 0: any new
-          # doclint warning blocks the push. (The release gate is strict too: the pom's
-          # failOnWarnings=true since the same date.)
+          # THE ABSOLUTE GATE: the debt cleared 2026-12-25 — the baseline list
+          # (docs/tasks/2.4.0/07-javadoc-warnings-2026-12-25.txt) is empty, so the
+          # threshold computes to a hard 0: ANY doclint warning blocks the push.
+          # (The release gate is strict too: the pom's failOnWarnings=true since
+          # the same date.)
           BASELINE=$(wc -l < docs/tasks/2.4.0/07-javadoc-warnings-2026-12-25.txt)
           THRESHOLD=$(( BASELINE * 125 / 100 ))
           echo "baseline: $BASELINE, threshold: $THRESHOLD, observed: $WARN"
           if [ "$WARN" -gt "$THRESHOLD" ]; then
-            echo "::error::doclint warnings GREW: $WARN > $THRESHOLD (the baseline $BASELINE + 25%) — the wave added the javadoc debt; fix before the merge (docs/tasks/2.4.0/07)"
+            echo "::error::the absolute gate: the debt cleared 2026-12-25 — doclint warnings observed: $WARN (threshold $THRESHOLD); the wave added the javadoc debt; fix before the merge (docs/tasks/2.4.0/07)"
             exit 1
           fi
           if [ "$WARN" -gt 0 ]; then
-            echo "::warning::doclint warnings remaining: $WARN (the 2.4.0/07 debt; each wave commit shrinks the baseline; the goal = 0, then failOnWarnings=true)"
+            echo "::warning::doclint warnings remaining: $WARN — the absolute gate fires above; the zero is the permanent state (docs/tasks/2.4.0/07)"
           fi
       - name: Artifact check — jar ships no logging backend and no SLF4J binding (L-3)
         run: |
