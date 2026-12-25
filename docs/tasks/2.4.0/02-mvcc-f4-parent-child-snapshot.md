@@ -295,4 +295,118 @@ Failures: 0 — ЗЕЛЁНЫЙ.** Телеметрия снята.
 
 Открытым остаётся вопрос движка: почему счётчик — конец блока, а не последний
 использованный (диск-базовые семена на низких id легитимны). Это не регрессия
-раунда 5 — это комбинация Hi-Lo-резерва + cap'а обхода.
+раунда 5 — это комбинация Hi-Lo-резерва + cap'а обхода## ROUND 4 (2026-12-24, the "publication watermark + the resolver gates" session)
+
+Proven and fixed (the instrumented churn runs, all the data from the logs):
+
+1. **The R-45 boundary (the assign→publish window).** The reader's snapshotSerial took
+   the raw COMMIT_SEQUENCE.get() — a reader beginning inside the window "a foreign
+   commit's serial is assigned, its publication is in flight" served itself the foreign
+   UNPUBLISHED commit. FIX: the publication watermark PUBLISHED_THROUGH (advancing
+   contiguously in markCommitSerialPublished; called in the manager's commit finally on
+   BOTH paths; the record's fallback branch marks its own serial immediately). Begin
+   takes publishedThrough(). LESSON: the first CAS was compareAndSet(head, head+1) —
+   it always failed (the watermark points AT the last published serial; the correct form
+   is head-1 → head) — the stalled watermark produced "mass reader blindness"
+   (the NPE on parent=null), caught within 20 minutes.
+2. **The resolver branches bypassing the chain.** DELETE: the legacy servesSnapshotVersion
+   compared TIMESTAMPS (the reader started AFTER the deleter started → null, although its
+   serial < the deletion's serial). FIX: the delete/insert/update branches route a real
+   SNAPSHOT reader through the chain (servesSnapshotChainView → snapshotNodeFor); the
+   legacy branches remain for the mocks. Misses 207→56.
+3. **The PojoCloner: a root clone preserving the source parent — REVERTED.** It broke the
+   DEFERRED-ID CONTRACT: the resolver expects parent == null on the clone (the link is
+   unresolved, resolve later); the preserved live link broke the whole FK family (44 of
+   47 full-gate falls, instant 0.009s failures). Returned to parent == clone ? null : parent.
+
+THE REVERTS (both caught by THE FULL GATE — the MVCC battery could not see them):
+1. The chain-node body freeze (snapshotOrIdentity at the append) broke the identity pins
+   (assertSame(prevObject) — the depth-1 contract: the node body IS prevObject). The
+   freeze-vs-identity conflict — the next session's fork.
+2. The publication watermark — reverted after the full gate #2: the watermark is a
+   JVM-wide static; the transaction unit tests EARLIER in the gate consume serials
+   outside the manager → the watermark stalls → EVERY later class of the gate goes
+   blind. The design is too fragile: one leaked serial = a permanent freeze. It can
+   return only with a self-healing design (track the in-flight serials at ASSIGNMENT,
+   begin = min(in-flight) - 1). The R-45 boundary window is honestly open again.
+
+ROUND 4'S TREE RESULT: only the resolver gates. Churn ~241/3723 — the HEAD class:
+the pack/wrapper channel is not closed by the gates.
+
+## ROUND 5 (2026-12-24, THE FINAL FIX — F4 GREEN)
+
+**The fix: pruneSnapshotInvisibleCollectionElements (XdStorageResourceCache, +97 lines
+with the docs).** When the engine builds a SNAPSHOT reader's wrapper, it walks the
+delegate's AutoSave collections and removes every element whose record does not load in
+the reader's snapshot. The visibility check goes through the storage's FULL route
+(load-by-id; a local fragment map lies in both directions). ReferenceInvisible =
+removed; every other failure propagates loudly. The trust boundary: a class without a
+declared storage policy is never routed nor pruned.
+
+**The round's key lesson:** AutoSaveFieldInfo.childrenOf returns a DEFENSIVE COPY — five
+instrumentation rounds could not see that the removal worked on a throwaway list. The
+live access through clInfo.getFields().get(fieldName) made the prune real. LESSON: an
+accessor returning a copy silently nullifies every mutating caller — check the
+accessor's contract BEFORE instrumenting anything else.
+
+**The verification (sequential, nothing parallel):** the churn 6/6 + 2/2 + 3/3 green
+(all three cells); the MVCC battery 53/0; the trust pins 12/0; THE FULL GATE: BUILD
+SUCCESS — 2356 tests, 0 failures, 0 errors, 13 skipped — including the churn cell. F1
+and F4 are green across the whole estate. The push happened (the owner).
+
+## ROUND 6 (2026-12-24, THE BENCH AUDIT — the FK read-path regression measured)
+
+The FK A/B vs the 2026-12-05 baseline: parentUpdate −37% (@1/1000), −50% (@1/10000),
+−73% (@10/1000), −94% (@10/10000); childDelete −56% @10/10000. The cause: the default
+isolation = SNAPSHOT → the per-element snapshot visibility check on every FK graph read.
+Both perf variants (the full load, the light probe) failed the cost test. Round 6 = the
+three options recorded for the owner: (a) keep the correctness + document the perf, (b)
+revert to the resolver gates, (c) the perf round with the fragment-resource caching.
+
+## ROUND 6-BIS (the perf round — TWO ATTEMPTS, HONESTLY REVERTED)
+
+1. The light probe (the lockResource route + the codegen fill): still −92%, the churn
+   22/1566. Reverted.
+2. The LOCK-FREE probe: fast, but broke the FK veto semantics (lockResource carried the
+   in-flight wait barrier; without it the prune decides on the others' mid-commits — 3/3
+   churn cells red with the FK refusals). Reverted. THE LESSON: lockResource = not "take
+   a lock" but "register in the commit + join the wait barrier".
+
+BOTH stashed ('F4 perf round-6 WIP #2' — the probe tri-state layers + the codegen fill).
+THE NEXT-SESSION DESIGN: the lock-free probe + RESTORE THE WAIT BARRIER (per the infra
+waitForRecordResolution pattern).
+
+## ROUND 7 (2026-12-24 night, THE CI AUDIT — the owner's artifacts)
+
+The owner pushed and sent the CI artifacts: the main gate GREEN (2356/0/13 skip), but
+the agent-lifecycle job RED: the tools module, XdStorageSideloadFollowupsPinTest
+.sideloadRound — "exactly 4 records exist", found count:2 (only the sidecar's own
+writes; the two disk-base seeds invisible). Reproduced locally (my engine red, the
+released 2.3.0 green); the bisect: 9385e218 already breaks the pin.
+
+The mechanism: /recent (85-S4b) = the id-probe walk down from the high-water; the
+seeds (another instance's records) load null in the walk. The minimal repro recipe
+committed (repro-reopen.java.txt). NOT SOLVED here — see round 7-ter.
+
+## ROUND 7-TER (2026-12-25, THE PIN FIXED)
+
+THE ROOT, BY DATA: the allocator's counter = the Hi-Lo BLOCK END (200 — the reserve by
+100), not the last used id (102). The probe walk burned 98 empty probes on the
+block-end gap and hit the cap (= n*4+100 = 140) before the disk-base seeds (id 1-2 =
+the probes 141+).
+
+THE FIX (the tools, XdMemoryOps): probeCap = max(n*4+100, high) — the walk covers the
+whole span down to 1; the early exit on n found stays. The pin: GREEN (2/0). The
+telemetry removed. The open engine question recorded: why the counter stores the block
+end + the newOrGet name-cache cross-folder trap on 2.3.0 (the seeds written to another
+folder — why the old run was "green" for the wrong reason).
+
+## THE CI JAVADOC HTML ERRORS (the follow-up CI run)
+
+The drift-watch step's javadoc run FAILED the gate on the raw <Class>/<name> tags in
+the commit-journal javadoc (the javadoc parsed them as the unknown HTML tags;
+failOnError=true). Escaped via {@code ...}. The drift-watch step itself also fixed: the
+`-o` offline mode died on the runner's cold .m2 (the install/deploy/release plugin
+descriptors unreachable) — the network mode. The bare-jre job's Temurin download broke
+separately (the Adoptium API served the HTML maintenance page) — hardened separately
+(the retries + the GitHub fallback).
