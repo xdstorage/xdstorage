@@ -1,6 +1,59 @@
 # XdStorage
 
-**XdStorage** is an embedded, file-backed **object storage for Java**. Annotated JavaBeans are
+**Shared memory for multiple AI agents:** typed records, transactions without
+lost updates, human-readable YAML files you can see in git.
+
+One process — the sidecar — holds the write seat; every agent connects over
+MCP and writes to the same memory. Lost updates are impossible (the bounded
+queue + the idempotent keys), the records are typed (the model, not the free
+JSON), and the whole memory is a folder of readable YAML you can grep, diff,
+and commit.
+
+## Five minutes to a working agent memory
+
+```bash
+# 1. The jar — no build, from Maven Central
+curl -O https://repo1.maven.org/maven2/io/github/xdstorage/xdstorage-tools/2.3.0/xdstorage-tools-2.3.0.jar
+
+# 2. The sidecar — the single writer holding the memory folder
+java -jar xdstorage-tools-2.3.0.jar sidecar ~/agents-memory --port 18096 --write &
+
+# 3. The MCP bridge (the SSE→stdio chain, auto-respawning)
+bash scripts/mcp_bridge_supervisor.sh ~/agents-memory 9902 http://127.0.0.1:18096/write &
+MCP_UPSTREAM=http://127.0.0.1:9902 MCP_CORS_PORT=9903 python3 scripts/mcp_cors_bridge.py &
+```
+
+**The MCP configs — copy-paste:**
+
+```bash
+# Claude Code
+claude mcp add --transport http memory http://127.0.0.1:9903/mcp
+```
+
+```json
+// Cursor (.cursor/mcp.json) and Qwen — the same URL:
+{ "mcpServers": { "memory": { "url": "http://127.0.0.1:9903/mcp" } } }
+```
+
+**Two agents, one memory, zero lost updates** — the 30-second demo:
+
+```bash
+# agent A and agent B write concurrently (the same memory, the same moment)
+for i in 1 2 3; do
+  curl -s -X POST http://127.0.0.1:18096/document -H 'Content-Type: application/json' \
+    -d "{\"slug\":\"agent-a-$i\",\"description\":\"from A $i\",\"body\":\"note A $i\",\"tags\":\"agent-a\"}" &
+  curl -s -X POST http://127.0.0.1:18096/document -H 'Content-Type: application/json' \
+    -d "{\"slug\":\"agent-b-$i\",\"description\":\"from B $i\",\"body\":\"note B $i\",\"tags\":\"agent-b\"}" &
+done; wait
+# the read shows ALL six — nothing lost:
+curl -s "http://127.0.0.1:18096/recent?class=DocumentEntry&n=10" | grep -oE '"count":[0-9]+'
+```
+
+The honest constraints for humans and agents: [LIMITATIONS](docs/LIMITATIONS.md).
+
+---
+
+**XdStorage is also an embedded, file-backed **object storage for Java**. Annotated JavaBeans are
 persisted into a folder of human-readable files with **ACID transactions, MVCC snapshot reads,
 secondary and child indexes, a criteria-based search engine, triggers, and pluggable on-disk
 formats** (YAML, XML). No server, no native code, no external dependency — the database lives
