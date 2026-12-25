@@ -105,3 +105,5 @@ getInstance), FullTextSearchField (аннотация), Provider (sweepBlobs),
 ServicesLocator — ~15 предупреждений.
 
 Дальше — тем же протоколом по свежему списку.
+
+## THE LANGUAGE DISCIPLINE (2026-12-25): ALL project artifacts in English. The Russian rounds in THIS file and in 02 (the early sections) are translated progressively; the remaining Cyrillic lines = the translation TODO of the next session (02: ~83 lines, 07: ~34, 03: ~3). The base content data keeps its own language.
