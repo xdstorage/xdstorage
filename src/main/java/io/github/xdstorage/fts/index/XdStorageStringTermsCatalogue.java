@@ -24,6 +24,10 @@ import java.util.concurrent.ConcurrentHashMap;
  *  ignored and rebuilt from the writes (the clean seam). */
 @XdStorageMachineObject
 @XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsSingleObject)
+/** The FTS catalogue: the persisted stem → leaf map (the postings per root form)
+ *  plus the BK-tree typo accelerator built lazily over the root keys. */
+/** The FTS catalogue: the persisted stem → leaf map (the postings per root form)
+ *  plus the BK-tree typo accelerator built lazily over the root keys. */
 public class XdStorageStringTermsCatalogue {
 
     /** 47 FTS: the deterministic root id — the load-at-open key (the rebuild-at-open:
@@ -46,21 +50,59 @@ public class XdStorageStringTermsCatalogue {
     private final XdStorageFullTextBkTree typoTree = new XdStorageFullTextBkTree();
     private volatile boolean typoTreeBuilt;
 
+    /** The catalogue instance persisted under the deterministic id (FTS_CATALOGUE_ID). */
+    /** The catalogue instance persisted under the deterministic id (FTS_CATALOGUE_ID). */
     public XdStorageStringTermsCatalogue() {
     }
 
+    /** The deterministic load-at-open key.
+     *
+     * @return the catalogue id
+     */
+    /** The deterministic load-at-open key.
+     *
+     * @return the catalogue id
+     */
     public String getId() {
         return id;
     }
 
+    /** Sets the catalogue id.
+     *
+     * @param id the catalogue id
+     */
+    /** Sets the catalogue id.
+     *
+     * @param id the catalogue id
+     */
     public void setId(String id) {
         this.id = id;
     }
 
+    /** The stem → leaf map (THE PLAIN FIELD — the leaves live inside this
+     *  catalogue document; no lazy, no cascade, no FK).
+     *
+     * @return the roots map
+     */
+    /** The stem → leaf map (THE PLAIN FIELD — the leaves live inside this
+     *  catalogue document; no lazy, no cascade, no FK).
+     *
+     * @return the roots map
+     */
     public Map<String, XdStorageStringTermsLeaf> getRoots() {
         return roots;
     }
 
+    /** Sets the roots map (the wholesale replacement resets the typo tree —
+     *  the load-at-open and the rebuild flow through here).
+     *
+     * @param roots the roots map
+     */
+    /** Sets the roots map (the wholesale replacement resets the typo tree —
+     *  the load-at-open and the rebuild flow through here).
+     *
+     * @param roots the roots map
+     */
     public void setRoots(Map<String, XdStorageStringTermsLeaf> roots) {
         this.roots = roots;
         typoTree.reset();   // the wholesale replacement → the next typo query rebuilds
@@ -68,6 +110,16 @@ public class XdStorageStringTermsCatalogue {
 
     /** The root leaf access (get-or-create; the caller persists the catalogue
      *  once per the write batch). */
+    /** The write-side root lookup — creates the leaf when absent.
+     *
+     * @param stem the root form of the term
+     * @return the leaf (never null after the call)
+     */
+    /** The write-side root lookup — creates the leaf when absent.
+     *
+     * @param stem the root form of the term
+     * @return the leaf (never null after the call)
+     */
     public XdStorageStringTermsLeaf getOrCreateRoot(String stem) {
         if (roots.putIfAbsent(stem, new XdStorageStringTermsLeaf(stem)) == null && typoTreeBuilt) {
             typoTree.insert(stem);   // the incremental insert keeps the tree exact
@@ -76,6 +128,16 @@ public class XdStorageStringTermsCatalogue {
     }
 
     /** The read-only root lookup. */
+    /** The read-only root lookup.
+     *
+     * @param stem the root form of the term
+     * @return the leaf, or null when absent
+     */
+    /** The read-only root lookup.
+     *
+     * @param stem the root form of the term
+     * @return the leaf, or null when absent
+     */
     public XdStorageStringTermsLeaf getRoot(String stem) {
         return roots.get(stem);
     }
@@ -84,6 +146,20 @@ public class XdStorageStringTermsCatalogue {
      *  tier (replacing the O(roots) brute-force scan at the manager). The lazy
      *  build at the first call; the caller verifies each candidate against the
      *  live map (the dead keys cost the probe only). */
+    /** The typo candidates at the Damerau tier (the BK-tree radius query; the
+     *  tree builds lazily at the first call).
+     *
+     * @param stem the root form of the query term
+     * @param tier the Damerau distance tier
+     * @return the candidate root keys (the caller verifies each against the live map)
+     */
+    /** The typo candidates at the Damerau tier (the BK-tree radius query; the
+     *  tree builds lazily at the first call).
+     *
+     * @param stem the root form of the query term
+     * @param tier the Damerau distance tier
+     * @return the candidate root keys (the caller verifies each against the live map)
+     */
     public List<String> typoCandidates(final String stem, final int tier) {
         synchronized (typoTree) {
             if (!typoTreeBuilt) {

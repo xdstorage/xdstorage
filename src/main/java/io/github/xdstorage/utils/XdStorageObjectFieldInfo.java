@@ -144,20 +144,34 @@ public class XdStorageObjectFieldInfo {
         return valueClass;
     }
 
+    /** Whether the field is the full-text-searchable one (@XdStorageFullTextSearchField).
+     *
+     * @return the FTS flag
+     */
     public boolean isFullTestSearch() {
         return fullTestSearch;
     }
 
+    /** The FTS index name override from the annotation.
+     *
+     * @return the index name
+     */
     public String getFtsIndexName() {
         return ftsIndexName;
     }
 
-    /** 74 FTSCALE L1: the indexed-prefix limit (0 = the unlimited field). */
+    /** 74 FTSCALE L1: the indexed-prefix limit (0 = the unlimited field).
+     *
+     * @return the max chars
+     */
     public int getFtsMaxChars() {
         return ftsMaxChars;
     }
 
-    /** 74 FTSCALE L1: the registry-builder step — the annotation's maxChars. */
+    /** 74 FTSCALE L1: the registry-builder step — the annotation's maxChars.
+     *
+     * @param ftsMaxChars the indexed-prefix limit
+     */
     public void setFtsMaxChars(final int ftsMaxChars) {
         this.ftsMaxChars = ftsMaxChars;
     }
@@ -165,11 +179,18 @@ public class XdStorageObjectFieldInfo {
     /** 82 BLOB: the field = a binary large object routed through the blob store. */
     private boolean blob;
 
-    /** 82 BLOB: the blob routing flag. */
+    /** 82 BLOB: the blob routing flag.
+     *
+     * @return the blob flag
+     */
     public boolean isBlob() {
         return blob;
     }
 
+    /** 82 BLOB: sets the blob routing flag.
+     *
+     * @param blob the blob flag
+     */
     public void setBlob(final boolean blob) {
         this.blob = blob;
     }
@@ -182,18 +203,35 @@ public class XdStorageObjectFieldInfo {
      *  The vector fields ride the blob routing; findNearest searches them. */
     private int vectorDimensions;
 
+    /** 86 VECTOR: the semantic-search dimensionality (0 = not a vector field).
+     *
+     * @return the vector dimensionality
+     */
     public int getVectorDimensions() {
         return vectorDimensions;
     }
 
+    /** 86 VECTOR: sets the semantic-search dimensionality.
+     *
+     * @param vectorDimensions the dimensionality
+     */
     public void setVectorDimensions(final int vectorDimensions) {
         this.vectorDimensions = vectorDimensions;
     }
 
+    /** 82 BLOB: the lazy mode flag (the load leaves the field null and remembers
+     *  the hash; materializeBlobs fills the bytes).
+     *
+     * @return the lazy flag
+     */
     public boolean isBlobLazy() {
         return blobLazy;
     }
 
+    /** 82 BLOB: sets the lazy flag.
+     *
+     * @param blobLazy the lazy flag
+     */
     public void setBlobLazy(final boolean blobLazy) {
         this.blobLazy = blobLazy;
     }

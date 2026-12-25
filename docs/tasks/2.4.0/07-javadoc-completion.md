@@ -148,3 +148,12 @@ gates, (c) the perf round with the fragment-resource caching.
 BOTH stashed ('F4 perf round-6 WIP #2' — the probe tri-state layers + the codegen fill).
 THE NEXT-SESSION DESIGN: the lock-free probe + RESTORE THE WAIT BARRIER (per the infra
 waitForRecordResolution pattern).
+## Прохождение 3 (2026-12-25, поздняя ночь)
+
+StringTermsHit 28→13: класс, builder-старт, геттеры/сеттеры (title, wordCounts, tags,
+sentences, score, fuzzy, indexedPartial, bodyChars, enrichmentCapped, matchedStems,
+field, matchedFields). Остаток по файлу: внутренний Builder (методы build/with-цепочки)
++ хвосты геттеров. Состав списка снова поплыл — пул > ёмкости инструмента.
+
+Суммарно за волну: ~75-90 предупреждений закрыто (три файла до нуля, manager до нуля,
+четыре файла до остатков). Протокол, паттерн и ловушки — записаны выше.

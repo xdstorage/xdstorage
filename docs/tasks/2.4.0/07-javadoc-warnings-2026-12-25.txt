@@ -1,27 +1,9 @@
-io/github/xdstorage/search/query/IXdStorageCriterionOperator.java|45|no @param for operator
-io/github/xdstorage/serialization/yaml/XdStorageYamlBlockObjectsReader.java|82|no @param for parentLevel
-io/github/xdstorage/serialization/yaml/XdStorageYamlBlockObjectsReader.java|82|no @param for simpleTypeHelper
-io/github/xdstorage/serialization/yaml/XdStorageYamlBlockObjectsReader.java|82|no @param for blobs
-io/github/xdstorage/serialization/yaml/XdStorageYamlBlockObjectsReader.java|82|no @return
-io/github/xdstorage/serialization/yaml/XdStorageYamlBlockObjectsReader.java|82|no @throws for java.lang.Exception
-io/github/xdstorage/serialization/yaml/XdStorageYamlBlockObjectsReader.java|305|no @param for tokenizer
-io/github/xdstorage/serialization/yaml/XdStorageYamlBlockObjectsReader.java|305|no @param for parentLevel
-io/github/xdstorage/serialization/yaml/XdStorageYamlBlockObjectsReader.java|305|no @param for knownField
-io/github/xdstorage/serialization/yaml/XdStorageYamlBlockObjectsReader.java|305|no @param for blobs
-io/github/xdstorage/serialization/yaml/XdStorageYamlBlockObjectsReader.java|305|no @return
-io/github/xdstorage/serialization/yaml/XdStorageYamlBlockObjectsReader.java|305|no @throws for java.lang.Exception
-io/github/xdstorage/resource/cache/XdStorageCacheContext.java|92|no @return
 io/github/xdstorage/resource/cache/XdStorageCacheRecord.java|1442|no @param for readerSerial
 io/github/xdstorage/resource/cache/XdStorageCacheRecord.java|1442|no @return
 io/github/xdstorage/resource/cache/XdStorageCacheRecord.java|1452|no @return
 io/github/xdstorage/resource/cache/XdStorageCacheRecord.java|1461|no @return
 io/github/xdstorage/resource/cache/XdStorageCacheRecord.java|1465|no comment
 io/github/xdstorage/resource/cache/XdStorageCacheRecord.java|1456|no comment
-io/github/xdstorage/utils/XdStorageClassInfo.java|200|no @return
-io/github/xdstorage/utils/XdStorageClassInfo.java|205|no @param for ftsFields
-io/github/xdstorage/exceptions/XdStorageClasspathException.java|33|no @param for message
-io/github/xdstorage/exceptions/XdStorageClasspathException.java|33|no @param for cause
-io/github/xdstorage/transaction/XdStorageTransaction.java|88|no @return
 io/github/xdstorage/XdStorageConfig.java|155|no @return
 io/github/xdstorage/XdStorageConfig.java|369|no @return
 io/github/xdstorage/XdStorageConfig.java|383|no @param for value
@@ -29,35 +11,15 @@ io/github/xdstorage/XdStorageConfig.java|383|no @return
 io/github/xdstorage/search/query/XdStorageEnumRange.java|158|no @return
 io/github/xdstorage/search/query/XdStorageEnumRange.java|163|no @return
 io/github/xdstorage/search/query/XdStorageEnumRange.java|168|no @return
-io/github/xdstorage/exceptions/XdStorageExceptionSurface.java|90|no @param for delegate
-io/github/xdstorage/exceptions/XdStorageExceptionSurface.java|90|no @param for readOnlyMount
-io/github/xdstorage/exceptions/XdStorageExceptionSurface.java|90|no @return
-io/github/xdstorage/utils/XdStorageFolderVerifier.java|598|no @return
-io/github/xdstorage/foreignkey/XdStorageForeignKeyChangeRegistry.java|136|no @param for loader
-io/github/xdstorage/foreignkey/XdStorageForeignKeyChangeRegistry.java|136|no @throws for io.github.xdstorage.exceptions.XdStorageException
-io/github/xdstorage/foreignkey/XdStorageForeignKeyResource.java|1257|no @param for childObjectId
-io/github/xdstorage/foreignkey/XdStorageForeignKeyResource.java|1257|no @param for transaction
-io/github/xdstorage/foreignkey/XdStorageForeignKeyResource.java|1257|no @throws for io.github.xdstorage.exceptions.XdStorageException
+io/github/xdstorage/foreignkey/XdStorageForeignKeyChangeRegistry.java|137|Parameter "transaction" is documented more than once.
 io/github/xdstorage/fts/index/XdStorageFullTextAnalyzer.java|32|use of default constructor, which does not provide a comment
-io/github/xdstorage/fts/index/XdStorageFullTextAnalyzer.java|385|no comment
 io/github/xdstorage/fts/index/XdStorageFullTextBkTree.java|87|no @param for key
 io/github/xdstorage/fts/index/XdStorageFullTextBkTree.java|117|no @param for query
 io/github/xdstorage/fts/index/XdStorageFullTextBkTree.java|117|no @param for radius
 io/github/xdstorage/fts/index/XdStorageFullTextBkTree.java|144|no @return
 io/github/xdstorage/fts/index/XdStorageFullTextBkTree.java|149|no @return
 io/github/xdstorage/fts/index/XdStorageFullTextBkTree.java|47|use of default constructor, which does not provide a comment
-io/github/xdstorage/annotations/XdStorageFullTextSearchField.java|15|no comment
-io/github/xdstorage/utils/XdStorageObjectFieldInfo.java|156|no @return
-io/github/xdstorage/utils/XdStorageObjectFieldInfo.java|161|no @param for ftsMaxChars
-io/github/xdstorage/utils/XdStorageObjectFieldInfo.java|169|no @return
-io/github/xdstorage/utils/XdStorageObjectFieldInfo.java|151|no comment
-io/github/xdstorage/utils/XdStorageObjectFieldInfo.java|185|no comment
-io/github/xdstorage/utils/XdStorageObjectFieldInfo.java|193|no comment
-io/github/xdstorage/utils/XdStorageObjectFieldInfo.java|147|no comment
-io/github/xdstorage/utils/XdStorageObjectFieldInfo.java|173|no comment
-io/github/xdstorage/utils/XdStorageObjectFieldInfo.java|197|no comment
-io/github/xdstorage/utils/XdStorageObjectFieldInfo.java|189|no comment
-io/github/xdstorage/XdStorageProvider.java|192|no comment
+io/github/xdstorage/annotations/XdStorageFullTextSearchField.java|18|no comment
 io/github/xdstorage/resource/XdStorageResource.java|307|no @param for id
 io/github/xdstorage/resource/XdStorageResource.java|307|no @param for transaction
 io/github/xdstorage/resource/XdStorageResource.java|307|no @return
@@ -69,32 +31,70 @@ io/github/xdstorage/resource/XdStorageResourceCache.java|231|no @throws for io.g
 io/github/xdstorage/search/XdStorageSearchIndex.java|97|no @return
 io/github/xdstorage/search/XdStorageSearchIndex.java|102|no @param for unique
 io/github/xdstorage/search/XdStorageSearchIndex.java|106|no comment
-io/github/xdstorage/services/XdStorageServicesLocator.java|611|no @return
-io/github/xdstorage/fts/index/XdStorageStringTermsCatalogue.java|71|no @param for stem
-io/github/xdstorage/fts/index/XdStorageStringTermsCatalogue.java|71|no @return
-io/github/xdstorage/fts/index/XdStorageStringTermsCatalogue.java|79|no @param for stem
-io/github/xdstorage/fts/index/XdStorageStringTermsCatalogue.java|79|no @return
-io/github/xdstorage/fts/index/XdStorageStringTermsCatalogue.java|87|no @param for stem
-io/github/xdstorage/fts/index/XdStorageStringTermsCatalogue.java|87|no @param for tier
-io/github/xdstorage/fts/index/XdStorageStringTermsCatalogue.java|87|no @return
-io/github/xdstorage/fts/index/XdStorageStringTermsCatalogue.java|49|no comment
-io/github/xdstorage/fts/index/XdStorageStringTermsCatalogue.java|52|no comment
-io/github/xdstorage/fts/index/XdStorageStringTermsCatalogue.java|60|no comment
-io/github/xdstorage/fts/index/XdStorageStringTermsCatalogue.java|56|no comment
-io/github/xdstorage/fts/index/XdStorageStringTermsCatalogue.java|64|no comment
 io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|164|no main description
 io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|176|no @param for fqcn
 io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|176|no @return
 io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|198|no @return
 io/github/xdstorage/fts/index/XdStorageStringTermsDelta.java|39|use of default constructor, which does not provide a comment
-io/github/xdstorage/fts/XdStorageStringTermsHit.java|121|no @return
-io/github/xdstorage/fts/XdStorageStringTermsHit.java|130|no @return
-io/github/xdstorage/fts/XdStorageStringTermsHit.java|139|no @return
-io/github/xdstorage/fts/XdStorageStringTermsHit.java|148|no @return
-io/github/xdstorage/fts/XdStorageStringTermsHit.java|165|no @return
-io/github/xdstorage/fts/XdStorageStringTermsHit.java|6|no comment
-io/github/xdstorage/fts/XdStorageStringTermsHit.java|173|no comment
-io/github/xdstorage/fts/XdStorageStringTermsHit.java|51|no comment
-io/github/xdstorage/fts/XdStorageStringTermsHit.java|156|no comment
-io/github/xdstorage/fts/XdStorageStringTermsHit.java|68|no comment
-io/github/xdstorage/fts/XdStorageStringTermsHit.java|60|no comment
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|223|no @return
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|232|no @return
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|261|no @return
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|273|no comment
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|227|no comment
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|300|no @param for collectorKey
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|300|no @param for hitId
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|300|no @param for word
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|300|no @param for object
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|300|no @return
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|292|no comment
+io/github/xdstorage/fts/XdStorageStringTermsHit.java|307|no comment
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|71|no @param for entityFqcn
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|71|no @param for objectId
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|71|no @return
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|78|no @param for key
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|78|no @return
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|89|no @param for objectId
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|89|no @param for entityFqcn
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|89|no @param for forms
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|99|no @param for entityFqcn
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|99|no @param for objectId
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|99|no @return
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|38|no comment
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|41|no comment
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|61|no comment
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|45|no comment
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|53|no comment
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|65|no comment
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|49|no comment
+io/github/xdstorage/fts/index/XdStorageStringTermsLeaf.java|57|no comment
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|75|no @param for storageFolder
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|75|no @return
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|83|no @param for file
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|83|no @param for commitSerial
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|83|no @param for transactionId
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|83|no @throws for java.io.IOException
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|89|no @param for file
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|89|no @param for transactionId
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|89|no @param for resourceId
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|89|no @throws for java.io.IOException
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|98|no @param for file
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|98|no @param for commitSerial
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|98|no @param for transactionId
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|98|no @param for durable
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|98|no @throws for java.io.IOException
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|166|no @param for file
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|166|no @return
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|166|no @throws for java.io.IOException
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|220|no @param for file
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|220|no @param for lowestSerialStillNeeded
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|220|no @throws for java.io.IOException
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|155|no comment
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|154|no comment
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|153|use of default constructor, which does not provide a comment
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|143|no comment
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|142|no comment
+io/github/xdstorage/transaction/XdStorageTxJournalV2.java|141|no comment
+io/github/xdstorage/annotations/XdStorageVector.java|28|no @return
+io/github/xdstorage/XdStorageVectorHit.java|21|no @return
+io/github/xdstorage/XdStorageVectorHit.java|26|no @return
+io/github/xdstorage/XdStorageVectorHit.java|31|no @return

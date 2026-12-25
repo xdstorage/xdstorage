@@ -77,7 +77,14 @@ public class XdStorageYamlBlockObjectsReader {
      * 82 BLOB: the blob-store-aware variant. {@code blobs} materialises the
      * {@code @XdStorageBlob byte[]} fields (the YAML carries the SHA-256 hash);
      * {@code null} keeps the legacy behaviour (the hash string stays as-is).
-     * @param tokenizer the tokenizer value
+     *
+     * @param tokenizer        the YAML tokenizer positioned at the object start
+     * @param parentLevel      the current nesting level (the block depth)
+     * @param simpleTypeHelper the simple-type helper (the value decoding)
+     * @param blobs            the blob store for the {@code @XdStorageBlob byte[]}
+     *                         materialization ({@code null} = the legacy hash-string behavior)
+     * @return the parsed object
+     * @throws Exception on a malformed YAML block
      */
     public static Object readObject(final XdStorageYamlTokenizer tokenizer, final int parentLevel, final
             IXdStorageSimpleTypeHelper simpleTypeHelper, final io.github.xdstorage.blob.XdStorageBlobStore blobs)
@@ -300,8 +307,18 @@ public class XdStorageYamlBlockObjectsReader {
     }
 
     /** 82 BLOB: the blob-store-aware variant — the composite-id bodies keep the
-     * @param simpleTypeHelper the simpleTypeHelper value
-     *  blob materialisation (the ids themselves are never blobs). */
+     *  blob materialisation (the ids themselves are never blobs).
+     *
+     * @param tokenizer   the YAML tokenizer positioned at the reference start
+     * @param parentLevel the current nesting level (the block depth)
+     * @param knownField  the field metadata when the reference comes from a known
+     *                    declared field, {@code null} otherwise
+     * @param simpleTypeHelper the simple-type helper (the value decoding)
+     * @param blobs       the blob store for the {@code @XdStorageBlob byte[]}
+     *                    materialization ({@code null} = the legacy hash-string behavior)
+     * @return the parsed reference target
+     * @throws Exception on a malformed YAML block
+     */
     public static Object readReference(final XdStorageYamlTokenizer tokenizer, final int parentLevel, final
             XdStorageObjectIdField knownField, final IXdStorageSimpleTypeHelper simpleTypeHelper,
             final io.github.xdstorage.blob.XdStorageBlobStore blobs) throws Exception {

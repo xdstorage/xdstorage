@@ -3,10 +3,15 @@ package io.github.xdstorage.fts;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/** One FTS search hit: the document id, the matched query roots (the stemmed
+ *  words), the matched field names, the fuzzy flag, and the honest
+ *  partial-index marker. */
 public final class XdStorageStringTermsHit {
 
+    /** The document's record id. */
     private final Object objectId;
 
+    /** The matched query roots (the stemmed forms). */
     private final List<String> words;
 
     private final Object object;
@@ -46,8 +51,13 @@ public final class XdStorageStringTermsHit {
     private int matchedStems;
     /** THE FTS INDEX SCOPE (2026-12-18): the FTS fields of THIS document where ANY
      *  matched form occurs — the carrier for the find(cl, indexName, ...) filter. */
+    /** The field names where the query matched. */
     private Set<String> matchedFields = new LinkedHashSet<>();
 
+    /** Starts the builder chain.
+     *
+     * @return a new builder
+     */
     public static Builder builder() {
         return new Builder();
     }
@@ -57,80 +67,154 @@ public final class XdStorageStringTermsHit {
         this.object = object;
     }
 
+    /** The document's record id.
+     *
+     * @return the id
+     */
     public Object getObjectId() {
         return objectId;
     }
 
+    /** The matched query roots.
+     *
+     * @return the stemmed words
+     */
     public List<String> getWords() {
         return words;
     }
 
+    /** The loaded document object (the materialized hit).
+     *
+     * @return the document object
+     */
     public Object getObject() {
         return object;
     }
 
+    /** The the hit document title.
+     *
+     * @return the the hit document title
+     */
     public String getTitle() {
         return title;
     }
 
+    /** Sets the the hit document title.
+     *
+     * @param title the the hit document title
+     */
     public void setTitle(String title) {
         this.title = title;
     }
 
+    /** The the per-word occurrence counts.
+     *
+     * @return the the per-word occurrence counts
+     */
     public Map<String, Integer> getWordCounts() {
         return wordCounts;
     }
 
+    /** Sets the the per-word occurrence counts.
+     *
+     * @param wordCounts the the per-word occurrence counts
+     */
     public void setWordCounts(Map<String, Integer> wordCounts) {
         this.wordCounts = wordCounts;
     }
 
+    /** The the document tags.
+     *
+     * @return the the document tags
+     */
     public List<String> getTags() {
         return tags;
     }
 
+    /** Sets the the document tags.
+     *
+     * @param tags the the document tags
+     */
     public void setTags(List<String> tags) {
         this.tags = tags;
     }
 
+    /** The the matching sentences (the context snippets).
+     *
+     * @return the the matching sentences (the context snippets)
+     */
     public List<String> getSentences() {
         return sentences;
     }
 
+    /** Sets the the matching sentences (the context snippets).
+     *
+     * @param sentences the the matching sentences (the context snippets)
+     */
     public void setSentences(List<String> sentences) {
         this.sentences = sentences;
     }
 
+    /** The the relevance score.
+     *
+     * @return the the relevance score
+     */
     public double getScore() {
         return score;
     }
 
+    /** Sets the the relevance score.
+     *
+     * @param score the the relevance score
+     */
     public void setScore(double score) {
         this.score = score;
     }
 
+    /** The the fuzzy-match flag.
+     *
+     * @return the the fuzzy-match flag
+     */
     public boolean isFuzzy() {
         return fuzzy;
     }
 
+    /** Marks the hit as a fuzzy match (the Damerau-tier candidate).
+     *
+     * @param fuzzy the fuzzy flag
+     */
     public void setFuzzy(boolean fuzzy) {
         this.fuzzy = fuzzy;
     }
 
-    /** 74 FTSCALE L1: the honest partial-index marker (see the field javadoc). */
+    /** 74 FTSCALE L1: the honest partial-index marker (see the field javadoc).
+     *
+     * @return the partial-index flag
+     */
     public boolean isIndexedPartial() {
         return indexedPartial;
     }
 
+    /** Sets the honest partial-index marker.
+     *
+     * @param indexedPartial the flag
+     */
     public void setIndexedPartial(boolean indexedPartial) {
         this.indexedPartial = indexedPartial;
     }
 
-    /** 78 AGENTUX: the whole-document FTS-text size (the chars). */
+    /** 78 AGENTUX: the whole-document FTS-text size (the chars).
+     *
+     * @return the body chars
+     */
     public int getBodyChars() {
         return bodyChars;
     }
 
+    /** 78 AGENTUX: sets the whole-document FTS-text size.
+     *
+     * @param bodyChars the size
+     */
     public void setBodyChars(int bodyChars) {
         this.bodyChars = bodyChars;
     }
@@ -149,14 +233,26 @@ public final class XdStorageStringTermsHit {
         return matchedStems;
     }
 
+    /** Sets the the matched stem count.
+     *
+     * @param matchedStems the the matched stem count
+     */
     public void setMatchedStems(int matchedStems) {
         this.matchedStems = matchedStems;
     }
 
+    /** The the field the hit came from.
+     *
+     * @return the the field the hit came from
+     */
     public String getField() {
         return field;
     }
 
+    /** Sets the the field the hit came from.
+     *
+     * @param field the the field the hit came from
+     */
     public void setField(String field) {
         this.field = field;
     }
@@ -166,6 +262,10 @@ public final class XdStorageStringTermsHit {
         return matchedFields;
     }
 
+    /** Sets the the field names where the query matched.
+     *
+     * @param matchedFields the the field names where the query matched
+     */
     public void setMatchedFields(Set<String> matchedFields) {
         this.matchedFields = matchedFields != null ? matchedFields : new LinkedHashSet<>();
     }
