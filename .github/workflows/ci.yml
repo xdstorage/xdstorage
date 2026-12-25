@@ -27,8 +27,13 @@ jobs:
       - name: Javadoc drift watch (2.4.0/07 — the doclint debt caught on EVERY push, not at the release)
         run: |
           # no -o: the CI runner's .m2 lacks the plugin descriptors — the offline
-          # resolution dies before the javadoc even starts (the live CI catch)
-          mvn javadoc:jar -Dmaven.javadoc.quiet=false > /tmp/mvn-javadoc.log 2>&1 || { tail -50 /tmp/mvn-javadoc.log; exit 1; }
+          # resolution dies before the javadoc even starts (the live CI catch).
+          # PINNED (the 2026-12-25 CI catch): the unversioned `mvn javadoc:jar` resolves
+          # the LATEST plugin (3.12.0) whose default doclint is stricter than the
+          # release profile's 3.11.2 — a reference-group lie (`exception not thrown`)
+          # blocked the push while the release metric passed. Pin the release profile's
+          # version + doclint: the drift watch measures EXACTLY the release metric.
+          mvn org.apache.maven.plugins:maven-javadoc-plugin:3.11.2:jar -Ddoclint=missing,syntax -Dmaven.javadoc.quiet=false > /tmp/mvn-javadoc.log 2>&1 || { tail -50 /tmp/mvn-javadoc.log; exit 1; }
           WARN=$(grep -cE "warning: " /tmp/mvn-javadoc.log || true)
           echo "doclint warnings: $WARN"
           echo "$WARN" > /tmp/javadoc-warn-count.txt

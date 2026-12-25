@@ -513,11 +513,12 @@ public interface IXdStorage {
      * per-resource checkpoint locks. After this call the folder's base files are
      * authoritative and all journals are empty.
      *
-     * <p><b>Contract:</b> after {@code checkpoint()} completes (no exception thrown),
-     * every open resource's journal is empty and its base file reflects the committed
-     * state. A power loss between this call and the next open loses nothing.
-     *
-     * @throws XdStorageException on a storage-level I/O failure during the rewrite
+     * <p><b>Contract:</b> the call does not throw on storage failures — a failed
+     * checkpoint is logged as a warning and the affected journals replay at the next
+     * open (the durability point is the journal, not the base rewrite). The return
+     * therefore does not certify that every resource was rewritten — check the logs
+     * for the checkpoint count and the warnings. A power loss between this call and
+     * the next open loses nothing either way.
      */
     void checkpoint();
 }
