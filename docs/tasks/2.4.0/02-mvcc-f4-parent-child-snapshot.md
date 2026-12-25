@@ -182,195 +182,47 @@ read: the packer (field.set through the delegating setters), the collection proc
 provider (per-tx), the PojoCloner (the visited map, the parent rewire ~:167). The
 closure came not from this trace but from the defensive-copy discovery above.
 
-## Раунд 6 (2026-12-24, вечЕР: БЕНЧМАРК-ПРОВЕРКА — ПЕРФ-РЕГРЕССИЯ ПОДТВЕРЖДЕНА, ФАЙЛЕРАЗБОР)
+## ROUND 6 (2026-12-24 evening, THE BENCH AUDIT — the FK read-path regression measured)
 
-Замер FK A/B против базы 2026-12-05 (fk-on, thrpt, 1 thread):
+The FK A/B vs the 2026-12-05 baseline (fk-on, thrpt, 1 thread):
 
-| сценарий | база | с фиксами | дельта |
+| scenario | baseline | with the fixes | delta |
 |---|---|---|---|
-| parentUpdate @1/1000 | 16 613 | 10 479 | −37% |
-| parentUpdate @1/10000 | 15 221 | 7 573 | −50% |
-| parentUpdate @10/1000 | 10 894 | 2 946 | −73% |
-| parentUpdate @10/10000 | 10 415 | 568 | −94% |
-| childDelete @10/10000 | 186 | 81 | −56% |
-| cascadeSave | ± | ± | (шум; −40% в одной клетке) |
+| parentUpdate @1/1000 | 16613 | 10479 | -37% |
+| parentUpdate @1/10000 | 15221 | 7573 | -50% |
+| parentUpdate @10/1000 | 10894 | 2946 | -73% |
+| parentUpdate @10/10000 | 10415 | 568 | -94% |
+| childDelete @10/10000 | 186 | 81 | -56% |
+| cascadeSave | ± | ± | (noise; -40% in one cell) |
 
-Причина: дефолтная изоляция = SNAPSHOT → prune/fill на каждом чтении FK-графа делает
-проверку видимости НА КАЖДОГО РЕБЁНКА. Вариант «полный load» (раунд 5) — материализация
-+ обёртка на элемент; вариант «лёгкий проб» (stash: probe-walk + codegen fill) —
-lockResource по фрагментам на элемент; оба не дотянули (−92% на @10/10000 даже пробами).
+The cause: the default isolation = SNAPSHOT → the per-element snapshot visibility check
+on every FK graph read. The "full load" variant (round 5) = the materialization + the
+wrapper per element; the "light probe" variant (the stash: the probe-walk + the codegen
+fill) = lockResource per fragment per element; both failed the cost test (-92% @10/10000
+even with the probes).
 
-**СТАТУС: ЧЕСТНО КРАСНЫЙ ТРЕЙД-ОФФ.** Корректность (R-58 на каждый элемент) и
-производительность чтения FK-графов конфликтуют. Решения на выбор владельца:
-(а) держим корректность, документируем перф (текущее состояние);
-(б) откат prune/fill до гейтов резолвера (churn ~6.5% промахов, перф без регрессии) —
-    stash `F4 perf WIP` хранит оба варианта;
-(в) перф-раунд: кэширование ресурсов фрагментов + единственный проход инвентаря на
-    prune (ожидаемо возвращает большую часть просадки; отдельная задача).
+STATUS: AN HONEST RED TRADE-OFF. The correctness (R-58 per element) and the FK read
+throughput conflict. The options for the owner: (a) keep the correctness, document the
+perf (the current state); (b) revert the prune/fill to the resolver gates (the churn
+~6.5% misses, no perf regression — the 'F4 perf WIP' stash holds both variants); (c) the
+perf round: the fragment-resource caching + one inventory pass per prune (expected to
+return most of the loss; a separate task).
 
-Пуш состоялся до замера — регрессия уже в main. Раунд 6 = разбор и варианты.
+The push happened BEFORE the measurement — the regression is already in main. Round 6 =
+the analysis and the options.
 
-## Раунд 6-бис (2026-12-24, ночь: перф-раунд (в) — ДВЕ ПОПЫТКИ, ОБЕ ЧЕСТНО ОТКАТЕНЫ)
+## ROUND 6-BIS (2026-12-24 night, the perf round (c) — TWO ATTEMPTS, BOTH HONESTLY REVERTED)
 
-Попытка 1 — «лёгкий проб» (lockResource-маршрут + codegen fill на пробе):
-parentUpdate всё ещё −92% @10/10000; churn 22/1566. Откат.
+Attempt 1 — the "light probe" (the lockResource route + the codegen fill): parentUpdate
+still -92% @10/10000; the churn 22/1566. Reverted.
 
-Попытка 2 — **lock-free проб** (без lockResource: lock регистрировал фрагмент-ресурс
-в транзакции, и коммит родителя тащил Nchild фрагментов через 2PC/журнал —
-вот откуда −92%): **проб ускорился, но сломал семантику** — lockResource нёс БАРЬЕР
-ОЖИДАНИЯ чужих недоигранных коммитов; без него prune/fill решают на чужих
-середина-коммитах → FK-veto отказы («the child ... has referencing records»),
-3/3 клеток churn красные. Откат.
-
-**Задел (stash `F4 perf round-6 WIP #2`):** probeSnapshotVisible (tri-state) на
-IXdStorageDaoResource/AbstractResource/ResourceCache; manager probeSnapshotVisible
-(lock-free walk); XdStorage.isVisibleInSnapshot; codegen @XdStorageAutoSave ⇒
-load-by-get с проб-веткой. **Следующий заход:** lock-free проб + ВОССТАНОВИТЬ
-БАРЬЕР (wait on the record's in-flight commit — по образцу waitForRecordResolution
-инфраструктуры) → замер parentUpdate → если −10..20% вместо −92% — производственная
-ветка. Инвентарь фрагментов НЕ кэшировать (новые фрагменты терялись —
-fill писателя вычищал список целиком, / by zero).
-
-Вердикт владельцу отправлен: перф-регрессия реальна, варианты (а)/(б)/(в) описаны;
-(в) начат, требует инженерии барьера ожидания.
-## Раунд 7 (2026-12-24, ночь: CI-ПРОВЕРКА ВЛАДЕЛЬЦЕМ — НОВЫЙ КРАСНЫЙ)
-
-Владелец запушил и прислал CI-артефакты: **главный гейт ЗЕЛЁНЫЙ (2356/0/14 skip)**,
-но **agent-lifecycle job КРАСНЫЙ**: tools-модуль, `XdStorageSideloadFollowupsPinTest
-.sideloadRound:112` — «exactly 4 records exist», найдено count:2 (только записи
-сайдкара id=101,102; **два seed'а (дисковая база, id=1,2) невидимы**).
-
-**Воспроизведено локально:** tools-тесты в CI и локально (после `mvn install`
-движка) падают; против релизного 2.3.0-jar из .m2 — зелёные. Бисект: **9385e218
-уже ломает пин** (гейты резолвера + цепочка + строгая семантика вставок).
-
-**Механизм:** /recent (85-S4b) = ид-проб вниз от high-water (102) до 1;
-`storage.load(cl, id, walk)` на seed-идах (1,2) возвращает NULL — записи,
-записанные ДРУГИМ инстансом (прямой open seeder до старта сайдкара), не видны
-переоткрывшему инстансу. Плоская запись без AutoSave — prune ни при чём.
-
-**Минимальный репро:** docs/tasks/2.4.0/repro-reopen.java.txt (инстанс 1 пишет
-2 записи и закрывается; инстанс 2 переоткрывает и грузит по id — ожидается
-показ). Точка анализа: resolveVisible → fallthrough → snapshotVersions.isEmpty()
-→ this.object (пarsed body) — по коду видно; в жизни NULL. Слои: route
-(getResourceId по ид-индексу диска), cache fillCache при создании ресурса,
-парс-состояние записи (change/state после fillCache).
-
-**Статус: НЕ РЕШЕНО — следующий сеанс с этого места.** Это регрессия
-строгой снимковой семантики на дисковой базе чужого инстанса: читатель,
-начавший ПОСЛЕ записи seed'ов, обязан их видеть.
-## Раунд 7-бис (2026-12-24, ночь: минимальный репро — СУЖЕНИЕ)
-
-Репро доработан (класс в пакете, политика, точный флоу пина). Результаты:
-
-1. **Голое переоткрытие: РАБОТАЕТ** — инстанс 2 видит seed-1/seed-2 (зелёный).
-2. **Конфиг сайдкара (daemonWorkerThreads) — не при чём** (зелёный).
-3. **Проб-обход 85-S4b на голом хранилище — РАБОТАЕТ**: found=3
-   [idem-1@101, seed-2@2, seed-1@1] — семена находятся ид-пробами.
-
-**⟹ Ломается только ПОЛНЫЙ флоу сайдкара:** HTTP-записи (idempotency-key,
-twin-suppression, JSON-модель BatchWriteRecord) + /recent в процессе сайдкара.
-Следующие слои для разбора (в порядке подозрения):
-(а) HTTP /write → идемпотентная машина → twin-suppression → что попадает в
-    transit/catalogue;
-(б) JSON-десериализация BatchWriteRecord (вложенный класс теста) — модель
-    отличается от сиденной;
-(в) /recent's `trustedClass` + `recentByProbes` в процессе сайдкара — чей
-    storage-инстанс и чья изоляция.
-
-Обновлённый репро: docs/tasks/2.4.0/repro-reopen.java.txt (метод main теперь
-содержит полный флоу пина, кроме HTTP).
-## Раунд 7-тер (2026-12-24, ночь: ПИН ПОЧИНЕН)
-
-Корень CI-красноты: **счётчик аллокатора хранит КОНЕЦ блока Hi-Lo** (200 — резерв
-по 100), а не последний использованный id (102). Проб-обход 85-S4b жёг 98 пустых
-проб на дыру блока и упирался в cap = n*4+100 = 140 раньше дисковых семян
-(id 1-2 = пробы 141+). На 2.3.0 тест был зелёный по иной причине (следствие
-захватa «sideload-seed-main» кэшем newOrGet между @Test'ами — семена писались
-в чужую папку; отдельная мина, не тронута).
-
-**Фикс (tools, XdMemoryOps):** probeCap = max(n*4+100, high) — обход покрывает весь
-диапазон вниз до 1; ранний выход по n найденным сохранён. Пин: **Tests run: 2,
-Failures: 0 — ЗЕЛЁНЫЙ.** Телеметрия снята.
-
-Открытым остаётся вопрос движка: почему счётчик — конец блока, а не последний
-использованный (диск-базовые семена на низких id легитимны). Это не регрессия
-раунда 5 — это комбинация Hi-Lo-резерва + cap'а обхода## ROUND 4 (2026-12-24, the "publication watermark + the resolver gates" session)
-
-Proven and fixed (the instrumented churn runs, all the data from the logs):
-
-1. **The R-45 boundary (the assign→publish window).** The reader's snapshotSerial took
-   the raw COMMIT_SEQUENCE.get() — a reader beginning inside the window "a foreign
-   commit's serial is assigned, its publication is in flight" served itself the foreign
-   UNPUBLISHED commit. FIX: the publication watermark PUBLISHED_THROUGH (advancing
-   contiguously in markCommitSerialPublished; called in the manager's commit finally on
-   BOTH paths; the record's fallback branch marks its own serial immediately). Begin
-   takes publishedThrough(). LESSON: the first CAS was compareAndSet(head, head+1) —
-   it always failed (the watermark points AT the last published serial; the correct form
-   is head-1 → head) — the stalled watermark produced "mass reader blindness"
-   (the NPE on parent=null), caught within 20 minutes.
-2. **The resolver branches bypassing the chain.** DELETE: the legacy servesSnapshotVersion
-   compared TIMESTAMPS (the reader started AFTER the deleter started → null, although its
-   serial < the deletion's serial). FIX: the delete/insert/update branches route a real
-   SNAPSHOT reader through the chain (servesSnapshotChainView → snapshotNodeFor); the
-   legacy branches remain for the mocks. Misses 207→56.
-3. **The PojoCloner: a root clone preserving the source parent — REVERTED.** It broke the
-   DEFERRED-ID CONTRACT: the resolver expects parent == null on the clone (the link is
-   unresolved, resolve later); the preserved live link broke the whole FK family (44 of
-   47 full-gate falls, instant 0.009s failures). Returned to parent == clone ? null : parent.
-
-THE REVERTS (both caught by THE FULL GATE — the MVCC battery could not see them):
-1. The chain-node body freeze (snapshotOrIdentity at the append) broke the identity pins
-   (assertSame(prevObject) — the depth-1 contract: the node body IS prevObject). The
-   freeze-vs-identity conflict — the next session's fork.
-2. The publication watermark — reverted after the full gate #2: the watermark is a
-   JVM-wide static; the transaction unit tests EARLIER in the gate consume serials
-   outside the manager → the watermark stalls → EVERY later class of the gate goes
-   blind. The design is too fragile: one leaked serial = a permanent freeze. It can
-   return only with a self-healing design (track the in-flight serials at ASSIGNMENT,
-   begin = min(in-flight) - 1). The R-45 boundary window is honestly open again.
-
-ROUND 4'S TREE RESULT: only the resolver gates. Churn ~241/3723 — the HEAD class:
-the pack/wrapper channel is not closed by the gates.
-
-## ROUND 5 (2026-12-24, THE FINAL FIX — F4 GREEN)
-
-**The fix: pruneSnapshotInvisibleCollectionElements (XdStorageResourceCache, +97 lines
-with the docs).** When the engine builds a SNAPSHOT reader's wrapper, it walks the
-delegate's AutoSave collections and removes every element whose record does not load in
-the reader's snapshot. The visibility check goes through the storage's FULL route
-(load-by-id; a local fragment map lies in both directions). ReferenceInvisible =
-removed; every other failure propagates loudly. The trust boundary: a class without a
-declared storage policy is never routed nor pruned.
-
-**The round's key lesson:** AutoSaveFieldInfo.childrenOf returns a DEFENSIVE COPY — five
-instrumentation rounds could not see that the removal worked on a throwaway list. The
-live access through clInfo.getFields().get(fieldName) made the prune real. LESSON: an
-accessor returning a copy silently nullifies every mutating caller — check the
-accessor's contract BEFORE instrumenting anything else.
-
-**The verification (sequential, nothing parallel):** the churn 6/6 + 2/2 + 3/3 green
-(all three cells); the MVCC battery 53/0; the trust pins 12/0; THE FULL GATE: BUILD
-SUCCESS — 2356 tests, 0 failures, 0 errors, 13 skipped — including the churn cell. F1
-and F4 are green across the whole estate. The push happened (the owner).
-
-## ROUND 6 (2026-12-24, THE BENCH AUDIT — the FK read-path regression measured)
-
-The FK A/B vs the 2026-12-05 baseline: parentUpdate −37% (@1/1000), −50% (@1/10000),
-−73% (@10/1000), −94% (@10/10000); childDelete −56% @10/10000. The cause: the default
-isolation = SNAPSHOT → the per-element snapshot visibility check on every FK graph read.
-Both perf variants (the full load, the light probe) failed the cost test. Round 6 = the
-three options recorded for the owner: (a) keep the correctness + document the perf, (b)
-revert to the resolver gates, (c) the perf round with the fragment-resource caching.
-
-## ROUND 6-BIS (the perf round — TWO ATTEMPTS, HONESTLY REVERTED)
-
-1. The light probe (the lockResource route + the codegen fill): still −92%, the churn
-   22/1566. Reverted.
-2. The LOCK-FREE probe: fast, but broke the FK veto semantics (lockResource carried the
-   in-flight wait barrier; without it the prune decides on the others' mid-commits — 3/3
-   churn cells red with the FK refusals). Reverted. THE LESSON: lockResource = not "take
-   a lock" but "register in the commit + join the wait barrier".
+Attempt 2 — the LOCK-FREE probe (without lockResource: the lock REGISTERED the fragment
+resource in the transaction, and the parent's commit dragged Nchild fragments through
+the 2PC phases and the journal — that was the -92%): the probe got faster, but broke
+the FK veto semantics (lockResource carried the in-flight wait barrier; without it the
+prune decides on the others' mid-commits → the FK veto refusals, 3/3 churn cells red).
+Reverted. THE LESSON: lockResource = not "take a lock" but "register in the commit +
+join the wait barrier".
 
 BOTH stashed ('F4 perf round-6 WIP #2' — the probe tri-state layers + the codegen fill).
 THE NEXT-SESSION DESIGN: the lock-free probe + RESTORE THE WAIT BARRIER (per the infra

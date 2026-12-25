@@ -24,7 +24,7 @@ the remainder = the mechanical completion.
 - [ ] the docs written to the house standard (the semantics, not the
       «the X value» stubs).
 
-## The drift watch (2026-12-25) — РАНЬШЕ ОТМЕЧАТЬ, как приказал владелец
+## The drift watch (2026-12-25) — catch it EARLY, per the owner's order
 
 **The CI gate (ci.yml) carries the javadoc drift-watch step on every push:**
 the release-profile javadoc runs fresh, the doclint warnings are counted and
@@ -61,49 +61,90 @@ freeze), the precise fresh list = 07-javadoc-warnings-2026-12-25.txt (regenerate
 each wave). The counter stays suspiciously round — never trust the count, diff
 the LISTS.
 
-## Раунд 2 (2026-12-25, продолжение волны)
+## WAVE SESSION 2 (2026-12-25, the continuation)
 
-Починено: fts-менеджер (20→0 — find ×2, search, insert/update/delete, statusOf,
-ctor), FullTextStatus (10→2: enum-константы BUILT/MISSING получили javadoc),
-SnapshotVersionRegistry (15→1: append/readVisible/hasEntry/truncateBelow/clear/
-ctor), SnapshotVersion (4 поля), StaleSnapshotException (2 ctor), Snowball-стеммеры
-(@param/@return). NullCriterion (5→0, + починена битая @link).
+Fixed: the fts manager (20→0 — find ×2, search, insert/update/delete, statusOf, ctor),
+FullTextStatus (10→2: the enum CONSTANTS BUILT/MISSING got their javadocs), the
+Registry (15→1: append/readVisible/hasEntry/truncateBelow/clear + the explicit ctor
+added), SnapshotVersion (the 4 fields), StaleSnapshotException (the 2 ctors), the
+Snowball stemmers (@param/@return). NullCriterion (5→0 + the broken @link fixed).
 
-**ОТКРЫТИЕ ИНСТРУМЕНТАЛЬНОЕ:** doclint за прогон emits ~100 warnings MAX при
-пуле БОЛЬШЕ — состав плавает между прогонами (исправленные исчезают, другие
-появляются). Итерации до нуля = несколько проходов волны. Честный пересчёт
-только после `rm -rf target/reports/apidocs` (apidocs живут в target/reports,
-не в target/apidocs — две очистки не туда съели час). javadoc:jar skip'ается
-по timestamp javadoc-jar — rm jar не помогает, только mvn clean или rm
-reports/apidocs.
+THE INSTRUMENTAL DISCOVERY: doclint emits ~100 warnings MAX per run while the pool is
+LARGER — the composition floats between runs (the fixed files vanish, others surface)
+= the wave is multiple passes until zero. The honest recount requires
+rm -rf target/reports/apidocs (the apidocs live in target/reports/apidocs — two wrong
+rm's cost an hour).
+## THE LANGUAGE DISCIPLINE (2026-12-25): ALL project artifacts in English. The Russian rounds in THIS file and in 02 (the early sections) are translated progressively; the remaining Cyrillic lines = the translation TODO of the next session (02: ~83 lines, 07: ~34, 03: ~3). The base content data keeps its own language.## ROUND 7 (2026-12-25, THE CI AUDIT — the owner's artifacts)
 
-Текущий список: 07-javadoc-warnings-2026-12-25.txt (100 строк, свежий срез —
-файлы-победители из списка ушли). Верхушка остатка: StringTermsDelta 13,
-StringTermsCatalogue 12, yaml-reader 11, ObjectFieldInfo 10.
-## Прохождение 2 (2026-12-25, продолжение)
+The owner pushed and sent the CI artifacts: the main gate GREEN (2356/0/13 skip), but
+the agent-lifecycle job RED: the tools module, XdStorageSideloadFollowupsPinTest
+.sideloadRound — "exactly 4 records exist", found count:2 (only the sidecar's own
+writes; the two disk-base seeds invisible). Reproduced locally (my engine red, the
+released 2.3.0 green); the bisect: 9385e218 already breaks the pin.
 
-StringTermsDelta 13→5 (геттеры/сеттеры/методы задокументированы; осиротевший
-дублированный javadoc и дублированное поле id вычищены — урок: batch-python
-правки проверять компиляцией немедленно). Состав снова поплыл: вскрылся
-StringTermsHit (11) — пул продолжает раскрываться проход за проходом.
+The mechanism: /recent (85-S4b) = the id-probe walk down from the high-water; the seeds
+(another instance's records) load null in the walk. The minimal repro recipe committed
+(repro-reopen.java.txt).
 
-Текущий верх: Catalogue 12, yaml-reader 11, StringTermsHit 11, ObjectFieldInfo 10.
-Оценка пула: ~150-170 суммарно; каждый проход съедает ~25-40 и вскрывает новый слой.
-## Копенгагенский гвоздь (2026-12-25): «ровно 100» = КАП ИНСТРУМЕНТА
+## ROUND 7-TER (2026-12-25, THE PIN FIXED)
 
-`-Xmaxwarns` javadoc по умолчанию = 100. Пул больше: каждый проход с чистого
-листа выдаёт ровно 100, но состав плавает (исправленные исчезают — мой фикc
-IndexVerifyReport/FullTextStatus/NullCriterion/Registry/manager подтверждён
-отсутствием в свежих списках). Для честного подсчёта пула: <additionalJOptions>
-в pom с -Xmaxwarns 2000 (два отдельных аргумента — через -Dproperty
-комма-склейка даёт «invalid flag»).
+THE ROOT, BY DATA: the allocator's counter = the Hi-Lo BLOCK END (200 — the reserve by
+100), not the last used id (102). The probe walk burned 98 empty probes on the
+block-end gap and hit the cap (= n*4+100 = 140) before the disk-base seeds (id 1-2 =
+the probes 141+).
 
-Исправлено в этом заходе (батчи 1–3): гейты резолвера (2), CacheContext,
-ClassInfo ×2, ClasspathException ×2, ExceptionSurface (3-арговый wrap),
-FolderVerifier, ChangeRegistry, FKResource (3-арговый arm), Analyzer (ctor +
-getInstance), FullTextSearchField (аннотация), Provider (sweepBlobs),
-ServicesLocator — ~15 предупреждений.
+THE FIX (the tools, XdMemoryOps): probeCap = max(n*4+100, high) — the walk covers the
+whole span down to 1; the early exit on n found stays. The pin: GREEN (2/0). The
+telemetry removed. The open engine question recorded: why the counter stores the block
+end + the newOrGet name-cache cross-folder trap on 2.3.0 (the seeds written to another
+folder — why the old run was "green" for the wrong reason).
 
-Дальше — тем же протоколом по свежему списку.
+## THE WAVE PASSES (2026-12-25, sessions 2-3)
 
-## THE LANGUAGE DISCIPLINE (2026-12-25): ALL project artifacts in English. The Russian rounds in THIS file and in 02 (the early sections) are translated progressively; the remaining Cyrillic lines = the translation TODO of the next session (02: ~83 lines, 07: ~34, 03: ~3). The base content data keeps its own language.
+Pass 1: IndexVerifyReport (13→0), FullTextStatus (10→0), NullCriterion (5→0) — 28 fixed.
+Pass 2: StringTermsDelta (13→5 — the accessors + the methods; the orphaned duplicate
+javadoc + the duplicate id field removed — the batch-python edits verified by the
+immediate compile).
+
+THE INSTRUMENTAL DISCOVERY: doclint emits ~100 warnings MAX per run (the tool's
+-Xmaxwarns default) while the pool is larger — the composition floats between runs (the
+fixed files vanish, others surface) = the wave is MULTIPLE passes until zero.
+THE HONEST COUNT PROTOCOL: rm -rf target/reports/apidocs first (the apidocs live in
+target/reports/apidocs — two wrong rm's cost an hour), then mvn clean, then the javadoc.
+The honest count via -Xmaxwarns 2000 = the pom's additionalJOptions (two SEPARATE args;
+the -Dproperty comma-glue gives the invalid flag).
+
+THE FIXED FILES (do not touch, the pattern there): IndexVerifyReport, FullTextStatus,
+SnapshotVersionRegistry, SnapshotVersion, StaleSnapshotException, SnowballStemmer x2,
+NullCriterion, StringTermsDelta (mostly), FullTextSearchManager (20→0).
+
+## ROUND 6 (2026-12-24 evening, THE BENCH AUDIT — the FK read-path regression measured)
+
+The FK A/B vs the 2026-12-05 baseline (fk-on, thrpt, 1 thread):
+
+| scenario | baseline | with the fixes | delta |
+|---|---|---|---|
+| parentUpdate @1/1000 | 16613 | 10479 | -37% |
+| parentUpdate @1/10000 | 15221 | 7573 | -50% |
+| parentUpdate @10/1000 | 10894 | 2946 | -73% |
+| parentUpdate @10/10000 | 10415 | 568 | -94% |
+| childDelete @10/10000 | 186 | 81 | -56% |
+| cascadeSave | ± | ± | (noise; -40% in one cell) |
+
+The cause: the default isolation = SNAPSHOT → the per-element snapshot visibility check
+on every FK graph read. Both perf variants failed the cost test. The options recorded
+for the owner: (a) keep the correctness + document the perf, (b) revert to the resolver
+gates, (c) the perf round with the fragment-resource caching.
+
+## ROUND 6-BIS (2026-12-25, THE PERF ROUND — TWO ATTEMPTS, HONESTLY REVERTED)
+
+1. The light probe (the lockResource route + the codegen fill): still -92%, the churn
+   22/1566. Reverted.
+2. The LOCK-FREE probe: fast, but broke the FK veto semantics (lockResource carried the
+   in-flight wait barrier; without it the prune decides on the others' mid-commits —
+   3/3 churn cells red with the FK refusals). Reverted. THE LESSON: lockResource = not
+   "take a lock" but "register in the commit + join the wait barrier".
+
+BOTH stashed ('F4 perf round-6 WIP #2' — the probe tri-state layers + the codegen fill).
+THE NEXT-SESSION DESIGN: the lock-free probe + RESTORE THE WAIT BARRIER (per the infra
+waitForRecordResolution pattern).
