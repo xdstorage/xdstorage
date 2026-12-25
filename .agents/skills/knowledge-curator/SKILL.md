@@ -1,0 +1,95 @@
+---
+name: knowledge-curator
+description: Curating the XdStorage knowledge bases — the base creation, the typed reading lists, the honest attribution discipline, the duplicate resolution, and the agent-facing memory surfaces
+---
+
+# The knowledge-base curator (XdStorage bases)
+
+## 1. The base creation protocol
+
+- The bases live in `~/xdstorage-bases/<name>/`; the sidecar = the ONE writer
+  (`XdToolsCli sidecar <folder> --port <P> --write`); the reads through the HTTP
+  routes (/read, /document, /recent, /search); the agent surface = the MCP chain
+  (the supervisor :9902-style → the mcp-proxy → the CORS wrapper :9903 →
+  `/mcp`).
+- **The MCP handshake over curl**: initialize → grab the Mcp-Session-Id header
+  (grep -m1 — the CORS exposes the header name too, the naive grep grabs TWO lines
+  and corrupts the session) → notifications/initialized → then the calls. Without
+  the full chain the tools/list answers 0 (the vacuous-correlation cousin).
+- **The live surface test, never health alone**: health answers from any jar;
+  the real check = a data read (/recent) AND a tool call through the FULL chain.
+- The trust gate: the raw /write route refuses the UNDECLARED class on the fresh
+  base ("not declared in this base's model — the trust gate opens the declared
+  classes only"); the memory surface /document AUTO-DECLARES — that's the route
+  the agents actually use, and the demos must use it too (the quickstart lesson).
+
+## 2. The honest attribution discipline
+
+- Every record cites the author, the year, and a STABLE link (the Wikipedia/
+  Wikisource article; "gutenberg.org — search by title"). NO fabricated deep URLs,
+  NO invented page-precise quotes. The conspectus level = the parts + the key
+  theses; the page quotes appear only when the book is at hand.
+- The part-level conspectus + THE BRIDGE TO OUR ENGINE: every technical book is
+  recorded as the conspectus PLUS the mapping to the XdStorage mechanics (the
+  bounded queue = EIP's Competing Consumers; the snapshot gates = DDIA's snapshot
+  isolation; the seat = the single-writer pattern; the 2PC = ch. 14). The mapping
+  turns the reading list into the engine's term dictionary.
+- The validation records name the engine decisions with their book names and
+  chapters (Petrov: the 2PC = ch. 14, the snapshot isolation = ch. 16, the OCC =
+  ch. 16, the deferred index maintenance = ch. 6, the COW = ch. 4, the tombstones
+  = ch. 5, the RUM conjecture = ch. 8) — nine decisions validated, the oracle
+  framing recorded for LIMITATIONS.
+
+## 3. The duplicate resolution (check the facts BEFORE marking)
+
+- The catalog says "X is the duplicate" — VERIFY which record holds the content.
+  The runes case (the apocalipsis): the catalog assumed 103 duplicated the richer
+  41; the facts inverted (41 = the empty title-shell, 103 = the live summary) —
+  the merge went INTO the canonical slot and the shell got SUPERSEDED, preserving
+  the content and still closing the duplicate.
+- The SUPERSEDED label = the direction-of-truth marker; never mark the live
+  content superseded by an empty shell. When both directions hurt (the content
+  vs the canonical slug), merge the content into the canonical slot first.
+
+## 4. The catalog maintenance
+
+- The catalog = ONE document (the id 1-style) with the shelves in the description
+  + the append-only dated additions via /doc-update (the append lands at the end
+  of the LAST paragraph — by design; it lands on a LIVE list, so the removals
+  during the iteration are visible and correct).
+- The rows: [id] slug — the essence. THE LINKS: the stable domains only
+  (the Wikipedia/Wikisource articles, gutenberg.org-by-title); never a fabricated
+  deep URL.
+- The statuses updated per load ("СТАТУС ЗАГРУЗКИ: полки 1-5 ЗАГРУЖЕНЫ — записи
+  id 2-21"); the SUPERSEDED notes name the canonical slot ([103] SUPERSEDED → 41).
+
+## 5. The reading-list structure (the senior-java reference shape)
+
+- 5 shelves: the persistence/data/domain first (OUR domain — the priority), then
+  the language/JVM, the architecture, the culture/practice, the online resources.
+- Each item: the author, the year, the ISBN (only the certain ones; otherwise
+  "to verify"), the stable link, the status, the part-level conspectus, the
+  bridges to our mechanics.
+- The load rule: the typed records, the honest attributions, no invented page
+  quotes; the covers = the blobs; the conspectus level = the parts + the key
+  theses.
+
+## 6. The language split
+
+- The ENGINEERING bases (senior-java): the records in English.
+- The personal/esoteric bases (apocalipsis): the CONTENT stays Russian (the data
+  language); the catalog rows and the navigation may be English.
+- The project artifacts (the tasks, the docs, the CI) = English always (see the
+  tech-writer skill §9).
+
+## 7. The introspection traps
+
+- The accessor returning a copy (childrenOf) = the removals/prunes land in a
+  throwaway list — check the copy-vs-live contract before correlating the
+  mutations.
+- The identity-hash correlations: the 32-bit hex collides across many objects —
+  never conclude "the same instance" from the hash equality alone; correlate the
+  CONTENT (the ids) and confirm with a second signal.
+- The correlation with the REMOVED probes = the vacuous proof (the datasets were
+  empty — the "0 overlaps" measured nothing). Verify the probe presence in the
+  log BEFORE trusting any overlap conclusion.

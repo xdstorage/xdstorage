@@ -203,3 +203,59 @@ the gate ×3 = 2247/0/0 ×3 twice. The sections below = the 2.1.0-era record.
   mcp-exception; the version identity rides in `storage_health`. The agent orientation
   = the MCP-native `instructions` field in the initialize result (the clients surface
   it to the model) + the `inputSchema.required` arrays.
+
+## 10. The MVCC snapshot verification era (the 2.4.0 F1/F4 rounds, 2026-12-24/25)
+
+The lessons from landing the version chain, the storage-level registry, the resolver
+chain gates, and the snapshot prune — each paid for by a live failure:
+
+- **The publication watermark**: the reader's snapshot taken from the raw commit
+  counter serves the foreign UNPUBLISHED commit (the assign→publish window). The
+  watermark points AT the last published serial — the advance CAS is (head-1 → head);
+  a CAS(head, head+1) always silently fails and the stalled watermark blinds EVERY
+  new reader. Release the serial in the commit's `finally` on BOTH paths — one
+  leaked serial = a permanent freeze. For the self-healing variant: track the
+  in-flight serials at ASSIGNMENT, begin = min(in-flight) − 1.
+- **lockResource = "register in the commit + join the wait barrier"**, not "take a
+  lock". The manager's lock both registers the resource as the tx's commit
+  participant AND waits out the foreign in-flight commits. A lock-free probe bypasses
+  both: fast, then the FK veto semantics break (the prune decides on the others'
+  mid-commits). Never "optimize away" the registration without replacing the barrier.
+- **The defensive-copy accessor trap**: an accessor returning a copy (e.g.
+  AutoSaveFieldInfo.childrenOf) silently nullifies every mutating caller — the
+  removals/prunes land in a throwaway list. Check the accessor's contract (copy vs
+  live) BEFORE instrumenting or optimizing anything downstream of it.
+- **doclint (the release javadoc gate)**: doclint requires the EXPLICIT `@return`
+  for every non-void member — the summary sentence alone does NOT count; the enum
+  CONSTANTS need javadocs (×2 per constant pair = the two "no comment" lines); a raw
+  `<Tag>` inside the javadoc text = "unknown tag" ERROR (failOnError=true fails the
+  verify) — escape via `{@code}`; `-Xmaxwarns` defaults to 100 per run — the pool is
+  larger, so the honest count = `-Xmaxwarns 2000` via the pom's additionalJOptions
+  (two SEPARATE args; the -D comma-glue gives "invalid flag").
+- **The apidocs cache**: the javadoc output lives in `target/reports/apidocs` (not
+  target/apidocs); javadoc:jar skips by the freshness check — `mvn clean` (or rm -rf
+  target/reports/apidocs) before every honest count. The count can stay at exactly
+  100 across passes while the composition floats — never trust the round number,
+  diff the lists.
+- **The full gate before every commit**: the MVCC battery does not catch the
+  cross-test statics (the stalled watermark blinded the classes AFTER the tested
+  ones) nor the foreign-contract breaks (the PoJoCloner parent-link broke the
+  deferred-id resolver across 44/47 tests). The CI drift-watch + the ratchet = the
+  early catch; the test-class isolation lies.
+- **The counter semantics**: the allocator's counter = the Hi-Lo BLOCK END, not the
+  last used id — the id-probe walks (the /recent family) must span the whole block
+  gap or cap-miss the low ids. And the newOrGet storage-name cache: the second
+  newOrGet on the same NAME (not folder) returns the stale folder's storage — the
+  cross-folder seed trap in the multi-@Test classes.
+- **The PoJoCloner parent-link contract**: null in the child's parent field = "the
+  link is unresolved, resolve later" (the deferred-id machinery depends on it).
+  Preserving the live link breaks the FK family; nulling it orphans the backlinks —
+  the contract has two consumers reading it in opposite directions; change it only
+  with BOTH proven.
+- **The book validation (Database Internals, Petrov)**: 2PC, snapshot isolation,
+  OCC/first-committer-wins, deferred index maintenance (the FTS delta+fold),
+  copy-on-write structures ("clone + sync live"), tombstones, journal+base, the
+  exclusive lock against lost updates (the seat) — nine engine decisions have the
+  textbook names and chapters. The RUM conjecture (read/write/space — pick two) =
+  the honest framing for LIMITATIONS (the readable YAML = read/space-optimized,
+  the writes cost more — disclosed).

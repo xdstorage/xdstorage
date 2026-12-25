@@ -379,3 +379,35 @@ armed shape vetoes, the post-update shape passes silently):
 - The static imports: the checkstyle = the validate phase — the unused import
   fails the BUILD silently for the tests (the stale class runs). The imports =
   by the actual usage AFTER the final edit.
+
+## 10. The drift watch + the honest instrumentation (the javadoc/F4 era)
+
+- **THE DRIFT WATCH CI STEP**: the release-profile javadoc run on every push, the
+  warnings counted and RATCHETED against the committed baseline list (a file in the
+  task dir); the growth blocks the push; every wave commit shrinks the baseline and
+  the gate tightens. NEVER hand-wave the threshold — the committed list IS the
+  threshold, the gate tightens automatically with each wave commit.
+- **THE OFFLINE TRAP**: `mvn -o javadoc:jar` on the CI runner dies BEFORE generating —
+  the cold .m2 lacks the plugin descriptors (install/deploy/release). No `-o` in the
+  gate steps unless the artifacts are guaranteed cached.
+- **THE SKIP CACHE**: javadoc:jar "Skipping javadoc generation, everything is up to
+  date" — the apidocs live in `target/reports/apidocs` (NOT target/apidocs); the
+  honest count = `mvn clean` + the full output grep. The count can stay at exactly
+  100 across passes while the composition floats (the tool caps the report at
+  -Xmaxwarns, default 100) — diff the LISTS, never trust the round count.
+- **THE VACUOUS CORRELATION TRAP**: correlating probe A against probe B when the
+  probes were REMOVED in an earlier cleanup = the empty-dataset conclusion that
+  looks like a proof (0 overlaps measured on nothing). Before any A-vs-B
+  correlation: verify BOTH datasets are non-empty and from the SAME run.
+- **THE COUNT-100 COINCIDENCE**: doclint caps the report per run; the count staying
+  "exactly 100" across the passes = the cap, not the truth. The honest metric = the
+  composition diff (which files left, which surfaced), not the total.
+- **THE LIVE-TEST DISCIPLINE for the README/demo paths**: every documented path is
+  run AS WRITTEN on a fresh folder before it lands (the quickstart caught: the raw
+  /write hits the trust gate on the undeclared class — the memory surface /document
+  auto-declares and is the route the agents actually use; the demo switched routes
+  and passed 6/6 live).
+- **THE DEFENSIVE-COPY PROBE**: before correlating "who mutated the list", check
+  whether the accessor returns a copy (childrenOf) — the mutation correlation on a
+  copy-of list proves nothing. The accessor contract (copy vs live) decides which
+  mutations are even possible downstream.

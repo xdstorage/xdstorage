@@ -114,3 +114,33 @@ with the statuses flipped.
 - **The number-strip recipe** (the one-number rule): the GUIDE/EMBEDDING perf figures →
   the qualitative sentence + `Numbers: BENCHMARKS § <section>`; the config knob RANGES
   stay (they are the contract, not the measurements). Every strip cites the destination.
+
+## 9. The project language + the README first screen (the 2.4.0/03 + the owner's correction)
+
+- **ALL PROJECT ARTIFACTS IN ENGLISH, ALWAYS** (the owner's standing correction):
+  the task files, the docs, the LIMITATIONS, the CHANGELOG, the javadocs, the
+  commit messages, the CI step text. The exceptions: the base CONTENT data keeps
+  its own language (the apocalipsis personal/esoteric records are Russian — that's
+  the data, not the artifact); the owner's VERBATIM quotes preserved as the
+  requirement-of-record with the English rendering alongside.
+- **The README first screen** (the 2.4.0/03 landing): the one-phrase product
+  ("Shared memory for multiple AI agents: typed records, transactions without lost
+  updates, human-readable YAML files you can see in git") + the five-minute path
+  (the Central jar, no build → the sidecar --write → the MCP bridge) + the
+  copy-paste MCP configs (Claude Code CLI / the Cursor/Qwen json — the same
+  :9903/mcp URL) + the two-agent concurrent demo. Every documented path is RUN AS
+  WRITTEN on a fresh folder before it lands (the quickstart caught the raw /write
+  trust-gate refusal — the memory surface /document auto-declares and is the route
+  the agents actually use; the demo switched routes and passed 6/6 live).
+- **The LIMITATIONS as the honest trade-off frame**: Petrov's RUM conjecture
+  (read/write/space — pick two) names the readable-YAML trade-off formally; the
+  FIXED entries cite the landed commit and stay marked "landed, unpushed" until
+  the push.
+- **The task-file language hygiene**: the Cyrillic count per task file is checked
+  (`grep -cE '[а-яА-ЯёЁ]'`) at the wave end; the Russian round notes are
+  translated to compact English (the facts preserved, the war stories condensed —
+  the compression IS the owner's «сожми контекст» applied to the docs).
+- **The doclint house standard** (the release gate): the explicit @return for
+  every non-void member, the enum constants javadoc'd, no raw `<Tag>` in the
+  javadoc text (escape {@code}), the semantics not the "the X value" stubs. The
+  CI drift watch counts on every push and ratchets against the committed baseline.
