@@ -6,7 +6,10 @@ status: DONE (2026-12-25) — the first screen, the MCP configs and the two-agen
 
 The first README screen: «Общая память для нескольких ИИ-агентов:
 типизированные записи, транзакции без потерянных обновлений, читаемые
-YAML-файлы, которые видно в git» + the five-minute path: one sidecar
+YAML-файлы, которые видно в git» (the owner's verbatim wording — kept as the
+requirement of record; the English rendering: "Shared memory for multiple AI
+agents: typed records, transactions without lost updates, human-readable YAML
+files you can see in git") + the five-minute path: one sidecar
 (the single writer), the ready MCP configs (Claude Code/Cursor/Qwen),
 the two-agents-writing-one-memory example. The LIMITATIONS.md referenced.
 
