@@ -71,7 +71,10 @@ public final class XdStorageTxJournalV2 {
     /** The journal's file name (the verifier's engine-owned content list). */
     public static final String JOURNAL_NAME = "tx-journal-v2.log";
 
-    /** The journal file's placement: next to the per-resource {@code journal/} dir. */
+    /** The journal file's placement: next to the per-resource {@code journal/} dir.
+     * @return the journal file
+      * @param storageFolder the storage folder
+     */
     public static Path journalFile(final String storageFolder) {
         return Paths.get(storageFolder == null ? "." : storageFolder, "journal", JOURNAL_NAME);
     }
@@ -79,13 +82,23 @@ public final class XdStorageTxJournalV2 {
     private XdStorageTxJournalV2() {
     }
 
-    /** BEGIN: the commit entered phase 1; the tx is "committing". */
+    /** BEGIN: the commit entered phase 1; the tx is "committing".
+     * @param transactionId the transaction ID
+      * @param file the file
+      * @throws java.io.IOException if the journal file write fails
+      * @param commitSerial the commit serial
+     */
     public static void begin(final Path file, final long commitSerial, final String transactionId)
             throws IOException {
         append(file, "B " + commitSerial + " " + transactionId);
     }
 
-    /** ENTRY: the named resource's phase-1 append landed (the reference, not the image). */
+    /** ENTRY: the named resource's phase-1 append landed (the reference, not the image).
+     * @param transactionId the transaction ID
+      * @param resourceId the resource ID
+      * @throws java.io.IOException if the journal file write fails
+      * @param file the file
+     */
     public static void entry(final Path file, final String transactionId, final Object resourceId)
             throws IOException {
         append(file, "E " + transactionId + " " + resourceId);
@@ -94,6 +107,11 @@ public final class XdStorageTxJournalV2 {
     /**
      * EOF + COMMITTED: every entry is written; the durable commit point. Fsynced in
      * the durableWrites mode — the phase-2 base mutations may only follow this.
+      * @param transactionId the transaction ID
+      * @param file the journal file to append the EOF and the COMMITTED markers to
+      * @param commitSerial the commit serial being finalized
+      * @throws java.io.IOException if the journal file write fails
+      * @param durable whether the COMMITTED marker must be fsynced
      */
     public static void eofAndCommit(final Path file, final long commitSerial, final String transactionId,
             final boolean durable) throws IOException {
@@ -138,8 +156,14 @@ public final class XdStorageTxJournalV2 {
 
     /** One classified transaction. */
     public static final class TxRecord {
+        /** The transaction ID.
+         */
         public final String transactionId;
+        /** The state.
+         */
         public final TxState state;
+        /** The commit serial.
+         */
         public final long commitSerial;
 
         TxRecord(final String transactionId, final TxState state, final long commitSerial) {
@@ -151,7 +175,15 @@ public final class XdStorageTxJournalV2 {
 
     /** The classified read: per-transaction states + the committed set + the serials. */
     public static final class Snapshot {
+        /** Creates the empty snapshot; {@code readStates} fills it. */
+        public Snapshot() {
+        }
+
+        /** Transactions.
+         */
         public final Map<String, TxRecord> transactions = new HashMap<>();
+        /** Committed transaction ids.
+         */
         public final Set<String> committedTransactionIds = new HashSet<>();
         /** The valid-record count (the garbage tail after the last valid record is not counted). */
         public int validRecords;
@@ -162,6 +194,9 @@ public final class XdStorageTxJournalV2 {
      * COMMITTING for the txs with the entries/EOF but no C; BEGUN for the
      * BEGIN-only txs. The torn trailing record (no newline, a partial line) reads
      * as nothing — the classification uses the VALID prefix only.
+      * @return the read states
+      * @param file the file
+      * @throws java.io.IOException if the journal file write fails
      */
     public static Snapshot readStates(final Path file) throws IOException {
         final Snapshot snapshot = new Snapshot();
@@ -216,6 +251,9 @@ public final class XdStorageTxJournalV2 {
      * Runs at the open, single-threaded, before any transaction is admitted.
      *
      * @return the removed record count
+      * @param lowestSerialStillNeeded the lowest serial still needed
+      * @param file the file
+      * @throws java.io.IOException if the journal file write fails
      */
     public static int foldPastCommitted(final Path file, final long lowestSerialStillNeeded)
             throws IOException {

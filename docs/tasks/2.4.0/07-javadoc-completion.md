@@ -1,7 +1,7 @@
 ---
 title: "[2.4.0][DOCS] Javadoc completion — clear ~100 missing-doc warnings, restore the strict release gate"
 labels: [2.4.0-train, docs, quality]
-status: IN PROGRESS (2026-12-25) — the drift watch wired into the CI (the ratchet at 100, the growth blocks the push); IndexVerifyReport cleared as the pattern demo; the remaining ~100 mechanical warnings tracked in 07-javadoc-warnings-2026-12-25.txt
+status: DONE (2026-12-25) — the debt cleared to ZERO doclint warnings; the pom returned to failOnWarnings=true; `mvn -Prelease javadoc:jar` passes strict; the CI ratchet baseline emptied (the hard-0 threshold: any new warning blocks the push)
 ---
 
 ## The debt
@@ -19,10 +19,13 @@ the remainder = the mechanical completion.
 
 ## The acceptance
 
-- [ ] `mvn -Prelease javadoc:jar` = zero warnings;
-- [ ] the pom returns to `failOnWarnings=true`;
-- [ ] the docs written to the house standard (the semantics, not the
-      «the X value» stubs).
+- [x] `mvn -Prelease javadoc:jar` = zero warnings (verified 2026-12-25, strict);
+- [x] the pom returns to `failOnWarnings=true` (2026-12-25);
+- [x] the docs written to the house standard (the semantics, not the
+      «the X value» stubs) — the leftover stub `@return the computed result`
+      blocks from the earlier waves were re-written to the real semantics too
+      (XdStorageBlob, BkTree.radiusCandidates, the FTS manager's field doc,
+      FolderVerifier.verifyBlobLayer).
 
 ## The drift watch (2026-12-25) — catch it EARLY, per the owner's order
 
@@ -157,3 +160,19 @@ field, matchedFields). Остаток по файлу: внутренний Buil
 
 Суммарно за волну: ~75-90 предупреждений закрыто (три файла до нуля, manager до нуля,
 четыре файла до остатков). Протокол, паттерн и ловушки — записаны выше.
+## The completion (2026-12-25)
+
+The grind ran in three mechanics: the autofixer script (the mechanical
+`@param`/`@return`/`no comment` insertions from the doclint list, ~120
+warnings across the passes), the manual repairs (the duplicate tags the
+script had inserted into the wrong javadocs, the paragraph cuts, the 5
+default constructors — the entity classes got explicit PUBLIC no-arg
+constructors because the engine instantiates them reflectively, the
+stateless analyzer got the private singleton ctor), and the polish (the
+«the X value» echo stubs re-written to the honest semantics, the
+`the the` doublings swept, the vector/yaml/tx-journal surfaces documented
+by hand). The pool floated per pass (fixing 100 surfaced the next layers:
+TxJournalV2 23, StringTermsLeaf 19, the yaml block readers, the vector
+search manager) — the honest count converged only on the fresh log each
+pass. The drift-watch baseline file is emptied: the CI threshold is now
+a hard 0 — the debt cannot regrow silently.

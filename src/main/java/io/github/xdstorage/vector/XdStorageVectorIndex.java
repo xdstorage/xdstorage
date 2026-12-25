@@ -28,6 +28,11 @@ public class XdStorageVectorIndex {
      *  simple name (one index per entity class). */
     public static final String ID_PREFIX = "vector-index-";
 
+    /** The no-arg constructor the engine's reflective load and the manager's
+     *  fresh-index creation require. */
+    public XdStorageVectorIndex() {
+    }
+
     @XdStorageObjectId
     private String id;
 
@@ -38,31 +43,52 @@ public class XdStorageVectorIndex {
      *  the query guard and the byte-layout check. */
     private int dimensions;
 
+    /** Returns the ID.
+      * @return the ID
+     */
     public String getId() {
         return id;
     }
 
+    /** Sets the ID.
+      * @param id the ID
+     */
     public void setId(String id) {
         this.id = id;
     }
 
+    /** Returns the entries.
+      * @return the entries
+     */
     public Map<String, String> getEntries() {
         return entries;
     }
 
+    /** Sets the entries.
+      * @param entries the entries
+     */
     public void setEntries(Map<String, String> entries) {
         this.entries = entries;
     }
 
+    /** Returns the dimensions.
+      * @return the dimensions
+     */
     public int getDimensions() {
         return dimensions;
     }
 
+    /** Sets the dimensions.
+      * @param dimensions the dimensions
+     */
     public void setDimensions(int dimensions) {
         this.dimensions = dimensions;
     }
 
-    /** The deterministic index id for the entity class. */
+    /** The deterministic index id for the entity class.
+     * @return the ID for
+      * @param entityClass the entity class
+     */
     public static String idFor(final Class<?> entityClass) {
         return ID_PREFIX + entityClass.getSimpleName();
     }

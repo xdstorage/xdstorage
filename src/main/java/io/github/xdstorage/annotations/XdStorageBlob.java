@@ -28,13 +28,15 @@ import java.lang.annotation.Target;
 public @interface XdStorageBlob {
 
     /** The documentation hint: the content MIME type (e.g. "image/png").
-     * @return the computed result
-     *  Not used by the engine for the storage or the search. */
+     *  Not used by the engine for the storage or the search.
+     * @return the documentation MIME type hint
+     */
     String mimeType() default "";
 
     /** The load mode: true = lazy (the bytes are read on the first getter
      *  call); false (the default) = eager (the bytes are materialised during
-     * @return the computed result
-     *  the record load). The lazy = the memory-friendly for the large blobs. */
+     *  the record load). The lazy = the memory-friendly for the large blobs.
+     * @return whether the blob bytes load lazily
+     */
     boolean lazy() default false;
 }

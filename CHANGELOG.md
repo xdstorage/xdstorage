@@ -15,6 +15,14 @@
   INSERT SEMANTICS (deliberate change): records born after a snapshot reader's begin
   are invisible to it (docs/SNAPSHOT-CONTRACT.md).
 
+### Documentation
+- **The javadoc debt cleared to zero (2.4.0/07).** Every doclint warning from the
+  December waves is fixed — the release gate returned to `failOnWarnings=true`
+  (verified: `mvn -Prelease javadoc:jar` passes strict), and the CI drift-watch
+  baseline is emptied: any new doclint warning now blocks a push. The entity
+  classes gained explicit documented no-arg constructors (the reflective-load
+  contract stays identical).
+
 ## [2.3.0] — 2026-12-22
 
 ### Known limitations (honest, confirmed on this tree)

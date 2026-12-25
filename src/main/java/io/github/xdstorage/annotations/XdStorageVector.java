@@ -24,6 +24,8 @@ import java.lang.annotation.Target;
 public @interface XdStorageVector {
 
     /** The vector's dimensionality — the application's embedding model's
-     *  output size (e.g. 1536). The queries of any other length refuse. */
+     *  output size (e.g. 1536). The queries of any other length refuse.
+     * @return the required vector dimensionality
+     */
     int dimensions();
 }

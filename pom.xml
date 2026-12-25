@@ -445,13 +445,14 @@
                                  without the silence). 2.3.0: failOnWarnings dropped to false —
                                  the December waves (82–88) grew ~100 missing-doc warnings and the
                                  strict gate blocked the release at the javadoc jar (the run of
-                                 2026-12-22); the debt is tracked as the 2.4.0 task 07 and the
-                                 gate returns to failOnWarnings=true when it clears. The tools
+                                 2026-12-22); the debt was tracked as the 2.4.0 task 07 and
+                                 CLEARED on 2026-12-25 (the autofixer-assisted grind to zero:
+                                 the drift watch shows 0) — the gate returns to strict. The tools
                                  module runs doclint=none (the usage-level bar) — unchanged.
                                  failOnError stays default-true: a doc error fails the release
                                  like any other build error. -->
                             <doclint>missing,syntax</doclint>
-                            <failOnWarnings>false</failOnWarnings>
+                            <failOnWarnings>true</failOnWarnings>
                             <quiet>true</quiet>
                         </configuration>
                         <executions>

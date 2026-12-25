@@ -11,23 +11,34 @@ public class XdStorageVectorHit {
     private final double score;
     private final Object object;
 
+    /** Creates the hit: one vector-search result row.
+     * @param key    the record id of the hit vector
+     * @param score  the cosine similarity (the higher = the closer)
+     * @param object the loaded record instance
+     */
     public XdStorageVectorHit(final String key, final double score, final Object object) {
         this.key = key;
         this.score = score;
         this.object = object;
     }
 
-    /** The composite posting key ({@code fqcn#id}). */
+    /** The composite posting key ({@code fqcn#id}).
+     * @return the key
+     */
     public String getKey() {
         return key;
     }
 
-    /** The cosine similarity 0.0..1.0 (1.0 = the identical direction). */
+    /** The cosine similarity 0.0..1.0 (1.0 = the identical direction).
+     * @return the score
+     */
     public double getScore() {
         return score;
     }
 
-    /** The live record. */
+    /** The live record.
+     * @return the object
+     */
     public Object getObject() {
         return object;
     }

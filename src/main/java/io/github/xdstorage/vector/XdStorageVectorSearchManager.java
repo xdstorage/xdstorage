@@ -32,12 +32,18 @@ public class XdStorageVectorSearchManager {
     private final IXdFileStorage storage;
     private final String folder;
 
+    /** Creates the manager over the storage's vector-index namespace.
+     * @param storage the file-storage backend
+     * @param folder  the namespace folder holding the index objects
+     */
     public XdStorageVectorSearchManager(final IXdFileStorage storage, final String folder) {
         this.storage = storage;
         this.folder = folder;
     }
 
     /** The class's vector field (v1: the first @XdStorageVector field; the
+      * @return the vector field of
+      * @param clInfo the cl info
      *  multi-vector classes = the later increment). Null = no vector field. */
     public static XdStorageObjectField vectorFieldOf(final XdStorageClassInfo clInfo) {
         for (final XdStorageObjectField field : clInfo.getFields().values()) {
@@ -50,7 +56,11 @@ public class XdStorageVectorSearchManager {
 
     /** THE WRITE HOOK (the save path): registers/refreshes the record's vector
      *  entry (the key → the hash of the current bytes). The bytes are live on
-     *  the saved instance (the eager blob load materialises them back). */
+     *  the saved instance (the eager blob load materialises them back).
+     * @param object the saved record instance carrying the vector field
+     * @throws io.github.xdstorage.exceptions.XdStorageException
+     *         if the storage operation fails
+     */
     public void indexObject(final Object object) throws io.github.xdstorage.exceptions.XdStorageException {
         try {
             indexObjectInternal(object);
@@ -82,6 +92,9 @@ public class XdStorageVectorSearchManager {
     }
 
     /** THE DELETE HOOK: drops the record's entry (the update self-heals via
+      * @param object the object
+      * @throws io.github.xdstorage.exceptions.XdStorageException
+     *         if the storage operation fails
      *  indexObject's put). */
     public void removeIndexEntry(final Object object) throws io.github.xdstorage.exceptions.XdStorageException {
         try {
@@ -111,7 +124,14 @@ public class XdStorageVectorSearchManager {
     }
 
     /** THE QUERY: the exact cosine kNN over the class's vectors. The query
-     *  length must equal the field's declared dimensions (the named refusal). */
+     *  length must equal the field's declared dimensions (the named refusal).
+     * @param cl    the entity class whose vector field is searched
+     * @param query the query vector (the length must match the field's dimensions)
+     * @param k     the maximum hit count to return
+     * @param tx    the transaction scoping the read
+     * @return the nearest hits in the ascending distance order
+     * @throws java.lang.Exception if the query vector does not match the declared dimensions
+     */
     public List<XdStorageVectorHit> findNearest(final Class<?> cl, final float[] query, final int k,
                                                 final IXdStorageTransaction tx)
             throws Exception {
@@ -182,7 +202,11 @@ public class XdStorageVectorSearchManager {
 
     /** The rebuild at the open/first query — walks the class's records and
      *  registers every vector-carrying one. Used when the index resource is
-     *  absent (the pre-vector bases) or the class changed shape. */
+     *  absent (the pre-vector bases) or the class changed shape.
+     * @param tx the transaction scoping the rebuild walk
+     * @throws java.lang.Exception if the index rebuild fails
+      * @param cl the cl
+     */
     public void rebuildIndex(final Class<?> cl, final IXdStorageTransaction tx)
             throws Exception {
         final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
@@ -257,6 +281,8 @@ public class XdStorageVectorSearchManager {
     }
 
     /** The vector bytes back from the floats (the application-side helper shape;
+      * @param vector the vector
+      * @return the floats to bytes
      *  the pins use it to compose the test vectors). */
     public static byte[] floatsToBytes(final float[] vector) {
         final ByteBuffer buf = ByteBuffer.allocate(vector.length * 4).order(ByteOrder.LITTLE_ENDIAN);

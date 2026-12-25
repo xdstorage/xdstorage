@@ -62,11 +62,6 @@ public class XdStorageYamlBlockObjectsReader {
      * @return the restored live instance, or {@code null} when the {@code class:} key is absent
      * @throws Exception when the class cannot be resolved or instantiated, or a field value
      *         cannot be materialized
-     * @throws java.lang.Exception on the Exception condition
-     * @param blobs the blobs value
-     * @param parentLevel the parentLevel value
-     * @param simpleTypeHelper the simpleTypeHelper value
-     * @return the computed result
      */
     public static Object readObject(final XdStorageYamlTokenizer tokenizer, final int parentLevel, final
             IXdStorageSimpleTypeHelper simpleTypeHelper) throws Exception {
@@ -294,12 +289,6 @@ public class XdStorageYamlBlockObjectsReader {
      *         {@code class:} key or the id value is absent
      * @throws Exception when the entity class cannot be resolved or instantiated, or the id
      *         value cannot be materialized
-     * @throws java.lang.Exception on the Exception condition
-     * @param tokenizer the tokenizer value
-     * @param parentLevel the parentLevel value
-     * @param blobs the blobs value
-     * @param knownField the knownField value
-     * @return the computed result
      */
     public static Object readReference(final XdStorageYamlTokenizer tokenizer, final int parentLevel, final
             XdStorageObjectIdField knownField, final IXdStorageSimpleTypeHelper simpleTypeHelper) throws Exception {

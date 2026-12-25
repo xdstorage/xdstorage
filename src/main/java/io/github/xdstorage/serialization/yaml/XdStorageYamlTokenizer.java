@@ -332,6 +332,8 @@ public class XdStorageYamlTokenizer {
      * (the diagnostic estimate of the lost fragment), 0 when the stream ends before
      * any sentinel (the true torn tail). The next {@link #nextToken()} call serves
      * the token AFTER the sentinel: the later complete batches replay normally.
+      * @throws java.io.IOException if the underlying stream read fails
+      * @return the resync to sentinel
      */
     public int resyncToSentinel() throws IOException {
         int skipped = 0;

@@ -227,6 +227,11 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
      * убита тем же коммитом = запись для читателя НЕ существует) → null. ИНАЧЕ
      * ходок воскрешал бы тела из data-журнала, ломая WAL-контракт рваного хвоста
      * (XdStorageJournalCrashRecoveryTest: expected 2, got 3).
+      * @return the read snapshot scar
+      * @param transaction the transaction
+      * @throws io.github.xdstorage.exceptions.XdStorageException
+     *         if the storage operation fails
+      * @param id the ID
      */
     public Object readSnapshotScar(final Object id, final XdStorageTransaction transaction)
             throws io.github.xdstorage.exceptions.XdStorageException {

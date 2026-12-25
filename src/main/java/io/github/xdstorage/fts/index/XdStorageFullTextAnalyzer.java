@@ -31,6 +31,10 @@ import java.util.Arrays;
  */
 public final class XdStorageFullTextAnalyzer {
 
+    /** The singleton ctor: the analyzer is stateless. */
+    private XdStorageFullTextAnalyzer() {
+    }
+
     /** The static stop-core for RU (~150 function words). The core is the
      * pure function-word vocabulary — language-stable, never corpus-dependent.
      * Includes both raw forms and pre-stemmed variants (the stemmer doesn't

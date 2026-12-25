@@ -129,16 +129,18 @@ public final class XdStorageConfig {
 
     /** 54-FASTDURABLE: the tx-journal fsync mode — the COMMITTED marker (and the
      *  journal entries) are fsynced in the JOURNAL mode (durableJournal=true, the
-     * @return the computed result
-     *  default) and in the FULL mode (durableWrites=true). */
+     *  default) and in the FULL mode (durableWrites=true).
+     * @return whether the journal fsync is on in either mode
+     */
     public boolean isJournalFsync() {
         return durableJournal || durableWrites;
     }
 
     /** 54-FASTDURABLE: the per-RESOURCE-file fsync (the strict FULL mode) —
      *  the durableWrites flag alone: the JOURNAL mode deliberately skips it
-     * @return the computed result
-     *  (the atomic renames stay, the crash = the REDO replay restores). */
+     *  (the atomic renames stay, the crash = the REDO replay restores).
+     * @return whether the per-resource fsync is on
+     */
     public boolean isResourceFsync() {
         return durableWrites;
     }
@@ -151,7 +153,9 @@ public final class XdStorageConfig {
         return acceptMissingEofSentinel;
     }
 
-    /** MULTIREAD: {@code true} when this instance mounted the folder read-only (no seat, no writes). */
+    /** MULTIREAD: {@code true} when this instance mounted the folder read-only (no seat, no writes).
+     * @return the read only mount
+     */
     public boolean isReadOnlyMount() {
         return readOnlyMount;
     }
@@ -356,7 +360,6 @@ public final class XdStorageConfig {
          *
          * @param value {@code true} to enable
          * @return this builder, for call chaining
-         * @return the computed result
          */
         public Builder durableWrites(final boolean value) {
             this.durableWrites = value;
@@ -364,8 +367,10 @@ public final class XdStorageConfig {
         }
 
         /** 54-FASTDURABLE: the journal-fsync switch (the JOURNAL mode when the
-         * @param value the value value
-         *  durableWrites = off). See the field javadoc. */
+         *  durableWrites = off). See the field javadoc.
+         * @param value the journal-fsync switch value
+         * @return this builder
+         */
         public Builder durableJournal(final boolean value) {
             this.durableJournal = value;
             return this;
@@ -379,7 +384,10 @@ public final class XdStorageConfig {
          */
         private boolean readOnlyMount;
 
-        /** The acceptMissingEofSentinel. */
+        /** The acceptMissingEofSentinel.
+         * @return the accept missing eof sentinel
+          * @param value the value
+         */
         public Builder acceptMissingEofSentinel(final boolean value) {
             this.acceptMissingEofSentinel = value;
             // (the readOnlyMount builder field sits beside the config fields below)

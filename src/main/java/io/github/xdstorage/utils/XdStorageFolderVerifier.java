@@ -538,7 +538,7 @@ public final class XdStorageFolderVerifier {
      * 62-hex file = the 64-hex sha256), the integrity (the content hashes to its
      * name), the missing (a referenced hash with no file), the orphan (a file no
      * record references — the sweep candidate, a warning not a corruption).
-     * @return the computed result
+     * @return the blob-layer audit summary (the counts and the warnings)
      */
     private static BlobStats verifyBlobLayer(final File folder, final List<Path> blobFiles,
                                              final List<String> findings) {

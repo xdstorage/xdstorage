@@ -35,38 +35,64 @@ public class XdStorageStringTermsLeaf {
      *  contains-# fallback in the reader — fts-rebuild re-keys everything. */
     private Map<String, String> documents = new ConcurrentHashMap<>();
 
+    /** Xd storage string terms leaf.
+     */
     public XdStorageStringTermsLeaf() {
     }
 
+    /** Xd storage string terms leaf.
+      * @param id the ID
+     */
     public XdStorageStringTermsLeaf(String id) {
         this.id = id;
     }
 
+    /** Returns the ID.
+      * @return the ID
+     */
     public String getId() {
         return id;
     }
 
+    /** Sets the ID.
+      * @param id the ID
+     */
     public void setId(String id) {
         this.id = id;
     }
 
+    /** Returns the words.
+      * @return the words
+     */
     public Set<String> getWords() {
         return words;
     }
 
+    /** Sets the words.
+      * @param words the words
+     */
     public void setWords(Set<String> words) {
         this.words = words;
     }
 
+    /** Returns the documents.
+      * @return the documents
+     */
     public Map<String, String> getDocuments() {
         return documents;
     }
 
+    /** Sets the documents.
+      * @param documents the documents
+     */
     public void setDocuments(Map<String, String> documents) {
         this.documents = documents;
     }
 
     /** 73 SEARCHFIX: the composite posting key — the fqcn cannot contain '#',
+      * @return the posting key
+      * @param objectId the object ID
+      * @param entityFqcn the entity fqcn
      *  so the first '#' separates the class from the id. */
     public static String postingKey(final String entityFqcn, final Object objectId) {
         return entityFqcn + "#" + objectId;
@@ -74,7 +100,10 @@ public class XdStorageStringTermsLeaf {
 
     /** 73 SEARCHFIX: the document id out of the posting key — the part after
      *  the first '#'; the legacy bare-id keys (the pre-73 catalogues) = the
-     *  whole key. */
+     *  whole key.
+     * @param key the posting key (the class-id composite or the legacy bare id)
+     * @return the document id (the part after the '#', or the whole key)
+     */
     public static String postingId(final String key) {
         final int sep = key.indexOf('#');
         return sep >= 0 ? key.substring(sep + 1) : key;
@@ -85,7 +114,11 @@ public class XdStorageStringTermsLeaf {
      *  The fqcn = THE ENTITY class (not the wrapper — the load() before-image
      *  carries the generated wrapper class, and a wrapper-fqcn posting = the
      *  unresolvable document: the status and the find silently dropped it; the
-     *  live-run finding 2026-12-17). */
+     *  live-run finding 2026-12-17).
+     * @param objectId   the owning record's id
+     * @param entityFqcn the entity class name (never the wrapper's)
+     * @param forms      the stemmed word forms to index
+     */
     public void addDocument(Object objectId, String entityFqcn, Set<String> forms) {
         words.addAll(forms);
         documents.put(postingKey(entityFqcn, objectId), entityFqcn);
@@ -95,7 +128,11 @@ public class XdStorageStringTermsLeaf {
      *  pre-73 catalogues keyed the bare id — the same document's legacy entry
      *  (the bare key whose value names the same class) retracts too, so the
      *  upgrade window leaves no double posting behind. Returns true when
-     *  anything was removed. */
+     *  anything was removed.
+     * @param objectId   the owning record's id
+     * @param entityFqcn the entity class name
+     * @return true when anything was removed
+     */
     public boolean removeDocument(String entityFqcn, Object objectId) {
         boolean removed = documents.remove(postingKey(entityFqcn, objectId)) != null;
         final String legacyKey = String.valueOf(objectId);

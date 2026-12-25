@@ -1438,6 +1438,8 @@ public class XdStorageCacheRecord {
     /**
      * F1/F4: снимко-видимый узел для читателя (новейший с commitSerial ≤ снимка) или
      * null — деликатный доступ из кэша для строгого шрам-чтения (routing-miss фолбэк).
+      * @return the snapshot node visible to
+      * @param readerSerial the reader serial
      */
     public XdStorageSnapshotVersion snapshotNodeVisibleTo(final long readerSerial) {
         for (final XdStorageSnapshotVersion node : snapshotVersions) {
@@ -1448,20 +1450,30 @@ public class XdStorageCacheRecord {
         return null;
     }
 
-    /** Есть ли у записи снимковая история (непустая цепочка). */
+    /** Есть ли у записи снимковая история (непустая цепочка).
+     * @return the chain size for diag
+     */
     public int chainSizeForDiag() {
         return snapshotVersions.size();
     }
 
+    /** Snapshot history.
+      * @return the snapshot history
+     */
     public boolean hasSnapshotHistory() {
         return !snapshotVersions.isEmpty();
     }
 
-    /** Диагностика: снимок цепочки (новейшие первыми; node.object: null = удаление). */
+    /** Диагностика: снимок цепочки (новейшие первыми; node.object: null = удаление).
+     * @return the snapshot versions view
+     */
     public java.util.List<XdStorageSnapshotVersion> snapshotVersionsView() {
         return java.util.Collections.unmodifiableList(snapshotVersions);
     }
 
+    /** Returns the commit time nano.
+      * @return the commit time nano
+     */
     public long getCommitTimeNano() {
         return this.commitTimeNano;
     }

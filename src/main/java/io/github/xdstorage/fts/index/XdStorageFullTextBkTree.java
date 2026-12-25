@@ -48,6 +48,10 @@ public final class XdStorageFullTextBkTree {
 
     private static final Logger log = LoggerFactory.getLogger(XdStorageFullTextBkTree.class);
 
+    /** Creates the empty tree; the terms register at the insert time. */
+    public XdStorageFullTextBkTree() {
+    }
+
     /** The node: the key + the edges keyed by the distance to it. */
     private static final class Node {
         final String key;
@@ -83,6 +87,7 @@ public final class XdStorageFullTextBkTree {
     }
 
     /** The incremental insert; no-op when the key = already present (the tree
+      * @param key the key
      *  holds the unique keys — the catalogue's putIfAbsent contract). */
     public synchronized void insert(final String key) {
         insertInternal(key);
@@ -112,8 +117,11 @@ public final class XdStorageFullTextBkTree {
 
     /** The pruned radius walk: all the indexed keys within {@code radius} edits
      *  of {@code query} (the candidate set — the caller verifies against the
-     * @return the computed result
-     *  live map). */
+     *  live map).
+     * @param query  the query term
+     * @param radius the maximum edit distance
+     * @return the candidate keys within the radius (the unverified superset)
+     */
     public List<String> radiusCandidates(final String query, final int radius) {
         final List<String> out = new ArrayList<>();
         final Node current = root;
@@ -140,12 +148,16 @@ public final class XdStorageFullTextBkTree {
         }
     }
 
-    /** The indexed key count (the staleness probe for the caller). */
+    /** The indexed key count (the staleness probe for the caller).
+     * @return the size
+     */
     public int size() {
         return size;
     }
 
-    /** The nodes visited by the last radius query (the perf evidence). */
+    /** The nodes visited by the last radius query (the perf evidence).
+     * @return the last query visited
+     */
     public long lastQueryVisited() {
         return lastQueryVisited;
     }

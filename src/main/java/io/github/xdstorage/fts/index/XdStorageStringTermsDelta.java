@@ -41,6 +41,10 @@ public class XdStorageStringTermsDelta {
     /** The deterministic id — the load-at-open key (the base catalogue's twin). */
     public static final String FTS_DELTA_ID = "fts-fulltext-catalogue-delta";
 
+    /** The no-arg constructor the engine's reflective load requires. */
+    public XdStorageStringTermsDelta() {
+    }
+
     @XdStorageObjectId
     private String id;
 
@@ -159,8 +163,7 @@ public class XdStorageStringTermsDelta {
     }
 
     /** Drops one posting from the delta's own leaf (the update's direct
-     *  retraction — the delta is the truth for its own postings). */
-    /**
+     *  retraction — the delta is the truth for its own postings).
      * @param stem       the stemmed term
      * @param entityFqcn the entity class name of the posting
      * @param objectId   the record id of the posting
@@ -172,6 +175,8 @@ public class XdStorageStringTermsDelta {
     }
 
     /** Drops the tombstoned keys naming the exited class (the open-time
+      * @return the strip retracted of
+      * @param fqcn the fqcn
      *  hygiene walk — the tombstones of a dead class are dead too). */
     public int stripRetractedOf(String fqcn) {
         int stripped = 0;
@@ -194,7 +199,9 @@ public class XdStorageStringTermsDelta {
      *  old fallback verbatim — an instantiable class, no fallback fires). Every
      *  Set-typed consumer checkcasts, so a List value explodes the first retract.
      *  Called once at the load-at-open: converts every Collection value into a
-     *  LinkedHashSet (order-stable, instantiable). Returns the converted count. */
+     *  LinkedHashSet (order-stable, instantiable). Returns the converted count.
+     * @return the number of the values converted
+     */
     public int normalizeRetractedShapes() {
         int converted = 0;
         for (final Map.Entry<String, Set<String>> entry : retracted.entrySet()) {

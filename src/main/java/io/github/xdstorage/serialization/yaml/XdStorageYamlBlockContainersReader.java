@@ -92,7 +92,14 @@ public class XdStorageYamlBlockContainersReader {
     }
 
     /** 82 BLOB: the blob-store-aware variant — the nested objects materialise
-     *  their {@code @XdStorageBlob} fields. */
+     *  their {@code @XdStorageBlob} fields.
+     * @param tokenizer        the token stream positioned inside the container block
+     * @param parentLevel      the tab level of the block itself; deeper tokens belong to it
+     * @param simpleTypeHelper the simple-type SPI used to materialize the scalar item values
+     * @param blobs            the blob store for the nested {@code @XdStorageBlob} fields
+     * @throws java.lang.Exception if the block structure is malformed
+      * @return the read collection
+     */
     public static Object readCollection(final XdStorageYamlTokenizer tokenizer, final int parentLevel, final
             IXdStorageSimpleTypeHelper simpleTypeHelper,
             final io.github.xdstorage.blob.XdStorageBlobStore blobs) throws Exception {
@@ -162,7 +169,14 @@ public class XdStorageYamlBlockContainersReader {
     }
 
     /** 82 BLOB: the blob-store-aware variant — the nested objects materialise
-     *  their {@code @XdStorageBlob} fields. */
+     *  their {@code @XdStorageBlob} fields.
+     * @param tokenizer        the token stream positioned inside the container block
+     * @param parentLevel      the tab level of the block itself; deeper tokens belong to it
+     * @param simpleTypeHelper the simple-type SPI used to materialize the scalar item values
+     * @param blobs            the blob store for the nested {@code @XdStorageBlob} fields
+     * @throws java.lang.Exception if the block structure is malformed
+      * @return the read array
+     */
     public static Object readArray(final XdStorageYamlTokenizer tokenizer, final int parentLevel,
                                    final IXdStorageSimpleTypeHelper simpleTypeHelper,
                                    final io.github.xdstorage.blob.XdStorageBlobStore blobs) throws Exception {
@@ -232,7 +246,14 @@ public class XdStorageYamlBlockContainersReader {
     }
 
     /** 82 BLOB: the blob-store-aware variant — the nested objects materialise
-     *  their {@code @XdStorageBlob} fields. */
+     *  their {@code @XdStorageBlob} fields.
+     * @param tokenizer        the token stream positioned inside the container block
+     * @param parentLevel      the tab level of the block itself; deeper tokens belong to it
+     * @param simpleTypeHelper the simple-type SPI used to materialize the scalar item values
+     * @param blobs            the blob store for the nested {@code @XdStorageBlob} fields
+     * @throws java.lang.Exception if the block structure is malformed
+      * @return the read map
+     */
     public static Object readMap(final XdStorageYamlTokenizer tokenizer, IXdStorageSimpleTypeHelper simpleTypeHelper,
                                  final int parentLevel,
                                  final io.github.xdstorage.blob.XdStorageBlobStore blobs) throws Exception {

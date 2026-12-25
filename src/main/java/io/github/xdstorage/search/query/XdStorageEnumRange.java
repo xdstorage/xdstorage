@@ -154,17 +154,23 @@ public class XdStorageEnumRange extends XdStorageRange {
                 : "the " + value.getClass().getSimpleName() + " " + value;
     }
 
-    /** The named order of this range. */
+    /** The named order of this range.
+     * @return the order
+     */
     public Order getOrder() {
         return order;
     }
 
-    /** The lower bound's name (the normalized walk key for {@code byName}). */
+    /** The lower bound's name (the normalized walk key for {@code byName}).
+     * @return the name from
+     */
     public String getNameFrom() {
         return nameFrom;
     }
 
-    /** The upper bound's name (the normalized walk key for {@code byName}). */
+    /** The upper bound's name (the normalized walk key for {@code byName}).
+     * @return the name to
+     */
     public String getNameTo() {
         return nameTo;
     }

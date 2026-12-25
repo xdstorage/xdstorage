@@ -46,13 +46,6 @@ public class XdStorageFullTextSearchManager {
     /** 74 L2: the open-time strip cleaned something but could not persist (the
      *  strip runs in whatever context touched the catalogue first — often a read
      *  transaction, and a read tx never commits). The nearest WRITE operation
-     * @param searchText the searchText value
-     * @param limit the limit value
-     * @param requireAllTerms the requireAllTerms value
-     * @return the computed result
-     * @throws io.github.xdstorage.exceptions.XdStorageException on the XdStorageException condition
-     * @param transaction the transaction value
-     * @param cl the cl value
      *  flushes both catalogues inside its write transaction. */
     private boolean pendingStripPersist;
 

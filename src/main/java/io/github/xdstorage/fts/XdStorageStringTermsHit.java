@@ -93,15 +93,15 @@ public final class XdStorageStringTermsHit {
 
     /** The the hit document title.
      *
-     * @return the the hit document title
+     * @return the hit document title
      */
     public String getTitle() {
         return title;
     }
 
-    /** Sets the the hit document title.
+    /** Sets the hit document title.
      *
-     * @param title the the hit document title
+     * @param title the hit document title
      */
     public void setTitle(String title) {
         this.title = title;
@@ -109,15 +109,15 @@ public final class XdStorageStringTermsHit {
 
     /** The the per-word occurrence counts.
      *
-     * @return the the per-word occurrence counts
+     * @return the per-word occurrence counts
      */
     public Map<String, Integer> getWordCounts() {
         return wordCounts;
     }
 
-    /** Sets the the per-word occurrence counts.
+    /** Sets the per-word occurrence counts.
      *
-     * @param wordCounts the the per-word occurrence counts
+     * @param wordCounts the per-word occurrence counts
      */
     public void setWordCounts(Map<String, Integer> wordCounts) {
         this.wordCounts = wordCounts;
@@ -125,15 +125,15 @@ public final class XdStorageStringTermsHit {
 
     /** The the document tags.
      *
-     * @return the the document tags
+     * @return the document tags
      */
     public List<String> getTags() {
         return tags;
     }
 
-    /** Sets the the document tags.
+    /** Sets the document tags.
      *
-     * @param tags the the document tags
+     * @param tags the document tags
      */
     public void setTags(List<String> tags) {
         this.tags = tags;
@@ -141,15 +141,15 @@ public final class XdStorageStringTermsHit {
 
     /** The the matching sentences (the context snippets).
      *
-     * @return the the matching sentences (the context snippets)
+     * @return the matching sentences (the context snippets)
      */
     public List<String> getSentences() {
         return sentences;
     }
 
-    /** Sets the the matching sentences (the context snippets).
+    /** Sets the matching sentences (the context snippets).
      *
-     * @param sentences the the matching sentences (the context snippets)
+     * @param sentences the matching sentences (the context snippets)
      */
     public void setSentences(List<String> sentences) {
         this.sentences = sentences;
@@ -157,15 +157,15 @@ public final class XdStorageStringTermsHit {
 
     /** The the relevance score.
      *
-     * @return the the relevance score
+     * @return the relevance score
      */
     public double getScore() {
         return score;
     }
 
-    /** Sets the the relevance score.
+    /** Sets the relevance score.
      *
-     * @param score the the relevance score
+     * @param score the relevance score
      */
     public void setScore(double score) {
         this.score = score;
@@ -173,7 +173,7 @@ public final class XdStorageStringTermsHit {
 
     /** The the fuzzy-match flag.
      *
-     * @return the the fuzzy-match flag
+     * @return the fuzzy-match flag
      */
     public boolean isFuzzy() {
         return fuzzy;
@@ -219,23 +219,30 @@ public final class XdStorageStringTermsHit {
         this.bodyChars = bodyChars;
     }
 
-    /** 83 AUDIT2: the head-based enrichment marker (see the field javadoc). */
+    /** 83 AUDIT2: the head-based enrichment marker (see the field javadoc).
+     * @return the enrichment capped
+     */
     public boolean isEnrichmentCapped() {
         return enrichmentCapped;
     }
 
+    /** Sets the enrichment capped.
+      * @param enrichmentCapped the enrichment capped
+     */
     public void setEnrichmentCapped(boolean enrichmentCapped) {
         this.enrichmentCapped = enrichmentCapped;
     }
 
-    /** 83 AUDIT2: the distinct matched stems (see the field javadoc). */
+    /** 83 AUDIT2: the distinct matched stems (see the field javadoc).
+     * @return the matched stems
+     */
     public int getMatchedStems() {
         return matchedStems;
     }
 
-    /** Sets the the matched stem count.
+    /** Sets the matched stem count.
      *
-     * @param matchedStems the the matched stem count
+     * @param matchedStems the matched stem count
      */
     public void setMatchedStems(int matchedStems) {
         this.matchedStems = matchedStems;
@@ -243,33 +250,37 @@ public final class XdStorageStringTermsHit {
 
     /** The the field the hit came from.
      *
-     * @return the the field the hit came from
+     * @return the field the hit came from
      */
     public String getField() {
         return field;
     }
 
-    /** Sets the the field the hit came from.
+    /** Sets the field the hit came from.
      *
-     * @param field the the field the hit came from
+     * @param field the field the hit came from
      */
     public void setField(String field) {
         this.field = field;
     }
 
-    /** The FTS field names of THIS document holding at least one matched form. */
+    /** The FTS field names of THIS document holding at least one matched form.
+     * @return the matched fields
+     */
     public Set<String> getMatchedFields() {
         return matchedFields;
     }
 
-    /** Sets the the field names where the query matched.
+    /** Sets the field names where the query matched.
      *
-     * @param matchedFields the the field names where the query matched
+     * @param matchedFields the field names where the query matched
      */
     public void setMatchedFields(Set<String> matchedFields) {
         this.matchedFields = matchedFields != null ? matchedFields : new LinkedHashSet<>();
     }
 
+    /** The member.
+     */
     public static final class Builder {
 
         private final class HitData {
@@ -289,6 +300,12 @@ public final class XdStorageStringTermsHit {
 
         }
 
+        /** Adds one word occurrence for the object keyed by its bare id.
+         * @param objectId the owning object's id (the collector key)
+         * @param word     the stemmed word occurrence
+         * @param object   the loaded record instance
+         * @return this builder
+         */
         public Builder addObject(Object objectId, String word, Object object) {
             return addObject(objectId, objectId, word, object);
         }
@@ -296,7 +313,13 @@ public final class XdStorageStringTermsHit {
         /** 67 FTYSPOSTEM: the COLLECTOR key = the (class + id) composite — the bare id
          *  collided across the classes (two records with id=1 merged into one hit and
          *  the class filter silently dropped the survivor's neighbor). The HIT id
-         *  stays the bare doc id (the card shape the consumers pin). */
+         *  stays the bare doc id (the card shape the consumers pin).
+         * @param collectorKey the (class + id) composite collector key
+         * @param hitId        the bare document id (the hit card id)
+         * @param word         the stemmed word occurrence
+         * @param object       the loaded record instance
+         * @return this builder
+         */
         public Builder addObject(Object collectorKey, Object hitId, String word, Object object) {
             HitData data = collector.computeIfAbsent(collectorKey, k -> new HitData(object));
             data.hitId = hitId;
@@ -304,6 +327,9 @@ public final class XdStorageStringTermsHit {
             return this;
         }
 
+        /** Build.
+          * @return the build
+         */
         public List<XdStorageStringTermsHit> build() {
             List<XdStorageStringTermsHit> result = new ArrayList<>();
 

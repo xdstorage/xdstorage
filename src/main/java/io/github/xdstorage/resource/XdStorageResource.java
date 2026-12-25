@@ -303,6 +303,11 @@ public class XdStorageResource extends XdStorageAbstractResource implements IXdS
      * F4 (docs/tasks/2.4.0/02): СТРОГОЕ снимковое чтение для фолбэка маршрутизации —
      * тело ТОЛЬКО если у записи есть снимковая история и узел на/ниже снимка читателя.
      * Делегируется в кэш (readSnapshotScar).
+      * @return the read snapshot scar
+      * @param transaction the transaction
+      * @throws io.github.xdstorage.exceptions.XdStorageException
+     *         if the storage operation fails
+      * @param id the ID
      */
     public Object readSnapshotScar(final Object id, final XdStorageTransaction transaction) throws
             XdStorageException {

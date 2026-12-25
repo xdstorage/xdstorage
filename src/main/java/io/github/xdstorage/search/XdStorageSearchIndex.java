@@ -93,16 +93,23 @@ public class XdStorageSearchIndex {
      *
      * @return the fill value
      */
-    /** The unique flag of the index's FIRST field (the write-side veto). */
+    /** The unique flag of the index's FIRST field (the write-side veto).
+     * @return the unique
+     */
     public boolean isUnique() {
         return unique;
     }
 
-    /** Sets the unique flag (the builder reads the annotation). */
+    /** Sets the unique flag (the builder reads the annotation).
+     * @param unique the unique
+     */
     public void setUnique(final boolean unique) {
         this.unique = unique;
     }
 
+    /** Returns the index filling value.
+      * @return the index filling value
+     */
     public int getIndexFillingValue() {
         return indexFillingValue;
     }
