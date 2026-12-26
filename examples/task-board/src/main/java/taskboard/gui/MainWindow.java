@@ -47,12 +47,14 @@ final class MainWindow extends JFrame implements Host {
     private final Screens screens;
     private final JPanel body;
     private final JLabel status = new JLabel();
+    /** The remembered window size — what the window opens at and closes by saving. */
+    private final Settings settings = Settings.load(Databases.home());
 
     MainWindow(final TaskManager manager, final Runnable onClose) {
         super("Task Board — " + manager.folder());
         this.manager = manager;
         this.onClose = onClose;
-        screens = new Screens(manager, this);
+        screens = new Screens(manager, this, Databases.home());
         body = body(screens, status);
         // The size is the content's, not the frame's: what the decorations take is left to the window
         // manager, and the content keeps the size it was given.
@@ -61,6 +63,13 @@ final class MainWindow extends JFrame implements Host {
         setLayout(new BorderLayout());
         add(body, BorderLayout.CENTER);
         pack();
+        // the size the window was last closed at, when it still fits the screen
+        final int rememberedWidth = settings.getInt("window.width", 0);
+        final int rememberedHeight = settings.getInt("window.height", 0);
+        if (rememberedWidth > 0 && rememberedHeight > 0
+                && rememberedWidth <= room.width && rememberedHeight <= room.height) {
+            setSize(rememberedWidth, rememberedHeight);
+        }
         if (getWidth() > room.width || getHeight() > room.height) {
             setSize(Math.min(getWidth(), room.width), Math.min(getHeight(), room.height));
         }
@@ -143,8 +152,11 @@ final class MainWindow extends JFrame implements Host {
         return button;
     }
 
-    /** Closes the storage, then the window. */
+    /** Closes the storage, then the window — remembering the size on the way out. */
     private void close() {
+        settings.setInt("window.width", getWidth());
+        settings.setInt("window.height", getHeight());
+        settings.save(Databases.home());
         try {
             manager.close();
         } catch (final RuntimeException e) {

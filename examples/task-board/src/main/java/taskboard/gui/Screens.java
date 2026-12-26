@@ -19,9 +19,13 @@ final class Screens {
     private final TagsPanel tags;
 
     Screens(final TaskManager manager, final Host host) {
+        this(manager, host, null);
+    }
+
+    Screens(final TaskManager manager, final Host host, final java.nio.file.Path settingsHome) {
         this.manager = manager;
         this.host = host;
-        board = new BoardPanel(manager, host);
+        board = new BoardPanel(manager, host, settingsHome);
         tasks = new TasksPanel(manager, host);
         dashboard = new DashboardPanel(manager, host);
         projects = new ProjectsPanel(manager, host);
