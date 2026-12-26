@@ -194,11 +194,16 @@ class Swarm:
         self.stats.add('cell-rmw', ms + ms2, payload.get('_error'))
 
     def journal(self, agent, i):
-        slug = 'journal-%s-%d' % (self.name_of(i), random.randrange(100000))
-        payload, ms = agent('POST', '/document', {
-            "slug": slug, "description": "the journal entry by %s" % self.name_of(i),
-            "body": "the nonce j-%d" % random.randrange(10**9)})
-        self.stats.add('journal-create', ms, payload.get('_error'))
+        # PERF (task 2.4.0/13): THE BATCH FORM — one POST = N creates (the
+        # client round-trips killed; the SIDEBATCH 45 = one engine tx)
+        slug0 = 'journal-%s-%d' % (self.name_of(i), random.randrange(10**9))
+        records = [{"slug": slug0 + "-%d" % k,
+                    "description": "the journal entry by %s #%d" % (self.name_of(i), k),
+                    "body": "the nonce j-%d" % random.randrange(10**9)} for k in range(10)]
+        payload, ms = agent('POST', '/write', {
+            "class": "io.github.xdstorage.model.DocumentEntry",
+            "op": "save", "records": records})
+        self.stats.add('journal-batch10', ms, payload.get('_error'))
 
     def queue_claim(self, agent, i):
         task = 'task-%d' % random.randrange(TASKS)

@@ -1086,3 +1086,22 @@ mix (14 869 full cycles), **the SW-TIME max = 45 ms (-70% vs the 149 ms
 baseline; p99 = 34 ms)**, 0 FCW, 0 double claims (this run), SURVIVED. The
 full addendum = PERF-SWARM-REPORT-2026-12-26.md §8. The comparison rules =
 recorded there (the 903k run = the veto-dominated shape).
+
+## 2026-12-27 — THE BATCH SURFACED TO THE SWARM: x1.95 throughput (2.4.0/13)
+
+The journal pattern switched to the batch form (one POST /write op=save =
+10 creates = one engine tx, SIDEBATCH 45):
+
+| the metric | the per-record baseline | **the batch x10** | the delta |
+|---|---|---|---|
+| the ops ok / 150s | 12 308 (~82/s) | **23 941 (~160/s)** | **x1.95** |
+| the journal p50/p95 | 75.7/523 ms per create | **26.1/69.3 ms per 10-create batch** | the p95 -87% |
+| the RMW p50/p95 (the freed server) | 128.6/1031 ms | **74.5/570 ms** | **-42/-45%** |
+| the RMW cycles | 7 487 | **14 950** | x2 |
+| the SW-TIME (the engine writes) | p50=11 max=149 | p50=10 max=67 | = |
+| the double claims | 1 | 0 | = |
+
+THE LESSON: the engine was NEVER the bottleneck — the client round-trips were.
+The batch form existed (SIDEBATCH 45) — the agents just needed to use it.
+The honest gaps: ~684 'id'-key errors (~3%, the batch response shape parse —
+the client-side TODO); the known no-mapping 0.5%.
