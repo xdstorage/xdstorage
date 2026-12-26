@@ -133,3 +133,29 @@ plain HTTP (the keep-alive connections).
   remainders)
 - `/tmp/perf-*.jfr` — the JFR set (the before/after/clean)
 - The commits: the 2.4.0 wave 2026-12-26 (see `git log --oneline`)
+
+---
+
+## 8. THE POST-OPTIMIZATION REFERENCE (2026-12-27, the addendum)
+
+The same stand/script/N=16 x 300s after the optimization wave landed (V-A1
+the streaming journal publish, O-3 the accessible-once metadata, the
+writeQuotedScalar across the writers, the FK self-heal):
+
+- **the ops: 24 498 ok** — the REAL-RMW-heavy mix (the cell-rmw = 14 869
+  FULL read-modify-write cycles — the heaviest pattern now exercised; the
+  earlier 903k run = the MCP-read-shape vetos dominated, the counts = not
+  comparable 1:1);
+- **the SW-TIME (the engine's own write timing): n=14 902, p50=12ms,
+  p90=22ms, p99=34ms, max=45ms** — the max = **-70% vs the 149ms baseline**;
+  the optimizations measured working on the real workload;
+- **0 FCW, 0 double claims (this run), SURVIVED** — the queue invariant held;
+  the double-claim TOCTOU = probabilistic (caught twice in the earlier runs —
+  the CAS feature request stands);
+- the client lat: the RMW p50=138ms p95=1127ms at N=16 — the serial-seat
+  queueing (the documented ceiling, the fan-out pattern = the scale-out).
+
+**The documentation honesty note:** the section 1's «902 999 ops» = the
+pattern-mix artifact (the MCP read-shape vetos at 1.7ms = the bulk). The
+REAL-workload reference = this addendum; the future comparisons = against
+THIS section's shape.

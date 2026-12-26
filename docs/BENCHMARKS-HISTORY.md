@@ -1077,3 +1077,12 @@ The estate 2362/0/0/14, the tools 109/0, the strict javadoc OK. The profile's
 new top = the BufferedWriter (the IO layer) — the next lever = the byte-level
 writes/the bigger buffer; the IdentityHashMap.clear = the OTHER sites'
 follow-up.
+
+## 2026-12-27 — THE POST-OPTIMIZATION RE-RUN (2.4.0/04+13, the clean box)
+
+The repeat of the reference swarm after the wave landed (V-A1 + O-3 + the
+quoted scalars + the FK self-heal): 24 498 ops / 300s / N=16, the REAL RMW
+mix (14 869 full cycles), **the SW-TIME max = 45 ms (-70% vs the 149 ms
+baseline; p99 = 34 ms)**, 0 FCW, 0 double claims (this run), SURVIVED. The
+full addendum = PERF-SWARM-REPORT-2026-12-26.md §8. The comparison rules =
+recorded there (the 903k run = the veto-dominated shape).
