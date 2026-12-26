@@ -661,8 +661,17 @@ public final class XdAgentAccess {
     public static Map<String, Object> write(final IXdFileStorage storage, final String folder,
                                             final String op, final String className, final Object id,
                                             final Map<String, Object> fields) {
+        return write(storage, folder, op, className, id, fields, null);
+    }
+
+    /** The CAS-guard variant (task 2.4.0/13): the guardArg = the {field: expectedValue}
+     *  map — the update applies only if the guarded fields still hold the expected
+     *  values; otherwise the honest refusal (the caller re-reads and re-decides). */
+    public static Map<String, Object> write(final IXdFileStorage storage, final String folder,
+                                            final String op, final String className, final Object id,
+                                            final Map<String, Object> fields, final Object guardArg) {
         try {
-            return writeChecked(storage, folder, op, className, id, fields);
+            return writeChecked(storage, folder, op, className, id, fields, guardArg);
         } catch (final Exception failure) {
             throw asRuntime(failure);
         }
@@ -670,7 +679,7 @@ public final class XdAgentAccess {
 
     private static Map<String, Object> writeChecked(final IXdFileStorage storage, final String folder,
                                                     final String op, final String className, final Object id,
-                                                    final Map<String, Object> fields) throws Exception {
+                                                    final Map<String, Object> fields, final Object guardArg) throws Exception {
         final Class<?> cl = trustedClass(folder, className);
         final String normalized = op.toLowerCase(Locale.ROOT);
         final Map<String, Object> answer = new HashMap<>();
@@ -724,6 +733,42 @@ public final class XdAgentAccess {
                 throw new IllegalArgumentException("no " + cl.getSimpleName() + " with id " + id);
             }
             if ("update".equals(normalized)) {
+                // THE CAS GUARD (task 2.4.0/13, the field proof: the double/triple
+                // claim): the optional {"guard": {field: expectedValue}} — the
+                // update applies ONLY if every guarded field still holds the
+                // expected value; otherwise the honest refusal (the caller
+                // re-reads and re-decides). The check = INSIDE the same tx as
+                // the apply — the race-free claim pattern.
+                final Object guardArgLocal = guardArg;
+                if (guardArgLocal instanceof Map) {
+                    @SuppressWarnings("unchecked")
+                    final Map<String, Object> guard = (Map<String, Object>) guardArgLocal;
+                    for (final Map.Entry<String, Object> g : guard.entrySet()) {
+                        final String cap = Character.toUpperCase(g.getKey().charAt(0))
+                                + g.getKey().substring(1);
+                        Object current;
+                        try {
+                            current = cl.getMethod("get" + cap).invoke(record);
+                        } catch (final Exception noGetter) {
+                            current = null;
+                        }
+                        final String currentStr = String.valueOf(current);
+                        final String expectedStr = String.valueOf(g.getValue());
+                        if (!currentStr.equals(expectedStr)) {
+                            final Map<String, Object> refusal = new java.util.LinkedHashMap<>();
+                            refusal.put("ok", Boolean.FALSE);
+                            refusal.put("op", "update");
+                            refusal.put("class", className);
+                            refusal.put("id", key);
+                            refusal.put("guard-mismatch", g.getKey());
+                            refusal.put("expected", expectedStr);
+                            refusal.put("current", currentStr);
+                            refusal.put("hint", "the guarded field changed — re-read and re-decide "
+                                    + "(the CAS pattern; the retry with the fresh guard or the abandon)");
+                            return refusal;
+                        }
+                    }
+                }
                 // W1 (task 2.4.0/11): the loaded instance = the record cache's
                 // canonical share — mutating it in place poisons the engine's FTS
                 // before-image (the diff retraction reads the committed state

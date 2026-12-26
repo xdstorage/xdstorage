@@ -871,7 +871,7 @@ public final class XdSidecar {
                     ? (Map<String, Object>) rawFields : new HashMap<String, Object>();
             final long t0 = System.nanoTime();
             reply = XdAgentStore.toJson(XdAgentAccess.write(storage, folder, op, className,
-                    body.get("id"), fields));
+                    body.get("id"), fields, body.get("guard")));
             System.err.println("[SW-TIME] write=" + (System.nanoTime() - t0) / 1_000_000 + "ms");
         }
         return new Stored(200, reply);
