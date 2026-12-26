@@ -965,3 +965,18 @@ emitter straight to the file writer removes the whole band, not its ladder.
 Filed as the follow-up (the streaming serialization = the next perf wave's
 head). O-3 (the accessor cache) = still open. O-1 stays landed (its delta =
 measured). The revert = the clean tree, the estate 2362/0/0/14 stands.
+
+## 2026-12-26 — THE CLEAN REFERENCE: 903k ops, the engine's real face (2.4.0/04)
+
+The post-Qwen clean box (the LLM unloaded): the same stand, the same script,
+N=16 x 300s — **902 999 ops ok, 0 FCW, 0 double claims, SURVIVED; the read
+p50 = 1.4-1.7 ms, the p95 = 2.5-7.9 ms; the real journal writes = 182k
+(~606 writes/sec sustained); the FTS probes = 37k at the p50 1.4 ms.** The
+x60 vs the co-tenancy run = the environment's contribution (the VRAM-resident
+LLM saturated the box), not the engine's variance.
+
+The full report = docs/PERF-SWARM-REPORT-2026-12-26.md (the setup, the
+workload, the findings, the limits, the recommendations, the artifacts). The
+honest caveats: the cell-RMW pattern degenerated to the create-vetos through
+the MCP (the read-shape mismatch — the swarm tool TODO); the max-latency
+outliers (30-40s) = the warm-up/connection storms on the first touches.
