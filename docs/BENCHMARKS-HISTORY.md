@@ -953,3 +953,15 @@ the OTHER IdentityHashMap sites (the AutoSaveCascadeEngine's per-cascade set,
 XAgentJson) — the follow-up target, not the context. The co-tenancy caveat
 stands (the Qwen session = live for both runs — the shape comparison valid,
 the absolute = the clean re-run after it ends).
+
+## 2026-12-26 — O-2 ATTEMPTED AND REVERTED per the no-win rule (2.4.0/12)
+
+The pre-sizing of the journal StringWriters (8192) = NO measured win: the
+ensureCapacityInternal band = 15.25% (before) vs 17.99% (after) — within the
+noise, the ladder still climbs (the journal/resource buffers grow to the
+MB-scale REGARDLESS of the start). THE REAL FIX = ARCHITECTURAL: the records
+are serialized INTO an in-memory StringWriter before the file — the streaming
+emitter straight to the file writer removes the whole band, not its ladder.
+Filed as the follow-up (the streaming serialization = the next perf wave's
+head). O-3 (the accessor cache) = still open. O-1 stays landed (its delta =
+measured). The revert = the clean tree, the estate 2362/0/0/14 stands.
