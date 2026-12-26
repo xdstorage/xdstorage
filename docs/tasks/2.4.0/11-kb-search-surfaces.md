@@ -112,11 +112,25 @@ verification of the ENGINE fixes = impossible without the deploy; the engine
 waves verify in-JVM via the pin).**
 
 **The next wave = W1-CLOSE:** (1) the resource-level before-image at the two
-call sites (XdStorage.java 363-367 / 1450-1456); (2) the retraction keys from
-`analyzeByRoot().keySet()` (the symmetry with the additions — the drafted fix,
-reverted as unverified this wave: the live test cannot see the engine changes);
-(3) the pin goes green; (4) the full estate + the strict javadoc + the deploy
-cycle before the live re-verify.
+call sites (XdStorage.java 363-367 / 1450-1456); (2) the pin goes green;
+(3) the full estate + the strict javadoc + the deploy cycle before the live
+re-verify.
+
+**The candidate 1 (the key asymmetry) = DISPROVEN (2026-12-26, the code
+read):** `analyze()` and `analyzeByRoot()` derive the catalogue keys by the
+SAME `tokenizeTerm(token)` call (the analyzer's both paths) — the roots match;
+the drafted key-symmetry retraction change was reverted as a wrong trail (not
+merely unverified). The remaining candidates: (2a) the tombstone honoring in
+the search assembly (leafView subtracts `delta.getRetracted()` — verify the
+retract's posting-key format matches the persisted base/delta postings), (2b)
+the delta persist/reload cycle dropping the retraction, (2c) the manager's
+snapshot freshness. **The next wave's first instrument = the DELTA
+INTROSPECTION test**: after the update flow, reflect into
+`peekDelta()`/`peekCatalogue()` from the pin (the delta's `getRoots().keySet()`
++ `getRetracted()`, the catalogue's roots) and print where the old term
+actually lives — the direct state truth instead of the behavioral guessing.
+THE LIVE-TESTING CAVEAT stays: the sidecar runs the .m2 2.3.0 engine — the
+engine fixes are invisible live until the deploy; the waves verify in-JVM.
 
 ## The design (corrected after V1-V5)
 
