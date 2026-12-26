@@ -7,7 +7,7 @@ lined up by priority, and the links between them drawn as arrows.
 
 It is the [task manager](../task-manager/README.md) grown a board. The application started as a
 copy of that example, and every command of it is here with the same contract — the same options,
-the same JSON, the same exit statuses, the same 185 tests — plus four commands:
+the same JSON, the same exit statuses, the same test suite (grown with the board's own tests) — plus four commands:
 
 | Command | What it does |
 |---|---|
