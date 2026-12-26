@@ -144,3 +144,18 @@ with the statuses flipped.
   every non-void member, the enum constants javadoc'd, no raw `<Tag>` in the
   javadoc text (escape {@code}), the semantics not the "the X value" stubs. The
   CI drift watch counts on every push and ratchets against the committed baseline.
+
+## THE NUMBERS-FIRST PAGE & THE CHANGELOG AUDIT (2026-12-27)
+
+- **The performance page doctrine** (docs/PERFORMANCE.md): the REAL measured
+  data up front (the tables: the write path, the swarm, the client latencies,
+  the optimization deltas), ALL the explanations = the fine print at the
+  BOTTOM. The page = safe to screenshot; the story lives elsewhere.
+- **The protected first screen** (the owner's, binding): the README's first
+  lines (the MCP + the QuickStart + the comparisons + the LIMITATIONS + the
+  when-NOT) = never buried by any consolidation; the hub = adds navigation.
+- **The CHANGELOG audit after every behavioral wave**: the user-facing
+  changes (the behavior shifts, the transport breaks, the new examples/docs)
+  = the entries in the Unreleased section (ADDED/FIXED/CHANGED) — the audit
+  caught five unrecorded after the perf wave (the MCP transport break = the
+  top user-facing one).

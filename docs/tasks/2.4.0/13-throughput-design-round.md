@@ -1,7 +1,7 @@
 ---
 title: "[2.4.0][PERF] Throughput design round — the write-path variants (the streaming, the finer locking, the batching) tried and measured"
 labels: [2.4.0-train, performance, design-round]
-status: open (2026-12-26) — born from the clean-box swarm reference (PERF-SWARM-REPORT-2026-12-26.md: 903k ops, the read p50 1.4ms, the write p95 1.8s under the co-tenancy / the RMW p95 tail)
+status: IN PROGRESS (2026-12-27) — **V-A1 (the streaming journal publish) LANDED + MEASURED** (the SW-TIME max -46%, the StringBuilder band -14% relative, the BufferedWriter -17% relative; the WAL 18/0). **O-3 LANDED separately** (the accessible-once metadata: verifyAccess eliminated from the profile). **V-C ATTEMPTED TWICE = DEFERRED to the engine-design wave**: the persistent channel fights the JOURNAL LIFECYCLE OWNERSHIP (the attempt-2 = the WAL 18/0 but the 95 deterministic estate errors — the lifecycle close/cleanup + the static cache across the tests + the wipe/reopen beyond the setup retry); the drafted design (the extracted appendOnce + the invalidateAppendChannel + the retry-on-SETUP-only) = in the git history for the careful IDE implementation. **O-1/O-2 = the honest reverts** (the CI FK-churn catch; the no-measured-win rule — the real prize = the streaming for the resource files). **THE MEASURED CUMULATIVE**: the SW-TIME max 149 -> 67 ms (-55%), the ops +3.4%, the RMW p50 -4.6% (docs/PERFORMANCE.md = the numbers page). REMAIN: V-B (the design-first), V-C (the deferred — the lifecycle owner first), V-D = done (the 12 task).
 ---
 
 ## THE PROBLEM (the measured)

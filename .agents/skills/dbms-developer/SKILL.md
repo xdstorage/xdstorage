@@ -259,3 +259,35 @@ chain gates, and the snapshot prune — each paid for by a live failure:
   textbook names and chapters. The RUM conjecture (read/write/space — pick two) =
   the honest framing for LIMITATIONS (the readable YAML = read/space-optimized,
   the writes cost more — disclosed).
+
+## THE PERF/LOAD ERA (2026-12-26/27, the swarm + the optimization wave)
+
+- **The measurement-first protocol**: the baseline swarm -> the ONE fix -> the
+  SAME measurement -> the delta. **No measured win = revert** (O-2: the
+  pre-sizing measured nothing = reverted; O-1: the win measured BUT the
+  CI FK-churn catch (the F4-class race 2/5006) = reverted — the correctness >
+  the perf, always).
+- **The swarm discipline** (sidecar-swarm.py): the four agent patterns (the 60%
+  RMW cells = the conflict factory / the 20% journals / the 15% queue claims =
+  THE TOCTOU detector: the double-claim = the invariant break, caught live 2x /
+  the 5% FTS probes); the audit = 0 lost / 0 phantom / 0 double claims.
+- **The co-tenancy rule**: the load runs NEVER mix with the VRAM-resident LLM
+  on the box — the x60 distortion (the 14.8k vs 903k ops). The clean window =
+  the separate run; the co-tenancy numbers = labeled forever.
+- **The FK self-heal at the commit gate**: the armed pair whose parent moved on
+  = DISSOLVED by the FK-resource-index truth check (readByChildObjectId), not
+  vetoed. The commit-time twin of the E7 doctrine. The soak = the regression
+  guard (re-enabled after the fix).
+- **THE .M2 TRAP**: the example/app modules test against the .m2-installed
+  engine — the working-tree fixes are INVISIBLE until `mvn install`. The
+  engine waves: fix -> install -> the app tests.
+- **The JFR-first profiling**: jcmd JFR.start/stop + `jfr view hot-methods` +
+  the stack extraction (`jfr print --events ExecutionSample | grep -B12/-A4`)
+  — the DIRECT caller identification. The traps: the JFR window vs the dead
+  nohup runner (the audit lost); the -B12 windows mix the callers (the -A4 =
+  the precise leaf).
+- **The wins ledger**: V-A1 the streaming journal publish (the emitter ->
+  the append FileChannel; the crash = the torn trailer-less block = the
+  recovery drops; the SW-TIME max -46%), O-3 the accessible-once metadata
+  (verifyAccess eliminated), writeQuotedScalar (the 13 implicit builders
+  killed; ensureCapacity GONE from the top; the SW-TIME max -55% cumulative).

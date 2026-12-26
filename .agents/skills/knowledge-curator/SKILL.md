@@ -108,3 +108,29 @@ description: Curating the XdStorage knowledge bases — the base creation, the t
 - The correlation with the REMOVED probes = the vacuous proof (the datasets were
   empty — the "0 overlaps" measured nothing). Verify the probe presence in the
   log BEFORE trusting any overlap conclusion.
+
+## THE LOAD CONTRACTS & THE BATTLE LOOP (2026-12-26/27)
+
+- **The write shapes**: POST /document = docWrite {slug, description?, body?,
+  type?} — the body = paragraphs[0], the unique-slug veto = the SILENT no-op
+  (always read back after a write!); POST /doc-update = {slug, append_body|
+  add_labels} — the append lands at the last paragraph; the raw /write:
+  op:update + fields:{} = the scalars, op:delete = by id, op:save = the FCW
+  self-conflict trap (the same-object double-touch in one tx).
+- **The FK delete order**: the children BEFORE the parents (the veto names the
+  relation); the post-parent delete the child may cascade (the then-orphan
+  delete NPEs = already gone).
+- **THE TWO SEARCH SURFACES**: /fts = the real ranked search (the stems, the
+  Cyrillic, the previews; covers the desc + the bodies via the searchText
+  mirror) — use it for everything; /search = the overview scan (the deep terms
+  legitimately miss). The searchText = hidden from the answers BY DESIGN
+  (recordMap) — the absent key ≠ staleness.
+- **The house model shape**: the top-level private-field classes with the
+  JavaBeans accessors — the public fields and the inner classes broke the YAML
+  round trip; release=8 = no List.of/Map.of.
+- **THE BATTLE-VERDICT LOOP** (the Qwen session's gift): the app-building
+  sessions feed the base back — the working takeaways appended to the book
+  records (the «battle verdict»), the field-mined patterns = the new records
+  (headless-swing-testing), the graph edges = /link {from, to, note}
+  (RELATES_TO; the catalog = the hub spine; the chains = the learning
+  sequences).
