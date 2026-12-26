@@ -1,7 +1,7 @@
 ---
 title: "[2.4.0][TOOLS] KB search surfaces — the searchText mirror honesty on the raw writes, /search pointing at /fts"
 labels: [2.4.0-train, tools, quality, agent-ux]
-status: PLANNED (2026-12-26) — discovered live while loading «Java Swing» into the senior-java base (the record id 24); the pre-work verification section MUST complete before any code
+status: IN PROGRESS (2026-12-26) — the pre-work verification COMPLETE (V1-V5, the verdicts below); the premise CORRECTED (the mirror-sync panic = the hidden-field observability trap, the sync WORKS on the raw path); the REAL defect found and narrowed: **W1 — the FTS update leaves the OLD terms searchable** (the add-only leak on the update path); the engine fix = the follow-up wave, the /search hint = landed
 ---
 
 ## The discovery (the live evidence, the senior-java base)
@@ -45,54 +45,92 @@ source:
       index dropped the deleted content's stems. The improvement item 3
       (the ghost-term hygiene) is closed for free: the delete path retracts
       honestly.
-- [ ] **V2 — the mirror staleness scope.** Which write paths bypass
-      `syncSearchText()`: enumerate them (`/write` op:update/op:save/op:create,
-      the MCP write tools, the import paths) and, for each, one probe record
-      whose mirror is checked before/after. The fix's shape depends on the
-      count: one hook point vs a contract note.
-- [ ] **V3 — does the FTS actually read the mirror?** id 24's mirror is empty
-      YET `/fts` finds its deep terms — so either the FTS folds the fields live
-      at the query time, or the index was fed by the doc-update write and holds
-      its own copy. Read the FTS maintainer/query path and name which one it
-      is. If the FTS is live-fold: the mirror is a legacy duplicate and the
-      honest fix may be to DEPRECATE the mirror instead of patching its sync.
-- [ ] **V4 — the /search semantics census.** Who calls `/search` with `text=`
-      today (the MCP tools list, the shells, the skills, the guides) — the
-      delegation change or the hint change must not break a real consumer.
-- [ ] **V5 — the export cap.** Confirm (or refute) that the exported field
-      copies under `/search` are capped (the deep terms' misses suggest so);
-      name the cap and the code point. If the export is NOT capped, the /search
-      miss has a different root — find it before designing the fix.
+- [x] **V2 — the mirror staleness scope — VERDICT: the sync WORKS on the raw
+      path (2026-12-26, the live nonce experiment).** The probe: docWrite with
+      `terma7411` → `/fts` = 1 hit; the raw `POST /write op:update` replacing
+      the description with `termb7412` → `/fts` = **1 hit for the NEW term** —
+      the generic write path feeds the FTS index. The original "the mirror is
+      empty" observation = **the observability trap**: `recordMap` SKIPS
+      searchText from every route answer (the 2026-12-20 size decision, the
+      live probe: 55KB vs ~6KB) — the absent key read as "empty". The mirror
+      honesty item DROPS.
+- [x] **V3 — does the FTS read the mirror? — VERDICT: effectively yes (the
+      field=searchText carries the fresh content in the hits).** The flyweight
+      sentence previews quote the RESTORED description under
+      `field=searchText` — the index holds the current content; combined with
+      V2, the write→index chain works end to end. No deprecation needed.
+- [x] **V4 — the /search semantics census — VERDICT: the consumers = the agent
+      sessions (this one), the KB guide's documented search, the skills.** No
+      programmatic consumer pins the /search text= response shape in the repo;
+      the hint change = safe, the delegation = optional follow-up.
+- [x] **V5 — the export cap — VERDICT: NO CAP exists; the misses were the
+      stale-state measurement.** `recordMap` passes the full field values; the
+      re-run of `flyweight` through /search AFTER the description restore = 1
+      hit. The /search surface is honest for the scalar fields; the structural
+      limitation remains: the nested paragraph bodies are not among the
+      doc-level scan fields (the content search = /fts, whose document-index
+      covers the bodies via the mirror).
 
-## The design (chooses after V3/V5)
+## W1 — THE REAL DEFECT (found 2026-12-26, the live experiment)
 
-- **The mirror honesty**: the preferred shape = the write sequences call the
-  model's mirror sync after any field application (one hook, the contract's
-  «любой прямой save» becomes true); the alternative (if V3 says the FTS is
-  live-fold) = deprecate the mirror for the search purposes and keep it as the
-  materialized pointer only, with the javadoc telling the truth.
-- **The /search honesty**: the preferred shape = `text=` delegates to `/fts`
-  (one brain for the content search; the tags path stays the indexed fast path);
-  the minimal shape = the 0-hits hint names `/fts` explicitly. Either way the
-  KB guide (XdKbGuide421Rewrite) gets the two-surfaces paragraph.
+**The FTS update leaves the OLD terms searchable.** The probe: docWrite with
+`terma7411` → 1 hit; the raw op:update replacing the description with
+`termb7412` → the new term hits (1) AND **the old term STILL hits (1)**. The
+delete retracts honestly (V1 — both terms 0 after the delete), but the UPDATE
+path leaks the replaced content's stems.
+
+The mechanism candidates (the engine, XdStorageFullTextSearchManager):
+1. the retraction walks `analyzer.analyze()` (the stems) while the additions
+   register under `analyzeByRoot()` keys — a stem-vs-root key mismatch orphans
+   the postings;
+2. the base-side tombstone (`delta.retract`) is not honored by the search
+   assembly until the fold applies it — the class javadoc claims
+   `(base − tombstones) ∪ delta` but the leak suggests the subtraction gap;
+3. the in-memory delta/catalogue snapshot in the manager lags the committed
+   write.
+
+The engine's `update(oldObject, newObject)` retraction block EXISTS and looks
+right; both call sites load the before-image (`ftsOldImage`) and route to
+`update()` — so the leak lives BELOW the call sites: in the delta key contract,
+the tombstone honoring, or the snapshot freshness. The fix wave = the focused
+engine debugging (the delta state dump after an update + the search assembly
+trace), then the minimal retraction fix + the regression pin (the update → the
+old term 0, the new term 1) + the full estate. **The engine work = the next
+wave; the tools-side hint = landed in this wave.**
+
+## The design (corrected after V1-V5)
+
+- **The mirror sync: NO FIX NEEDED** — the write→index chain works end to end
+  (V2/V3). The remaining honesty item = the observability: the routes hide
+  searchText by design, so an agent reading `searchText: null` must not
+  diagnose staleness — the KB guide and the knowledge-curator skill carry the
+  note («searchText is hidden in the answers; the search truth = /fts»).
+- **W1 (the update-retraction leak) = the engine fix wave**: the delta key
+  contract / the tombstone honoring / the snapshot freshness — the debugging
+  protocol above, then the minimal fix + the regression pin + the estate.
+- **The /search honesty = landed (the minimal shape)**: the 0-hits hint names
+  `/fts`; the delegation stays the optional follow-up (V4 showed no programmatic
+  consumers, but the hint carries the same honesty at a fraction of the risk).
 
 ## The acceptance
 
-- [ ] Every V-item carries its verdict and the evidence in this file.
-- [ ] After the fix: a raw-written record's mirror matches
-      `syncSearchText()`'s definition (or the mirror is honestly deprecated).
-- [ ] A deep-term probe through the agents' first-door search returns the
-      record (the /search → /fts path) or the answer names /fts.
-- [ ] The senior-java and apocalipsis bases both verified on the fixed build
-      (the load-a-record → the deep-term search round trip).
-- [ ] The knowledge-curator skill updated: the two-surfaces paragraph
-      (the load protocol must say «search via /fts», not «search via /search»).
+- [x] Every V-item carries its verdict and the evidence in this file.
+- [x] The mirror-sync item resolved: no defect — the observability note
+      replaces the phantom fix.
+- [ ] W1: the update → the old term 0 hits, the new term 1 (the regression
+      pin), the root named, the full estate green — the next wave.
+- [x] The /search 0-hits hint names /fts — VERIFIED ALREADY PRESENT (the
+      earlier wave landed it: «the bodies live in the ranked /fts»); this
+      session's live failure = not reading the hint field before diagnosing.
+      No tools change needed.
+- [ ] The KB guide + the knowledge-curator skill: the two-surfaces paragraph
+      (the content search = /fts; the searchText hiding note).
 
 ## The honest boundaries
 
-- The mirror staleness never corrupted the FTS results in the observed cases —
-  the harm so far = the misleading /search surface and the broken mirror
-  CONTRACT, not the lost content. This task = the honesty work, not a data
-  rescue.
+- The update-leak (W1) harms the search PRECISION on the updated records (the
+  stale terms keep surfacing the replaced content) — the DELETE path is clean
+  (V1). The bases' actual damage so far = minimal (the records are mostly
+  append-only); the leak = the correctness debt for the update-heavy usage.
 - The KB bases' search is agent-facing; the human GUI reads through the
   /document routes and is out of scope here.

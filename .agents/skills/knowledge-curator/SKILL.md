@@ -82,6 +82,21 @@ description: Curating the XdStorage knowledge bases — the base creation, the t
 - The project artifacts (the tasks, the docs, the CI) = English always (see the
   tech-writer skill §9).
 
+## 6b. The two search surfaces (2026-12-26, task 2.4.0/11)
+
+- **The content search = `/fts`** (the ranked stems, the BM25-ish, the sentence
+  previews; the Cyrillic works): it covers the description + the paragraph
+  bodies via the owner's searchText mirror. `/search text=` = the overview scan
+  (the word-AND over slug/description/labels only) — its 0 hits do NOT mean the
+  content is absent; its own hint names `/fts`.
+- **`searchText` is hidden from the route answers BY DESIGN** (the recordMap
+  skip, the response-size decision) — reading `searchText: null` in an answer
+  is NOT staleness evidence. The mirror sync on the write paths is verified
+  (the raw op:update feeds the index).
+- **The known engine defect W1** (task 2.4.0/11): the FTS update leaves the OLD
+  terms searchable (the delete retracts honestly). Prefer the append-only
+  record discipline over the term-replacing updates until the fix wave lands.
+
 ## 7. The introspection traps
 
 - The accessor returning a copy (childrenOf) = the removals/prunes land in a
