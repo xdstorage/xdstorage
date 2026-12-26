@@ -980,3 +980,24 @@ workload, the findings, the limits, the recommendations, the artifacts). The
 honest caveats: the cell-RMW pattern degenerated to the create-vetos through
 the MCP (the read-shape mismatch — the swarm tool TODO); the max-latency
 outliers (30-40s) = the warm-up/connection storms on the first touches.
+
+## 2026-12-27 — THE V-A BASELINE MEASUREMENT (task 2.4.0/13, the clean box)
+
+The swarm N=16 x 150s, the REAL RMW workload active (7487 read-modify-write
+cycles — the previous clean run's 903k = dominated by the MCP read-shape
+vetos, the comparison = the pattern-mix shift, not the regression):
+
+- the ops: 12 308 ok, 0 FCW, the SW-TIME (the engine's own write timing):
+  n=7525 p50=11ms p90=24ms p99=38ms max=149ms — the engine write = HEALTHY;
+- **THE LIVE DOUBLE-CLAIM CAUGHT: 'http-3 AND mcp-8'** — the
+  read-check-then-write TOCTOU through the serial seat = the last-writer-wins:
+  BOTH agents read 'unclaimed', BOTH wrote 'claimed', the second overwrote.
+  The first invariant break across all runs = THE CAS FEATURE PROVEN by the
+  field, not by the argument;
+- the client lat (the RMW = the 3 round trips + the queue): p50=128ms
+  p95=1031ms — the serial-seat queueing under the 16-agent pressure;
+- the JFR (the clean baseline): the StringBuilder band ~18% + the BufferedWriter
+  13.1% + the IdentityHashMap.clear 9.8% (the O-1 reverted = back) + the
+  reflection ~8.7% = the serialization band ~45% CONFIRMED on the real RMW
+  workload. The V-A baseline = recorded; the next = the surgery per the
+  13 task's protocol.
