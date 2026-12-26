@@ -907,3 +907,34 @@ the 15% queue claims / the 5% FTS probes), the disposable base perf-swarm.
   uvx cache = the SSE era) — the swarm client = streamable
 - the script: scripts/sidecar-swarm.py (the stdlib-only, the hand-rolled
   streamable MCP client)
+
+## 2026-12-26 — the PROFILING pass on the swarm (2.4.0/04, the JFR 120s window)
+
+THE CO-TENANCY NOTE (the honest context, the owner's order to record): the
+whole PERF wave ran WHILE a parallel Qwen session worked a different task on
+the same box (the senior-java base live, its sidecar + the MCP bridge up). The
+numbers = the co-tenancy baseline; the clean re-run = planned after the Qwen
+session ends (the same stand: perf-swarm :18105/:9912, the same script
+N=16 x 180s + the JFR; the artifact = /tmp/perf-swarm.jfr, 18.7 MB, kept for
+the diff).
+
+The JFR profile (settings=profile, the active window ~25s of the swarm before
+the audit runner detached — the hotspot SHAPE valid, the absolute numbers =
+the re-run's job):
+
+- ~21% — the StringBuilder growth in the YAML writer (ensureCapacityInternal
+  + inflateIfNeededFor + putCharSB): the pre-sizing = the direct win
+- 13.7% — IdentityHashMap.clear(): the PojoCloner's per-clone visited map —
+  the pooled/reused map = the cheap win
+- 10.9% — BufferedWriter.implWrite: the YAML write IO
+- ~10% — the YAML writer family (the emitter, the containers, the objects)
+- ~8% — the reflection verifyAccess + simpleTypeToString: the uncached
+  accessors
+- 3% — ConcurrentHashMap.transfer: the cache resizes (the churn)
+- THE LOCKS: EMPTY — the single-writer runs without the monitor contention;
+  the bottleneck = the pure CPU of the serialization + the cloning
+
+The verdict: ~85% of the swarm CPU = the YAML write path + the cloning. The
+optimization task = docs/tasks/2.4.0/12-perf-serialization.md (the TDD
+discipline: the behavioral pins first, then the perf deltas on the same
+JFR/JMH instruments).
