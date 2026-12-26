@@ -130,6 +130,11 @@ route and removed when invisible; the trust boundary — classes without a decla
 storage policy — is never routed nor pruned). The churn cell green across sequential
 runs; the full estate gate 2356/0.
 Do: same as R5.M1 — the strict semantics approved (docs/SNAPSHOT-CONTRACT.md).
+NOTE (2026-12-26, the honest residual): the FK churn stress on the CI runner
+observed the mixed state 2/5006 reads under 1323 replace commits — the rare
+timing race survived the fix (the slower runners widen the window). The
+watch = on; the re-runs = the acceptance for the write-path waves
+(docs/tasks/2.4.0/13).
 
 
 
@@ -142,3 +147,37 @@ One sidecar --write per base holds the OS lock; the second opener
 refuses.
 Do: the readers without --write coexist; the writes = through the
 seat-holder (or its /write route).
+
+---
+
+## 6. The throughput & the concurrency (measured 2026-12-27; docs/PERFORMANCE.md)
+
+**R6.1 — The single-writer seat = ~82 ops/s per base (the measured ceiling).**
+The serial writes = the correctness choice (no silent corruption, the honest
+conflicts). The read p50 = 1.4 ms — the reads are free; the writes queue.
+Do: ≤8–10 writers/base = comfortable; the heavier swarms = the per-base
+fan-out (the app-level sharding). The variants = docs/tasks/2.4.0/13.
+
+**R6.2 — THE CLAIM/UPDATE TOCTOU: the read-check-then-write through the
+sidecar can lose the check (caught live).**
+Two agents read «unclaimed», both wrote «claimed» — the last writer wins
+(the serial seat = no engine-level conflict at the app check granularity).
+Do: the app owns the CAS today (the version/rev in the payload + the
+conditional update); the rev/etag conditional writes = the engine feature
+request (the swarm caught the double/triple claim twice — the field proof).
+
+**R6.3 — The FTS index = the eventual-consistency surface.**
+The replaced/deleted terms leave the index until the fold; the answers are
+guarded by the stale-stem post-verification (the W1 fix: the hit whose
+document no longer contains any matched stem = dropped), so the ANSWERS are
+honest — but a freshly updated record may surface its OLD terms' hits until
+the fold. The write-path hygiene fix = the resource-level before-image (the
+task 12 follow-up).
+Do: prefer the append-only record discipline; the search answers = trust
+(the post-verify) but expect the eventual index trim.
+
+**R6.4 — The FK-journal ghost pairs = SELF-HEALING (fixed 2026-12-27).**
+The armed pair whose parent moved on = dissolved at the commit gate (the FK
+resource index = the truth; the false-positive veto of the task-board soak =
+fixed). The regression guard = the re-enabled soak test.
+Do: nothing — the veto only fires for the LIVE pairs now.

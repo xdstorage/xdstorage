@@ -15,6 +15,33 @@
   INSERT SEMANTICS (deliberate change): records born after a snapshot reader's begin
   are invisible to it (docs/SNAPSHOT-CONTRACT.md).
 
+### Added
+- **The task-board example** (`examples/task-board/`): the kanban board over
+  XdStorage — the tasks by priority, the links as arrows, the tags, the
+  undo (the Swing undo framework), the WIP limits. 259 tests; the headless-
+  testing pattern documented.
+- **docs/PERFORMANCE.md**: the numbers-first performance page (the write
+  path p50=12ms/max=45ms measured, the swarm reference, the client-side
+  latencies per pattern).
+- **The FK self-healing**: an armed foreign-key pair whose parent has MOVED
+  ON dissolves at the commit gate (the FK resource index = the truth) — the
+  false-positive vetoes of the referenced-child deletes are gone (the
+  task-board soak = the regression guard).
+
+### Fixed
+- **The FTS stale-stem answers**: a search hit whose document no longer
+  contains any of its matched stems = dropped (the replaced terms stop
+  surfacing immediately; the index itself trims at the fold).
+
+### Changed
+- **The MCP transport = the streamable HTTP** (`POST /mcp` +
+  `mcp-session-id`): the legacy `/sse` = gone from the current mcp-proxy —
+  reconfigure the SSE-only clients to the `/mcp` endpoint.
+- **The write-path optimizations** (the measured, docs/PERFORMANCE.md): the
+  streaming journal publish, the accessible-once metadata members, the
+  quoted-scalar direct appends — the write-timing max −70% (149 → 45 ms),
+  the read p50 = 1.4 ms under the 16-agent swarm.
+
 ### Documentation
 - **The javadoc debt cleared to zero (2.4.0/07).** Every doclint warning from the
   December waves is fixed — the release gate returned to `failOnWarnings=true`
