@@ -679,7 +679,8 @@ public final class XdAgentAccess {
 
     private static Map<String, Object> writeChecked(final IXdFileStorage storage, final String folder,
                                                     final String op, final String className, final Object id,
-                                                    final Map<String, Object> fields, final Object guardArg) throws Exception {
+                                                    final Map<String, Object> fields,
+                                                    final Object guardArg) throws Exception {
         final Class<?> cl = trustedClass(folder, className);
         final String normalized = op.toLowerCase(Locale.ROOT);
         final Map<String, Object> answer = new HashMap<>();
