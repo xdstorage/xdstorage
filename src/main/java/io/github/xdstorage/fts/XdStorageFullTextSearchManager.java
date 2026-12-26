@@ -156,6 +156,38 @@ public class XdStorageFullTextSearchManager {
             if (cl != null && !cl.isInstance(hit.getObject())) {
                 continue;   // the class filter
             }
+            // W1 (task 2.4.0/11): the STALE-STEM post-verification — the index is
+            // the eventual-consistency surface (the update's replaced terms stay
+            // in the delta until the fold), but the ANSWER must be honest: a hit
+            // whose document no longer contains ANY of its matched stems = the
+            // stale posting, dropped here (the same post-verify shape as 84
+            // PHRASE above). The document text = the FTS fields of the hit's
+            // loaded object.
+            try {
+                final XdStorageClassInfo hitInfo =
+                        XdStorageObjectUtils.getClassInfo(hit.getObject().getClass());
+                final StringBuilder current = new StringBuilder();
+                for (final XdStorageObjectField field : hitInfo.getFtsFields().values()) {
+                    for (final String text : textsOf(field.get(hit.getObject()))) {
+                        current.append(' ').append(text);
+                    }
+                }
+                final java.util.Set<String> currentStems = new java.util.HashSet<>(
+                        XdStorageFullTextAnalyzer.getInstance().analyze(current.toString()));
+                boolean anyStemPresent = false;
+                for (final String word : hit.getWords()) {
+                    if (currentStems.contains(word)) {
+                        anyStemPresent = true;
+                        break;
+                    }
+                }
+                if (!anyStemPresent) {
+                    continue;   // the stale posting: the document no longer matches
+                }
+            } catch (final Throwable staleCheckFailure) {
+                // the verification is best-effort: the unresolvable shape keeps
+                // the hit (the legacy behavior)
+            }
             if (scopeByIndex && !hitMatchesIndex(hit, indexName)) {
                 continue;   // the index filter: the match must live in the index's field
             }

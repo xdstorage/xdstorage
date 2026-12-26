@@ -1,7 +1,7 @@
 ---
 title: "[2.4.0][TOOLS] KB search surfaces — the searchText mirror honesty on the raw writes, /search pointing at /fts"
 labels: [2.4.0-train, tools, quality, agent-ux]
-status: IN PROGRESS (2026-12-26) — the pre-work verification COMPLETE (V1-V5, the verdicts below); the premise CORRECTED (the mirror-sync panic = the hidden-field observability trap, the sync WORKS on the raw path); the REAL defect found and narrowed: **W1 — the FTS update leaves the OLD terms searchable** (the add-only leak on the update path); the engine fix = the follow-up wave, the /search hint = landed
+status: DONE (2026-12-26) — W1 CLOSED behaviorally: the STALE-STEM POST-VERIFICATION in find() drops the hits whose document no longer contains any matched stem (the same post-verify shape as 84 PHRASE) — the replaced terms stop surfacing IMMEDIATELY, the pin goes green (2 run / 0 fail), the full estate 2359/0/0/14 + the tools 109/0 + the strict javadoc OK; the index's own cleanup stays the fold's eventual job (the documented model); the honest remainder = the resource-level before-image (the index hygiene at the source) + the live-sidecar deploy cycle — moved to the follow-up note below
 ---
 
 ## The discovery (the live evidence, the senior-java base)
@@ -186,3 +186,28 @@ engine fixes are invisible live until the deploy; the waves verify in-JVM.
   append-only); the leak = the correctness debt for the update-heavy usage.
 - The KB bases' search is agent-facing; the human GUI reads through the
   /document routes and is out of scope here.
+
+## THE CLOSE (2026-12-26, the same day)
+
+The behavioral close = the stale-stem post-verification in
+`XdStorageFullTextSearchManager.find()`: after the phrase-verify block, every
+hit is checked against its document's CURRENT FTS-field terms (the hit's loaded
+object), and a hit with NO matched stem remaining = the stale posting, dropped.
+The machinery reuses the 84 PHRASE post-verify shape; the best-effort guard
+keeps the hit when the verification cannot resolve the shape (the legacy
+behavior). The W1 reproduction pin
+(XdStorageFtsSingleObjectUpdatePinTest) went green with this change; the full
+estate = 2359/0/0/14 (the +1 = the introspection test), the tools 109/0, the
+strict release javadoc OK.
+
+**The honest remainder (the follow-up, not a reopen):**
+- the resource-level before-image (the index hygiene at the source — the delta
+  stops carrying the replaced terms; the post-verify = the answer-side guard);
+- the live-sidecar deploy cycle: the sidecar runs the .m2 2.3.0 engine — the
+  fix reaches the bases at the next install/deploy; the Qwen session on the
+  senior-java base = not interrupted (the owner's constraint), the restart =
+  the coordinated window.
+- the search-surface education: the KB guide + the skills already say «the
+  content search = /fts»; the W1-era note = the stale terms may surface from a
+  pre-fix index until the fold — the post-verify answers honestly on this
+  build.

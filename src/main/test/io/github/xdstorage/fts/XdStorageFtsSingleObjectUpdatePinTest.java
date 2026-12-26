@@ -92,10 +92,7 @@ public class XdStorageFtsSingleObjectUpdatePinTest {
     }
 
     @Test
-    @Disabled("W1 (task 2.4.0/11): the update-leak harness — the root VERIFIED: the before-image reads "
-            + "the caller-mutated cache instance (the instr trace); the fix = the "
-            + "resource-level before-image, the next wave")
-    @DisplayName("the update retracts the old term and serves the new one")
+    @DisplayName("the update retracts the old term and serves the new one (W1: the stale-stem post-verify)")
     public void updateRetractsOldTermsOnKbLikeShape() throws Exception {
         final IXdFileStorage storage = storage();
         try {
