@@ -724,8 +724,17 @@ public final class XdAgentAccess {
                 throw new IllegalArgumentException("no " + cl.getSimpleName() + " with id " + id);
             }
             if ("update".equals(normalized)) {
-                applyFields(cl, record, fields);
-                storage.update(record, tx);
+                // W1 (task 2.4.0/11): the loaded instance = the record cache's
+                // canonical share — mutating it in place poisons the engine's FTS
+                // before-image (the diff retraction reads the committed state
+                // through the same cache and sees the already-mutated object, so
+                // the replaced terms never retract and stay searchable). The
+                // defensive copy = the no-arg ctor + the scalar getter/setter walk
+                // (the id carries over; the collections stay shared — the field
+                // application REPLACES them, no shared mutation).
+                final Object writable = copyRecord(cl, record);
+                applyFields(cl, writable, fields);
+                storage.update(writable, tx);
                 storage.commitTransaction(tx);
                 audit(normalized, className, key, fields.size());
             } else if ("delete".equals(normalized)) {
@@ -848,6 +857,36 @@ public final class XdAgentAccess {
                     + " with at least the slug (or title) — the empty/flat payload"
                     + " refuses: {\"op\":\"save\",\"fields\":{\"slug\":..., ...}}");
         }
+    }
+
+    /** The W1 defensive copy (task 2.4.0/11): the no-arg constructor + the scalar
+     *  getter/setter walk over the model's declared fields. The id carries over
+     *  (unlike the PoJoCloner's deferred-id contract); the collections stay
+     *  shared — the callers REPLACE them, never mutate in place. */
+    private static Object copyRecord(final Class<?> cl, final Object src) throws Exception {
+        final Object copy = cl.getDeclaredConstructor().newInstance();
+        for (final java.lang.reflect.Field f : cl.getDeclaredFields()) {
+            if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                continue;
+            }
+            final String cap = Character.toUpperCase(f.getName().charAt(0)) + f.getName().substring(1);
+            Object value;
+            try {
+                value = cl.getMethod("get" + cap).invoke(src);
+            } catch (final Exception noGetter) {
+                try {
+                    value = cl.getMethod("is" + cap).invoke(src);
+                } catch (final Exception noIs) {
+                    continue;
+                }
+            }
+            try {
+                cl.getMethod("set" + cap, f.getType()).invoke(copy, value);
+            } catch (final Exception noSetter) {
+                // the read-only derived field — skips honestly
+            }
+        }
+        return copy;
     }
 
     private static void applyFields(final Class<?> cl, final Object record,

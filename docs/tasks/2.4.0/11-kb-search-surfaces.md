@@ -91,12 +91,32 @@ The mechanism candidates (the engine, XdStorageFullTextSearchManager):
 
 The engine's `update(oldObject, newObject)` retraction block EXISTS and looks
 right; both call sites load the before-image (`ftsOldImage`) and route to
-`update()` — so the leak lives BELOW the call sites: in the delta key contract,
-the tombstone honoring, or the snapshot freshness. The fix wave = the focused
-engine debugging (the delta state dump after an update + the search assembly
-trace), then the minimal retraction fix + the regression pin (the update → the
-old term 0, the new term 1) + the full estate. **The engine work = the next
-wave; the tools-side hint = landed in this wave.**
+`update()`.
+
+**The 2026-12-26 debugging wave (the same session) — the ROOT VERIFIED via the
+instrumented pin (XdStorageFtsSingleObjectUpdatePinTest, @Disabled = the W1
+harness): the before-image `load(cl, id)` returns the RECORD CACHE's canonical
+instance, and the standard KB write sequence (load → applyFields in place →
+update) mutates that instance BEFORE the engine reads the before-image — the
+retraction walks the NEW text (the trace: `retract stem='чекпоинт'…` = the new
+terms), the old terms never retract. The defensive-copy trap, the engine
+cannot reconstruct the honest old state from a cache the caller already
+mutated. The honest fix = the RESOURCE-LEVEL before-image (the committed
+fragment state, not the cache) — the engine wave. The cheap defensive copy in
+the TOOLS (`copyRecord` in XdAgentAccess.write: the no-arg ctor + the scalar
+getter/setter walk, the id-preserving — the PoJoCloner variant REJECTED: its
+deferred-id contract loses the id, the update misfires) = LANDED, the tools
+tests green (109/0); it fixes the sidecar-path poisoning but the LIVE leak
+persisted on the probe (the sidecar runs the .m2 2.3.0 engine — the live
+verification of the ENGINE fixes = impossible without the deploy; the engine
+waves verify in-JVM via the pin).**
+
+**The next wave = W1-CLOSE:** (1) the resource-level before-image at the two
+call sites (XdStorage.java 363-367 / 1450-1456); (2) the retraction keys from
+`analyzeByRoot().keySet()` (the symmetry with the additions — the drafted fix,
+reverted as unverified this wave: the live test cannot see the engine changes);
+(3) the pin goes green; (4) the full estate + the strict javadoc + the deploy
+cycle before the live re-verify.
 
 ## The design (corrected after V1-V5)
 
