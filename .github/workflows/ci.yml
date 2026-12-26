@@ -24,7 +24,7 @@ jobs:
           grep -E "BUILD (SUCCESS|FAILURE)" /tmp/mvn-gate.log
           grep -q "BUILD SUCCESS" /tmp/mvn-gate.log || { echo "BUILD FAILURE detected"; exit 1; }
           grep -E "Tests run: [0-9]+, Failures" /tmp/mvn-gate.log | tail -1
-      - name: Javadoc drift watch (2.4.0/07 — THE ABSOLUTE GATE: any doclint warning blocks the push)
+      - name: "Javadoc drift watch (2.4.0/07 — THE ABSOLUTE GATE — any doclint warning blocks the push)"
         run: |
           # no -o: the CI runner's .m2 lacks the plugin descriptors — the offline
           # resolution dies before the javadoc even starts (the live CI catch).
