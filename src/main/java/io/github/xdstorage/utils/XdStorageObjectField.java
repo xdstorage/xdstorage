@@ -60,6 +60,19 @@ public class XdStorageObjectField {
         this.setter = setter;
         this.getter = getter;
         this.fieldInfo = fieldInfo;
+        // PERF (task 2.4.0/13 O-3): the access check = per reflective call on a
+        // non-accessible member (the 4.2% JFR band on the swarm) — the metadata
+        // members are created once per class, so the access is granted ONCE here
+        // and every hot get/set skips the per-call verification.
+        if (field != null) {
+            field.setAccessible(true);
+        }
+        if (setter != null) {
+            setter.setAccessible(true);
+        }
+        if (getter != null) {
+            getter.setAccessible(true);
+        }
     }
 
     /**

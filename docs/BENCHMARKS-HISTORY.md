@@ -1027,3 +1027,28 @@ blocks; the client latency = the read+queue dominated) — BUT the correct
 architecture: the memory band removed = the scalability under the bigger
 records/transactions (the MB-scale bodies = where the O-2-era ladder lived).
 The WAL tests 18/0, the estate 2362/0/0/14, the strict javadoc OK.
+
+## 2026-12-27 — O-3 LANDED: the accessible-once metadata members (2.4.0/13)
+
+The fix: XdStorageObjectField's ctor grants setAccessible(true) ONCE per the
+metadata member (the field + the getter + the setter) — the per-call
+AccessibleObject.verifyAccess = eliminated from the hot path (the members =
+created once per class; the hot get/set skips the check).
+
+The delta (the swarm N=16 x 150s, the clean box, the real RMW workload):
+
+| the metric | the V-A1 run | **O-3** | the delta |
+|---|---|---|---|
+| verifyAccess in the profile | 4.2% | **ABSENT** | the band eliminated |
+| the ops ok | 12 497 | **12 751** | +2% |
+| the RMW p50 | 124.0 ms | **121.8 ms** | -1.8% |
+| the SW-TIME p50/max | 10/80 ms | 10/116 ms | ~the noise |
+| the double claims | 0 | 0 | = |
+
+The cumulative drift from the V-A baseline: the ops +3.6%, the RMW p50
+128.6 -> 121.8 ms (-5.3%). The estate 2362/0/0/14, the tools 109/0, the
+strict javadoc OK. The remaining top = the StringBuilder band (~13.5%, the
+encoding's inherent cost = the streaming-writer follow-up) + the emitter
+indent (8.45%, the relative share rose as the neighbors shrank) + the
+IdentityHashMap.clear (~10.2%, the OTHER IdentityHashMap sites = the
+cascade/XdAgentJson follow-up).
