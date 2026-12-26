@@ -116,6 +116,24 @@ call sites (XdStorage.java 363-367 / 1450-1456); (2) the pin goes green;
 (3) the full estate + the strict javadoc + the deploy cycle before the live
 re-verify.
 
+**THE INTROSPECTION VERDICT (2026-12-26, the delta loaded directly from the
+storage — XdStorageFtsDeltaIntrospectionTest):** the CANONICAL flow (the
+fresh-object update) is CLEAN for the KbLikeNote shape too: after the update
+the delta holds the old leaf AND the correct tombstones
+(`retracted = {журна, устаре, zzzw1old7411 → the postings}`), and the
+behavioral answer = the old term 0 hits / the new 1. **W1 = 100% R1 (the
+mutated before-image)** — the candidates 2a/2b/2c (the tombstone honoring,
+the delta persist cycle, the snapshot freshness) are all DEAD: the machinery
+works exactly as designed when the before-image is honest. The fix = the one
+thing: the resource-level before-image.
+
+**THE OPEN CONTRADICTION (the next wave's opening item):** the live sidecar
+WITH the landed copyRecord (the honest before-image by construction) STILL
+leaked on the probe (terma7415 = 1 hit after the raw op:update) — which this
+diagnosis says should not happen. The first audit = the sidecar's ACTUAL jar
+(the build/what's-inside check) and whether the write path took the
+copyRecord branch; then the resource-level before-image closes it regardless.
+
 **The candidate 1 (the key asymmetry) = DISPROVEN (2026-12-26, the code
 read):** `analyze()` and `analyzeByRoot()` derive the catalogue keys by the
 SAME `tokenizeTerm(token)` call (the analyzer's both paths) — the roots match;
