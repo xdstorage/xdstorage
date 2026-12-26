@@ -78,4 +78,54 @@ cycle.
   app-level lost updates = the current honest limit) — the separate task on
   the same swarm evidence.
 - The W1's resource-level before-image = the correctness hygiene (the task
-  11's follow-up) — the same write-path wave's natural neighbor.
+  11's follow-up) — the same write-path wave's natural neighbor.status: IN PROGRESS (2026-12-27) — V-A1 LANDED + MEASURED (the SW-TIME max -46%); O-3 LANDED separately (verifyAccess eliminated); V-C DEFERRED (the lifecycle ownership); O-1/O-2 the honest reverts; V-B = THE DESIGN ROUND RECORDED (the owner's decisions 2026-12-27, the section below) — the implementation next
+
+
+---
+
+## THE V-B DESIGN ROUND — THE OWNER'S DECISIONS (2026-12-27, the discussion)
+
+1. **The target = MANY agents writing AND reading the base simultaneously** —
+   the heavy concurrent workload = the 2.4.0 goal; V-B justified.
+2. **The resource = the write TARGET**: possibly the journal, possibly the
+   native object file — the locks = per write target (the resource files AND
+   the journal = both lockable).
+3. **The journal = SHARED + LOCK** (not the group-commit, not the per-resource
+   journals): the journal appends stay serial under the journal lock; the
+   parallelism = the resource files. The recovery = unchanged (one journal).
+4. **The clients retry the IDEMPOTENT operations, capped at 3 attempts** — the
+   sidecar's Idempotency-Key infra already exists (R3.1: the twin-free
+   retries); the contract = the documented client behavior.
+5. **THE AUDIT = FULL**: the expanded battery — more tests AND more runs (the
+   churn stress x10, the new parallel-specific pins, the F4 race watch under
+   the parallel commit streams) — the gate BEFORE any default flip.
+6. **The 2.4.0 transition = the AUTO-SWITCH**: the bases upgrade without the
+   manual migration; the compatibility mode = transparent.
+
+## THE V-B ARCHITECTURE SKETCH (from the decisions)
+
+- **The two-level locking**: the per-target locks (the resource files by the
+  stable path order — the deadlock-free cross-resource acquisition) + the
+  JOURNAL LOCK (the shared, serial appends). The write = lock the targets →
+  write → lock the journal → append → release.
+- **The ceiling honesty**: with the serial journal the ceiling = the journal's
+  append rate (the measured: the fast small blocks) — the parallelism buys the
+  resource-write overlap; the journal = the tail. Measure FIRST (the
+  prototype behind the flag).
+- **The FCW becomes real**: the same-record concurrent writes = the honest
+  "re-read and retry" through the engine (the F1/F4 machinery under the real
+  concurrency for the first time).
+- **The phases**: (0) the resolver audit under the parallel commit streams
+  (the paper + the pins — the decision 5's deeper audit); (1) the flag +
+  the single-resource parallelism prototype (the cross-resource = the serial
+  fallback); (2) the audit battery (the decision 5); (3) the cross-resource
+  ordered locking; (4) the auto-switch compat (the decision 6); (5) the
+  default flip if the battery green.
+
+## THE CURRENT STATUS OF THE VARIANTS
+
+- V-A1 (the streaming journal publish) = LANDED + MEASURED (the SW-TIME max
+  -46%); O-3 (the accessible-once metadata) = LANDED (verifyAccess
+  eliminated); O-1 = reverted (the CI FK-churn catch); O-2 = reverted (the
+  no-measured-win rule); V-C = deferred (the lifecycle ownership, the two
+  attempts, the drafted design in the git history).
