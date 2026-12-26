@@ -1,7 +1,7 @@
 ---
 title: "[2.4.0][PERF] Throughput design round — the write-path variants (the streaming, the finer locking, the batching) tried and measured"
 labels: [2.4.0-train, performance, design-round]
-status: open (2026-12-26) — born from the clean-box swarm reference (PERF-SWARM-REPORT-2026-12-26.md: 903k ops, the read p50 1.4ms, the write p95 1.8s under the co-tenancy / the RMW p95 tail)
+status: IN PROGRESS (2026-12-27) — **V-A1 (the streaming journal publish) LANDED + MEASURED** (the SW-TIME max -46%, the StringBuilder band -14% relative, the BufferedWriter -17% relative, the ops +1.5%; the WAL 18/0, the estate green — see BENCHMARKS-HISTORY 2026-12-27 V-A1); the post-optimization reference re-run recorded (24 498 ops, the SW-TIME max 45 ms = -70% cumulative); REMAIN: V-B (the design-first), V-C (the batched flushes, the non-durable scope), V-D/O-3 executed separately (LANDED — see the 12 task); born from the clean-box swarm reference (PERF-SWARM-REPORT-2026-12-26.md: 903k ops, the read p50 1.4ms, the write p95 1.8s under the co-tenancy / the RMW p95 tail)
 ---
 
 ## THE PROBLEM (the measured)
