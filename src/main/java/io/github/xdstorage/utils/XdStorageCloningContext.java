@@ -81,13 +81,13 @@ public final class XdStorageCloningContext {
         return cloningContext.get().isEmpty();
     }
 
-    /** Resets the calling thread's visited map. PERF (task 2.4.0/12 O-1): the
-     *  retained-capacity {@code clear()} = O(capacity) per root call — the 13.7%
-     *  JFR band on the swarm profile. The map SWAP = the O(1) short-lived
-     *  allocation the young generation reclaims for free; the old map (with its
-     *  capacity) becomes garbage. The clone-fidelity pins
-     *  (XdStorageSerializationHotPathPinTest) guard the semantics. */
+    /** Empties the calling thread's map, releasing the whole visited-graph bookkeeping.
+     *  PERF REVERT (task 2.4.0/12): the O-1 map swap (the fresh map per root call) was
+     *  reverted — the CI FK-churn catch (the F4-class mixed state, 2/5006 reads on the
+     *  GitHub runner) = the only read-path change in the delta; the retained-capacity
+     *  clear = the original semantics. The serialization band's real prize = the
+     *  streaming serialization (the follow-up wave), not this micro-band. */
     public static void clear() {
-        cloningContext.set(new IdentityHashMap<>());
+        cloningContext.get().clear();
     }
 }
