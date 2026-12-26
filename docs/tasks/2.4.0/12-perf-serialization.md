@@ -74,6 +74,22 @@ JMH delta in the same commit:**
 - [ ] The W1-era behavior untouched: the FTS find's stale-stem post-verify
       stays green; the copyRecord's id-preserving contract stays green.
 
+## THE DEEP-STACK DISCOVERY (2026-12-27, the 20-frame extraction)
+
+The IdentityHashMap.clear band (~10%) = **OUR OWN XdStorageCloningContext.clear()**
+(line 86, the reverted O-1's retained-capacity clear) — NOT "the other sites"
+(the cascade/XdAgentJson guess = WRONG, corrected). The mechanics: the map =
+per-THREAD = the pooled sidecar threads keep their GROWN capacities from the
+heavy walks — EVERY root call pays the O(capacity) clear on the giant map.
+
+The fix = the SIZE-AWARE reset: the small maps (< ~256 entries) = the cheap
+in-place clear; the big = the FRESH map swap (the capacity released). The
+CAUTION: the plain swap = the reverted O-1 (the CI FK-churn flake correlation
+— the innocent-accelerant hypothesis: the faster clear = the timing shift =
+the pre-existing F4 race EXPOSED, not caused). The size-aware variant = the
+different timing shape — try it WITH the FK-churn stress as the gate (the
+x3 runs + the CI), the revert on the flake per the O-1 precedent.
+
 ## The honest boundaries
 
 - The expected bands (13%/20%/8%) = from ONE JFR profile on a co-tenancy box —
