@@ -25,7 +25,6 @@ import io.github.xdstorage.services.XdStorageServicesLocator;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
-import java.io.StringWriter;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -671,44 +670,54 @@ public final class XdStorageYamlCommitJournal {
                             file.getFileName());
             return;
         }
-        final StringWriter out = new StringWriter();
-        final XdStorageYamlEmitter emitter = new XdStorageYamlEmitter(out);
+        // PERF V-A1 (task 2.4.0/13): THE STREAMING PUBLISH — the emitter writes
+        // straight into the append channel (the in-memory StringWriter band is
+        // gone: the StringBuilder ladder + the full-block byte copy). The crash
+        // mid-block = the torn block WITHOUT the EOF trailer = the recovery
+        // drops it (the valid-prefix discipline — the same contract as today's
+        // crash-mid-compose losing the whole block). The durable mode still
+        // forces the channel AFTER the trailer lands (S-2 parity).
+        final Object appendLock = appendLockFor(file);
         final IXdStorageSimpleTypeHelper helper = factory.simpleTypeHelper();
         final IXdStorageIdGenerator idGenerator = factory.idGenerator();
-        long maxSerial = 0L;
-        for (final Record record : records) {
-            emitter.openBlock("- record");
-            emitter.writeKey("serial");
-            emitter.writeScalar(String.valueOf(record.serial));
-            emitter.writeKey("op");
-            emitter.writeScalar(record.delete ? "DELETE" : "UPSERT");
-            emitter.writeKey("id");
-            emitter.writeScalar(XdStorageYamlScalar.token(helper.simpleTypeToString(record.id)));
-            if (!record.delete && record.object != null) {
-                emitter.openBlock("object");
-                XdStorageYamlBlockObjectsWriter.writeObjectData(record.object, emitter, services, helper, idGenerator);
-                emitter.closeBlock();
-            }
-            emitter.closeBlock();
-            maxSerial = Math.max(maxSerial, record.serial);
-        }
-        emitter.writeEofSentinel(trailer(maxSerial, transactionId));
-
-        // task 51: pinned cross-OS
-        final byte[] bytes = out.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
-        final Object appendLock = appendLockFor(file);
-        // сериализация выше — вне лока; под локом только системный аппенд
         synchronized (appendLock) {
             // task 24: the open primes or creates once, then appends with NO metadata work;
             // the no-create open keeps the externally-deleted file a LOUD refusal
+            long written;
             try (java.nio.channels.FileChannel channel = openAppend(file)) {
-                channel.write(java.nio.ByteBuffer.wrap(bytes));
+                final long before = channel.position();
+                final java.io.Writer channelWriter = new java.io.BufferedWriter(
+                        new java.io.OutputStreamWriter(
+                                java.nio.channels.Channels.newOutputStream(channel),
+                                java.nio.charset.StandardCharsets.UTF_8), 8192);
+                final XdStorageYamlEmitter emitter = new XdStorageYamlEmitter(channelWriter);
+                long maxSerial = 0L;
+                for (final Record record : records) {
+                    emitter.openBlock("- record");
+                    emitter.writeKey("serial");
+                    emitter.writeScalar(String.valueOf(record.serial));
+                    emitter.writeKey("op");
+                    emitter.writeScalar(record.delete ? "DELETE" : "UPSERT");
+                    emitter.writeKey("id");
+                    emitter.writeScalar(XdStorageYamlScalar.token(helper.simpleTypeToString(record.id)));
+                    if (!record.delete && record.object != null) {
+                        emitter.openBlock("object");
+                        XdStorageYamlBlockObjectsWriter.writeObjectData(
+                                record.object, emitter, services, helper, idGenerator);
+                        emitter.closeBlock();
+                    }
+                    emitter.closeBlock();
+                    maxSerial = Math.max(maxSerial, record.serial);
+                }
+                emitter.writeEofSentinel(trailer(maxSerial, transactionId));
+                channelWriter.flush();
                 if (durable) {
                     channel.force(true);   // S-2 parity: fd.sync() ≡ force(true)
                 }
+                written = channel.position() - before;
             }
             final long[] state = appendStateOf(file);
-            state[0] += bytes.length;
+            state[0] += written;
             if (state.length < 3) {
                 APPEND_STATE.put(file, new long[]{state[0], incomingMaxSerial, incomingTxHash});
             } else {

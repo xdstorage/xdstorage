@@ -1001,3 +1001,29 @@ vetos, the comparison = the pattern-mix shift, not the regression):
   reflection ~8.7% = the serialization band ~45% CONFIRMED on the real RMW
   workload. The V-A baseline = recorded; the next = the surgery per the
   13 task's protocol.
+
+## 2026-12-27 — V-A1 LANDED: the streaming journal publish (2.4.0/13)
+
+The commit-journal publish = the emitter straight into the append FileChannel
+(the in-memory StringWriter + the full-block byte copy = GONE). The crash
+mid-block = the torn block without the EOF trailer = the recovery drops it
+(the valid-prefix discipline — the same contract). The durable mode = the
+force AFTER the trailer lands (S-2 parity).
+
+The delta (the swarm N=16 x 150s, the real RMW workload, the clean box):
+
+| the metric | the baseline | V-A1 | the delta |
+|---|---|---|---|
+| the SW-TIME max | 149 ms | **80 ms** | **-46%** (the buffer-ladder tail gone) |
+| the SW-TIME p50 | 11 ms | **10 ms** | -9% |
+| the StringBuilder band | 17.9% | **15.4%** | -14% relative |
+| the BufferedWriter | 13.1% | **10.8%** | -17% relative |
+| the ops ok | 12 308 | 12 497 | +1.5% |
+| the RMW p50/p95 | 128/1031 ms | 124/1008 ms | ~the noise |
+| the double claims | 1 | 0 | the race = probabilistic (the TOCTOU untouched — the CAS = the separate feature) |
+
+THE HONEST VERDICT: the MODEST win at THIS workload's scale (the small
+blocks; the client latency = the read+queue dominated) — BUT the correct
+architecture: the memory band removed = the scalability under the bigger
+records/transactions (the MB-scale bodies = where the O-2-era ladder lived).
+The WAL tests 18/0, the estate 2362/0/0/14, the strict javadoc OK.
