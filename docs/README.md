@@ -15,6 +15,23 @@ their results live — they are not maintained.
 | [EMBEDDING](EMBEDDING.md) | the operational contract: threads, statics, codegen, lifecycle, durability, the compatibility matrix, running on a JRE |
 | [examples/quickstart](../examples/quickstart/README.md) | the asserted end-to-end lifecycle; `bash scripts/agent-lifecycle.sh` walks the whole adoption path (build → schema → write → wrappers → CLI) |
 
+## Shelf 1b — performance & the honest limits
+
+| Read | What it gives you |
+|---|---|
+| [PERFORMANCE](PERFORMANCE.md) | **the real measured numbers**: the write path (p50=12ms/max=45ms), the swarm (24 498 ops, 0 lost), the client latencies, the optimization deltas |
+| [PERF-SWARM-REPORT](PERF-SWARM-REPORT-2026-12-26.md) | the full agent-swarm reference: the workload, the findings, the honest caveats, §8 = the post-optimization reference |
+| [BENCHMARKS-HISTORY](BENCHMARKS-HISTORY.md) | the run ledger: every measured pass, every optimization delta, the lessons |
+| [LIMITATIONS](LIMITATIONS.md) | **the constraints page**: every rule = RULE + WHY + DO — safe to feed to an agent verbatim (the blobs, the vectors, the sidecar, the throughput & the concurrency) |
+
+## Shelf 1c — the contracts
+
+| Read | What it gives you |
+|---|---|
+| [SNAPSHOT-CONTRACT](SNAPSHOT-CONTRACT.md) | the SNAPSHOT semantics: the version chains, the insert invisibility, the reader guarantees (the F1/F4 era) |
+| [MCP_DOCUMENTATION](MCP_DOCUMENTATION.md) | the MCP surface: the tools, the transports (the streamable /mcp) |
+| [MCP-TWO-BASES](MCP-TWO-BASES.md) | the two-bases shape: kb + apocalipsis, the same tool names, the separation |
+
 ## Shelf 2 — by task
 
 | I want to… | read | more |
@@ -30,6 +47,7 @@ their results live — they are not maintained.
 | deploy and operate for a team | [DEPLOYMENT](DEPLOYMENT.md) | — |
 | see a worked application | [examples/task-manager](../examples/task-manager/README.md) | [task-board](../examples/task-board/README.md) · [solar-system](../examples/solar-system) |
 | know what changed and what broke | [CHANGELOG](../CHANGELOG.md) | — |
+| follow the trains (the tasks, the statuses) | [2.4.0](tasks/2.4.0/README.md) · [2.3.0](tasks/2.3.0/README.md) · [2.2.0](tasks/2.2.0/README.md) · [2.1.0](tasks/2.1.0/README.md) | the ✅/🔲 boards |
 
 The practitioner's accounts behind shelf 2 (the real applications: the task
 manager, the task board, the solar-system universe — 560 records, 13 classes,

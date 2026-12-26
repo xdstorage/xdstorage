@@ -1,7 +1,7 @@
 ---
 title: "[2.4.0][DOCS] The docs hub: every document one link away, the orphans linted"
 labels: [2.4.0-train, docs, navigation]
-status: open (2026-12-27) — born from the PERF wave: the reports/benchmarks/pages multiplied faster than the navigation grew
+status: DONE (2026-12-27) — THE HUB WAS ALREADY THERE (docs/README.md = «The documentation map», the shelves built by the earlier waves — the task's premise «scattered» = half-wrong: the navigation existed, the DELTAS were real): the 6 orphans shelved (LIMITATIONS! PERFORMANCE, PERF-SWARM-REPORT, SNAPSHOT-CONTRACT, MCP_DOCUMENTATION, MCP-TWO-BASES — the new shelves 1b «performance & the honest limits» + 1c «the contracts»), the 2.4.0 train index created (the ✅/🔲 board, 15 tasks), the trains linked from the hub; THE LINT LANDED: XdStorageDocsHubContractTest 4 tests (the hub links resolve, NO ORPHANS, the train indexes linked+existing, THE PROTECTED FIRST SCREEN: the MCP + the five-minutes quickstart + the when-NOT section asserted in the main README); the co-existing lint harmonized (the docs/README's «honest» budget = 2 lines — the LIMITATIONS row rephrased without the self-assessment); the estate 2366/0/0/14 (the +4 = the hub lints)
 ---
 
 ## The problem (the current estate, the honest count)
