@@ -1,7 +1,7 @@
 ---
 title: "[2.4.0][PERF] Serialization/cloning hot-path optimization — the three flame-verified targets, TDD discipline"
 labels: [2.4.0-train, performance, tdd]
-status: open (2026-12-26) — the targets from the JFR profile (the swarm run, see BENCHMARKS-HISTORY); the TDD protocol below is BINDING: the behavioral pins first, the perf deltas second
+status: IN PROGRESS (2026-12-26) — the Step 0 = 2/3: P-a (the clone fidelity + the shared child) and P-c (the concurrent clones, no pooled-map bleed) GREEN; P-b (the storage round-trip of the nested map/list model) RED — the title reads back null through the YAML write/load; the candidates = the inner-class shape, the string-id + StoreAsClassObjects combination, the map/list YAML in this quick model (the working models use the top-level private-field shapes). O-1 NOT started (the binding protocol: no green Step 0 = no optimization); the O-1 root CONFIRMED by the code read: XdStorageCloningContext.clear() = the retained-capacity IdentityHashMap clear per root call (the 13.7% band); the drafted fix = the map SWAP (the fresh IdentityHashMap per root call, the young-gen eats it) — applied only after P-b green
 ---
 
 ## The evidence (the JFR, the swarm N=16, the co-tenancy baseline)
