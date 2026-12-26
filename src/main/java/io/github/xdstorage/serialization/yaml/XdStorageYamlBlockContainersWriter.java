@@ -77,7 +77,7 @@ public class XdStorageYamlBlockContainersWriter {
             IOException {
         emitter.openBlock("enum");
         emitter.writeKey("class");
-        emitter.writeScalar("'" + cl.getName() + "'");
+        emitter.writeQuotedScalar(cl.getName());
         emitter.writeKey("value");
         emitter.writeScalar(XdStorageYamlScalar.token(value.toString()));
         emitter.closeBlock();
@@ -129,7 +129,7 @@ public class XdStorageYamlBlockContainersWriter {
                                                      XdStorageException {
         emitter.openBlock("collection");
         emitter.writeKey("class");
-        emitter.writeScalar("'" + cl.getName() + "'");
+        emitter.writeQuotedScalar(cl.getName());
 
         // CANYAML (docs/tasks/2.2.0/53): the canonical form wraps the cells in an
         // `items:` block — a sequence at the SAME indent as the sibling `class:` key is
@@ -166,7 +166,7 @@ public class XdStorageYamlBlockContainersWriter {
                 final Object unwrappedItem = XdStorageObjectUtils.getWrappedObjectOrSameObject(item);
                 final Class<?> c = (unwrappedItem != null ? unwrappedItem : item).getClass();
                 emitter.writeKey("type");
-                emitter.writeScalar("'" + c.getName() + "'");
+                emitter.writeQuotedScalar(c.getName());
 
                 // Нарезаем контент строго внутрь узла value:
                 if (simpleTypeHelper.isSimpleType(c, item)) {
@@ -211,7 +211,7 @@ public class XdStorageYamlBlockContainersWriter {
                                                 {
         emitter.openBlock("array");
         emitter.writeKey("class");
-        emitter.writeScalar("'" + arrayClass.getComponentType().getName() + "'");
+        emitter.writeQuotedScalar(arrayClass.getComponentType().getName());
 
         // CANYAML: the cells under the `items:` block (see writeCollectionInline)
         emitter.openBlock("items");
@@ -228,7 +228,7 @@ public class XdStorageYamlBlockContainersWriter {
             } else {
                 final Class<?> ic = item.getClass();
                 emitter.writeKey("type");
-                emitter.writeScalar("'" + ic.getName() + "'");
+                emitter.writeQuotedScalar(ic.getName());
                 if (simpleTypeHelper.isSimpleType(ic, item)) {
                     emitter.writeKey("value");
                     emitter.writeScalar(XdStorageYamlScalar.token(simpleTypeHelper
@@ -294,7 +294,7 @@ public class XdStorageYamlBlockContainersWriter {
                                       final IXdStorageIdGenerator idGenerator) throws IOException, XdStorageException {
         emitter.openBlock("map");
         emitter.writeKey("class");
-        emitter.writeScalar("'" + cl.getName() + "'");
+        emitter.writeQuotedScalar(cl.getName());
 
         // CANYAML: the cells under the `entries:` block (see writeCollectionInline)
         emitter.openBlock("entries");
@@ -347,7 +347,7 @@ public class XdStorageYamlBlockContainersWriter {
                 emitter.closeBlock();
                 emitter.closeBlock();
             } else {
-                emitter.writeScalar("'" + c.getName() + "'");
+                emitter.writeQuotedScalar(c.getName());
                 if (simpleTypeHelper.isSimpleType(c, item)) {
                     emitter.writeKey("value");
                     emitter.writeScalar(XdStorageYamlScalar.token(simpleTypeHelper
@@ -401,7 +401,7 @@ public class XdStorageYamlBlockContainersWriter {
             final XdStorageObjectIdField targetIdField = targetClInfo.getIdField();
             emitter.openBlock("reference");
             emitter.writeKey("class");
-            emitter.writeScalar("'" + entityClass.getName() + "'");
+            emitter.writeQuotedScalar(entityClass.getName());
             emitter.writeKey("objectId");
             emitter.writeScalar(XdStorageYamlScalar.token(targetIdField.get(item).toString()));
             emitter.closeBlock();

@@ -102,6 +102,21 @@ public class XdStorageYamlEmitter {
         newLine();
     }
 
+    /** PERF (task 2.4.0/13): the quoted scalar = the writers' hottest string
+     *  assembly (the implicit StringBuilder ladder per call). The three direct
+     *  appends = no builder at all.
+     *
+     * @param value the scalar value to write wrapped in the single quotes
+     * @throws IOException when the underlying writer fails
+     */
+    public void writeQuotedScalar(String value) throws IOException {
+        indent();
+        writer.append('\'');
+        writer.append(value);
+        writer.append('\'');
+        newLine();
+    }
+
     /**
      * Открывает новый структурный блок (object:, collection: и т.д.),
      * печатает его имя и увеличивает внутренний уровень отступа на 1.

@@ -1052,3 +1052,28 @@ encoding's inherent cost = the streaming-writer follow-up) + the emitter
 indent (8.45%, the relative share rose as the neighbors shrank) + the
 IdentityHashMap.clear (~10.2%, the OTHER IdentityHashMap sites = the
 cascade/XdAgentJson follow-up).
+
+## 2026-12-27 — THE PROFILE TOPS LANDED: writeQuotedScalar (2.4.0/13)
+
+The fix: the writers' quoted class-name scalars (`"'" + FQCN + "'"` — the
+implicit StringBuilder per call, 13 sites) -> the emitter's
+`writeQuotedScalar` = the THREE DIRECT APPENDS, no builder at all.
+
+The delta (the swarm N=16 x 150s, the clean box, the real RMW workload):
+
+| the metric | the baseline | **the tops** | the delta |
+|---|---|---|---|
+| ensureCapacityInternal | 13.4% | **GONE from the top** (the inflate residual 6.7%) | the band halved+ |
+| StringWriter.append (the feeder) | the top feeder | **GONE** (V-A1) | = |
+| BufferedWriter | 13.1% | **19.3%** | the work MOVED to the IO layer (the honest shift: the builders eliminated = the appends go straight to the writer) |
+| IdentityHashMap.clear | 9.8% | 9.2% | ~the noise (the other sites = the follow-up) |
+| **the SW-TIME max** | 149 ms | **67 ms** | **-55% cumulative** |
+| the SW-TIME p50/p99 | 11/38 ms | 10/37 ms | ~ |
+| the ops ok | 12 308 | **12 725** | +3.4% cumulative |
+| the RMW p50 | 128.6 ms | **122.7 ms** | -4.6% cumulative |
+| the double claims | 1 | 1 (the TRIPLE this time: http-5+http-13+mcp-8) | the probabilistic TOCTOU — the CAS urgency compounds |
+
+The estate 2362/0/0/14, the tools 109/0, the strict javadoc OK. The profile's
+new top = the BufferedWriter (the IO layer) — the next lever = the byte-level
+writes/the bigger buffer; the IdentityHashMap.clear = the OTHER sites'
+follow-up.

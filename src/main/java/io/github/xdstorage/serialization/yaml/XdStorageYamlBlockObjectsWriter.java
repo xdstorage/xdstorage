@@ -79,7 +79,7 @@ public class XdStorageYamlBlockObjectsWriter {
         }
 
         emitter.writeKey("class");
-        emitter.writeScalar("'" + cl.getName() + "'");
+        emitter.writeQuotedScalar(cl.getName());
 
         // Открываем единый, строго структурированный узел для всех полей JavaBeans класса
         emitter.openBlock("fields");
@@ -106,9 +106,9 @@ public class XdStorageYamlBlockObjectsWriter {
             // Открываем элемент списка мета-модели полей
             emitter.openBlock("- field");
             emitter.writeKey("name");
-            emitter.writeScalar("'" + property.getName() + "'");
+            emitter.writeQuotedScalar(property.getName());
             emitter.writeKey("type");
-            emitter.writeScalar("'" + fieldType.getName() + "'");
+            emitter.writeQuotedScalar(fieldType.getName());
 
             // Запись контента уходит строго внутрь узла value:
             // 82 BLOB: the blob field routes the bytes into the content-addressed side
@@ -191,7 +191,7 @@ public class XdStorageYamlBlockObjectsWriter {
             final XdStorageObjectIdField targetIdField = targetClInfo.getIdField();
             emitter.openBlock("reference");
             emitter.writeKey("class");
-            emitter.writeScalar("'" + entityClass.getName() + "'");
+            emitter.writeQuotedScalar(entityClass.getName());
             Object targetId = targetIdField.get(value);
             if (targetId != null) {
                 final Class<?> idClass = XdStorageObjectUtils.getEntityClass(targetId.getClass());
@@ -238,7 +238,7 @@ public class XdStorageYamlBlockObjectsWriter {
                                                   XdStorageException {
         final Object value = field.get(reference);
         emitter.writeKey("class");
-        emitter.writeScalar("'" + XdStorageObjectUtils.getEntityClass(reference.getClass()).getName() + "'");
+        emitter.writeQuotedScalar(XdStorageObjectUtils.getEntityClass(reference.getClass()).getName());
         final Class<?> valueClass = XdStorageObjectUtils.getEntityClass(value.getClass());
         if (valueClass == Class.class) {
             // Идентификатор — java.lang.Class: как в XML-формате пишется именем класса скаляром
