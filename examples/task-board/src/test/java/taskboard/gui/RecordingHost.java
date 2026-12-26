@@ -33,6 +33,9 @@ final class RecordingHost implements Host {
     /** What {@code editTask} answers. */
     boolean editResult;
 
+    /** The tasks {@code editTask} was asked about, in order; {@code null} stands for a new task. */
+    final List<Task> edits = new ArrayList<>();
+
     @Override
     public void guarded(final String what, final Runnable action) {
         try {
@@ -61,6 +64,7 @@ final class RecordingHost implements Host {
 
     @Override
     public boolean editTask(final Task task) {
+        edits.add(task);
         return editResult;
     }
 

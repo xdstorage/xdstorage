@@ -15,11 +15,14 @@ package taskboard.gui;
 
 import taskboard.core.Board;
 import taskboard.core.BoardGrouping;
+import taskboard.model.Task;
+import taskboard.model.TaskStatus;
 
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Point;
+import java.util.function.BiConsumer;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
@@ -36,14 +39,29 @@ import javax.swing.JComponent;
  * <p>
  * A click selects a task — its links are drawn over the cards. A double-click opens the editor.
  * A card can be dragged onto another line: while the board lines the tasks up by priority, that
- * moves the task to that priority; the service is asked only when the card is let go.
+ * moves the task to that priority; while it lines them up by status (the kanban), that moves the
+ * task to that status; the service is asked only when the card is let go.
  */
 final class BoardCanvas extends JComponent {
 
     private static final long serialVersionUID = 1L;
 
-    /** A card let go over another line: the task, and the priority of that line. */
-    record Drop(Long taskId, int priority) {
+    /**
+     * A card let go over another line: which task moves, and to what — a priority or a status.
+     * Which one it is follows from what the board's lines are made of.
+     */
+    sealed interface Drop {
+
+        /** The task whose card was let go. */
+        Long taskId();
+
+        /** A move to another priority line (the board's lines are made of priorities). */
+        record ToPriority(Long taskId, int priority) implements Drop {
+        }
+
+        /** A move to another status line — the kanban move (the board's lines are made of statuses). */
+        record ToStatus(Long taskId, TaskStatus status) implements Drop {
+        }
     }
 
     /** How far a pressed card must travel before it counts as dragged. */
@@ -65,6 +83,8 @@ final class BoardCanvas extends JComponent {
     };
     private Consumer<Drop> onDrop = drop -> {
     };
+    private BiConsumer<Task, Point> onPopup = (task, point) -> {
+    };
 
     BoardCanvas() {
         setOpaque(true);
@@ -76,10 +96,14 @@ final class BoardCanvas extends JComponent {
                 press = event.getPoint();
                 drag = null;
                 select(pressed == null ? null : pressed.id());
+                popup(event);
             }
 
             @Override
             public void mouseReleased(final MouseEvent event) {
+                if (popup(event)) {
+                    return;
+                }
                 final Drop drop = drag == null || pressed == null ? null : drop(layout.lineAt(event.getY()));
                 drag = null;
                 pressed = null;
@@ -95,8 +119,18 @@ final class BoardCanvas extends JComponent {
                     onEdit.run();
                 }
             }
+
+            @Override
+            public void mouseExited(final MouseEvent event) {
+                setToolTipText(null);
+            }
         });
         addMouseMotionListener(new MouseMotionAdapter() {
+            @Override
+            public void mouseMoved(final MouseEvent event) {
+                setToolTipText(tooltipAt(event.getX(), event.getY()));
+            }
+
             @Override
             public void mouseDragged(final MouseEvent event) {
                 if (pressed == null) {
@@ -128,6 +162,53 @@ final class BoardCanvas extends JComponent {
     /** What happens when a card is let go over another line. */
     void onDrop(final Consumer<Drop> action) {
         onDrop = action;
+    }
+
+    /** What happens when a card is popup-triggered: the task under the cursor, and the point. */
+    void onPopup(final BiConsumer<Task, Point> action) {
+        onPopup = action;
+    }
+
+    /**
+     * The tooltip a card at the point carries — its id, title, status, priority, due and project;
+     * {@code null} on the empty page.
+     */
+    String tooltipAt(final int x, final int y) {
+        final BoardLayout.Card card = layout.cardAt(x, y);
+        if (card == null) {
+            return null;
+        }
+        final Task task = card.task();
+        final StringBuilder tip = new StringBuilder("#").append(task.getId()).append(' ')
+                .append(task.getTitle());
+        if (task.getStatus() != null) {
+            tip.append(" — ").append(task.getStatus().name());
+        }
+        tip.append(", P").append(task.getPriority());
+        if (task.getDueDate() != null) {
+            tip.append(", ").append(BoardPainter.dueText(task.getDueDate(), layout.board().today()));
+        }
+        if (task.getParent() != null) {
+            tip.append(", project ").append(task.getParent().getName());
+        }
+        return tip.toString();
+    }
+
+    /**
+     * The platform's popup trigger — on which button press or release differs by platform. A
+     * trigger over a card selects it and hands the task and the point to {@link #onPopup};
+     * whether it was one is answered, so the release knows whether a drop follows.
+     */
+    private boolean popup(final MouseEvent event) {
+        if (!event.isPopupTrigger()) {
+            return false;
+        }
+        final BoardLayout.Card card = layout.cardAt(event.getX(), event.getY());
+        if (card != null) {
+            select(card.id());
+            onPopup.accept(card.task(), event.getPoint());
+        }
+        return true;
     }
 
     /** Shows a board: laid out afresh; a selected task that left the board is no longer selected. */
@@ -184,16 +265,32 @@ final class BoardCanvas extends JComponent {
         return getParent() != null && getParent().getWidth() > 0 ? getParent().getWidth() : DEFAULT_WIDTH;
     }
 
-    /** The move a card's release asks for: onto another line, and only where a line is a priority. */
+    /**
+     * The move a card's release asks for: onto another line, and only where a line is a priority
+     * (the move is to that priority) or a status (the kanban move is to that status). Where a
+     * line is neither — projects — a drop is no move.
+     */
     private Drop drop(final BoardLayout.Line over) {
-        final boolean priorities = layout.board().by() == BoardGrouping.PRIORITY;
-        if (over == null || !priorities || over.index() == layout.card(pressed.id()).lineIndex()) {
+        if (over == null || over.index() == layout.card(pressed.id()).lineIndex()) {
             return null;
         }
-        final int priority = over.index() + 1;
-        if (priority < taskboard.model.Task.MIN_PRIORITY || priority > taskboard.model.Task.MAX_PRIORITY) {
-            return null;
+        switch (layout.board().by()) {
+            case PRIORITY -> {
+                final int priority = over.index() + 1;
+                if (priority < Task.MIN_PRIORITY || priority > Task.MAX_PRIORITY) {
+                    return null;
+                }
+                return new Drop.ToPriority(pressed.id(), priority);
+            }
+            case STATUS -> {
+                final TaskStatus[] statuses = TaskStatus.values();
+                return over.index() < statuses.length
+                        ? new Drop.ToStatus(pressed.id(), statuses[over.index()])
+                        : null;
+            }
+            default -> {
+                return null;
+            }
         }
-        return new Drop(pressed.id(), priority);
     }
 }
