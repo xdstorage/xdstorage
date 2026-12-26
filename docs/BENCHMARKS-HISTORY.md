@@ -883,3 +883,27 @@ documented 127.3 ± 24.6 — same band, no write-path regression.
    compiled wrapper; the first *load* pays it (+231 ms in the quickstart). A wall-clock A/B
    cannot tell the two apart: time the phases (§ Cold start, task 08).
 
+## 2026-12-26 — the agent-swarm through the real sidecar (2.4.0/04, the first reference)
+
+The box = the dev machine WITH the co-tenant (the Qwen session live) — the
+numbers = the honest co-tenancy baseline, not the clean lab. The swarm = the
+mixed transport (the HTTP routes + the streamable-http MCP tools/call), the
+N=16 agents × 300s, the four patterns (the 60% RMW cells / the 20% journals /
+the 15% queue claims / the 5% FTS probes), the disposable base perf-swarm.
+
+- the ops: 14 845 ok, 0 FCW conflicts, 0 double claims, SURVIVED
+- the lat (the mixed transport): the RMW p50=231ms p95=1 849ms max=3 550ms;
+  the journal create p50=131ms p95=958ms; the FTS probe p50=105ms p95=216ms;
+  the queue skip p50=103ms
+- THE FINDING 1: the sidecar SERIALIZES every write (the single-writer seat)
+  — the engine FCW never fires through it; the app-level lost updates (the
+  read-modify-write without the CAS) = the possible silent loss class → the
+  rev-audit = the instrument TODO
+- THE FINDING 2: the RMW p95 = 1.8s at N=16 = the single-writer queue
+  saturation signal — the scale-out shape = the per-base fan-out (the bases
+  shard), not the per-base concurrency
+- THE FINDING 3: the MCP transport = the STREAMABLE HTTP (/mcp + the
+  mcp-session-id); the legacy /sse = gone from the current mcp-proxy (the old
+  uvx cache = the SSE era) — the swarm client = streamable
+- the script: scripts/sidecar-swarm.py (the stdlib-only, the hand-rolled
+  streamable MCP client)
