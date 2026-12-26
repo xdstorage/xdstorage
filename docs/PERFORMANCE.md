@@ -25,6 +25,26 @@
 | the queue claim-skip | 3 621 | 61 ms | 545 ms |
 | the full-text search | 1 057 | 58 ms | 137 ms |
 
+## THE BATCH — one call = N operations
+
+| the form | the throughput | the note |
+|---|---:|---|
+| the per-record writes | ~82 ops/s | the round-trip per record |
+| **the batch (10 creates per call)** | **~160 ops/s** | **×1.95 measured**; the journal p95 −87% |
+
+**The shape:**
+
+```
+POST /write
+{"op": "save", "class": "io.github.xdstorage.model.DocumentEntry",
+ "records": [{"slug": "...", "description": "..."}, ...]}
+```
+
+- one engine transaction for the whole array (all-or-nothing);
+- `op=save` only in the batch form (the single-record shape = any op);
+- the per-record identity guard (the slug-or-title) rides the SAME messages
+  as the single path (SIDEBATCH 45).
+
 ## THE OPTIMIZATION DELTA (the wave of 2026-12-26/27)
 
 | the write-timing max | the value | |
