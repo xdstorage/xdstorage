@@ -70,9 +70,6 @@ class TaskManagerSoakTest {
     }
 
     @Test
-    @org.junit.jupiter.api.Disabled("the FK-journal artifact detector (the ENGINE bug, not the app): "
-            + "the ghost pair Task#2201 -> Project#1101 survives in the journal after the records "
-            + "dissolve — the task fix-fk-pair-journal-artifact + the session doc #302; enable after the engine fix")
     void randomCommandsOverAFolderReopenedAfterEach() {
         final long[] seeds = {20261206L, 1L, 2L, 3L, 4L, 5L, 6L, 7L, 8L, 9L, 10L, 11L, 12L, 13L, 14L, 15L};
         for (final long seed : seeds) {

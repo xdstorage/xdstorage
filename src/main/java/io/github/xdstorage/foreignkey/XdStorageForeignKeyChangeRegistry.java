@@ -160,6 +160,21 @@ public class XdStorageForeignKeyChangeRegistry {
                         registry.getParentClassInfo().getClazz().getSimpleName(),
                         parentObjectId, registry.getChildClassInfo().getClazz().getSimpleName());
             } else {
+                // W1-era (task 2.4.0/12): the STALE-PAIR SELF-HEAL at the commit
+                // gate — the E7 doctrine's commit-time twin. The parent alive does
+                // NOT mean the pair alive: the FK resource index = the truth. The
+                // parent gone past this child (the move-on edit updated its
+                // reference) → the pair dissolved: unregister + drop it, don't
+                // veto. The live soak proof: Task#2201 moved to another project,
+                // the armed pair vetoed Project#1101's delete (the false positive).
+                final java.util.Collection<Object> currentParents =
+                        ((XdStorageForeignKeyResource) registry)
+                                .readByChildObjectId(childObjectId, (XdStorageTransaction) transaction);
+                if (currentParents == null || !currentParents.contains(parentObjectId)) {
+                    pairs.remove(parentObjectId + "\u001F" + childObjectId);
+                    decrementDeleteWaitingIdentifier(transaction);
+                    continue;
+                }
                 throw new io.github.xdstorage.exceptions.XdStorageRuntimeException(
                         "the child " + registry.getChildClassInfo().getClazz().getSimpleName()
                                 + "#" + childObjectId + " is still referenced by "
