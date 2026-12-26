@@ -411,3 +411,19 @@ armed shape vetoes, the post-update shape passes silently):
   whether the accessor returns a copy (childrenOf) — the mutation correlation on a
   copy-of list proves nothing. The accessor contract (copy vs live) decides which
   mutations are even possible downstream.
+
+## THE PERF-PIN & SOAK ERA (2026-12-27)
+
+- **The perf changes get the behavioral pins FIRST** (the task 12 protocol):
+  the clone fidelity (the nested + the cycles = one cloned child), the
+  concurrent clones (the 4 threads, no pooled-map identity bleed), the YAML
+  round-trip (the nested list/map) — green BEFORE, green AFTER. The pins
+  caught the engine's JavaBeans truth: the accessor-driven models, the public
+  fields = invisible, List.of = dead (release=8), the inner-class models broke
+  the round trip (the top-level private-field classes = the working shape).
+- **The soak = the flake detector**: the random-commands soak caught the FK
+  ghost-pair (the deterministic id repro!) — @Disabled with the FULL refs
+  (the task + the doc #) while the engine fix pends; re-enabled = the
+  regression guard. The @Disabled = the doc, never the sweep under the rug.
+- **The README count-rot**: the hardcoded test counts rot (185 vs 259 caught
+  by the 21-contract lint) — the count-free phrasing = the fix.

@@ -136,3 +136,18 @@ task files; flag everything the user must decide (push, secrets, manual steps).
 - Map every external proposal/review ask to (planned / new / rejected-with-reasons)
   before scheduling — the mapping record is a deliverable, not overhead.
 - Pull-forward decisions get their MASTER-PLAN item (what moved, why, what stays).
+
+## THE RED-CI DIAGNOSIS PROTOCOL (2026-12-26, the run #630/#632 cases)
+
+- No gh CLI, no tokens: the free sources = the runs/jobs/steps API + the
+  check-run annotations (often empty) + **the scheduled re-run = the flake
+  oracle** (the same SHA ~30 min later).
+- The run NAMED as the workflow file path ('.github/workflows/ci.yml') = the
+  YAML PARSE failure (zero jobs started) — the unquoted colon-space in a
+  step name = the classic. Validate with yaml.safe_load before pushing.
+- The exact-command local repro: the gate = `mvn clean verify` (JaCoCo via
+  verify, NOT plain test), jdk21 = `mvn clean test -Pquick-gate`. The
+  two-suite simultaneous failure + the green scheduled rerun = the transient
+  signature (the runner-side), not the code.
+- The precise test names = the owner's logs-zip (the Downloads flow) or a
+  read-only token (the logs/artifacts/rerun API = auth-gated).
