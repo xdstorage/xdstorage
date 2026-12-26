@@ -24,6 +24,7 @@ import taskboard.core.BoardLine;
 import taskboard.core.TaskFilter;
 import taskboard.core.TaskInput;
 import taskboard.core.TaskManager;
+import taskboard.core.TaskSort;
 import taskboard.model.Task;
 import taskboard.model.TaskLinkKind;
 
@@ -373,5 +374,251 @@ class BoardPanelTest {
         assertNotNull(screens.board());
         screens.changed();
         assertTrue(host.failures.isEmpty(), host.failures.toString());
+    }
+
+    @Test
+    @DisplayName("hotkeys: N asks for a new task, E edits the selected, D is done, Del deletes after the question")
+    void hotkeys() {
+        final long a = task("A", 3);
+        panel.refresh();
+        final BoardCanvas canvas = panel.canvas();
+        canvas.select(a);
+
+        press(panel, java.awt.event.KeyEvent.VK_N);
+        assertEquals(1, host.edits.size());
+        assertNull(host.edits.get(0), "N asks for a new task");
+
+        press(panel, java.awt.event.KeyEvent.VK_E);
+        assertEquals(2, host.edits.size());
+        assertEquals(a, host.edits.get(1).getId(), "E edits the selected task");
+        assertEquals(0, host.changes, "a refused edit changes nothing");
+
+        press(panel, java.awt.event.KeyEvent.VK_D);
+        assertEquals(taskboard.model.TaskStatus.DONE, manager.task(a).getStatus(), "D marks the selected task done");
+        assertEquals(1, host.changes);
+
+        host.answer = 1; // the delete question answers "Delete"
+        press(panel, java.awt.event.KeyEvent.VK_DELETE);
+        assertEquals(2, host.changes, "the deletion announces one change");
+        assertTrue(manager.tasks(TaskFilter.ALL, TaskSort.ID, false).isEmpty(), "the task is gone");
+        assertTrue(host.failures.isEmpty(), host.failures.toString());
+
+        // no selection: D and Del do nothing
+        canvas.select(null);
+        press(panel, java.awt.event.KeyEvent.VK_D);
+        press(panel, java.awt.event.KeyEvent.VK_DELETE);
+        assertEquals(2, host.changes);
+    }
+
+    /**
+     * A key press, as the keyboard sends it. Headless AWT routes no synthetic key event to a
+     * listener — dispatchEvent carries the mouse only, and the event queue delivers nothing —
+     * so the test drives the handler the listener calls; the wiring itself is one addKeyListener.
+     */
+    private static void press(final BoardPanel panel, final int keyCode) {
+        press(panel, keyCode, 0);
+    }
+
+    private static void press(final BoardPanel panel, final int keyCode, final int modifiers) {
+        panel.key(keyCode, modifiers);
+    }
+
+    @Test
+    @DisplayName("painting: every card carries its priority as a tick in the priority's own colour")
+    void priorityTick() {
+        final long hot = task("hot", 1);
+        final long cool = task("cool", 5);
+        panel.refresh();
+        final BoardCanvas canvas = panel.canvas();
+        canvas.setSize(1500, 700);
+        final BufferedImage image = new BufferedImage(1500, 700, BufferedImage.TYPE_INT_RGB);
+        canvas.paint(image.getGraphics());
+
+        final BoardLayout layout = canvas.geometry();
+        final BoardLayout.Card hotCard = layout.card(hot);
+        final BoardLayout.Card coolCard = layout.card(cool);
+        // the tick stands at the detail row's left, where the blocked band would not reach
+        assertEquals(rgb(BoardPainter.priorityColor("P1")),
+                image.getRGB(hotCard.x() + 14, hotCard.y() + 67) & 0xFFFFFF, "P1 burns red");
+        assertEquals(rgb(BoardPainter.priorityColor("P5")),
+                image.getRGB(coolCard.x() + 14, coolCard.y() + 67) & 0xFFFFFF, "P5 stands cool");
+    }
+
+    @Test
+    @DisplayName("tooltip: a card answers its text under the cursor — id, title, status, priority, due; the empty page answers nothing")
+    void tooltip() {
+        final long a = manager.createTask(new TaskInput().setTitle("Ship the board").setPriority(2)
+                .setDueDate(LocalDate.of(2030, 1, 9))).getId();
+        panel.refresh();
+        final BoardCanvas canvas = panel.canvas();
+        canvas.setSize(1500, 700);
+
+        final BoardLayout.Card card = canvas.geometry().card(a);
+        final String tip = canvas.tooltipAt(card.centerX(), card.centerY());
+        assertNotNull(tip, "a card carries a tooltip");
+        assertTrue(tip.contains("Ship the board"), tip);
+        assertTrue(tip.contains("OPEN"), tip);
+        assertTrue(tip.contains("P2"), tip);
+        assertTrue(tip.contains("due"), tip);
+        assertNull(canvas.tooltipAt(4, 4), "the empty page has no tooltip");
+        assertTrue(host.failures.isEmpty(), host.failures.toString());
+    }
+
+    @Test
+    @DisplayName("export: the board writes itself as a PNG — the same picture the window paints")
+    void exportImage() throws Exception {
+        task("A", 3);
+        panel.refresh();
+        final Path target = temp.resolve("board.png");
+        panel.exportBoardImage(target);
+        assertTrue(java.nio.file.Files.exists(target), "the file stands");
+        final byte[] head = java.nio.file.Files.readAllBytes(target);
+        assertTrue(head.length > 8 && (head[0] & 0xFF) == 0x89 && head[1] == 'P' && head[2] == 'N'
+                && head[3] == 'G', "and it is a PNG");
+        assertTrue(host.failures.isEmpty(), host.failures.toString());
+    }
+
+    @Test
+    @DisplayName("settings: the board remembers the grouping it was last set to, and warns over the WIP limit")
+    void settingsAndWipLimit() {
+        final Path home = temp.resolve("settings-home");
+        final BoardPanel first = new BoardPanel(manager, host, home);
+        first.group(taskboard.core.BoardGrouping.STATUS);
+
+        // two tasks in progress, the limit at one — over it
+        manager.createTask(new TaskInput().setTitle("wip1").setStatus(taskboard.model.TaskStatus.WIP));
+        manager.createTask(new TaskInput().setTitle("wip2").setStatus(taskboard.model.TaskStatus.WIP));
+        first.setWipLimit(1);
+        first.refresh();
+        assertTrue(first.wipWarning().contains("over the WIP limit"), first.wipWarning());
+
+        // the limit at three — quiet again
+        first.setWipLimit(3);
+        first.refresh();
+        assertEquals("", first.wipWarning(), "at or under the limit the board is quiet");
+
+        // a new board over the same home picks the grouping and the limit up
+        final BoardPanel second = new BoardPanel(manager, host, home);
+        assertEquals(taskboard.core.BoardGrouping.STATUS, second.grouping(),
+                "the grouping survived the settings file");
+        second.refresh();
+        assertEquals("", second.wipWarning(), "the limit of three survives too — still quiet");
+        assertTrue(host.failures.isEmpty(), host.failures.toString());
+    }
+
+    @Test
+    @DisplayName("undo: Done and a kanban move are undone one step at a time — the status goes back, and a second undo is quiet")
+    void undo() {
+        final long a = task("A", 3);
+        panel.refresh();
+        final BoardCanvas canvas = panel.canvas();
+
+        // Done marks the task done…
+        canvas.select(a);
+        press(panel, java.awt.event.KeyEvent.VK_D);
+        assertEquals(taskboard.model.TaskStatus.DONE, manager.task(a).getStatus());
+
+        // …and the undo brings the status back
+        panel.undo();
+        assertEquals(taskboard.model.TaskStatus.OPEN, manager.task(a).getStatus(),
+                "the undo brings the status back");
+
+        // nothing to undo anymore: a second undo is a quiet no-op
+        final int changes = host.changes;
+        panel.undo();
+        assertEquals(taskboard.model.TaskStatus.OPEN, manager.task(a).getStatus());
+        assertEquals(changes, host.changes, "the empty undo announces nothing");
+
+        // a kanban move is undone the same way, and Ctrl+Z is the undo
+        panel.group(BoardGrouping.STATUS);
+        panel.refresh();
+        canvas.setSize(1500, 900);
+        move(canvas, a, 2);
+        assertEquals(taskboard.model.TaskStatus.WIP, manager.task(a).getStatus(), "the drag moved it to WIP");
+        press(panel, java.awt.event.KeyEvent.VK_Z, InputEvent.CTRL_DOWN_MASK);
+        assertEquals(taskboard.model.TaskStatus.OPEN, manager.task(a).getStatus(), "Ctrl+Z undoes the drag");
+        assertTrue(host.failures.isEmpty(), host.failures.toString());
+    }
+
+    @Test
+    @DisplayName("context menu: the menu of a task carries its actions, and they act on THAT task, not the selection")
+    void contextMenu() {
+        final long a = task("A", 3);
+        final long b = task("B", 3);
+        panel.refresh();
+        final BoardCanvas canvas = panel.canvas();
+        canvas.select(b);
+
+        final javax.swing.JPopupMenu menu = panel.menuFor(manager.task(a));
+        assertEquals(java.util.List.of("Edit…", "Done", "Delete", "Link…", "Unlink…"), itemTexts(menu));
+
+        item(menu, "Edit…").doClick();
+        assertEquals(1, host.edits.size());
+        assertEquals(a, host.edits.get(0).getId(), "the menu edits the task it was made for");
+
+        item(menu, "Done").doClick();
+        assertEquals(taskboard.model.TaskStatus.DONE, manager.task(a).getStatus(), "Done acts on the menu's task");
+        assertEquals(taskboard.model.TaskStatus.OPEN, manager.task(b).getStatus(), "the selection is left alone");
+
+        host.answer = 1;
+        item(menu, "Delete").doClick();
+        assertEquals(1, manager.tasks(TaskFilter.ALL, TaskSort.ID, false).size(), "only the menu's task went");
+        assertEquals(b, manager.tasks(TaskFilter.ALL, TaskSort.ID, false).get(0).getId());
+        assertTrue(host.failures.isEmpty(), host.failures.toString());
+    }
+
+    private static List<String> itemTexts(final javax.swing.JPopupMenu menu) {
+        final List<String> texts = new ArrayList<>();
+        for (final java.awt.Component part : menu.getComponents()) {
+            if (part instanceof javax.swing.JMenuItem) {
+                texts.add(((javax.swing.JMenuItem) part).getText());
+            }
+        }
+        return texts;
+    }
+
+    private static javax.swing.JMenuItem item(final javax.swing.JPopupMenu menu, final String text) {
+        for (final java.awt.Component part : menu.getComponents()) {
+            if (part instanceof javax.swing.JMenuItem && text.equals(((javax.swing.JMenuItem) part).getText())) {
+                return (javax.swing.JMenuItem) part;
+            }
+        }
+        throw new AssertionError("the menu holds no '" + text + "' — it holds " + itemTexts(menu));
+    }
+
+    @Test
+    @DisplayName("kanban: a card let go over another status line moves its task to that status — only there and then")
+    void dragOntoStatusLine() {
+        final long a = manager.createTask(new TaskInput().setTitle("A").setPriority(3)
+                .setStatus(taskboard.model.TaskStatus.OPEN)).getId();
+        panel.group(taskboard.core.BoardGrouping.STATUS);
+        panel.refresh();
+        assertEquals(taskboard.core.BoardGrouping.STATUS, panel.board().by());
+
+        final BoardCanvas canvas = panel.canvas();
+        canvas.setSize(1500, 900);
+
+        // the lines are DRAFT, OPEN, WIP, DONE — a drop on the WIP line is a move to WIP
+        move(canvas, a, 2);
+        assertEquals(taskboard.model.TaskStatus.WIP, manager.task(a).getStatus(),
+                "dropped on In progress: the task is WIP now");
+        assertEquals(1, host.changes);
+        assertTrue(host.failures.isEmpty(), host.failures.toString());
+
+        // let go over the line the card stands on: no move, no announcement
+        panel.refresh();
+        move(canvas, a, 2);
+        assertEquals(taskboard.model.TaskStatus.WIP, manager.task(a).getStatus());
+        assertEquals(1, host.changes, "nothing changed, nothing is announced");
+
+        // let go over the Done line: the task is done
+        panel.refresh();
+        move(canvas, a, 3);
+        assertEquals(taskboard.model.TaskStatus.DONE, manager.task(a).getStatus());
+        assertEquals(2, host.changes);
+        assertTrue(host.failures.isEmpty(), host.failures.toString());
+
+        // and the priority is left alone — a status move is not a priority move
+        assertEquals(3, manager.task(a).getPriority());
     }
 }

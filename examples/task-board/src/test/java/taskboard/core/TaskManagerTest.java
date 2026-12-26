@@ -188,6 +188,28 @@ class TaskManagerTest {
     }
 
     @Test
+    @DisplayName("a project a task moved into and then out of can be deleted — the move-made pair does not outlive the detach")
+    void deleteProjectAfterATaskMovedOut() {
+        final Project p = tm.createProject("p", null);
+        // the task is created without a project — as a bulk creation leaves it
+        final Task task = tm.createTasks(List.of(input("movable"))).get(0);
+        reopen();
+
+        // the task moves into p, then out of it — each its own transaction, as the CLI runs them
+        tm.updateTask(task.getId(), new TaskInput().setProject("p"));
+        reopen();
+        tm.updateTask(task.getId(), new TaskInput().setProject(null));
+        reopen();
+
+        // p holds nothing now; deleting it must not be refused by the pair the move made
+        tm.deleteProject(p.getId(), false);
+
+        reopen();
+        assertTrue(tm.projects().isEmpty());
+        assertNull(tm.task(task.getId()).getParent(), "the task stays where the detach left it");
+    }
+
+    @Test
     @DisplayName("tasks created together share one new tag — in a project too, where nothing is saved until the end")
     void bulkCreateSharesANewTag() {
         tm.createProject("p", null);

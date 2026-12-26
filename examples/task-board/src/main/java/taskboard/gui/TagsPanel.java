@@ -4,11 +4,20 @@ import taskboard.core.AppException;
 import taskboard.core.TaskManager;
 import taskboard.model.Tag;
 
+import javax.swing.BorderFactory;
+import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTable;
+import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
 import java.awt.FlowLayout;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.util.List;
 import java.util.Map;
 
@@ -32,10 +41,15 @@ final class TagsPanel extends JPanel {
             tag -> tag.getColor() == null ? "—" : tag.getColor(),
             tag -> String.valueOf(usage.getOrDefault(tag.getId(), 0L)));
 
+    /** The neutral grey a colourless tag stands in. */
+    private static final Color NEUTRAL = new Color(0x98A2B3);
+
     TagsPanel(final TaskManager manager, final Host host) {
         this.manager = manager;
         this.host = host;
         table.onDoubleClick(this::edit);
+        // the name cell carries the tag's colour as a chip beside the name
+        table.getColumnModel().getColumn(1).setCellRenderer(new TagNameRenderer());
 
         final JButton create = new JButton("New");
         create.addActionListener(event -> create());
@@ -118,6 +132,90 @@ final class TagsPanel extends JPanel {
     }
     List<Tag> rows() {
         return table.rows();
+    }
+
+    /** The renderer component of a row's name cell — what the tests ask what colour a tag stands in. */
+    Component nameCell(final int modelRow) {
+        final Object value = table.getModel().getValueAt(modelRow, 1);
+        return table.getCellRenderer(modelRow, 1)
+                .getTableCellRendererComponent(table, value, false, false, modelRow, 1);
+    }
+
+    /** The chip of a tag: its own colour, or the neutral grey when it has none or it is broken. */
+    private static ColorChipIcon chip(final Tag tag) {
+        return new ColorChipIcon(tag == null ? NEUTRAL : parse(tag.getColor()));
+    }
+
+    /** {@code #RRGGBB} as a colour; anything else stands neutral — a broken chip never throws. */
+    private static Color parse(final String hex) {
+        if (hex == null) {
+            return NEUTRAL;
+        }
+        try {
+            return Color.decode(hex);
+        } catch (final NumberFormatException e) {
+            return NEUTRAL;
+        }
+    }
+
+    /** The name cell: the tag's colour as a chip beside the name — a colourless tag stands neutral. */
+    private final class TagNameRenderer extends DefaultTableCellRenderer {
+
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        public Component getTableCellRendererComponent(final JTable table, final Object value,
+                                                       final boolean isSelected, final boolean hasFocus,
+                                                       final int row, final int column) {
+            super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            setBorder(BorderFactory.createEmptyBorder(0, 6, 0, 6));
+            setIconTextGap(6);
+            setIcon(chip(tagAt(row)));
+            return this;
+        }
+
+        /** The tag of a row, by the table's own conversion. */
+        private Tag tagAt(final int row) {
+            final int index = table.convertRowIndexToModel(row);
+            final List<Tag> rows = table.rows();
+            return index >= 0 && index < rows.size() ? rows.get(index) : null;
+        }
+    }
+
+    /** A square of a tag's colour — the icon of the name cell. */
+    static final class ColorChipIcon implements Icon {
+
+        private static final int SIZE = 12;
+
+        private final Color color;
+
+        ColorChipIcon(final Color color) {
+            this.color = color;
+        }
+
+        /** The colour the chip stands in. */
+        Color color() {
+            return color;
+        }
+
+        @Override
+        public int getIconWidth() {
+            return SIZE;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return SIZE;
+        }
+
+        @Override
+        public void paintIcon(final Component c, final Graphics g, final int x, final int y) {
+            final Graphics2D graphics = (Graphics2D) g.create();
+            graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            graphics.setColor(color);
+            graphics.fillRoundRect(x + 1, y + 1, SIZE - 2, SIZE - 2, 5, 5);
+            graphics.dispose();
+        }
     }
 
     /** Selects a row, the way a click would. */

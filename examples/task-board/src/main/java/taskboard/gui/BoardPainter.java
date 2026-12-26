@@ -241,7 +241,11 @@ final class BoardPainter {
             copy.drawString(marks, right - plainMetrics.stringWidth(marks), y + 49);
         }
 
-        // the row of the priority, the project and the tags
+        // the row of the priority, the project and the tags — the priority first as a tick
+        // in its own colour, the same colour the P-lines stand in
+        final int tickX = textX;
+        copy.setColor(priorityColor("P" + task.getPriority()));
+        copy.fillRect(tickX, y + 63, 5, 9);
         copy.setFont(small);
         copy.setColor(MUTED);
         String detail = "P" + task.getPriority();
@@ -258,7 +262,8 @@ final class BoardPainter {
         final String waiting = blocked ? "blocked" : "";
         final FontMetrics smallMetrics = copy.getFontMetrics();
         final int detailRight = waiting.isEmpty() ? right : right - smallMetrics.stringWidth(waiting) - 8;
-        copy.drawString(clip(detail, smallMetrics, detailRight - textX), textX, y + 73);
+        final int textLeft = tickX + 11;
+        copy.drawString(clip(detail, smallMetrics, detailRight - textLeft), textLeft, y + 73);
         if (blocked) {
             copy.setFont(small);
             copy.setColor(BLOCKS);
