@@ -1,7 +1,7 @@
 ---
 title: "[2.4.0][ENGINE] The intermittent F4-class race — the snapshot prune/resolver race under the concurrent replace streams"
 labels: [2.4.0-train, P1, engine, reliability, flake]
-status: open (2026-12-27) — the two detectors @Disabled (the FK churn + the bank transfer), the repro = probabilistic (the CI runners catch, the dev box = green)
+status: FIXED (2026-12-27) — **THE ROOT = THE PRUNE MUTATED THE SHARED DELEGATE'S LIVE COLLECTION**: the prune (the F4 fix's read-side mechanism) walked the DELEGATE's live list and removed the snapshot-invisible elements IN PLACE — the shared canonical instance's collection amputated: the concurrent readers with the NEWER snapshots saw the pruned-away children (the F4-class «listed child missing»), and the later save persisted the amputated listing (the app-level data loss!). THE FIX = THE WRAPPER-SCOPED PRUNE: the prune walks the WRAPPER's own materialized copy (the per-reader view) — the delegate untouched; the filtered copy lives and dies with THIS reader. THE VERIFICATION: the FK churn x4 runs = 0 failures (the CI rate was 1-2/5006), the bank transfer green, the full estate 2362/0/0/14, the tools 109/0, the strict javadoc OK. THE DETECTORS = RE-ENABLED (the regression guards). The CI-catch credit: the runner-timing variance surfaced the race the dev box never showed — the CI = the honest friend.
 ---
 
 ## The evidence (the CI catches across the runs)

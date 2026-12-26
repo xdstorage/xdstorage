@@ -101,9 +101,6 @@ public class XdStorageBankTransferStressTest {
         return sum;
     }
 
-    @org.junit.jupiter.api.Disabled("the intermittent F4-class race (the CI catch: account acc-11 "
-            + "missing under the concurrent transfers — the same root family as the FK churn "
-            + "detector) — the task 2.4.0/15; enable after")
     @ParameterizedTest(name = "{0} {1} journal={2}")
     @MethodSource("scenarios")
     @DisplayName("Transfers keep every snapshot sum and the replayed balances exact")

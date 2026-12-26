@@ -1308,11 +1308,18 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
         final XdStorageClassInfo clInfo = io.github.xdstorage.utils.XdStorageObjectUtils.getClassInfo(
                 io.github.xdstorage.utils.XdStorageObjectUtils.getEntityClass(delegate.getClass()));
         for (final XdStorageAutoSaveFieldInfo info : clInfo.getAutoSaveFields()) {
-            // ЖИВОЙ список поля (не защитная копия childrenOf): вычистка обязана
-            // менять коллекцию делегата, иначе prune работает впустую
+            // THE PRUNE TARGET = THE WRAPPER'S OWN MATERIALIZED COPY (task
+            // 2.4.0/15, the CI-catch fix): mutating the DELEGATE's live list = the
+            // shared canonical instance — the concurrent readers with the newer
+            // snapshots saw the pruned-away children (the F4-class «listed child
+            // missing», the deterministic-under-load shape), and the later save
+            // persisted the amputated listing. The wrapper = the per-read
+            // materialized view: the filtered copy lives and dies with THIS
+            // reader; the delegate stays untouched for the other snapshots.
             final XdStorageObjectField liveField = clInfo.getFields().get(info.getFieldName());
-            final Object collection = liveField != null ? liveField.get(delegate)
-                    : info.childrenOf(delegate);
+            final Object collection = liveField != null && liveField.get(wrapper) != null
+                    ? liveField.get(wrapper)
+                    : info.childrenOf(wrapper);
             if (!(collection instanceof java.util.Collection)) {
                 continue;
             }
