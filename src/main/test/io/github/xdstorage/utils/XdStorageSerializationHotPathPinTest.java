@@ -2,10 +2,7 @@ package io.github.xdstorage.utils;
 
 import io.github.xdstorage.IXdFileStorage;
 import io.github.xdstorage.XdStorageConfig;
-import io.github.xdstorage.XdStoragePolicy;
 import io.github.xdstorage.XdStorageProvider;
-import io.github.xdstorage.annotations.XdStorageObjectId;
-import io.github.xdstorage.annotations.XdStorageObjectPolicy;
 import io.github.xdstorage.transaction.IXdStorageTransaction;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,7 +11,6 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 
@@ -47,27 +43,6 @@ public class XdStorageSerializationHotPathPinTest {
         public void setName(final String v) { this.name = v; }
         public Child getChild() { return child; }
         public void setChild(final Child v) { this.child = v; }
-    }
-
-    /** The nested record for the storage round-trip. */
-    @XdStorageObjectPolicy(policy = XdStoragePolicy.StoreAsClassObjects)
-    public static class NestedRec {
-        @XdStorageObjectId
-        private String id;
-        private String title;
-        private List<String> labels = new ArrayList<>();
-        private Map<String, String> meta = new HashMap<>();
-
-        public NestedRec() {}
-
-        public String getId() { return id; }
-        public void setId(final String v) { this.id = v; }
-        public String getTitle() { return title; }
-        public void setTitle(final String v) { this.title = v; }
-        public List<String> getLabels() { return labels; }
-        public void setLabels(final List<String> v) { this.labels = v; }
-        public Map<String, String> getMeta() { return meta; }
-        public void setMeta(final Map<String, String> v) { this.meta = v; }
     }
 
     @Test
@@ -155,25 +130,28 @@ public class XdStorageSerializationHotPathPinTest {
                 "pins12-" + System.nanoTime(), temp.resolve("p12").toString(),
                 XdStorageConfig.builder().build());
         try {
-            final NestedRec rec = new NestedRec();
-            rec.id = "pin-b-1";
-            rec.title = "the nested title";
-            rec.labels = new ArrayList<>(java.util.Arrays.asList("alpha", "beta"));
-            rec.meta = new HashMap<>();
-            rec.meta.put("k1", "v1");
-            rec.meta.put("k2", "v2");
+            final XdStorageNestedRec rec = new XdStorageNestedRec();
+            rec.setId("pin-b-1");
+            rec.setTitle("the nested title");
+            rec.setLabels(new ArrayList<>(java.util.Arrays.asList("alpha", "beta")));
+            final Map<String, String> meta = new HashMap<>();
+            meta.put("k1", "v1");
+            meta.put("k2", "v2");
+            rec.setMeta(meta);
             final IXdStorageTransaction tx = storage.beginTransaction();
             storage.save(rec);
             storage.commitTransaction(tx);
 
             final IXdStorageTransaction readTx = storage.beginTransaction();
-            final NestedRec back = (NestedRec) storage.load(NestedRec.class, "pin-b-1");
+            final XdStorageNestedRec back = (XdStorageNestedRec) storage.load(XdStorageNestedRec.class, "pin-b-1");
             assertNotNull(back, "the record reads back");
-            assertEquals("the nested title", back.title);
-            assertEquals(java.util.Arrays.asList("alpha", "beta"), back.labels, "the list survives the YAML round trip");
-            assertEquals("v1", back.meta.get("k1"), "the map survives the YAML round trip");
-            assertEquals("v2", back.meta.get("k2"), "the map survives the YAML round trip");
+            assertEquals("the nested title", back.getTitle());
+            assertEquals(java.util.Arrays.asList("alpha", "beta"), back.getLabels(),
+                    "the list survives the YAML round trip");
+            assertEquals("v1", back.getMeta().get("k1"), "the map survives the YAML round trip");
+            assertEquals("v2", back.getMeta().get("k2"), "the map survives the YAML round trip");
             storage.rollbackTransaction(readTx);
+            
         } finally {
             storage.shutdown();
         }

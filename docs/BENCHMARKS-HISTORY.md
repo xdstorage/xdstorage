@@ -938,3 +938,18 @@ The verdict: ~85% of the swarm CPU = the YAML write path + the cloning. The
 optimization task = docs/tasks/2.4.0/12-perf-serialization.md (the TDD
 discipline: the behavioral pins first, then the perf deltas on the same
 JFR/JMH instruments).
+
+## 2026-12-26 — O-1 LANDED: the cloning-context map swap (2.4.0/12)
+
+The fix: XdStorageCloningContext.clear() = the retained-capacity
+IdentityHashMap.clear() per root call -> the FRESH map per root call (the
+young-gen reclaim). The TDD chain: the Step-0 pins (the clone fidelity, the
+concurrent clones, the YAML round-trip) green BEFORE and AFTER; the estate
+2362/0/0/14; the strict javadoc OK.
+
+The JFR delta (the swarm N=16, the same stand): IdentityHashMap.clear()
+13.7% -> 9.39% = the -4.3pp (-31% relative) — PARTIAL: the remaining 9.39% =
+the OTHER IdentityHashMap sites (the AutoSaveCascadeEngine's per-cascade set,
+XAgentJson) — the follow-up target, not the context. The co-tenancy caveat
+stands (the Qwen session = live for both runs — the shape comparison valid,
+the absolute = the clean re-run after it ends).

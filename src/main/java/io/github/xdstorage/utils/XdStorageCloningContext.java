@@ -81,8 +81,13 @@ public final class XdStorageCloningContext {
         return cloningContext.get().isEmpty();
     }
 
-    /** Empties the calling thread's map, releasing the whole visited-graph bookkeeping. */
+    /** Resets the calling thread's visited map. PERF (task 2.4.0/12 O-1): the
+     *  retained-capacity {@code clear()} = O(capacity) per root call — the 13.7%
+     *  JFR band on the swarm profile. The map SWAP = the O(1) short-lived
+     *  allocation the young generation reclaims for free; the old map (with its
+     *  capacity) becomes garbage. The clone-fidelity pins
+     *  (XdStorageSerializationHotPathPinTest) guard the semantics. */
     public static void clear() {
-        cloningContext.get().clear();
+        cloningContext.set(new IdentityHashMap<>());
     }
 }
