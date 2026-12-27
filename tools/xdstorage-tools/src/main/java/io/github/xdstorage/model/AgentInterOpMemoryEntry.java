@@ -57,7 +57,16 @@ public class AgentInterOpMemoryEntry {
         return author;
     }
 
+
     public void setAuthor(String author) {
         this.author = author;
+    }
+
+    public void setSlug(String slug) {
+        this.slug = slug;
+    }
+
+    public String getSlug() {
+        return slug;
     }
 }
