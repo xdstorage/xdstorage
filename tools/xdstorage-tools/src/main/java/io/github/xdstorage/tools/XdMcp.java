@@ -316,6 +316,17 @@ public final class XdMcp {
                         + " round-trips killed for the bulk seeding/the journal patterns;"
                         + " all-or-nothing, the per-record identity guard rides the same messages",
                         new String[] {"class", "records"}));
+                tools.add(tool("interop_log_write", "THE INTEROP LOG (the gated): the append-only"
+                        + " coordination log between agents — {author, slug (the unique identity),"
+                        + " message}; the message = FTS-searchable via agent_work_memory"
+                        + " (storage_fulltext_search); the reads = storage_query class=AgentInterOpLogEntry",
+                        new String[] {"author", "slug", "message"},
+                        new String[] {"author", "slug", "message"}));
+                tools.add(tool("interop_memory_write", "THE INTEROP MEMORY (the gated): the shared"
+                        + " working memory between agents — {author, slug (the unique identity),"
+                        + " nodes}; the nodes = the FTS-searchable state via agent_work_memory",
+                        new String[] {"author", "slug", "nodes"},
+                        new String[] {"author", "slug", "nodes"}));
                 tools.add(tool("memory_write", "THE DOC WRITE (the gated, the KB model): creates the"
                         + " document in the common project — {slug (the unique identity), description?,"
                         + " body?, labels?(csv), author?}; the body = paragraphs[0], the search embeds"
@@ -583,6 +594,34 @@ public final class XdMcp {
                             (java.util.List<Map<String, Object>>) recs;
                     answer = XdAgentAccess.writeBatch(storage, folder,
                             "io.github.xdstorage.model.DocumentEntry", recList);
+                    break;
+                }
+                case "interop_log_write": {
+                    // AGENTS INTER OP: the append-only coordination log (the
+                    // XdKbOps domain path, the own tx, the FTS agent_work_memory).
+                    if (!writeUnlocked) {
+                        final Map<String, Object> logLocked = new HashMap<>();
+                        logLocked.put("content", java.util.Collections.singletonList(java.util.Collections
+                                .singletonMap("text", "interop_log_write is locked — the server must"
+                                        + " be spawned with --write")));
+                        logLocked.put("isError", Boolean.TRUE);
+                        return logLocked;
+                    }
+                    answer = XdKbOps.interopLogWrite(storage, folder, arguments);
+                    break;
+                }
+                case "interop_memory_write": {
+                    // AGENTS INTER OP: the shared working memory (the graph nodes,
+                    // the state, the claims — the FTS agent_work_memory).
+                    if (!writeUnlocked) {
+                        final Map<String, Object> memLocked = new HashMap<>();
+                        memLocked.put("content", java.util.Collections.singletonList(java.util.Collections
+                                .singletonMap("text", "interop_memory_write is locked — the server must"
+                                        + " be spawned with --write")));
+                        memLocked.put("isError", Boolean.TRUE);
+                        return memLocked;
+                    }
+                    answer = XdKbOps.interopMemoryWrite(storage, folder, arguments);
                     break;
                 }
                 case "memory_write":
