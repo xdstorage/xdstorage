@@ -311,6 +311,11 @@ public final class XdMcp {
                 tools.add(tool("storage_write", "the GATED write (the server spawned with --write):"
                         + " op = save|update|delete; the scalar fields only, through the engine",
                         new String[] {"op", "class", "id", "fields"}));
+                tools.add(tool("memory_write_batch", "THE BATCH DOC WRITE (the gated, one engine"
+                        + " transaction): the records array = N documents in one call — the"
+                        + " round-trips killed for the bulk seeding/the journal patterns;"
+                        + " all-or-nothing, the per-record identity guard rides the same messages",
+                        new String[] {"class", "records"}));
                 tools.add(tool("memory_write", "THE DOC WRITE (the gated, the KB model): creates the"
                         + " document in the common project — {slug (the unique identity), description?,"
                         + " body?, labels?(csv), author?}; the body = paragraphs[0], the search embeds"
@@ -555,6 +560,27 @@ public final class XdMcp {
                                     : String.valueOf(arguments.get("append_body")),
                             arguments.get("add_labels"));
                     break;
+                case "memory_write_batch": {
+                    // PERF (task 2.4.0/13): THE BATCH TOOL = the SIDEBATCH 45 form
+                    // relayed to /write (one call = N documents = one engine tx).
+                    if (!writeUnlocked) {
+                        final Map<String, Object> batchLocked = new HashMap<>();
+                        batchLocked.put("content", java.util.Collections.singletonList(java.util.Collections
+                                .singletonMap("text", "memory_write_batch is locked — the server must"
+                                        + " be spawned with --write")));
+                        batchLocked.put("isError", Boolean.TRUE);
+                        return batchLocked;
+                    }
+                    final Map<String, Object> batchBody = new java.util.LinkedHashMap<>();
+                    batchBody.put("op", "save");
+                    batchBody.put("class", "io.github.xdstorage.model.DocumentEntry");
+                    batchBody.put("records", arguments.get("records") == null
+                            ? new java.util.ArrayList<>() : arguments.get("records"));
+                    answer = XdAgentStore.toJson(XdAgentAccess.write(storage, folder, "save",
+                            "io.github.xdstorage.model.DocumentEntry", null,
+                            new HashMap<String, Object>(), batchBody));
+                    break;
+                }
                 case "memory_write":
                     if (!writeUnlocked) {
                         final Map<String, Object> lockedRefusal = new HashMap<>();
