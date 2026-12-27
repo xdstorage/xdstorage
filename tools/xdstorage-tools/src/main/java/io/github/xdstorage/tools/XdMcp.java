@@ -562,7 +562,7 @@ public final class XdMcp {
                     break;
                 case "memory_write_batch": {
                     // PERF (task 2.4.0/13): THE BATCH TOOL = the SIDEBATCH 45 form
-                    // relayed to /write (one call = N documents = one engine tx).
+                    // (one call = N documents = one engine tx, all-or-nothing).
                     if (!writeUnlocked) {
                         final Map<String, Object> batchLocked = new HashMap<>();
                         batchLocked.put("content", java.util.Collections.singletonList(java.util.Collections
@@ -571,14 +571,18 @@ public final class XdMcp {
                         batchLocked.put("isError", Boolean.TRUE);
                         return batchLocked;
                     }
-                    final Map<String, Object> batchBody = new java.util.LinkedHashMap<>();
-                    batchBody.put("op", "save");
-                    batchBody.put("class", "io.github.xdstorage.model.DocumentEntry");
-                    batchBody.put("records", arguments.get("records") == null
-                            ? new java.util.ArrayList<>() : arguments.get("records"));
-                    answer = XdAgentStore.toJson(XdAgentAccess.write(storage, folder, "save",
-                            "io.github.xdstorage.model.DocumentEntry", null,
-                            new HashMap<String, Object>(), batchBody));
+                    final Object recs = arguments.get("records");
+                    if (!(recs instanceof java.util.List) || ((java.util.List<?>) recs).isEmpty()) {
+                        final Map<String, Object> emptyRef = new java.util.LinkedHashMap<>();
+                        emptyRef.put("ok", Boolean.FALSE);
+                        emptyRef.put("error", "memory_write_batch needs the non-empty records array");
+                        return emptyRef;
+                    }
+                    @SuppressWarnings("unchecked")
+                    final java.util.List<Map<String, Object>> recList =
+                            (java.util.List<Map<String, Object>>) recs;
+                    answer = XdAgentAccess.writeBatch(storage, folder,
+                            "io.github.xdstorage.model.DocumentEntry", recList);
                     break;
                 }
                 case "memory_write":
