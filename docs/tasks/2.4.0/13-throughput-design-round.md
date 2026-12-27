@@ -1,7 +1,14 @@
 ---
 title: "[2.4.0][PERF] Throughput design round — the write-path variants (the streaming, the finer locking, the batching) tried and measured"
 labels: [2.4.0-train, performance, design-round]
-status: IN PROGRESS (2026-12-27) — V-A1 LANDED + MEASURED (the SW-TIME max -46%); O-3 LANDED separately (verifyAccess eliminated); V-B CANCELLED by the phase-0 finding (the engine is ALREADY fine-grained concurrent — no global write lock; the ceiling = the client cycle + the serialization CPU ~45%); O-1/O-2 = the honest reverts; V-C = deferred (the lifecycle ownership); THE REAL LEVERS: (1) the BATCH API surfaced to the agents (the sidecar's writeBatch exists — SIDEBATCH 45; the swarm batch form = the x1.95 measured), (2) the streaming serialization (the ~45% band), (3) the CAS/rev (the double-claim field proofs); the V-B decisions 1-6 = the design round value (the investigation redirected before the code); the phases: the batch-API surface → the streaming → the CAS → the re-measure
+status: IN PROGRESS (2026-12-27) — V-A1 LANDED + MEASURED (the SW-TIME max -46%); O-3 LANDED separately (verifyAccess eliminated); V-B CANCELLED by the phase-0 finding (the engine is ALREADY fine-grained concurrent — no global write lock; the ceiling = the client cycle + the serialization CPU ~45%); O-1/O-2 = the honest reverts; V-C = deferred (the lifecycle ownership); THE REAL LEVERS: (1) the BATCH API surfaced to the agents (the sidecar's writeBatch exists — SIDEBATCH 45; the swarm batch form = the x1.95 measured), (2) the streaming serialization (the ~45% band), (3) the CAS/rev (the double-claim field proofs); the V-B decisions 1-6 = the design round value (the investigation redirected before the code); **THE BATCH-VIA-MCP (2026-12-27, the attempt recorded):** the memory_write_batch
+tool = added to the XdMcp (the dispatch + the locked refusals), but the compile =
+BLOCKED by the javac overload-resolution (the List<Map<String,Object>> vs the
+String at the writeBatch call site, the line 587 — the string surgery =
+exhausted, the IDE session = needed to untangle the types). The batch = proven
+via the HTTP route (the swarm x1.95); the MCP surface = the remaining TODO for
+the agent-facing batch writes.
+the phases: the batch-API surface → the streaming → the CAS → the re-measure
 ---
 
 ## THE PROBLEM (the measured)
