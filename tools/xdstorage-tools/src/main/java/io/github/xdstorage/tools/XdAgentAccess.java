@@ -374,8 +374,16 @@ public final class XdAgentAccess {
         final Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("class", className);
         answer.put("k", k);
+        // THE READ TX (the REST-contract audit, 2026-12-28): the thread-bound
+        // engine form refuses outside a transaction ("method must be executed
+        // in transaction") — the /vector route answered that error for EVERY
+        // call, the surface was dead on arrival. Open the read tx, call the
+        // transactional form, close it honestly; the engine's named
+        // XdStorageException (the missing vector index and friends) rides the
+        // answer as the honest refusal, the rest propagates.
+        final IXdStorageTransaction tx = storage.beginTransaction();
         try {
-            final java.util.List<?> hits = storage.findNearest(cl, query, k);
+            final java.util.List<?> hits = storage.findNearest(cl, query, k, tx);
             final List<Object> cards = new ArrayList<>();
             for (final Object hitObject : hits) {
                 final io.github.xdstorage.XdStorageVectorHit hit = (io.github.xdstorage.XdStorageVectorHit) hitObject;
@@ -386,8 +394,18 @@ public final class XdAgentAccess {
             }
             answer.put("count", cards.size());
             answer.put("hits", cards);
-        } catch (final io.github.xdstorage.exceptions.XdStorageException named) {
-            answer.put("error", named.getMessage());
+            storage.commitTransaction(tx);
+        } catch (final Exception vectorFailure) {
+            try {
+                storage.rollbackTransaction(tx);
+            } catch (final RuntimeException alreadyRolledBack) {
+                // the commit path already closed it
+            }
+            if (vectorFailure instanceof io.github.xdstorage.exceptions.XdStorageException) {
+                answer.put("error", vectorFailure.getMessage());
+            } else {
+                throw vectorFailure;
+            }
         }
         return answer;
     }
