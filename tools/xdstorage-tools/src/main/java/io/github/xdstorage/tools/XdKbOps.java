@@ -1,6 +1,8 @@
 package io.github.xdstorage.tools;
 
 import io.github.xdstorage.IXdFileStorage;
+import io.github.xdstorage.model.AgentInterOpLogEntry;
+import io.github.xdstorage.model.AgentInterOpMemoryEntry;
 import io.github.xdstorage.model.DocumentEntry;
 import io.github.xdstorage.model.DocumentParagraphEntry;
 import io.github.xdstorage.model.ProjectEntry;
@@ -901,5 +903,78 @@ public final class XdKbOps {
             storage.rollbackTransaction(tx);
             throw failure;
         }
+    }
+
+    /** THE INTEROP LOG WRITE: {author, slug, message} -> AgentInterOpLogEntry.
+     *  The append-only coordination log between agents. The slug = the unique
+     *  identity (the veto on duplicates). The message = the FTS-searchable body
+     *  via the agent_work_memory index. */
+    public static Map<String, Object> interopLogWrite(final IXdFileStorage storage, final String folder,
+                                                      final Map<String, Object> args) throws Exception {
+        final String slug = String.valueOf(args.get("slug"));
+        if (slug == null || slug.isBlank() || "null".equals(slug)) {
+            throw new IllegalArgumentException("interop log write needs the slug (the unique identity)");
+        }
+        final AgentInterOpLogEntry entry = new AgentInterOpLogEntry();
+        entry.setSlug(slug.trim());
+        entry.setCreated(java.time.LocalDateTime.now());
+        final Object author = args.get("author");
+        if (author != null && !"null".equals(String.valueOf(author))) {
+            entry.setAuthor(String.valueOf(author));
+        }
+        final Object message = args.get("message");
+        if (message != null && !"null".equals(String.valueOf(message))) {
+            entry.setMessage(String.valueOf(message));
+        }
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        try {
+            storage.save(entry, tx);
+            storage.commitTransaction(tx);
+        } catch (final Exception saveFailure) {
+            try { storage.rollbackTransaction(tx); } catch (final Exception ignored) {}
+            throw saveFailure;
+        }
+        final Map<String, Object> answer = new java.util.LinkedHashMap<>();
+        answer.put("ok", Boolean.TRUE);
+        answer.put("op", "interop-log");
+        answer.put("slug", slug.trim());
+        answer.put("author", author == null ? null : String.valueOf(author));
+        return answer;
+    }
+
+    /** THE INTEROP MEMORY WRITE: {author, slug, nodes} -> AgentInterOpMemoryEntry.
+     *  The shared working memory between agents — the graph nodes, the current
+     *  state, the claims. The FTS-searchable via the agent_work_memory index. */
+    public static Map<String, Object> interopMemoryWrite(final IXdFileStorage storage, final String folder,
+                                                         final Map<String, Object> args) throws Exception {
+        final String slug = String.valueOf(args.get("slug"));
+        if (slug == null || slug.isBlank() || "null".equals(slug)) {
+            throw new IllegalArgumentException("interop memory write needs the slug (the unique identity)");
+        }
+        final AgentInterOpMemoryEntry entry = new AgentInterOpMemoryEntry();
+        entry.setSlug(slug.trim());
+        entry.setCreated(java.time.LocalDateTime.now());
+        final Object nodes = args.get("nodes");
+        if (nodes != null && !"null".equals(String.valueOf(nodes))) {
+            entry.setNodes(String.valueOf(nodes));
+        }
+        final Object author = args.get("author");
+        if (author != null && !"null".equals(String.valueOf(author))) {
+            entry.setAuthor(String.valueOf(author));
+        }
+        final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+        try {
+            storage.save(entry, tx);
+            storage.commitTransaction(tx);
+        } catch (final Exception saveFailure) {
+            try { storage.rollbackTransaction(tx); } catch (final Exception ignored) {}
+            throw saveFailure;
+        }
+        final Map<String, Object> answer = new java.util.LinkedHashMap<>();
+        answer.put("ok", Boolean.TRUE);
+        answer.put("op", "interop-memory");
+        answer.put("slug", slug.trim());
+        answer.put("author", author == null ? null : String.valueOf(author));
+        return answer;
     }
 }
