@@ -158,13 +158,18 @@ conflicts). The read p50 = 1.4 ms — the reads are free; the writes queue.
 Do: ≤8–10 writers/base = comfortable; the heavier swarms = the per-base
 fan-out (the app-level sharding). The variants = docs/tasks/2.4.0/13.
 
-**R6.2 — THE CLAIM/UPDATE TOCTOU: the read-check-then-write through the
-sidecar can lose the check (caught live).**
-Two agents read «unclaimed», both wrote «claimed» — the last writer wins
-(the serial seat = no engine-level conflict at the app check granularity).
-Do: the app owns the CAS today (the version/rev in the payload + the
-conditional update); the rev/etag conditional writes = the engine feature
-request (the swarm caught the double/triple claim twice — the field proof).
+**R6.2 — THE CLAIM/UPDATE TOCTOU = RESOLVED by the CAS-guard (landed 2026-12-27).**
+The read-check-then-write race that let two agents both claim «unclaimed»
+is closed: the write op carries the optional `guard: {field: expectedValue}`
+— the check-and-apply = ONE transaction; the collection fields match by
+CONTAINS (the claim-tag pattern), the scalars by equals; the second claim
+with the stale guard = the honest refusal naming the current value (never
+the silent double claim). The proofs = the in-JVM pin
+(XdAgentAccessCasGuardPinTest, both the scalar and the list shapes) + the
+live sidecar /write cycle (A claims ok, B = the refusal). The honest
+remainder: the generic rev/etag conditional update = still the engine
+feature request (the guard = the field-value CAS, not the version clock).
+Do: claim-shaped flows = use the guard; nothing else needed today.
 
 **R6.3 — The FTS index = the eventual-consistency surface.**
 The replaced/deleted terms leave the index until the fold; the answers are
