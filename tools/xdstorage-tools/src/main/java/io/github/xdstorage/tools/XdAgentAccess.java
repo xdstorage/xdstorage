@@ -755,7 +755,12 @@ public final class XdAgentAccess {
                         }
                         final String currentStr = String.valueOf(current);
                         final String expectedStr = String.valueOf(g.getValue());
-                        if (!currentStr.equals(expectedStr)) {
+                        // THE LIST-AWARE SEMANTICS (the claim pattern): the
+                        // collection field matches when it CONTAINS the expected
+                        // value (the labels = the claim tags); the scalar = equals
+                        final boolean listMatch = current instanceof java.util.List
+                                && ((java.util.List<?>) current).contains(expectedStr);
+                        if (!listMatch && !currentStr.equals(expectedStr)) {
                             final Map<String, Object> refusal = new java.util.LinkedHashMap<>();
                             refusal.put("ok", Boolean.FALSE);
                             refusal.put("op", "update");
