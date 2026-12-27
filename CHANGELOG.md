@@ -1,6 +1,11 @@
 ## [Unreleased] — 2.4.0 train (in development)
 
 ### Fixed
+- **The REST `/vector` endpoint was dead on arrival**: the engine's thread-bound
+  `findNearest` requires an active transaction and the sidecar route never opened
+  one — every call answered "method must be executed in transaction". Fixed: the
+  read transaction wraps the call; a class without a vector index = the honest
+  zero (`count:0, hits:[]`). Pinned in `XdSidecarRestContractTest`.
 - **MVCC F1**: a SNAPSHOT reader could see a mixed record state (x=990 y=1000 z=1000)
   that no committed transaction ever produced. Fixed: the per-record version chain on
   the commit-serial grid + the storage-level snapshot-version registry — a snapshot
@@ -16,6 +21,12 @@
   are invisible to it (docs/SNAPSHOT-CONTRACT.md).
 
 ### Added
+- **The MCP agent-interop surface**: `interop_log_write` (the append-only
+  coordination log between agents) and `interop_memory_write` (the shared working
+  memory) — both searchable through one `agent_work_memory` full-text index; the
+  reads = the existing `storage_query`/`storage_fulltext_search`, no new read tools.
+- **`memory_write_batch` MCP tool**: the batch doc write = N records in ONE engine
+  transaction, all-or-nothing (a flat record refuses the whole batch loudly).
 - **The task-board example** (`examples/task-board/`): the kanban board over
   XdStorage — the tasks by priority, the links as arrows, the tags, the
   undo (the Swing undo framework), the WIP limits. 259 tests; the headless-
