@@ -26,4 +26,5 @@ dependency-reduced-pom.xml
 # the local data of the task-manager example (its CLI stores in ~/.task-manager/storage by default)
 /examples/task-manager/data/
 run_mcp_shared_memory.sh
-deploy/current/ - runtime artifacts (the versioned deployment layout, task 17 A3)
+# the versioned deployment (the runtime artifacts, task 17 A3)
+deploy/
