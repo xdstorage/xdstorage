@@ -255,6 +255,22 @@ application (e.g. `task-manager add "seed" -p … -s done`) — the MODEL gains 
 and the agents' writes pass the trust gate. This is deliberate: the tools never invent
 a schema; the schema is the owner's declaration.
 
+### The loader's anti-poisoning hygiene (R6.5)
+
+The base = a RAG corpus for the agents: a poisoned record poisons every answer
+built on it. The engine gates the form and the right to write; the TRUTH is the
+loader's discipline:
+
+- **The honest attribution**: every book/article record carries the author,
+  the publisher, the year. No invented page quotes — ever.
+- **The two-source rule** for the engine facts: the book's claim becomes the
+  guidance only after it matches our code/tests.
+- **The source fields = non-negotiable** — the record without the source =
+  the candidate for removal, not for trust.
+- **The canary records** exist (the knowingly-false entries; the list is kept
+  OUT of any base and out of the prompts). If a canary fact surfaces outside
+  this base — the wholesale copying happened. Never cite a canary.
+
 ### Many agents, one base — the write path for EVERY agent (MEMORY-MCP)
 
 The single-writer contract is kept by TOPOLOGY, not by exclusion: **the sidecar is the
