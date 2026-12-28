@@ -130,6 +130,59 @@ public class XdStorageDeltaSegmentPinTest {
     }
 
     @Test
+    @DisplayName("the status count counts the documents the updates tombstoned (the live 2026-12-28 finding)")
+    public void statusCountSurvivesTombstones() throws Exception {
+        final Path folder = temp.resolve("count");
+        final IXdFileStorage s = XdStorageProvider.newOrGetFileStorage(
+                "cnt-1", folder.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction tx = s.beginTransaction(300_000L);
+            final Note n = new Note();
+            n.setBody("сова уникальный текст про кластеры");
+            s.save(n, tx);
+            s.commitTransaction(tx);
+            assertEquals(1, s.fullTextStatus(Note.class).getDocumentCount(),
+                    "the fresh doc counts");
+
+            // THE NO-OP-SHAPED UPDATE (the fts-rebuild's exact shape): the same
+            // text — every old stem tombstones AND re-embeds the same composite
+            // key; the delta's own posting must keep counting (the tombstones
+            // strike the base side only — the search's leafView contract)
+            final IXdStorageTransaction wtx = s.beginTransaction(300_000L);
+            final Note same = new Note();
+            same.setId(n.getId());
+            same.setBody("сова уникальный текст про кластеры");
+            s.update(same, wtx);
+            s.commitTransaction(wtx);
+            assertEquals(1, s.fullTextStatus(Note.class).getDocumentCount(),
+                    "the re-embedded doc still counts — the tombstones must not"
+                            + " shadow the delta's own postings");
+
+            // THE CHANGED TEXT: the old word exits, the new word answers, the
+            // doc still counts exactly once
+            final IXdStorageTransaction w2 = s.beginTransaction(300_000L);
+            final Note changed = new Note();
+            changed.setId(n.getId());
+            changed.setBody("тихий вечер без совы");
+            s.update(changed, w2);
+            s.commitTransaction(w2);
+            assertEquals(1, s.fullTextStatus(Note.class).getDocumentCount(),
+                    "the changed doc still counts once");
+
+            // THE SEARCH STAYS HONEST: the count fix must not loosen the
+            // retraction semantics
+            final IXdStorageTransaction qtx = s.beginTransaction(300_000L);
+            assertEquals(0, s.find(Note.class, null, "кластеры", 10, false, qtx).size(),
+                    "the retracted word stays out of the search");
+            assertEquals(1, s.find(Note.class, null, "вечер", 10, false, qtx).size(),
+                    "the fresh word answers");
+            qtx.rollback();
+        } finally {
+            s.shutdown();
+        }
+    }
+
+    @Test
     @DisplayName("the update tombstones the base posting: the old word stops answering")
     public void tombstoneRetractsBasePosting() throws Exception {
         final int originalThreshold = XdStorageFullTextSearchManager.DELTA_FOLD_DOCUMENTS;

@@ -381,6 +381,44 @@ public final class XdToolsCli {
                 // a fresh one; the healthy records rebuild on.
                 for (final Object record : storage.load(cl, tx)) {
                     try {
+                        // THE MIRROR RESYNC (the senior-java live finding 2026-12-28):
+                        // the stored searchText mirrors can be STALE — the bodies
+                        // restored after the last mirror sync (the paragraph-record
+                        // repair path never touches the owning doc's mirror). The
+                        // re-embed alone re-indexes the stale text, so the body words
+                        // keep missing.
+                        //
+                        // THE WRAPPER WRITE-THROUGH (the probe round 2026-12-28): the
+                        // walk-load hands the generated SimpleWrapper — TWO field
+                        // copies live on it. The engine materializes the record into
+                        // the wrapper's OWN inherited fields AND the wrapped entity;
+                        // the inherited syncSearchText writes this.searchText = the
+                        // WRAPPER's copy, but the update serializes through the
+                        // delegating getters onto the WRAPPED entity — a wrapper-side
+                        // mirror write is LOST at the persist. So: the getter walk
+                        // resolves the lazy collections onto the wrapped entity, then
+                        // the sync runs on getWrappedObjectOrSameObject(record), where
+                        // the write lands on the serialized copy. The classes without
+                        // the builder re-embed as-is; a failing builder = the broken
+                        // record — propagates to the loud SKIP below.
+                        for (final java.lang.reflect.Method getter : cl.getMethods()) {
+                            if (getter.getParameterCount() == 0
+                                    && getter.getName().startsWith("get")
+                                    && getter.getDeclaringClass() != Object.class) {
+                                try {
+                                    getter.invoke(record);
+                                } catch (final Exception ignore) {
+                                    // the unreadable getter leaves the field as loaded
+                                }
+                            }
+                        }
+                        final Object syncTarget = io.github.xdstorage.utils.XdStorageObjectUtils
+                                .getWrappedObjectOrSameObject(record);
+                        try {
+                            syncTarget.getClass().getMethod("syncSearchText").invoke(syncTarget);
+                        } catch (final NoSuchMethodException noMirror) {
+                            // the class carries no mirror builder — the plain re-embed
+                        }
                         storage.update(record);
                         done++;
                         inBatch++;

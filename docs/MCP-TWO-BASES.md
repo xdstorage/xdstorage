@@ -10,6 +10,7 @@
 |---|---|---|---|
 | **kb** (главная база знаний) | :18096 | :9900 | **:9901/mcp** |
 | **apocalipsis** (эзотерика) | :18098 | :9902 | **:9903/mcp** |
+| **senior-java** (инженерная база) | :18100 | :9912 | **:9913/mcp** |
 
 ## Подъём цепочек (после ребута машины)
 
@@ -28,6 +29,8 @@ bash scripts/mcp_bridge_supervisor.sh $HOME/xdstorage-bases/apocalipsis 9902 \
   http://127.0.0.1:18098/write &                                                           # apo → :9902
 
 # 3. CORS-мосты (env-параметры: MCP_UPSTREAM, MCP_CORS_PORT)
+MCP_UPSTREAM=http://127.0.0.1:9912 MCP_CORS_PORT=9913 \
+  python3 -u scripts/mcp_cors_bridge.py &                                                  # senior-java → :9913
 python3 -u scripts/mcp_cors_bridge.py &                                                    # kb → :9901
 MCP_UPSTREAM=http://127.0.0.1:9902 MCP_CORS_PORT=9903 \
   python3 -u scripts/mcp_cors_bridge.py &                                                  # apo → :9903

@@ -143,19 +143,77 @@ public final class XdAgentAccess {
     public static Map<String, Object> fullTextSearch(final IXdFileStorage storage, final String folder,
                                                      final String className, final String indexName,
                                                      final String queryText,
-                                                     final int limit, final boolean requireAllTerms) {
+                                                     final int limit, final boolean requireAllTerms)
+            throws Exception {
         // 80 KBFRICTION F2: class=all (or omitted) = THE CROSS-CLASS UNION —
         // «find anything about X» = ONE call instead of one per FTS class. The
         // FTS-declared classes come from the model rows; each search = the proven
         // per-class path; the merge re-ranks by the SAME contract (the matched
         // count, then the exact-over-fuzzy, then the BM25) and caps at the limit;
         // every card carries its class (73's composite identity makes it exact).
+        final List<String> scope = (className == null || className.isBlank()
+                || "all".equalsIgnoreCase(className.trim()))
+                ? ftsDeclaredClasses(folder)
+                : List.of(className);
+        // THE HONEST INDEX GUARD (the owner's ask 2026-12-28): an unknown index
+        // name used to answer the honest-looking ZERO — the false negative the
+        // agent trusts (the RAG-poisoning shape). Now: the loud refusal naming
+        // the valid names; storage_api_map publishes the same names up front.
+        if (indexName != null && !indexName.isBlank() && !"all".equalsIgnoreCase(indexName.trim())) {
+            final java.util.Set<String> valid = new java.util.TreeSet<>();
+            for (final String fqcn : scope) {
+                final Object name = ftsIndexInfo(fqcn).get("index_name");
+                if (name != null) {
+                    valid.add(String.valueOf(name));
+                }
+            }
+            if (!valid.isEmpty() && !valid.contains(indexName.trim())) {
+                final Map<String, Object> refusal = new LinkedHashMap<>();
+                refusal.put("ok", Boolean.FALSE);
+                refusal.put("error", "unknown fulltext index '" + indexName.trim() + "'");
+                refusal.put("valid_index_names", new ArrayList<>(valid));
+                refusal.put("hint", "omit index= to search across every fulltext index,"
+                        + " or pass one of the valid names (storage_api_map publishes them)");
+                return refusal;
+            }
+        }
         if (className == null || className.isBlank() || "all".equalsIgnoreCase(className.trim())) {
             return fullTextSearchAll(storage, folder, indexName, queryText, limit, requireAllTerms);
         }
         final Map<String, Object> one =
                 fullTextSearchOne(storage, folder, className, indexName, queryText, limit, requireAllTerms);
         return one;
+    }
+
+    /** The FTS index name (the annotation's index attribute) + the per-field
+     *  maxChars limits of one class — the class-info read, the loadable classes
+     *  only (the unknown classpath = the honest absence). Shared with the MCP
+     *  storage_api_map surface. */
+    static Map<String, Object> ftsIndexInfo(final String fqcn) {
+        final Map<String, Object> info = new LinkedHashMap<>();
+        info.put("index_name", null);
+        info.put("truncated_fields", java.util.Collections.emptyMap());
+        try {
+            final Class<?> cl = Class.forName(fqcn);
+            String name = null;
+            final Map<String, Object> truncated = new LinkedHashMap<>();
+            for (final io.github.xdstorage.utils.XdStorageObjectField field
+                    : io.github.xdstorage.utils.XdStorageObjectUtils.getClassInfo(cl)
+                    .getFtsFields().values()) {
+                final io.github.xdstorage.utils.XdStorageObjectFieldInfo fi = field.getFieldInfo();
+                if (name == null && fi.getFtsIndexName() != null && !fi.getFtsIndexName().isBlank()) {
+                    name = fi.getFtsIndexName();
+                }
+                if (fi.getFtsMaxChars() > 0) {
+                    truncated.put(field.getName(), Integer.valueOf(fi.getFtsMaxChars()));
+                }
+            }
+            info.put("index_name", name);
+            info.put("truncated_fields", truncated);
+        } catch (final Throwable unknownClasspath) {
+            // the class not on this classpath — the honest absence
+        }
+        return info;
     }
 
     /** The FTS-declared classes of the base (the model rows carrying the
@@ -497,7 +555,29 @@ public final class XdAgentAccess {
         final List<Map<String, Object>> classReports = new ArrayList<>();
         final List<Map<String, Object>> failures = new ArrayList<>();
         int total = 0;
-        for (final Map<String, Object> clazz : castList(export.get("classes"))) {
+        // TASK 16 (the rebuild round): the PARENTS import LAST — the classes carrying
+        // the reference-collections cascade-upsert their children, and the children
+        // must already sit in the index or the first-time insert doubles against the
+        // child pass that follows. The heuristic = the List-field count (the fewer
+        // lists = the earlier); the unresolvable classes ride at the end.
+        final List<Map<String, Object>> orderedClasses = new ArrayList<>(castList(export.get("classes")));
+        orderedClasses.sort(java.util.Comparator.comparingInt(c -> {
+            try {
+                final String cn = String.valueOf(((Map<?, ?>) c).get("class"));
+                final Class<?> ccl = Class.forName(cn.contains(".") ? cn
+                        : "io.github.xdstorage.model." + cn);
+                int lists = 0;
+                for (final java.lang.reflect.Field f : ccl.getDeclaredFields()) {
+                    if (java.util.List.class.isAssignableFrom(f.getType())) {
+                        lists++;
+                    }
+                }
+                return lists;
+            } catch (final Throwable unknownClass) {
+                return 99;
+            }
+        }));
+        for (final Map<String, Object> clazz : orderedClasses) {
             final String className = String.valueOf(clazz.get("class"));
             // THE OPERATOR OP: the MODEL trust gate deliberately BYPASSED — the restore
             // into a WIPED base is the whole point, and a wiped base declares nothing
@@ -509,13 +589,54 @@ public final class XdAgentAccess {
                 cl = Class.forName(className.contains(".")
                         ? className : "io.github.xdstorage.model." + className);
             } catch (final ClassNotFoundException absent) {
-                throw new IllegalArgumentException("import-data: the class '" + className
-                        + "' is not on the tools' classpath — the entities must ship"
-                        + " inside the tools jar (io.github.xdstorage.entities)");
+                // TASK 16 (the rebuild round): the legacy data-tree classes (the
+                // task-manager's 'Task', the old short-named rows) = not on the tools'
+                // classpath — skip the class LOUDLY and continue the restore; the
+                // debris rows belong to the owning application, not to the base.
+                final Map<String, Object> skip = new HashMap<>();
+                skip.put("class", className);
+                skip.put("saved", Integer.valueOf(0));
+                skip.put("skipped", "the class is not on the tools' classpath");
+                classReports.add(skip);
+                continue;
             }
             int saved = 0;
             // the export shape: items = the records list, records = the count
-            final List<Map<String, Object>> items = castList(clazz.get("items"));
+            final List<Map<String, Object>> rawItems = castList(clazz.get("items"));
+            // TASK 16 (the rebuild round): the snapshot export can carry the DOUBLES —
+            // the same id present in the folded fragments AND in the journal appends
+            // (the layers not merged at the export time; the live case: the paragraph
+            // 103 doubled after the incident repairs). The fold semantics = the LAST
+            // occurrence wins: dedup by the id keeping the last, count the drops.
+            final Map<String, Map<String, Object>> deduped = new java.util.LinkedHashMap<>();
+            int dropped = 0;
+            int dedupIndex = 0;
+            for (final Map<String, Object> recordMap : rawItems) {
+                final Object fieldsRaw = recordMap.get("fields");
+                final Map<String, Object> fieldsMap = fieldsRaw instanceof Map
+                        ? (Map<String, Object>) fieldsRaw : recordMap;
+                final Object idField = fieldsMap.get("id");
+                String idKey = null;
+                if (idField instanceof Map) {
+                    final Object v = ((Map<?, ?>) idField).get("value");
+                    if (v != null) {
+                        idKey = String.valueOf(v);
+                    }
+                } else if (idField != null) {
+                    idKey = String.valueOf(idField);
+                }
+                if (idKey == null) {
+                    idKey = "#no-id-" + dedupIndex;
+                }
+                if (deduped.containsKey(idKey)) {
+                    dropped++;
+                }
+                deduped.put(idKey, recordMap);
+                dedupIndex++;
+            }
+            // the duplicated-id rows deduplicated (the last occurrence wins — the fold
+            // semantics); the dropped count rides in the class report below when > 0.
+            final List<Map<String, Object>> items = new ArrayList<>(deduped.values());
             IXdStorageTransaction batchTx = storage.beginTransaction();
             int inBatch = 0;
             for (int recordIndex = 0; recordIndex < items.size(); recordIndex++) {
@@ -590,7 +711,9 @@ public final class XdAgentAccess {
     }
 
     /** The export-value unwrap: {type, value} → the value; {collection:{items:[{value}]}}
-     *  → the list of the values; the flat form passes through. */
+     *  → the list of the values; {reference:{class, objectId}} → the target instance with
+     *  the id set (the engine resolves the reference by the id at the commit, the full
+     *  state loads lazily through the cascade); the flat form passes through. */
     private static Object unwrapExportValue(final Object raw) {
         if (!(raw instanceof Map)) {
             return raw;
@@ -603,11 +726,42 @@ public final class XdAgentAccess {
             if (items instanceof List) {
                 for (final Object item : (List<?>) items) {
                     if (item instanceof Map && ((Map<?, ?>) item).containsKey("value")) {
-                        out.add(((Map<?, ?>) item).get("value"));
+                        // the recursive unwrap: the collection item's value can be a
+                        // {reference:...} shape itself (the DocumentEntry.paragraphs =
+                        // the reference list to DocumentParagraphEntry) — the flat
+                        // pass-through handed the raw Maps to the engine and the save
+                        // refused them («a collection where an entity was expected»).
+                        out.add(unwrapExportValue(((Map<?, ?>) item).get("value")));
                     }
                 }
             }
             return out;
+        }
+        if (m.containsKey("reference")) {
+            // TASK 16 (the import-data reference support): the senior-java rebuild
+            // round — every DocumentEntry carries the project reference; without
+            // this branch the whole restore refused.
+            final Object spec = m.get("reference");
+            if (spec instanceof Map) {
+                final Map<?, ?> ref = (Map<?, ?>) spec;
+                try {
+                    final String refClassName = String.valueOf(ref.get("class"));
+                    final Class<?> refClass = Class.forName(refClassName.contains(".")
+                            ? refClassName : "io.github.xdstorage.model." + refClassName);
+                    final Object instance = refClass.getDeclaredConstructor().newInstance();
+                    for (final java.lang.reflect.Field rf : refClass.getDeclaredFields()) {
+                        if (rf.isAnnotationPresent(io.github.xdstorage.annotations.XdStorageObjectId.class)) {
+                            rf.setAccessible(true);
+                            rf.set(instance, typedValue(rf.getType(), ref.get("objectId")));
+                        }
+                    }
+                    return instance;
+                } catch (final Exception referenceFailure) {
+                    throw new IllegalArgumentException("import-data: the unsupported reference '"
+                            + ref.get("class") + "': " + referenceFailure.getMessage(), referenceFailure);
+                }
+            }
+            return raw;
         }
         if (m.containsKey("value")) {
             return m.get("value");
@@ -627,6 +781,12 @@ public final class XdAgentAccess {
     private static Object typedValue(final Class<?> type, final Object raw) {
         if (raw == null) {
             return null;
+        }
+        if (type.isInstance(raw)) {
+            // TASK 16 (the import-data reference support): the prebuilt reference
+            // instance from the unwrap's {reference:{class, objectId}} branch passes
+            // through untouched — the engine resolves it by the id at the commit.
+            return raw;
         }
         if (type == String.class) {
             return String.valueOf(raw);

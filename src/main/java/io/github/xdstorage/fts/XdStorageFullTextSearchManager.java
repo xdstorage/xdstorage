@@ -1256,17 +1256,22 @@ public class XdStorageFullTextSearchManager {
                 }
             }
         }
-        // 74 L2: the delta's postings count too (the tombstoned base keys excluded)
+        // 74 L2: the delta's postings count too — WITHOUT the tombstone filter.
+        // The tombstones strike the BASE side only (the search's leafView merges
+        // the delta postings unfiltered — the delta is the fresher truth for the
+        // same document); the delta's own postings for a deleted record are
+        // removed physically, so the filter protected nothing. The old filter
+        // shadowed every UPDATED document: the update tombstones the old stems
+        // and re-embeds the same composite keys, so the count read 0 while the
+        // search answered (the senior-java live finding 2026-12-28: 46 records
+        // rebuilt → documents=0). The crash-window double (the doc in both the
+        // base and the delta) dedups by the composite key in the id set.
         try {
             final io.github.xdstorage.fts.index.XdStorageStringTermsDelta delta = peekDelta();
             if (delta != null) {
-                final java.util.Set<String> tombstoned = new java.util.HashSet<>();
-                for (final java.util.Set<String> keys : delta.getRetracted().values()) {
-                    tombstoned.addAll(keys);
-                }
                 for (final XdStorageStringTermsLeaf leaf : delta.getRoots().values()) {
                     for (final Map.Entry<String, String> posting : leaf.getDocuments().entrySet()) {
-                        if (fqcn.equals(posting.getValue()) && !tombstoned.contains(posting.getKey())) {
+                        if (fqcn.equals(posting.getValue())) {
                             ids.add(posting.getKey());
                         }
                     }
