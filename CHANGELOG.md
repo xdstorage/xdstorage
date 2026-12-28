@@ -1,6 +1,15 @@
 ## [Unreleased] — 2.4.0 train (in development)
 
 ### Added
+- **The operations scripts (task 17 A1+A2)**: `scripts/ecosystem.sh
+  start|stop|status|restart` — the whole senior-java chain (the writer, the
+  MCP, the CORS bridge) in one command; `scripts/sidecar_supervisor.sh` — the
+  writer under the auto-restart loop (the OS lock dies with the process, the
+  restart = the recovery folds; the kill -9 drill: the self-heal ≤ 12s, the
+  committed records intact). The stop = the supervisors-first order (they
+  respawn the legs in 2s otherwise); the start = the dedup refusal on the
+  stacked supervisor loops. The drills = in the task file
+  (docs/tasks/2.4.0/17-production-readiness.md).
 - **The full API description woven into the MCP handshake**: the `initialize`
   response's `instructions` now carries the rendered api map — the structure
   (every class with its live count, the search indexes with the unique flags,
