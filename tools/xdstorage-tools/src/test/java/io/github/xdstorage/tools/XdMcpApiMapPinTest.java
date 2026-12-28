@@ -263,7 +263,7 @@ public class XdMcpApiMapPinTest {
     }
 
     @Test
-    @DisplayName("the initialize instructions promise the playbook only when the record exists")
+    @DisplayName("the handshake carries the full API description (the rendered map in instructions)")
     public void instructionsPlaybookPromiseIsHonest() throws Exception {
         final Path db = seedBase();
         final XdMcp.Session s = new XdMcp.Session(db.toString(), true);
@@ -273,9 +273,31 @@ public class XdMcpApiMapPinTest {
                         + "\"clientInfo\":{\"name\":\"pin\",\"version\":\"1\"}}}"));
         final Map<String, Object> result = (Map<String, Object>) init.get("result");
         final String instructions = String.valueOf(result.get("instructions"));
+        // THE HANDSHAKE = THE FULL DESCRIPTION (the owner's ask): the structure
+        // with the counts and the FTS names, the tool families, the how-tos,
+        // the fts guide, the traps — no separate call required
+        assertTrue(instructions.contains("XDSTORAGE API"),
+                "the handshake opens with the api map header");
+        assertTrue(instructions.contains("DocumentEntry (1 recs"),
+                "the structure line with the live count carried");
+        assertTrue(instructions.contains("document-index"),
+                "the FTS index name woven into the handshake");
+        assertTrue(instructions.contains("TOOLS — SEARCH:")
+                        && instructions.contains("TOOLS — WRITE (gated):"),
+                "the tool families carried");
+        assertTrue(instructions.contains("HOW TO SEARCH:")
+                        && instructions.contains("HOW TO READ:")
+                        && instructions.contains("HOW TO WRITE:")
+                        && instructions.contains("FULL-TEXT (fts):")
+                        && instructions.contains("TRAPS:"),
+                "all the how-to sections carried");
+        assertTrue(instructions.contains("NOT typo-tolerant"),
+                "the fts honesty rules carried");
+        assertTrue(instructions.contains("memory_read_image"),
+                "the full tool inventory named (the once-unregistered tool)");
         assertFalse(instructions.contains("THIS BASE CARRIES ITS OWN PLAYBOOK"),
                 "no false playbook promise on a base without the record");
-        assertTrue(instructions.contains("storage_api_map"),
-                "the orientation pointer names the one-call map instead");
+        assertTrue(instructions.contains("PLAYBOOK: no playbook record"),
+                "the honest playbook pointer carried");
     }
 }

@@ -197,43 +197,128 @@ public final class XdMcp {
             result.put("capabilities", capabilities);
             result.put("serverInfo", serverInfo);
             // THE AGENT ORIENTATION (MCP `instructions` — the field the clients surface
-            // to the model): the KB cycle, the in-base playbook pointer (HONEST —
-            // promised only when the record exists; the unconditional promise wasted
-            // the agent's turn on the bases without it), the honest
-            // gates, and THE NO-SURPRISE CONTRACTS (74: the behaviors the agents used
-            // to discover the hard way mid-task — named at the connection time). The
-            // playbook = the base's own documentation (memory_read it first).
-            final boolean playbook = playbookPresent();
-            result.put("instructions",
-                    "XdStorage knowledge base: the human-readable records in one folder. "
-                    + "THE CYCLE: (1) memory_labels — the orientation map, start every "
-                    + "knowledge question there; (2) memory_search (labels/text) or "
-                    + "storage_fulltext_search (the word-level search, the RU/EN stemming); "
-                    + "(3) memory_read {slug} — the whole document with the paragraphs. "
-                    + (playbook
-                            ? "THIS BASE CARRIES ITS OWN PLAYBOOK: memory_read {slug:\"kb-playbook\"} "
-                            + "— read it first on an unfamiliar base. "
-                            : "No playbook record in this base — storage_api_map {} = the "
-                            + "one-call orientation: the structure, the indexes, the how-to. ")
-                    + "The tasks: memory_tasks "
-                    + "(no arguments = the OPEN working set). The backlinks: memory_links "
-                    + "{slug, dir:\"to\"}. The writes (memory_write/update/link_add/"
-                    + "task_add/acceptance) are GATED: they exist only when the server "
-                    + "runs with --write; a read-only server refuses them honestly. "
-                    + "THE NO-SURPRISE CONTRACTS: memory_search text = the WORD-LEVEL AND "
-                    + "over slug/description/labels only — the BODIES live in "
-                    + "storage_fulltext_search; the FTS answers = the compact CARDS "
-                    + "(id/title/words/sentences, never the body) — the deep read = "
-                    + "memory_read by the id; a ZERO with a hint is honest — follow the "
-                    + "hint (the zero often means the wrong class: the searchable text "
-                    + "may live on the mirror class, e.g. DocumentEntry.searchText covers "
-                    + "the paragraph bodies); indexedPartial=true on a hit = that "
+            // to the model): THE FULL API DESCRIPTION WOVEN INTO THE HANDSHAKE (the
+            // owner's ask 2026-12-28) — the rendered apiMap: the structure with the
+            // counts and the index names, the tool families, the how-tos, the FTS
+            // guide, the traps. ONE SOURCE: the render reads THE SAME apiMap() the
+            // storage_api_map tool serves — no drift possible. The fallback = the
+            // compact static cycle below (the model-less folder or the map failure).
+            try {
+                result.put("instructions", renderInstructions(apiMap()));
+            } catch (final Exception mapFailure) {
+                final boolean playbook = playbookPresent();
+                result.put("instructions",
+                        "XdStorage knowledge base: the human-readable records in one folder. "
+                        + "THE CYCLE: (1) memory_labels — the orientation map, start every "
+                        + "knowledge question there; (2) memory_search (labels/text) or "
+                        + "storage_fulltext_search (the word-level search, the RU/EN stemming); "
+                        + "(3) memory_read {slug} — the whole document with the paragraphs. "
+                        + (playbook
+                                ? "THIS BASE CARRIES ITS OWN PLAYBOOK: memory_read {slug:\"kb-playbook\"} "
+                                + "— read it first on an unfamiliar base. "
+                                : "No playbook record in this base — storage_api_map {} = the "
+                                + "one-call orientation: the structure, the indexes, the how-to. ")
+                        + "The tasks: memory_tasks "
+                        + "(no arguments = the OPEN working set). The backlinks: memory_links "
+                        + "{slug, dir:\"to\"}. The writes (memory_write/update/link_add/"
+                        + "task_add/acceptance) are GATED: they exist only when the server "
+                        + "runs with --write; a read-only server refuses them honestly. "
+                        + "THE NO-SURPRISE CONTRACTS: memory_search text = the WORD-LEVEL AND "
+                        + "over slug/description/labels only — the BODIES live in "
+                        + "storage_fulltext_search; the FTS answers = the compact CARDS "
+                        + "(id/title/words/sentences, never the body) — the deep read = "
+                        + "memory_read by the id; a ZERO with a hint is honest — follow the "
+                        + "hint (the zero often means the wrong class: the searchable text "
+                        + "may live on the mirror class, e.g. DocumentEntry.searchText covers "
+                        + "the paragraph bodies); indexedPartial=true on a hit = that "
                     + "document's field is indexed only to its maxChars prefix — the "
                     + "mid-body words may be missing, memory_read delivers the full text; "
                     + "the FTS stems are inflection-aware, NOT typo-tolerant (a typo "
                     + "matches only within the Damerau tier of its length). "
                     + "Ask small: one memory_read per question, never the full export.");
+            }
             return result;
+        }
+
+        /** THE HANDSHAKE RENDER: the apiMap rendered as the model-readable text —
+         *  the structure line per class (the counts, the index names, the FTS
+         *  names), the tool families with the when-lines, and the full how-tos
+         *  (the search, the fts essentials, the read, the write, the traps). THE
+         *  SAME SOURCE as the storage_api_map tool — the handshake and the tool
+         *  cannot disagree. */
+        private String renderInstructions(final Map<String, Object> map) {
+            final StringBuilder sb = new StringBuilder(4096);
+            sb.append("XDSTORAGE API — the connection-time map"
+                    + " (the live machine-readable version = storage_api_map {}):\n\n");
+            final Map<?, ?> api = (Map<?, ?>) map.get("api");
+            sb.append("STRUCTURE: ");
+            if (api.get("classes") instanceof List) {
+                for (final Object row : (List<?>) api.get("classes")) {
+                    final Map<?, ?> cm = (Map<?, ?>) row;
+                    sb.append(cm.get("class")).append(" (").append(cm.get("count"))
+                            .append(" recs");
+                    if (cm.get("indexes") instanceof List && !((List<?>) cm.get("indexes")).isEmpty()) {
+                        sb.append(";");
+                        for (final Object idxRow : (List<?>) cm.get("indexes")) {
+                            final Map<?, ?> im = (Map<?, ?>) idxRow;
+                            sb.append(" ").append(im.get("name")).append("(")
+                                    .append(im.get("fields"));
+                            if ("true".equals(String.valueOf(im.get("unique")))) {
+                                sb.append(", unique");
+                            }
+                            sb.append(")");
+                        }
+                    }
+                    final Map<?, ?> ft = (Map<?, ?>) cm.get("fulltext");
+                    if (ft != null && ft.get("index_name") != null) {
+                        sb.append("; fts \"").append(ft.get("index_name")).append("\" on ")
+                                .append(ft.get("fields"));
+                    }
+                    sb.append("). ");
+                }
+            }
+            sb.append("\n\n");
+            if (map.get("tool_families") instanceof List) {
+                for (final Object famRow : (List<?>) map.get("tool_families")) {
+                    final Map<?, ?> fm = (Map<?, ?>) famRow;
+                    sb.append("TOOLS — ").append(fm.get("family")).append(": ");
+                    final List<?> tools = (List<?>) fm.get("tools");
+                    for (int i = 0; i < tools.size(); i++) {
+                        sb.append(i > 0 ? ", " : "").append(((Map<?, ?>) tools.get(i)).get("name"));
+                    }
+                    sb.append(".\n").append(fm.get("when")).append("\n");
+                }
+                sb.append("\n");
+            }
+            sb.append("HOW TO SEARCH: ").append(map.get("how_to_search")).append("\n\n");
+            if (map.get("fts") instanceof Map) {
+                final Map<?, ?> fts = (Map<?, ?>) map.get("fts");
+                sb.append("FULL-TEXT (fts): ").append(fts.get("what_it_is"))
+                        .append(" PARAMETERS: ");
+                if (fts.get("parameters") instanceof List) {
+                    for (final Object p : (List<?>) fts.get("parameters")) {
+                        sb.append(p).append("; ");
+                    }
+                }
+                sb.append("RANKING: ").append(fts.get("ranking")).append(" HONESTY: ");
+                if (fts.get("honesty_rules") instanceof List) {
+                    for (final Object r : (List<?>) fts.get("honesty_rules")) {
+                        sb.append(r).append("; ");
+                    }
+                }
+                sb.append("EXAMPLES: ");
+                if (fts.get("examples") instanceof List) {
+                    for (final Object e : (List<?>) fts.get("examples")) {
+                        sb.append(e).append(" | ");
+                    }
+                }
+                sb.append("\n\n");
+            }
+            sb.append("HOW TO READ: ").append(map.get("how_to_read")).append("\n\n");
+            sb.append("HOW TO WRITE: ").append(map.get("how_to_write")).append("\n\n");
+            sb.append("TRAPS: ").append(map.get("traps")).append("\n");
+            sb.append("PLAYBOOK: ").append(map.get("playbook"));
+            return sb.toString();
         }
 
         private Map<String, Object> toolsList() {

@@ -1,6 +1,16 @@
 ## [Unreleased] — 2.4.0 train (in development)
 
 ### Added
+- **The full API description woven into the MCP handshake**: the `initialize`
+  response's `instructions` now carries the rendered api map — the structure
+  (every class with its live count, the search indexes with the unique flags,
+  the fulltext indexes with the NAMES), the five tool families with their
+  when-lines and the full tool inventory, the search/read/write how-tos with
+  the worked examples, the FTS guide (the parameters, the answer anatomy, the
+  ranking, the honesty rules), and the traps. ONE SOURCE: the handshake render
+  reads the same `apiMap()` the `storage_api_map` tool serves — they cannot
+  disagree. ~9KB live; the compact static cycle remains as the fallback when
+  the map cannot build. The agent needs zero discovery calls to start working.
 - **`storage_api_map` — the one-call orientation (the FIRST tool in the list)**: an
   agent connecting to an unfamiliar base calls it once and gets the honest map —
   every class with its live record count, the search indexes (name → fields,
