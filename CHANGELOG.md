@@ -1,5 +1,44 @@
 ## [Unreleased] — 2.4.0 train (in development)
 
+### Added
+- **The full API description woven into the MCP handshake**: the `initialize`
+  response's `instructions` now carries the rendered api map — the structure
+  (every class with its live count, the search indexes with the unique flags,
+  the fulltext indexes with the NAMES), the five tool families with their
+  when-lines and the full tool inventory, the search/read/write how-tos with
+  the worked examples, the FTS guide (the parameters, the answer anatomy, the
+  ranking, the honesty rules), and the traps. ONE SOURCE: the handshake render
+  reads the same `apiMap()` the `storage_api_map` tool serves — they cannot
+  disagree. ~9KB live; the compact static cycle remains as the fallback when
+  the map cannot build. The agent needs zero discovery calls to start working.
+- **`storage_api_map` — the one-call orientation (the FIRST tool in the list)**: an
+  agent connecting to an unfamiliar base calls it once and gets the honest map —
+  every class with its live record count, the search indexes (name → fields,
+  unique), the fulltext indexes WITH THE INDEX NAMES (the annotation attribute
+  the model rows never carried — scoping `storage_fulltext_search index=` used
+  to be guesswork), the maxChars limits, the enum values, and the curated
+  HOW-TO: the search paths (labels / fulltext / exact-field / deep read), the
+  write discipline (the gated verbs, the automatic mirror embed, the slug
+  identities), and the honest traps (the folded-view overview surfaces, the
+  word-level-AND text search, the inflection-not-typo stems, the indexedPartial
+  prefixes). **The dedicated `fts` section** documents the whole full-text
+  surface in the same call: what the index is (the incremental embed, the
+  RU/EN Snowball stems folding the inflections), the full parameter spec
+  (query/class/limit/mode/index), the answer anatomy field by field (the
+  cards' words/sentences/score/fuzzy/matchedStems/indexedPartial/bodyChars),
+  the ranking contract (the distinct-stems count → the exact-over-fuzzy →
+  the BM25), the per-index live documents counts and states, the honesty
+  rules, and the worked example calls. The `how_to_search` steps carry the
+  concrete example calls inline.
+- **The honest index guard in `storage_fulltext_search`**: an unknown `index=`
+  name refuses loudly naming the valid names (`valid_index_names` + the omit-
+  it hint) — it used to answer the honest-looking ZERO, the false negative an
+  agent trusts.
+- **The honest playbook promise in the MCP `instructions`**: the base playbook
+  (`memory_read {slug:"kb-playbook"}`) is advertised only when the record
+  exists; the bases without it now point at `storage_api_map` instead of
+  wasting the agent's turn on a `found:false`.
+
 ### Fixed
 - **The FTS document count read 0 while the search answered**: `fts-status`
   and `fts-rebuild` counted every UPDATED document as gone — the status walk

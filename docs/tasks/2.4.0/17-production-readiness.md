@@ -1,0 +1,126 @@
+---
+title: "[2.4.0][ECOSYSTEM] Production readiness: the senior-java estate to the industrial operation"
+labels: [2.4.0-train, production, operations, reliability, ecosystem]
+status: OPEN (filed 2026-12-28) — the roadmap from the owner's mandate «доведём до промышленной эксплуатации текущее решение»; the scope = the CURRENT single-writer-seat architecture production-grade; the multi-writer-per-folder = the explicit non-goal (the separate research track)
+---
+
+## The context (what runs today)
+
+The chain: the sidecar :18100 (the writer, the seat holder) → the MCP leg :9912
+(the readOnlyMount + the write relay to the seat) → the CORS bridge :9913 (the
+browser clients). The engine contract: one OS-lock writer per folder +
+the unlimited readOnly mounts + the fine-grained parallel threads INSIDE the
+writer.
+
+The strengths already in place: the full gates (the engine 2363, the tools 122,
+the strict javadoc), the crash-safety pins (the folds, the tombstones, 2PC),
+the measured performance (the 903K clean reference, the batch ×1.95, the write
+p50 12ms / p99 34ms), the LIMITATIONS page as the honest contract, the api map
+in the handshake, the daily multi-agent operation (the real usage = the proof).
+
+The gaps: the operations = manual (the ps/setsid dances, the supervisor-loop
+counting), the logs land in /tmp unbuffered and unrotated, no backup schedule,
+no restore drill, no metrics/alerting, the writer = the SPOF without the
+auto-restart, the operational knowledge lives in the agent memory (not the
+repo), the deployment depends on the build directories (the target/ + the .m2
+at the runtime).
+
+## Phase A — Reliability (the days; no engine changes)
+
+- [ ] **A1 the writer auto-restart**: the sidecar under its own supervisor loop
+  (the same pattern as the MCP supervisor; the supervisor-loop dedup =
+  count-then-kill built in). The crash recovery: the OS lock dies with the
+  process, the restart = the recovery folds.
+  *Acceptance: kill -9 the sidecar under the write load → the ecosystem
+  self-heals ≤ 15s; every COMMITTED write survives; the chain probes green.*
+- [ ] **A2 the ecosystem launcher**: `scripts/ecosystem.sh start|stop|status|restart`
+  — one command; the idempotent double-start; the stale-process detection;
+  the port ownership check.
+  *Acceptance: from the clean machine state → start → all three legs verified
+  by the probes; the second start = the honest no-op.*
+- [ ] **A3 the versioned deployment layout**: the jars at the fixed location
+  (not the runtime dependence on the target/ and the .m2), the version stamped,
+  the upgrade = the window procedure (stop → swap → the probes → start).
+  *Acceptance: the upgrade rehearsal on a copy: the old jar → the new jar →
+  the probes green; the rollback path tested.*
+- [ ] **A4 OPERATIONS.md — the runbook**: the start/stop/upgrade, the lock
+  troubleshooting (the stale `.xdstorage.lock`, the XdStorageInUseException
+  decoding), the ghost-zone/divergence diagnostics, the relay/seat behavior
+  (the fresh-read fallback contract), the escalation path = the export-import
+  rebuild. Migrate the operational knowledge from the agent memory into the repo.
+  *Acceptance: a fresh agent executes the start/stop/upgrade from the doc alone.*
+
+## Phase B — Observability (the week)
+
+- [ ] **B1 /metrics on the sidecar**: the ops counters (the reads/writes/errors),
+  the FTS delta size + the fold lag, the journal depth, the lock waits, the
+  relay failure count, the base verdict.
+  *Acceptance: the injected fault moves the metric (the relay cut → the
+  counter moves).*
+- [ ] **B2 the logs**: the structured lines, the rotation, OUT of /tmp, the
+  error families named (the lock family, the relay family, the FTS family).
+- [ ] **B3 the alert conditions**: the verdict != OK; the FTS delta > the
+  threshold (the fold lag); the relay failures/min; the write latency p99 over
+  the budget; the writer process death.
+  *Acceptance: each condition fires once in the fault drill.*
+
+## Phase C — Durability (the week)
+
+- [ ] **C1 the backup schedule**: the export-json snapshots + the offsite copy;
+  the RPO/RTO defined (the export = the consistent point-in-time view).
+- [ ] **C2 the restore drill**: the import into the FRESH folder + the parity
+  check (the counts, the FTS rebuild, the probes) — scripted, repeatable.
+  *Acceptance: the drill restores from the scheduled backup alone; the RTO
+  measured and written down.*
+- [ ] **C3 the ecosystem-level crash soak**: the kill -9 of the writer
+  mid-batch, N=20, the divergence scans after each (the per-mechanism pins
+  exist; this = the end-to-end harness).
+  *Acceptance: 0 divergence across the runs; all the committed writes survive;
+  the scans stay clean.*
+
+## Phase D — Contracts (parallel to B/C)
+
+- [ ] **D1 the docWrite id-strategy pinned** (the task 16 facet 9): when the
+  KB-era vs the counter path, why the retry exhaustion = fatal, the documented
+  retry contract. The industrial API = the documented behavior, not the folklore.
+- [ ] **D2 the rev/etag CAS** (the LIMITATIONS R6.2 honest remainder): the
+  optimistic concurrency for the multi-writer applications; the pin tests for
+  the stale-write refusals.
+- [ ] **D3 the content layer**: the GUIDE `kb-playbook` (Qwen writes, the owner
+  approves; the slug = kb-playbook → the auto-advertisement by the map +
+  the handshake), the task-layer restore (the first memory_task_add declares
+  TaskEntry), the ProjectEntry.directives decision, the KB-era id conventions
+  documented in the base.
+- [ ] **D4 the LIMITATIONS refresh**: the R5.M2 residual-race watch status, the
+  removals where the fixes landed (the R6.2 partial), the new facets from this
+  train.
+
+## Phase E — Distribution (after A–D)
+
+- [ ] **E1 the 2.4.0 release train completion**: the push (the owner's hands),
+  the release task 06 (the catalogs), the CHANGELOG audit, the javadoc gate
+  green at the tag.
+- [ ] **E2 the packaging for the external users**: the launchers (the systemd
+  units or the equivalent), the versioned docs, the quickstart that does not
+  assume the repo checkout.
+- [ ] **E3 the performance reference on the production shape**: the relay+seat
+  end-to-end numbers published with the comparison-honesty rules.
+
+## The explicit non-goals (this task)
+
+- **The multi-writer-per-folder** (the cross-process parallel writes): the
+  SEPARATE research track — the per-resource OS locks + the id-block leases +
+  the FTS delta merge + the shared MVCC serials = the engine project (the
+  weeks, the new failure families). The current verdict stands: READY at
+  ≤ 8–10 writers per base; the scaling path = the per-base fan-out.
+- **The auth/TLS layer**: the current deployment = the localhost trust domain;
+  the remote exposure = the separate decision with the threat model.
+
+## The dependencies
+
+- A1–A4 = the tools/scripts only; no engine changes.
+- C3 = the existing pins + the new ecosystem harness.
+- D2 = the small engine change (the pins mandatory).
+- D3 = the content (Qwen + the owner).
+- Everything rides the 2.4.0 train; the phases A–C = the industrial operation
+  of the CURRENT architecture; D–E = the product completion.

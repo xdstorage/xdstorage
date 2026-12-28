@@ -197,40 +197,141 @@ public final class XdMcp {
             result.put("capabilities", capabilities);
             result.put("serverInfo", serverInfo);
             // THE AGENT ORIENTATION (MCP `instructions` — the field the clients surface
-            // to the model): the KB cycle, the in-base playbook pointer, the honest
-            // gates, and THE NO-SURPRISE CONTRACTS (74: the behaviors the agents used
-            // to discover the hard way mid-task — named at the connection time). The
-            // playbook = the base's own documentation (memory_read it first).
-            result.put("instructions",
-                    "XdStorage knowledge base: the human-readable records in one folder. "
-                    + "THE CYCLE: (1) memory_labels — the orientation map, start every "
-                    + "knowledge question there; (2) memory_search (labels/text) or "
-                    + "storage_fulltext_search (the word-level search, the RU/EN stemming); "
-                    + "(3) memory_read {slug} — the whole document with the paragraphs. "
-                    + "THIS BASE CARRIES ITS OWN PLAYBOOK: memory_read {slug:\"kb-playbook\"} "
-                    + "— read it first on an unfamiliar base. The tasks: memory_tasks "
-                    + "(no arguments = the OPEN working set). The backlinks: memory_links "
-                    + "{slug, dir:\"to\"}. The writes (memory_write/update/link_add/"
-                    + "task_add/acceptance) are GATED: they exist only when the server "
-                    + "runs with --write; a read-only server refuses them honestly. "
-                    + "THE NO-SURPRISE CONTRACTS: memory_search text = the WORD-LEVEL AND "
-                    + "over slug/description/labels only — the BODIES live in "
-                    + "storage_fulltext_search; the FTS answers = the compact CARDS "
-                    + "(id/title/words/sentences, never the body) — the deep read = "
-                    + "memory_read by the id; a ZERO with a hint is honest — follow the "
-                    + "hint (the zero often means the wrong class: the searchable text "
-                    + "may live on the mirror class, e.g. DocumentEntry.searchText covers "
-                    + "the paragraph bodies); indexedPartial=true on a hit = that "
+            // to the model): THE FULL API DESCRIPTION WOVEN INTO THE HANDSHAKE (the
+            // owner's ask 2026-12-28) — the rendered apiMap: the structure with the
+            // counts and the index names, the tool families, the how-tos, the FTS
+            // guide, the traps. ONE SOURCE: the render reads THE SAME apiMap() the
+            // storage_api_map tool serves — no drift possible. The fallback = the
+            // compact static cycle below (the model-less folder or the map failure).
+            try {
+                result.put("instructions", renderInstructions(apiMap()));
+            } catch (final Exception mapFailure) {
+                final boolean playbook = playbookPresent();
+                result.put("instructions",
+                        "XdStorage knowledge base: the human-readable records in one folder. "
+                        + "THE CYCLE: (1) memory_labels — the orientation map, start every "
+                        + "knowledge question there; (2) memory_search (labels/text) or "
+                        + "storage_fulltext_search (the word-level search, the RU/EN stemming); "
+                        + "(3) memory_read {slug} — the whole document with the paragraphs. "
+                        + (playbook
+                                ? "THIS BASE CARRIES ITS OWN PLAYBOOK: memory_read {slug:\"kb-playbook\"} "
+                                + "— read it first on an unfamiliar base. "
+                                : "No playbook record in this base — storage_api_map {} = the "
+                                + "one-call orientation: the structure, the indexes, the how-to. ")
+                        + "The tasks: memory_tasks "
+                        + "(no arguments = the OPEN working set). The backlinks: memory_links "
+                        + "{slug, dir:\"to\"}. The writes (memory_write/update/link_add/"
+                        + "task_add/acceptance) are GATED: they exist only when the server "
+                        + "runs with --write; a read-only server refuses them honestly. "
+                        + "THE NO-SURPRISE CONTRACTS: memory_search text = the WORD-LEVEL AND "
+                        + "over slug/description/labels only — the BODIES live in "
+                        + "storage_fulltext_search; the FTS answers = the compact CARDS "
+                        + "(id/title/words/sentences, never the body) — the deep read = "
+                        + "memory_read by the id; a ZERO with a hint is honest — follow the "
+                        + "hint (the zero often means the wrong class: the searchable text "
+                        + "may live on the mirror class, e.g. DocumentEntry.searchText covers "
+                        + "the paragraph bodies); indexedPartial=true on a hit = that "
                     + "document's field is indexed only to its maxChars prefix — the "
                     + "mid-body words may be missing, memory_read delivers the full text; "
                     + "the FTS stems are inflection-aware, NOT typo-tolerant (a typo "
                     + "matches only within the Damerau tier of its length). "
                     + "Ask small: one memory_read per question, never the full export.");
+            }
             return result;
+        }
+
+        /** THE HANDSHAKE RENDER: the apiMap rendered as the model-readable text —
+         *  the structure line per class (the counts, the index names, the FTS
+         *  names), the tool families with the when-lines, and the full how-tos
+         *  (the search, the fts essentials, the read, the write, the traps). THE
+         *  SAME SOURCE as the storage_api_map tool — the handshake and the tool
+         *  cannot disagree. */
+        private String renderInstructions(final Map<String, Object> map) {
+            final StringBuilder sb = new StringBuilder(4096);
+            sb.append("XDSTORAGE API — the connection-time map"
+                    + " (the live machine-readable version = storage_api_map {}):\n\n");
+            final Map<?, ?> api = (Map<?, ?>) map.get("api");
+            sb.append("STRUCTURE: ");
+            if (api.get("classes") instanceof List) {
+                for (final Object row : (List<?>) api.get("classes")) {
+                    final Map<?, ?> cm = (Map<?, ?>) row;
+                    sb.append(cm.get("class")).append(" (").append(cm.get("count"))
+                            .append(" recs");
+                    if (cm.get("indexes") instanceof List && !((List<?>) cm.get("indexes")).isEmpty()) {
+                        sb.append(";");
+                        for (final Object idxRow : (List<?>) cm.get("indexes")) {
+                            final Map<?, ?> im = (Map<?, ?>) idxRow;
+                            sb.append(" ").append(im.get("name")).append("(")
+                                    .append(im.get("fields"));
+                            if ("true".equals(String.valueOf(im.get("unique")))) {
+                                sb.append(", unique");
+                            }
+                            sb.append(")");
+                        }
+                    }
+                    final Map<?, ?> ft = (Map<?, ?>) cm.get("fulltext");
+                    if (ft != null && ft.get("index_name") != null) {
+                        sb.append("; fts \"").append(ft.get("index_name")).append("\" on ")
+                                .append(ft.get("fields"));
+                    }
+                    sb.append("). ");
+                }
+            }
+            sb.append("\n\n");
+            if (map.get("tool_families") instanceof List) {
+                for (final Object famRow : (List<?>) map.get("tool_families")) {
+                    final Map<?, ?> fm = (Map<?, ?>) famRow;
+                    sb.append("TOOLS — ").append(fm.get("family")).append(": ");
+                    final List<?> tools = (List<?>) fm.get("tools");
+                    for (int i = 0; i < tools.size(); i++) {
+                        sb.append(i > 0 ? ", " : "").append(((Map<?, ?>) tools.get(i)).get("name"));
+                    }
+                    sb.append(".\n").append(fm.get("when")).append("\n");
+                }
+                sb.append("\n");
+            }
+            sb.append("HOW TO SEARCH: ").append(map.get("how_to_search")).append("\n\n");
+            if (map.get("fts") instanceof Map) {
+                final Map<?, ?> fts = (Map<?, ?>) map.get("fts");
+                sb.append("FULL-TEXT (fts): ").append(fts.get("what_it_is"))
+                        .append(" PARAMETERS: ");
+                if (fts.get("parameters") instanceof List) {
+                    for (final Object p : (List<?>) fts.get("parameters")) {
+                        sb.append(p).append("; ");
+                    }
+                }
+                sb.append("RANKING: ").append(fts.get("ranking")).append(" HONESTY: ");
+                if (fts.get("honesty_rules") instanceof List) {
+                    for (final Object r : (List<?>) fts.get("honesty_rules")) {
+                        sb.append(r).append("; ");
+                    }
+                }
+                sb.append("EXAMPLES: ");
+                if (fts.get("examples") instanceof List) {
+                    for (final Object e : (List<?>) fts.get("examples")) {
+                        sb.append(e).append(" | ");
+                    }
+                }
+                sb.append("\n\n");
+            }
+            sb.append("HOW TO READ: ").append(map.get("how_to_read")).append("\n\n");
+            sb.append("HOW TO WRITE: ").append(map.get("how_to_write")).append("\n\n");
+            sb.append("TRAPS: ").append(map.get("traps")).append("\n");
+            sb.append("PLAYBOOK: ").append(map.get("playbook"));
+            return sb.toString();
         }
 
         private Map<String, Object> toolsList() {
             final List<Map<String, Object>> tools = new ArrayList<>();
+            // THE ONE-CALL ORIENTATION (the owner's ask 2026-12-28): the FIRST tool —
+            // an agent connecting to an unfamiliar base calls it once and gets the
+            // honest map, no guesswork, no describe+fts_status self-assembly
+            tools.add(tool("storage_api_map", "THE ONE-CALL ORIENTATION — call this FIRST on an"
+                    + " unfamiliar base: every class with its record count, id type, the search"
+                    + " indexes (name → fields, unique), the fulltext indexes (the INDEX NAME"
+                    + " usable in storage_fulltext_search index=, the fields, the maxChars"
+                    + " limits), the enum values, and the curated HOW-TO — the search paths,"
+                    + " the write discipline, the honest traps", null));
             tools.add(tool("storage_describe", "the model inventory of the base: the classes,"
                     + " the fields, the types, the indexes", null));
             tools.add(tool("storage_inspect", "the survey: the per-class counts and the index entries", null));
@@ -288,6 +389,14 @@ public final class XdMcp {
                     + " memory_read_image {paragraph_id}",
                     new String[] {"slug", "id", "paragraph_from?", "paragraph_limit?",
                             "char_offset?", "char_limit?", "include_images?"}));
+            // THE REGISTRATION GAP (the api-map catalog audit caught it live
+            // 2026-12-28): memory_read_image was DISPATCHABLE but never listed in
+            // tools/list — the MCP clients could not see or call it. Registered.
+            tools.add(tool("memory_read_image", "ONE paragraph's illustration: fetch the"
+                    + " image bytes as the data-URL by the paragraph id (the id comes from"
+                    + " memory_read's paragraphs carrying hasImage=true). The bytes NEVER"
+                    + " load uninvited — this = the explicit single fetch",
+                    new String[] {"paragraph_id"}, new String[] {"paragraph_id"}));
             tools.add(tool("memory_recent", "the n newest documents (the id order), n = 1..50, the default 5",
                     new String[] {"n"}));
             tools.add(tool("memory_search_semantic", "86 VECTOR: the documents by MEANING — the exact"
@@ -369,6 +478,430 @@ public final class XdMcp {
             return result;
         }
 
+        /** THE ONE-CALL ORIENTATION: the structure (the classes, the counts, the
+         *  search indexes, the fulltext indexes WITH the names the
+         *  storage_fulltext_search index= filter actually matches) + the curated
+         *  HOW-TO. The model rows carry the indexes and the fulltext FIELD lists,
+         *  but never the FTS index NAME (the annotation's index attribute) — the
+         *  agent could not scope a search without the guesswork; the name comes
+         *  from the class info here, for the loadable classes only (the
+         *  unknown-classpath rows answer honestly «name unavailable»). */
+        private Map<String, Object> apiMap() throws Exception {
+            final Map<String, Object> model = XdAgentStore.describe(java.nio.file.Paths.get(folder));
+            if (model == null) {
+                throw new IllegalArgumentException("no MODEL.yaml in " + folder);
+            }
+            final Map<String, Object> inspection = XdAgentStore.inspect(java.nio.file.Paths.get(folder));
+            final Map<String, Long> counts = new LinkedHashMap<>();
+            if (inspection.get("classes") instanceof List) {
+                for (final Object row : (List<?>) inspection.get("classes")) {
+                    if (row instanceof Map) {
+                        counts.put(String.valueOf(((Map<?, ?>) row).get("class")),
+                                ((Number) ((Map<?, ?>) row).get("estimatedRecords")).longValue());
+                    }
+                }
+            }
+            final List<Object> classMaps = new ArrayList<>();
+            if (model.get("classes") instanceof List) {
+                for (final Object entry : (List<?>) model.get("classes")) {
+                    if (!(entry instanceof Map)) {
+                        continue;
+                    }
+                    final Map<?, ?> row = (Map<?, ?>) entry;
+                    final String fqcn = row.get("class") == null ? null
+                            : String.valueOf(row.get("class"));
+                    if (fqcn == null || fqcn.startsWith("XdStorage")) {
+                        continue;   // the engine infrastructure pseudo-classes
+                    }
+                    final Map<String, Object> cm = new LinkedHashMap<>();
+                    final int dot = fqcn.lastIndexOf('.');
+                    cm.put("class", fqcn.substring(dot + 1));
+                    cm.put("fqcn", fqcn);
+                    // THE COUNT: the inspect keys the classes by the SIMPLE name
+                    // (the data/<Simple>/ folder segment) — look up by the short name
+                    final Long count = counts.get(fqcn.substring(fqcn.lastIndexOf('.') + 1));
+                    cm.put("count", count == null ? Long.valueOf(0) : count);
+                    cm.put("id", row.get("idField"));
+                    cm.put("indexes", row.get("indexes") == null ? List.of() : row.get("indexes"));
+                    // THE FTS INDEX NAME (the annotation attribute) + the limits —
+                    // the loadable classes only; the unknown-classpath rows = honest null
+                    final Map<String, Object> fulltext = new LinkedHashMap<>();
+                    if (row.get("fulltext") instanceof Map) {
+                        fulltext.put("fields", ((Map<?, ?>) row.get("fulltext")).get("fields"));
+                        final Map<String, Object> ftsInfo = ftsIndexInfo(fqcn);
+                        fulltext.put("index_name", ftsInfo.get("index_name"));
+                        fulltext.put("truncated_fields", ftsInfo.get("truncated_fields"));
+                    }
+                    cm.put("fulltext", fulltext);
+                    // the enum values ride the model fields — surface them for the
+                    // write/search argument honesty
+                    if (row.get("fields") instanceof List) {
+                        final Map<String, Object> enums = new LinkedHashMap<>();
+                        for (final Object f : (List<?>) row.get("fields")) {
+                            if (f instanceof Map && ((Map<?, ?>) f).get("enum") != null) {
+                                enums.put(String.valueOf(((Map<?, ?>) f).get("name")),
+                                        ((Map<?, ?>) f).get("enum"));
+                            }
+                        }
+                        if (!enums.isEmpty()) {
+                            cm.put("enums", enums);
+                        }
+                    }
+                    classMaps.add(cm);
+                }
+            }
+            final Map<String, Object> api = new LinkedHashMap<>();
+            api.put("folder", folder);
+            api.put("write_mode", writeUnlocked ? "UNLOCKED (--write)" : "read-only");
+            api.put("classes", classMaps);
+            final Map<String, Object> answer = new LinkedHashMap<>();
+            answer.put("api", api);
+            answer.put("how_to_search",
+                    "1. ORIENT (always first on an unfamiliar question): memory_labels"
+                    + " {min_count?} — the labels with the record counts; pick a label. "
+                    + "Example: memory_labels {\"min_count\":2} → pick \"полка-1\". "
+                    + "2. THE LABEL PATH — the documents by the tag: memory_search"
+                    + " {\"labels\":\"a,b\"} = ANY-of over the indexed labels; the small answers"
+                    + " with id+slug. To find by ONE label use THIS path — storage_query"
+                    + " EQUALS over a list-typed index compares the WHOLE list and misses. "
+                    + "Example: memory_search {\"labels\":\"полка-1,kleppmann\"}. "
+                    + "3. THE BODY/KEYWORD PATH — the words inside the texts: "
+                    + "storage_fulltext_search {\"query\":\"...\"} — the RU/EN stemming, the"
+                    + " ranked cards, the cross-class union by default. The full parameter"
+                    + " spec, the answer anatomy and the worked examples = the \"fts\" section"
+                    + " below. "
+                    + "Example: storage_fulltext_search {\"query\":\"неясность\",\"limit\":5}. "
+                    + "4. THE EXACT-FIELD PATH — the indexed equality: storage_query"
+                    + " {\"class\":..., \"index\":..., \"op\":\"EQUALS\"|\"IN\", \"value\":...}"
+                    + " — the index names from api.classes[].indexes above. "
+                    + "Example: storage_query {\"class\":\"...DocumentEntry\",\"index\":"
+                    + "\"by_slug\",\"op\":\"EQUALS\",\"value\":\"kleppmann-ddia\"}. "
+                    + "5. THE DEEP READ — the whole document: memory_read {\"slug\"|\"id\"} —"
+                    + " the paragraphs hydrated, bodyChars = the size budget;"
+                    + " paragraph_from/paragraph_limit and char_offset/char_limit = the"
+                    + " windows for the long notes. "
+                    + "6. THE TASKS AND THE EDGES: memory_tasks (no arguments = the OPEN"
+                    + " working set); memory_links {\"slug\":..., \"dir\":\"to\"} = the"
+                    + " backlinks (who references this slug). "
+                    + "7. THE SHARED-STATE PATH between the agents: the interop records ="
+                    + " body-searchable via storage_fulltext_search (the index"
+                    + " agent_work_memory when the base seeds those classes). "
+                    + "A zero answer is honest and carries a hint — follow the hint.");
+            answer.put("how_to_write",
+                    "The write tools exist only on a --write server (here: " + (writeUnlocked
+                            ? "UNLOCKED" : "LOCKED — the writes refuse honestly") + "). "
+                    + "memory_write {slug (the unique identity), description?, body?,"
+                    + " labels?(csv), author?} — one document; the searchText mirror embeds"
+                    + " AUTOMATICALLY (the body stays fulltext-searchable — never compose the"
+                    + " mirror by hand). "
+                    + "memory_write_batch {records:[...]} — N documents in ONE transaction,"
+                    + " all-or-nothing. "
+                    + "memory_update {slug, append_body?|add_labels?} — the field-level"
+                    + " update (the mirror re-syncs). "
+                    + "memory_task_add / memory_task_update / memory_acceptance — the task"
+                    + " graph with the checklists. "
+                    + "memory_link_add {from, to, kind?(RELATES_TO|BLOCKS|SUPERSEDES|IMPLEMENTS),"
+                    + " to_kind?(DOC|TASK|TEST|COMMIT)} — the edges, the backlinks come free. "
+                    + "storage_write {op:save|update|delete, class, fields} — the generic"
+                    + " escape hatch: the scalars only, the DECLARED classes only (the trust"
+                    + " gate refuses the rest honestly). The engine owns the ids — never set"
+                    + " an id by hand.");
+            answer.put("traps",
+                    "- memory_search text = the WORD-LEVEL AND over slug/description/labels"
+                    + " ONLY — the BODIES live in storage_fulltext_search. "
+                    + "- The overview surfaces (memory_labels, memory_recent, the label path)"
+                    + " answer the FOLDED view; a fresh write may be invisible there until the"
+                    + " next fold — the deep reads (memory_read, storage_fulltext_search) see"
+                    + " everything immediately. "
+                    + "- The FTS stems are inflection-aware, NOT typo-tolerant (a typo matches"
+                    + " only within its Damerau tier). "
+                    + "- indexedPartial=true on a hit = that field indexed only to its maxChars"
+                    + " prefix — the mid-body words may miss; memory_read delivers the full"
+                    + " text. "
+                    + "- An unknown index= name refuses loudly naming the valid ones — never a"
+                    + " silent zero. "
+                    + "- Ask small: one memory_read per question; the full-class dumps flood"
+                    + " the context.");
+            // THE PLAYBOOK POINTER — honest: the instructions used to promise the
+            // playbook unconditionally; the bases without the record wasted the turn
+            final boolean playbook = playbookPresent();
+            // THE FTS SECTION (the owner's ask 2026-12-28: the full-text surface
+            // documented in the map — the tool's parameters, the answer anatomy,
+            // the ranking, the honesty rules, the worked examples). The per-class
+            // documents count rides the same status probe the
+            // storage_fts_status tool serves.
+            final List<Object> ftsIndexes = new ArrayList<>();
+            for (final Object row : classMaps) {
+                final Map<?, ?> cm = (Map<?, ?>) row;
+                final Map<?, ?> ft = (Map<?, ?>) cm.get("fulltext");
+                if (ft == null || ft.get("index_name") == null) {
+                    continue;
+                }
+                final Map<String, Object> fi = new LinkedHashMap<>();
+                fi.put("class", cm.get("class"));
+                fi.put("index_name", ft.get("index_name"));
+                fi.put("fields", ft.get("fields"));
+                fi.put("truncated_fields", ft.get("truncated_fields"));
+                try {
+                    final Map<String, Object> status = XdAgentAccess.fullTextStatus(storage,
+                            folder, String.valueOf(cm.get("fqcn")));
+                    fi.put("documents", status.get("documentCount"));
+                    fi.put("state", status.get("state"));
+                } catch (final Exception statusFailure) {
+                    fi.put("documents", null);
+                    fi.put("state", "UNKNOWN — storage_fts_status answers honestly");
+                }
+                ftsIndexes.add(fi);
+            }
+            final Map<String, Object> fts = new LinkedHashMap<>();
+            fts.put("what_it_is", "THE INCREMENTAL INVERTED INDEX over the"
+                    + " @XdStorageFullTextSearchField fields — every write embeds, no rebuild"
+                    + " needed. The words index as STEMS: the RU/EN Snowball stemmers fold the"
+                    + " inflections (логирование ≈ логирования ≈ логирующий = one stem), so the"
+                    + " query words find all their forms.");
+            fts.put("tool", "storage_fulltext_search");
+            fts.put("parameters", List.of(
+                    "query — REQUIRED: the natural-language words; the order free",
+                    "class? — omitted or \"all\" = the CROSS-CLASS UNION over every"
+                            + " FTS-declared class (each card names its class — narrow from there);"
+                            + " a name = the single-class scope",
+                    "limit? — the default 30",
+                    "mode? — \"or\" (the default) = the ranked OR (the more distinct query"
+                            + " stems matched = the higher); \"and\" = every word must match",
+                    "index? — THE INDEX NAME from fulltext_indexes below; an unknown name"
+                            + " refuses loudly naming the valid ones"));
+            fts.put("answer_anatomy", "searched:[the classes], mode, total, hits:[{class, id,"
+                    + " title, labels, words:{stem:count in that doc}, sentences:[the MATCHING"
+                    + " fragments — the preview, never the body], score (the BM25),"
+                    + " matchedStems, field (the best-matching field), fuzzy (the typo tier"
+                    + " matched), indexedPartial (the field indexed only to its maxChars"
+                    + " prefix), bodyChars (the size signal — budget the context before the"
+                    + " read)}], hint? (the honest guidance on a zero)");
+            fts.put("fulltext_indexes", ftsIndexes);
+            fts.put("ranking", "1) the more distinct query stems the doc matches = the higher;"
+                    + " 2) the exact matches outrank the fuzzy; 3) the BM25 score decides the"
+                    + " rest. The OR weakness is SIGNALLED: a multi-word query answered"
+                    + " entirely by the single-word matches = the honest weakness marker.");
+            fts.put("honesty_rules", List.of(
+                    "the stems are inflection-aware, NOT typo-tolerant — a typo matches only"
+                            + " within its Damerau tier of length",
+                    "the cards NEVER carry the body — memory_read {id|slug} = the deep read;"
+                            + " bodyChars = the size budget",
+                    "indexedPartial=true = that field indexed only to its maxChars prefix —"
+                            + " the mid-body words may miss; the deep read delivers the full text",
+                    "the KB mirror convention: DocumentEntry.searchText = the paragraph BODIES"
+                            + " aggregated into the doc record — the body words answer there, the"
+                            + " paragraphs themselves are not indexed separately",
+                    "the state probe: storage_fts_status {class} = BUILT/MISSING + the fields"
+                            + " + the document count",
+                    "a zero answer = honest, with a hint — follow the hint (often = the wrong"
+                            + " class: the searchable text may live on the mirror field of"
+                            + " another class)"));
+            fts.put("examples", List.of(
+                    "storage_fulltext_search {\"query\":\"неясность obscurity\"} — the"
+                            + " cross-class OR search",
+                    "storage_fulltext_search {\"query\":\"journal fsync\",\"mode\":\"and\"}"
+                            + " — every word required",
+                    "storage_fulltext_search {\"query\":\"транзакции\",\"class\":"
+                            + "\"DocumentEntry\",\"index\":\"document-index\",\"limit\":5} —"
+                            + " the scoped + limited",
+                    "storage_fts_status {\"class\":\"io.github.xdstorage.model.DocumentEntry\"}"
+                            + " — the index state before the search"));
+            answer.put("fts", fts);
+            // THE FULL TOOL CATALOG (the owner's ask: the map = the COMPLETE API
+            // description) — auto-generated from THE SAME registration the
+            // tools/list serves (no drift possible), grouped by the purpose.
+            // Each entry: the name, the required/optional args, the one-line
+            // summary. The families carry the when-lines — the agent routes by
+            // intent, not by the alphabet.
+            final Map<String, String> familyOf = new LinkedHashMap<>();
+            for (final String n : new String[] {"storage_api_map", "storage_describe",
+                    "storage_inspect", "storage_health"}) {
+                familyOf.put(n, "DISCOVERY & STATE");
+            }
+            for (final String n : new String[] {"memory_labels", "memory_search",
+                    "storage_fulltext_search", "storage_fts_status", "storage_query",
+                    "memory_search_semantic"}) {
+                familyOf.put(n, "SEARCH");
+            }
+            for (final String n : new String[] {"memory_read", "memory_read_image",
+                    "memory_recent", "memory_by_id_range", "storage_list"}) {
+                familyOf.put(n, "READ");
+            }
+            for (final String n : new String[] {"memory_tasks", "memory_links",
+                    "memory_task_add", "memory_task_update", "memory_acceptance",
+                    "memory_link_add"}) {
+                familyOf.put(n, "TASKS & GRAPH");
+            }
+            for (final String n : new String[] {"memory_write", "memory_write_batch",
+                    "memory_update", "storage_write", "interop_log_write",
+                    "interop_memory_write"}) {
+                familyOf.put(n, "WRITE (gated)");
+            }
+            final Map<String, List<Object>> familyTools = new LinkedHashMap<>();
+            @SuppressWarnings("unchecked")
+            final List<Object> registered = (List<Object>) toolsList().get("tools");
+            for (final Object t : registered) {
+                final Map<?, ?> tm = (Map<?, ?>) t;
+                final String toolName = String.valueOf(tm.get("name"));
+                final Map<String, Object> entry = new LinkedHashMap<>();
+                entry.put("name", toolName);
+                final Map<?, ?> schema = (Map<?, ?>) tm.get("inputSchema");
+                final Map<?, ?> props = (Map<?, ?>) schema.get("properties");
+                final List<String> required = new ArrayList<>();
+                final List<String> optional = new ArrayList<>();
+                if (props != null) {
+                    for (final Object key : props.keySet()) {
+                        final String arg = String.valueOf(key);
+                        if (schema.get("required") != null
+                                && ((List<?>) schema.get("required")).contains(arg)) {
+                            required.add(arg);
+                        } else {
+                            optional.add(arg.endsWith("?")
+                                    ? arg.substring(0, arg.length() - 1) : arg);
+                        }
+                    }
+                }
+                entry.put("required", required);
+                entry.put("optional", optional);
+                final String description = String.valueOf(tm.get("description"));
+                entry.put("summary", description.contains(". ")
+                        ? description.substring(0, description.indexOf(". ") + 1)
+                        : description);
+                familyTools.computeIfAbsent(familyOf.getOrDefault(toolName, "OTHER"),
+                        k -> new ArrayList<>()).add(entry);
+            }
+            final Map<String, String> familyWhen = new LinkedHashMap<>();
+            familyWhen.put("DISCOVERY & STATE", "the connect-time: this map = storage_api_map;"
+                    + " the raw model = storage_describe; the per-class counts ="
+                    + " storage_inspect; the server state = storage_health. Call the map ONCE,"
+                    + " then forget the discovery.");
+            familyWhen.put("SEARCH", "find the records: memory_labels = the orientation map;"
+                    + " memory_search = the labels + the text over the scalar fields;"
+                    + " storage_fulltext_search = the words in the texts (the fts section"
+                    + " below); storage_fts_status = the index state;"
+                    + " storage_query = the indexed equality; memory_search_semantic = the"
+                    + " meaning (THE VECTOR COMPUTES ON YOUR SIDE — your model embeds the"
+                    + " query, the dimension must match the class's declared dimensions).");
+            familyWhen.put("READ", "load the content: memory_read = the deep read (the"
+                    + " windows for the long notes); memory_read_image = one paragraph's"
+                    + " illustration; memory_recent = the newest; memory_by_id_range = the id"
+                    + " window; storage_list = ALL the records of a SMALL reference class"
+                    + " (the cap 500 — the big classes go through the search).");
+            // THE HONEST AVAILABILITY (the Qwen feedback 2026-12-28): the KB verbs
+            // serve the KB model classes — a base where the class is NOT declared
+            // (the first record never saved) answers the honest refusals, and the
+            // map must say so instead of drawing a dead family as if it were alive
+            final java.util.Set<String> declared = new java.util.HashSet<>();
+            for (final Object row : classMaps) {
+                declared.add(String.valueOf(((Map<?, ?>) row).get("class")));
+            }
+            familyWhen.put("TASKS & GRAPH", "the working set and the edges: memory_tasks (no"
+                    + " arguments = the OPEN set) + memory_links {dir:\"to\"} = the reads;"
+                    + " memory_task_add / memory_task_update / memory_acceptance {op:add|toggle}"
+                    + " / memory_link_add = the gated writes. The statuses = OPEN|WIP|DONE|ARCHIVED."
+                    + " AVAILABILITY IN THIS BASE: TaskEntry = "
+                    + (declared.contains("TaskEntry")
+                        ? "declared — the task layer is live."
+                        : "NOT declared (no task saved yet) — the task verbs REFUSE honestly"
+                            + " until the first memory_task_add; the task content may live in"
+                            + " the documents meanwhile.")
+                    + " TaskLinkEntry = "
+                    + (declared.contains("TaskLinkEntry")
+                        ? "declared — the links/backlinks are live."
+                        : "NOT declared — no edges yet."));
+            familyWhen.put("WRITE (gated)", "only on a --write server (here: " + (writeUnlocked
+                    ? "UNLOCKED" : "LOCKED — the tools refuse honestly") + "). The identities ="
+                    + " the slugs; the ids = the engine's. storage_write {op:save|update|delete,"
+                    + " class, id?, fields} = the generic escape hatch: the scalars only, the"
+                    + " DECLARED classes only; interop_log_write {author, slug, message} = the"
+                    + " append-only coordination log; interop_memory_write {author, slug,"
+                    + " nodes} = the shared working memory — both body-searchable via"
+                    + " storage_fulltext_search.");
+            final List<Object> families = new ArrayList<>();
+            for (final Map.Entry<String, List<Object>> fam : familyTools.entrySet()) {
+                final Map<String, Object> fm = new LinkedHashMap<>();
+                fm.put("family", fam.getKey());
+                fm.put("when", familyWhen.getOrDefault(fam.getKey(), ""));
+                fm.put("tools", fam.getValue());
+                families.add(fm);
+            }
+            answer.put("tool_families", families);
+            answer.put("how_to_read",
+                    "THE DEEP READ: memory_read {\"slug\"|\"id\"} — the record + the paragraphs"
+                    + " hydrated; bodyChars = the whole-document size (budget the context"
+                    + " before the read). The WINDOWS for the long notes: paragraph_from/"
+                    + " paragraph_limit = the paragraph slice; char_offset/char_limit = the"
+                    + " flat-text slice over the concatenated bodies; both answer the honest"
+                    + " truncated marker naming the next offset; ONE window at a time. The"
+                    + " IMAGES: the paragraphs answer hasImage/imageMime/imageHash by default"
+                    + " (the bytes NEVER load uninvited); include_images:\"data\" inlines the"
+                    + " data-URLs; the single fetch = memory_read_image {\"paragraph_id\"}. "
+                    + "The SURFACES: memory_recent {\"n\"} = the newest (1..50);"
+                    + " memory_by_id_range {class, from_id, to_id, limit} = the id window"
+                    + " (the cap 200); storage_list {class} = the small reference class"
+                    + " whole; storage_inspect = the per-class counts; storage_health = the"
+                    + " server state. Ask small: one memory_read per question — the full-class"
+                    + " dumps flood the context.");
+            answer.put("playbook", playbook
+                    ? "this base carries its own playbook — memory_read {slug:\"kb-playbook\"}"
+                            + " for the base-specific discipline"
+                    : "no playbook record in this base — this map = the whole orientation");
+            return answer;
+        }
+
+        /** The FTS index name (the annotation's index attribute) + the per-field
+         *  maxChars limits — from the class info, the tools' classpath classes
+         *  only. The unknown-classpath row = the honest unavailable markers. */
+        private static Map<String, Object> ftsIndexInfo(final String fqcn) {
+            final Map<String, Object> info = new LinkedHashMap<>();
+            info.put("index_name", null);
+            info.put("truncated_fields", java.util.Collections.emptyMap());
+            try {
+                final Class<?> cl = Class.forName(fqcn);
+                String name = null;
+                final Map<String, Object> truncated = new LinkedHashMap<>();
+                for (final io.github.xdstorage.utils.XdStorageObjectField field
+                        : io.github.xdstorage.utils.XdStorageObjectUtils.getClassInfo(cl)
+                        .getFtsFields().values()) {
+                    final io.github.xdstorage.utils.XdStorageObjectFieldInfo fi =
+                            field.getFieldInfo();
+                    if (name == null && fi.getFtsIndexName() != null
+                            && !fi.getFtsIndexName().isBlank()) {
+                        name = fi.getFtsIndexName();
+                    }
+                    if (fi.getFtsMaxChars() > 0) {
+                        truncated.put(field.getName(), Integer.valueOf(fi.getFtsMaxChars()));
+                    }
+                }
+                info.put("index_name", name);
+                info.put("truncated_fields", truncated);
+            } catch (final Throwable unknownClasspath) {
+                // the class not on the tools' classpath — the honest null stays
+            }
+            return info;
+        }
+
+        /** The quiet playbook probe — the initialize instructions and the api map
+         *  both promise the base playbook ONLY when the record exists. */
+        private boolean playbookPresent() {
+            try {
+                final io.github.xdstorage.transaction.IXdStorageTransaction tx =
+                        storage.beginTransaction(30_000L);
+                try {
+                    return !storage.load(io.github.xdstorage.model.DocumentEntry.class, "by_slug",
+                            new io.github.xdstorage.search.query.XdStorageSearchQuery(
+                                    new io.github.xdstorage.search.query.XdStoragePrimaryCriterion(
+                                            io.github.xdstorage.search.query.IXdStorageCriterionOperator.EQUALS,
+                                            "kb-playbook"), null), tx).isEmpty();
+                } finally {
+                    tx.rollback();
+                }
+            } catch (final Exception probeFailure) {
+                return false;
+            }
+        }
+
         private Map<String, Object> tool(final String name, final String description,
                                          final String[] argumentNames) {
             return tool(name, description, argumentNames, null);
@@ -444,6 +977,10 @@ public final class XdMcp {
             final Map<String, Object> arguments = params.get("arguments") instanceof Map
                     ? (Map<String, Object>) params.get("arguments") : new HashMap<String, Object>();
             Map<String, Object> answer;
+            // THE RELAY FALLBACK NOTICE (the Qwen feedback): set when the fresh-read
+            // relay failed — the local dispatch answers below and the notice rides
+            // ahead of it in the content
+            String relayFallbackNote = null;
             // MEMORY-MCP FRESHNESS: in the proxy mode the memory_* READ family relays
             // to the seat-holder's HTTP endpoints — the local mount serves the snapshot
             // AS OF ITS OPEN (the stale reads made the agents conclude «the memory is
@@ -475,10 +1012,14 @@ public final class XdMcp {
                     result.put("content", java.util.Collections.singletonList(contentItem));
                     return result;
                 } catch (final Exception relayFailure) {
+                    // THE WRITE SEAT: the local fallback MUST NOT execute the write
+                    // (the single-writer discipline — the local engine on a relayed
+                    // base = the second writer). The honest refusal, no false promise.
                     final Map<String, Object> errItem = new HashMap<>();
                     errItem.put("type", "text");
                     errItem.put("text", "the KB write relay failed (" + relayFailure.getMessage()
-                            + ") — the local mount answer follows");
+                            + ") — the write NOT executed (the single-writer seat holds the"
+                            + " base); retry when the seat holder is free");
                     final Map<String, Object> result = new HashMap<>();
                     result.put("content", java.util.Collections.singletonList(errItem));
                     result.put("isError", Boolean.TRUE);
@@ -504,18 +1045,22 @@ public final class XdMcp {
                         result.put("content", java.util.Collections.singletonList(contentItem));
                         return result;
                     } catch (final Exception relayFailure) {
-                        final Map<String, Object> errItem = new HashMap<>();
-                        errItem.put("type", "text");
-                        errItem.put("text", "the fresh-read relay failed (" + relayFailure.getMessage()
-                                + ") — the local mount answer follows (the snapshot as of the open):");
-                        final Map<String, Object> errResult = new HashMap<>();
-                        errResult.put("content", java.util.Collections.singletonList(errItem));
-                        errResult.put("isError", Boolean.TRUE);
-                        return errResult;
+                        // THE HONEST FALLBACK (the Qwen feedback 2026-12-28): the old
+                        // early-return delivered the NOTICE ONLY — «the local mount
+                        // answer follows» promised an answer that never came. Now:
+                        // remember the failure and FALL THROUGH to the local dispatch;
+                        // the notice rides ahead of the real answer.
+                        relayFallbackNote = "the fresh-read relay failed ("
+                                + relayFailure.getMessage() + ") — answering from the LOCAL"
+                                + " MOUNT (the snapshot as of the open; possibly stale while"
+                                + " another process writes — retry for the freshest view):";
                     }
                 }
             }
             switch (name) {
+                case "storage_api_map":
+                    answer = apiMap();
+                    break;
                 case "storage_describe":
                     answer = XdAgentStore.describe(java.nio.file.Paths.get(folder));
                     if (answer == null) {
@@ -777,7 +1322,17 @@ public final class XdMcp {
             contentItem.put("type", "text");
             contentItem.put("text", XdAgentStore.toJson(answer));
             final Map<String, Object> result = new HashMap<>();
-            result.put("content", java.util.Collections.singletonList(contentItem));
+            if (relayFallbackNote != null) {
+                // THE REAL ANSWER FOLLOWS THE NOTICE (the Qwen feedback fix): the
+                // local-mount answer = delivered, the freshness caveat = first in
+                // the content; not an error — the answer is usable
+                final Map<String, Object> noticeItem = new HashMap<>();
+                noticeItem.put("type", "text");
+                noticeItem.put("text", relayFallbackNote);
+                result.put("content", java.util.Arrays.asList(noticeItem, contentItem));
+            } else {
+                result.put("content", java.util.Collections.singletonList(contentItem));
+            }
             return result;
         }
 
