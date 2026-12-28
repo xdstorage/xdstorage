@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# THE SIDECAR SUPERVISOR (task 17 A1): the single writer (the seat holder)
+# restarts on death. The OS file lock (.xdstorage.lock) dies with the process —
+# no stale-lock cleanup needed; the restart opens the base and the recovery
+# folds replay the journals. THE ORDER: kill the supervisors first in any
+# shutdown (this loop respawns in 2s otherwise).
+#
+# Usage: scripts/sidecar_supervisor.sh [folder] [port]
+#   defaults = the senior-java estate on :18100
+
+FOLDER="${1:-/home/evgeny/xdstorage-bases/senior-java}"
+PORT="${2:-18100}"
+CP="tools/xdstorage-tools/target/xdstorage-tools-2.3.0.jar:examples/task-manager/target/classes"
+
+# run from the repo root (the relative classpath)
+cd "$(dirname "$0")/.." || exit 1
+
+while true; do
+  java -Dsun.net.httpserver.nodelay=true -cp "$CP" \
+    io.github.xdstorage.tools.XdToolsCli sidecar "$FOLDER" --port "$PORT" --write
+  echo "$(date '+%H:%M:%S') the sidecar died — respawn in 2s"
+  sleep 2
+done

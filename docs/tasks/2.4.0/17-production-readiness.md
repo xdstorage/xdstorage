@@ -27,17 +27,22 @@ at the runtime).
 
 ## Phase A — Reliability (the days; no engine changes)
 
-- [ ] **A1 the writer auto-restart**: the sidecar under its own supervisor loop
-  (the same pattern as the MCP supervisor; the supervisor-loop dedup =
-  count-then-kill built in). The crash recovery: the OS lock dies with the
-  process, the restart = the recovery folds.
-  *Acceptance: kill -9 the sidecar under the write load → the ecosystem
-  self-heals ≤ 15s; every COMMITTED write survives; the chain probes green.*
-- [ ] **A2 the ecosystem launcher**: `scripts/ecosystem.sh start|stop|status|restart`
-  — one command; the idempotent double-start; the stale-process detection;
-  the port ownership check.
-  *Acceptance: from the clean machine state → start → all three legs verified
-  by the probes; the second start = the honest no-op.*
+- [x] **A1 the writer auto-restart** ✅ DONE (2026-12-28): the sidecar under
+  `scripts/sidecar_supervisor.sh` (the same loop pattern as the MCP supervisor;
+  the OS lock dies with the process — no stale-lock cleanup; the restart =
+  the recovery folds). *Acceptance PASSED: kill -9 the writer mid-life →
+  the self-heal ≤ 12s, all 55 committed records intact (55/BUILT), the chain
+  probes green, the MCP seat URL unchanged (the same port).*
+- [x] **A2 the ecosystem launcher** ✅ DONE (2026-12-28):
+  `scripts/ecosystem.sh start|stop|status|restart` — one command; THE
+  SUPERVISORS-FIRST stop order (they respawn the legs in 2s otherwise); the
+  start dedup (the stacked loops = the 2026-12-28 trap — refused honestly);
+  the CORS bridge env = the FULL upstream URL with the scheme + python3 -u
+  (the bare ":9912" = the per-request ValueError, the buffered log = the
+  empty-log trap — both lessons inlined). *Acceptance PASSED: the double
+  start = the honest refusal (exit 1); the stop = STOPPED clean (0 processes);
+  the start = the three legs probed; the awk-regex-on-path bug caught by the
+  drill and fixed (grep -F for the paths).*
 - [ ] **A3 the versioned deployment layout**: the jars at the fixed location
   (not the runtime dependence on the target/ and the .m2), the version stamped,
   the upgrade = the window procedure (stop → swap → the probes → start).
