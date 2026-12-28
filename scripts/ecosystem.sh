@@ -121,10 +121,49 @@ do_status() {
     -o /dev/null -w "MCP via CORS: http=%{http_code}\n"
 }
 
+do_deploy() {
+  # A3: assemble deploy/current from the build outputs. The previous current
+  # = preserved as deploy/<utc-timestamp> (the rollback = move it back).
+  # THE RUNTIME NEVER USES target/ OR .m2 when deploy/current exists —
+  # the supervisors prefer it (the versioned deployment layout).
+  local jar="tools/xdstorage-tools/target/xdstorage-tools-2.3.0.jar"
+  if [ ! -f "$jar" ]; then
+    echo "FAIL: the tools jar is not built —"
+    echo "  mvn -f tools/xdstorage-tools/pom.xml package -DskipTests"
+    exit 1
+  fi
+  mkdir -p deploy
+  if [ -d deploy/current ]; then
+    local ts
+    ts=$(date -u +%Y%m%d-%H%M%S)
+    mv deploy/current "deploy/$ts"
+    echo "the previous deployment preserved: deploy/$ts (the rollback = move back + restart)"
+  fi
+  mkdir -p deploy/current/taskmgr-classes deploy/current/test-classes deploy/current/libs
+  cp "$jar" deploy/current/xdstorage-tools.jar
+  cp -r examples/task-manager/target/classes/. deploy/current/taskmgr-classes/ 2>/dev/null || true
+  # THE FULL RUNTIME CLOSURE — the .m2 and target/ never serve the production:
+  # the test-classes (the legacy CP member) + the cp.txt jars copied into libs/
+  cp -r tools/xdstorage-tools/target/test-classes/. deploy/current/test-classes/ 2>/dev/null || true
+  if [ -f examples/task-manager/target/cp.txt ]; then
+    tr ':' '\n' < examples/task-manager/target/cp.txt | while read -r lib; do
+      [ -f "$lib" ] && cp "$lib" deploy/current/libs/
+    done
+  fi
+  {
+    echo "version: $(git log -1 --format=%h 2>/dev/null || echo unknown)"
+    echo "built:   $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+    echo "source:  $jar"
+  } > deploy/current/VERSION
+  echo "deploy/current assembled: $(tr '\n' ' ' < deploy/current/VERSION)"
+  echo "the upgrade = deploy (this) + restart; the rollback = move deploy/<ts> back to deploy/current + restart"
+}
+
 case "${1:-}" in
   start)   do_start ;;
   stop)    do_stop ;;
   status)  do_status ;;
+  deploy)  do_deploy ;;
   restart) do_stop; do_start ;;
-  *) echo "usage: scripts/ecosystem.sh start|stop|status|restart"; exit 2 ;;
+  *) echo "usage: scripts/ecosystem.sh start|stop|status|restart|deploy"; exit 2 ;;
 esac

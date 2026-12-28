@@ -35,11 +35,14 @@ cd "$(dirname "$(readlink -f "$0")")/.."
 LOG=/tmp/stack-watchdog.log
 STATE=/tmp/stack-watchdog-state
 QUAR_PREFIX=/tmp/stack-quarantine
-SIDECAR_PORT=18096
-BRIDGE_PORT=9900
-CORS_PORT=9901
-WEBUI_PORT=18097
-BASE=/home/evgeny/xdstore-kb
+# A4.5 RE-POINT (2026-12-28): the ports/folder = the SENIOR-JAVA estate
+# (the old defaults = the dead KB era 18096/9900/9901). The env overrides =
+# for the other estates.
+SIDECAR_PORT="${SIDECAR_PORT:-18100}"
+BRIDGE_PORT="${BRIDGE_PORT:-9912}"
+CORS_PORT="${CORS_PORT:-9913}"
+BASE="${BASE:-/home/evgeny/xdstorage-bases/senior-java}"
+SEAT_URL="${SEAT_URL:-http://127.0.0.1:$SIDECAR_PORT/write}"
 MAX_RESTARTS=5
 WINDOW=900        # 15 min
 STABLE_UP=300     # 5 min
@@ -67,7 +70,8 @@ deep_cors() {
 }
 
 deep_webui() {
-  curl -sf -m 8 "http://127.0.0.1:$WEBUI_PORT/" 2>/dev/null | grep -qi '<html\|<div\|<!doctype'
+  # A4.5: the senior-java estate carries NO webui leg — the probe = honest false
+  return 1
 }
 
 bridge_supervisor_alive() {
@@ -168,26 +172,41 @@ zombie_audit() {
 # ── СЕРВИСНЫЕ ДЕЙСТВИЯ (рестарты) ───────────────────────────────────────────
 
 restart_sidecar() {
-  bash run_mcp_shared_memory.sh >> "$LOG" 2>&1
+  # A4.5: the writer = under sidecar_supervisor.sh (task 17 A1) — the kill =
+  # the loop's job to respawn (the OS lock dies with the process, the restart
+  # = the recovery folds). If the loop is NOT running, the ecosystem launcher
+  # brings the whole stack up (the dedup = honest).
+  ps -eo pid,cmd | grep '[X]dToolsCli sidecar' | awk '{print $1}' | while read -r p; do
+    kill "$p" 2>/dev/null
+  done
+  sleep 6
+  if ! port_up "$SIDECAR_PORT"; then
+    bash scripts/ecosystem.sh start >> "$LOG" 2>&1
+  fi
 }
 
 restart_bridge() {
   ps -eo pid,cmd | grep -E '[u]vx mcp-proxy|[X]dToolsCli mcp' | \
-    grep -v grep | awk '{print $1}' | while read -r p; do kill "$p" 2>/dev/null; done
-  pkill -f '[m]cp_bridge_supervisor.sh' 2>/dev/null
+    grep -F "$BASE" | awk '{print $1}' | while read -r p; do kill "$p" 2>/dev/null; done
+  ps -eo pid,cmd | grep '[m]cp_bridge_supervisor.sh' | grep -F "$BASE" \
+    | awk '{print $1}' | xargs -r kill 2>/dev/null
   sleep 2
-  nohup bash scripts/mcp_bridge_supervisor.sh >> "$LOG" 2>&1 &
+  nohup bash scripts/mcp_bridge_supervisor.sh "$BASE" "$BRIDGE_PORT" "$SEAT_URL" >> "$LOG" 2>&1 &
   sleep 10
 }
 
 restart_cors() {
-  nohup python3 -u scripts/mcp_cors_bridge.py >> /tmp/mcp-cors.log 2>&1 &
+  ps -eo pid,cmd | grep '[m]cp_cors_bridge.py' | awk '{print $1}' | xargs -r kill 2>/dev/null
+  sleep 1
+  # THE FULL URL WITH THE SCHEME + -u (the lessons of 2026-12-28)
+  MCP_UPSTREAM="http://127.0.0.1:$BRIDGE_PORT" MCP_CORS_PORT="$CORS_PORT" \
+    nohup python3 -u scripts/mcp_cors_bridge.py >> /tmp/cors-9913.log 2>&1 &
   sleep 4
 }
 
 restart_webui() {
-  nohup python3 -u scripts/qwen_memory_webui.py >> /tmp/webui.log 2>&1 &
-  sleep 4
+  # A4.5: no webui leg on this estate — nothing to restart
+  :
 }
 
 # ── ОДИН ЦИКЛ ───────────────────────────────────────────────────────────────
@@ -199,10 +218,19 @@ cycle() {
   if ! is_quarantined sidecar; then
     if ! port_up "$SIDECAR_PORT" || ! deep_sidecar; then
       if port_up "$SIDECAR_PORT"; then
-        log "DEAD-BUT-UP: sidecar :$SIDECAR_PORT держит порт, /health не отвечает — SIGTERM + рестарт"
+        log "DEAD-BUT-UP: sidecar :$SIDECAR_PORT держит порт, /health не отвечает — CONT/TERM/KILL + рестарт"
         local spid
         spid=$(ps -eo pid,cmd | grep '[X]dToolsCli sidecar' | awk '{print $1}' | head -1)
-        [ -n "$spid" ] && kill "$spid" 2>/dev/null && sleep 3
+        if [ -n "$spid" ]; then
+          # THE SIGSTOP TRAP (the live drill 2026-12-28): a SIGSTOPPED process
+          # swallows SIGTERM (the handlers run only while scheduled) — the port
+          # stays held forever. CONT it, TERM it, then KILL unconditionally:
+          # the SIGKILL lands on any process state.
+          kill -CONT "$spid" 2>/dev/null
+          kill "$spid" 2>/dev/null
+          sleep 3
+          kill -9 "$spid" 2>/dev/null
+        fi
       fi
       down="$down sidecar"
       stale_jar_line "$$" "sidecar (перед рестартом)"
@@ -247,19 +275,7 @@ cycle() {
     log "cors: КАРАНТИН — пропущен"
   fi
 
-  # WEBUI: порт + страница
-  if ! is_quarantined webui; then
-    if ! port_up "$WEBUI_PORT" || ! deep_webui; then
-      down="$down webui"
-      restart_webui
-      mark_restart webui
-      if deep_webui; then log "RESTORED webui (deep ok)"; else log "FAIL webui (deep всё ещё красная)"; fi
-    else
-      mark_stable webui
-    fi
-  else
-    log "webui: КАРАНТИН — пропущен"
-  fi
+  # WEBUI: A4.5 — removed from this estate (no webui leg on senior-java)
 
   [ -n "$down" ] && log "fixed:$down"
 
@@ -271,7 +287,7 @@ cycle() {
 
 cmd_status() {
   echo "=== STACK WATCHDOG STATUS ==="
-  for svc in sidecar bridge cors webui; do
+  for svc in sidecar bridge cors; do
     local q="$QUAR_PREFIX-$svc"
     if [ -f "$q" ]; then
       echo "$svc: КАРАНТИН ($q) — снять: clear-quarantine $svc"

@@ -10,7 +10,15 @@
 
 FOLDER="${1:-/home/evgeny/xdstorage-bases/senior-java}"
 PORT="${2:-18100}"
-CP="tools/xdstorage-tools/target/xdstorage-tools-2.3.0.jar:examples/task-manager/target/classes"
+
+# THE DEPLOYMENT LAYOUT (task 17 A3): deploy/current = the versioned runtime
+# (assembled by scripts/ecosystem.sh deploy) — preferred over the build dirs;
+# the fallback = the build outputs (the dev mode).
+if [ -f "deploy/current/xdstorage-tools.jar" ]; then
+  CP="deploy/current/xdstorage-tools.jar:deploy/current/taskmgr-classes"
+else
+  CP="tools/xdstorage-tools/target/xdstorage-tools-2.3.0.jar:examples/task-manager/target/classes"
+fi
 
 # run from the repo root (the relative classpath)
 cd "$(dirname "$0")/.." || exit 1

@@ -43,11 +43,17 @@ at the runtime).
   start = the honest refusal (exit 1); the stop = STOPPED clean (0 processes);
   the start = the three legs probed; the awk-regex-on-path bug caught by the
   drill and fixed (grep -F for the paths).*
-- [ ] **A3 the versioned deployment layout**: the jars at the fixed location
-  (not the runtime dependence on the target/ and the .m2), the version stamped,
-  the upgrade = the window procedure (stop → swap → the probes → start).
-  *Acceptance: the upgrade rehearsal on a copy: the old jar → the new jar →
-  the probes green; the rollback path tested.*
+- [x] **A3 the versioned deployment layout** ✅ DONE (2026-12-28):
+  `ecosystem.sh deploy` assembles `deploy/current/` = the FULL runtime
+  closure (the shaded tools jar, the taskmgr-classes, the test-classes,
+  libs/ = the cp.txt jars copied — the .m2 and target/ never serve the
+  production), the VERSION file (the git sha + the utc build time + the
+  source), the previous deployment = preserved as `deploy/<utc-ts>` (the
+  rollback = move back + restart). The supervisors prefer deploy/current,
+  the fallback = the build dirs (the dev mode). *Acceptance PASSED: the
+  rehearsal = deploy → the restart through the window → both java legs run
+  FROM deploy/current (verified via /proc/cmdline), the probes green, the
+  watchdog reports no STALE-JAR after the restart.*
 - [x] **A4 OPERATIONS.md — the runbook** ✅ DONE (2026-12-28): the ecosystem
   at a glance (the three legs), the daily ops (the launcher), the healthy
   state, the failure playbook (the writer death = the auto-heal, the
@@ -61,11 +67,17 @@ at the runtime).
   *Acceptance: the procedures = the drills' outputs verbatim (the kill -9
   self-heal, the dedup refusal, the clean stop — all from this day).*
   **THE DISCOVERY**: `scripts/stack_watchdog.sh` (the task 2.3.0/46 ECOSTAB)
-  = the EXISTING deep-probe/zombie/quarantine/stale-jar watchdog — but its
-  ports = THE OLD ESTATE (18096/9900/9901, the dead KB era). 🔲 **A4.5
-  (open)**: re-point the watchdog to the senior-java chain (18100/9912/9913)
-  or parameterize; until then the senior-java supervision = the supervisor
-  loops alone. **THE SECOND DISCOVERY**: `scripts/run_all.sh
+  = the EXISTING deep-probe/zombie/quarantine/stale-jar watchdog — ✅ **A4.5
+  DONE (2026-12-28)**: re-pointed to the senior-java chain (18100/9912/9913,
+  the env-overridable for the other estates), the restart functions = the
+  supervisor-loop-aware (the writer kill → the loop respawns; the bridge/cors
+  = the correct args + the FULL upstream URL + -u), the webui leg = removed
+  (this estate carries none). *The acceptance drill: the healthy once = zero
+  actions; THE SIGSTOP drill (the DEAD-BUT-UP — the case the restart loop
+  cannot see): the watchdog detected, and THE SIGSTOP TRAP burned — the
+  SIGSTOPPED process swallows SIGTERM (the handlers run only while
+  scheduled), the port stayed held. Fixed: CONT → TERM → unconditional KILL
+  (the SIGKILL lands on any state); the re-drill = RESTORED (deep ok) in 17s.* **THE SECOND DISCOVERY**: `scripts/run_all.sh
   <folder> [port] --with-backup` = the quiescent backupTo + the rotation
   (keep 7) — the phase C1 building block EXISTS.
 

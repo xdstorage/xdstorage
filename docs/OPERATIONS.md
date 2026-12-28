@@ -58,10 +58,14 @@ The estate = TWO supervision layers (the honest inventory):
    hygiene (the duplicate sidecars on one folder = the oldest killed, the
    seat-holder priority), the crash-loop quarantine (≥5 restarts/900s = the
    restarts stopped until `clear-quarantine`), the stale-jar guard (the jar
-   mtime vs the process start). **⚠ ITS PORTS = THE OLD ESTATE
-   (18096/9900/9901, the dead KB era)** — re-pointing to the senior-java
-   chain (18100/9912/9913) = the open sub-item of this task; until then the
-   senior-java supervision = the supervisor loops alone.
+   mtime vs the process start). **RE-POINTED to the senior-java chain
+   (18100/9912/9913, task 17 A4.5)** — the layers compose: the supervisor
+   loops = the fast restart, the watchdog = the deep probes (the DEAD-BUT-UP
+   = the port held while /health is dead — the case the restart loop cannot
+   see; it CONT/TERM/KILLs — a SIGSTOPPED process swallows plain SIGTERM)
+   + the crash-loop quarantine (≥5 restarts/15min = stopped until
+   `stack_watchdog.sh clear-quarantine <svc>`) + the stale-jar guard. Run
+   `stack_watchdog.sh` (the daemon, 60s) or `once`/`status`.
 
 **The backup tool exists**: `scripts/run_all.sh <base-folder> [sidecar-port]
 --with-backup` — the quiescent `backupTo` snapshot BEFORE the stack starts
@@ -130,16 +134,20 @@ the SEARCH indexes only. The proven healer = **the export-import rebuild**:
 recursive collections, the dedup, the parent-last ordering — all in the
 importer). See the task 16 file for the full incident anatomy.
 
-### The upgrade (a new jar)
+### The upgrade (a new version)
 
 ```bash
-scripts/ecosystem.sh stop
-# rebuild the tools jar (mvn -f tools/xdstorage-tools/pom.xml package -DskipTests)
+mvn -f tools/xdstorage-tools/pom.xml package -DskipTests
 # NEVER rebuild the jar while the chain runs — the running JVMs' classpath
 # breaks (NoClassDefFoundError in the handlers; the 2026-12-28 trap)
-scripts/ecosystem.sh start
-scripts/ecosystem.sh status   # the probes green before the hands-off
+scripts/ecosystem.sh deploy     # assemble deploy/current (the previous = preserved as deploy/<ts>)
+scripts/ecosystem.sh restart    # the window: stop → the legs from deploy/current → the probes
+scripts/ecosystem.sh status     # the probes green before the hands-off
 ```
+
+The runtime NEVER touches target/ or .m2 — the legs run from
+`deploy/current/` (verified via /proc/cmdline). **The rollback**: move the
+preserved `deploy/<ts>` back to `deploy/current` + `restart`.
 
 ## The hard rules (the burned fingers)
 

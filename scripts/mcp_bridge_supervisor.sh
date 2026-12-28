@@ -10,7 +10,14 @@
 FOLDER="${1:-/home/evgeny/xdstore-kb}"
 SSE_PORT="${2:-9900}"
 WRITE_URL="${3:-http://127.0.0.1:18096/write}"
-CP="tools/xdstorage-tools/target/xdstorage-tools-2.3.0.jar:tools/xdstorage-tools/target/test-classes:examples/task-manager/target/classes:$(cat examples/task-manager/target/cp.txt)"
+# THE DEPLOYMENT LAYOUT (task 17 A3): deploy/current = the versioned runtime
+# preferred over the build dirs + the .m2; the fallback = the legacy CP (the
+# dev mode / the other estates without a deployment).
+if [ -f "deploy/current/xdstorage-tools.jar" ]; then
+  CP="deploy/current/xdstorage-tools.jar:deploy/current/libs/*:deploy/current/test-classes:deploy/current/taskmgr-classes"
+else
+  CP="tools/xdstorage-tools/target/xdstorage-tools-2.3.0.jar:tools/xdstorage-tools/target/test-classes:examples/task-manager/target/classes:$(cat examples/task-manager/target/cp.txt)"
+fi
 export MCP_WRITE_URL="$WRITE_URL"
 while true; do
   # --pass-environment: without it mcp-proxy sanitizes the child env and drops
