@@ -155,6 +155,42 @@ public class XdMcpApiMapPinTest {
         assertNotNull(taskRow, "TaskEntry mapped");
         assertEquals("task-index", ((Map<String, Object>) taskRow.get("fulltext")).get("index_name"),
                 "the second class's own FTS index name");
+
+        // THE FTS SECTION (the owner's expansion ask): the full-text surface
+        // documented in the map — the parameters, the answer anatomy, the
+        // per-index documents counts, the honesty rules, the worked examples
+        final Map<String, Object> fts = (Map<String, Object>) answer.get("fts");
+        assertNotNull(fts, "the fts section present");
+        assertNotNull(fts.get("what_it_is"), "the fts what-it-is present");
+        assertNotNull(fts.get("parameters"), "the fts parameters present");
+        assertNotNull(fts.get("answer_anatomy"), "the fts answer anatomy present");
+        assertNotNull(fts.get("ranking"), "the fts ranking present");
+        final List<Object> honestyRules = (List<Object>) fts.get("honesty_rules");
+        assertNotNull(honestyRules, "the honesty rules present");
+        assertTrue(honestyRules.toString().contains("NOT typo-tolerant"),
+                "the stem honesty carried");
+        final List<Object> ftsIndexes = (List<Object>) fts.get("fulltext_indexes");
+        assertNotNull(ftsIndexes, "the fulltext_indexes present");
+        boolean docIndexFound = false;
+        for (final Object row : ftsIndexes) {
+            final Map<String, Object> fi = (Map<String, Object>) row;
+            if ("document-index".equals(fi.get("index_name"))) {
+                docIndexFound = true;
+                assertEquals(Long.valueOf(1), ((Number) fi.get("documents")).longValue(),
+                        "the per-index live document count carried");
+                assertEquals("BUILT", fi.get("state"), "the index state carried");
+            }
+        }
+        assertTrue(docIndexFound, "document-index listed in the fts section");
+        final List<Object> examples = (List<Object>) fts.get("examples");
+        assertNotNull(examples, "the worked examples present");
+        assertTrue(examples.size() >= 3, "the examples cover the search shapes");
+        // the enriched how_to_search carries the inline examples
+        final String howTo = String.valueOf(answer.get("how_to_search"));
+        assertTrue(howTo.contains("memory_search {\"labels\":")
+                        && howTo.contains("storage_fulltext_search {\"query\":")
+                        && howTo.contains("storage_query {\"class\""),
+                "the how-to steps carry the concrete call examples");
     }
 
     @Test

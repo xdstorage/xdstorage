@@ -464,28 +464,35 @@ public final class XdMcp {
             final Map<String, Object> answer = new LinkedHashMap<>();
             answer.put("api", api);
             answer.put("how_to_search",
-                    "1. ORIENT: memory_labels {min_count?} — the labels with the record counts;"
-                    + " pick a label. "
-                    + "2. THE LABEL PATH: memory_search {labels:\"a,b\"} — ANY-of over the"
-                    + " indexed labels; the small answers with id+slug. To find by ONE label"
-                    + " use THIS path — storage_query EQUALS over a list-typed index compares"
-                    + " the WHOLE list and misses. "
-                    + "3. THE BODY/KEYWORD PATH: storage_fulltext_search {query, class?,"
-                    + " limit?, mode?, index?} — the RU/EN stemming (the inflections share the"
-                    + " stem), the OR ranking (the more distinct words matched = the higher;"
-                    + " mode=and = every word); the compact CARDS (id/title/words/sentences,"
-                    + " never the body); class omitted or \"all\" = the cross-class union —"
-                    + " narrow with class=<name> from there; index? = THE INDEX NAME from"
-                    + " api.classes[].fulltext.index_name above. "
-                    + "4. THE EXACT-FIELD PATH: storage_query {class, index, op, value} — the"
-                    + " index names from api.classes[].indexes above; op = EQUALS or IN (the"
-                    + " comma-separated values). "
-                    + "5. THE READ: memory_read {slug|id} — the record + the paragraphs"
-                    + " hydrated; bodyChars = the whole-document size (budget the context);"
+                    "1. ORIENT (always first on an unfamiliar question): memory_labels"
+                    + " {min_count?} — the labels with the record counts; pick a label. "
+                    + "Example: memory_labels {\"min_count\":2} → pick \"полка-1\". "
+                    + "2. THE LABEL PATH — the documents by the tag: memory_search"
+                    + " {\"labels\":\"a,b\"} = ANY-of over the indexed labels; the small answers"
+                    + " with id+slug. To find by ONE label use THIS path — storage_query"
+                    + " EQUALS over a list-typed index compares the WHOLE list and misses. "
+                    + "Example: memory_search {\"labels\":\"полка-1,kleppmann\"}. "
+                    + "3. THE BODY/KEYWORD PATH — the words inside the texts: "
+                    + "storage_fulltext_search {\"query\":\"...\"} — the RU/EN stemming, the"
+                    + " ranked cards, the cross-class union by default. The full parameter"
+                    + " spec, the answer anatomy and the worked examples = the \"fts\" section"
+                    + " below. "
+                    + "Example: storage_fulltext_search {\"query\":\"неясность\",\"limit\":5}. "
+                    + "4. THE EXACT-FIELD PATH — the indexed equality: storage_query"
+                    + " {\"class\":..., \"index\":..., \"op\":\"EQUALS\"|\"IN\", \"value\":...}"
+                    + " — the index names from api.classes[].indexes above. "
+                    + "Example: storage_query {\"class\":\"...DocumentEntry\",\"index\":"
+                    + "\"by_slug\",\"op\":\"EQUALS\",\"value\":\"kleppmann-ddia\"}. "
+                    + "5. THE DEEP READ — the whole document: memory_read {\"slug\"|\"id\"} —"
+                    + " the paragraphs hydrated, bodyChars = the size budget;"
                     + " paragraph_from/paragraph_limit and char_offset/char_limit = the"
-                    + " windows. "
-                    + "6. THE TASKS: memory_tasks (no arguments = the OPEN working set);"
-                    + " the backlinks: memory_links {slug, dir:\"to\"}. "
+                    + " windows for the long notes. "
+                    + "6. THE TASKS AND THE EDGES: memory_tasks (no arguments = the OPEN"
+                    + " working set); memory_links {\"slug\":..., \"dir\":\"to\"} = the"
+                    + " backlinks (who references this slug). "
+                    + "7. THE SHARED-STATE PATH between the agents: the interop records ="
+                    + " body-searchable via storage_fulltext_search (the index"
+                    + " agent_work_memory when the base seeds those classes). "
                     + "A zero answer is honest and carries a hint — follow the hint.");
             answer.put("how_to_write",
                     "The write tools exist only on a --write server (here: " + (writeUnlocked
@@ -525,6 +532,89 @@ public final class XdMcp {
             // THE PLAYBOOK POINTER — honest: the instructions used to promise the
             // playbook unconditionally; the bases without the record wasted the turn
             final boolean playbook = playbookPresent();
+            // THE FTS SECTION (the owner's ask 2026-12-28: the full-text surface
+            // documented in the map — the tool's parameters, the answer anatomy,
+            // the ranking, the honesty rules, the worked examples). The per-class
+            // documents count rides the same status probe the
+            // storage_fts_status tool serves.
+            final List<Object> ftsIndexes = new ArrayList<>();
+            for (final Object row : classMaps) {
+                final Map<?, ?> cm = (Map<?, ?>) row;
+                final Map<?, ?> ft = (Map<?, ?>) cm.get("fulltext");
+                if (ft == null || ft.get("index_name") == null) {
+                    continue;
+                }
+                final Map<String, Object> fi = new LinkedHashMap<>();
+                fi.put("class", cm.get("class"));
+                fi.put("index_name", ft.get("index_name"));
+                fi.put("fields", ft.get("fields"));
+                fi.put("truncated_fields", ft.get("truncated_fields"));
+                try {
+                    final Map<String, Object> status = XdAgentAccess.fullTextStatus(storage,
+                            folder, String.valueOf(cm.get("fqcn")));
+                    fi.put("documents", status.get("documentCount"));
+                    fi.put("state", status.get("state"));
+                } catch (final Exception statusFailure) {
+                    fi.put("documents", null);
+                    fi.put("state", "UNKNOWN — storage_fts_status answers honestly");
+                }
+                ftsIndexes.add(fi);
+            }
+            final Map<String, Object> fts = new LinkedHashMap<>();
+            fts.put("what_it_is", "THE INCREMENTAL INVERTED INDEX over the"
+                    + " @XdStorageFullTextSearchField fields — every write embeds, no rebuild"
+                    + " needed. The words index as STEMS: the RU/EN Snowball stemmers fold the"
+                    + " inflections (логирование ≈ логирования ≈ логирующий = one stem), so the"
+                    + " query words find all their forms.");
+            fts.put("tool", "storage_fulltext_search");
+            fts.put("parameters", List.of(
+                    "query — REQUIRED: the natural-language words; the order free",
+                    "class? — omitted or \"all\" = the CROSS-CLASS UNION over every"
+                            + " FTS-declared class (each card names its class — narrow from there);"
+                            + " a name = the single-class scope",
+                    "limit? — the default 30",
+                    "mode? — \"or\" (the default) = the ranked OR (the more distinct query"
+                            + " stems matched = the higher); \"and\" = every word must match",
+                    "index? — THE INDEX NAME from fulltext_indexes below; an unknown name"
+                            + " refuses loudly naming the valid ones"));
+            fts.put("answer_anatomy", "searched:[the classes], mode, total, hits:[{class, id,"
+                    + " title, labels, words:{stem:count in that doc}, sentences:[the MATCHING"
+                    + " fragments — the preview, never the body], score (the BM25),"
+                    + " matchedStems, field (the best-matching field), fuzzy (the typo tier"
+                    + " matched), indexedPartial (the field indexed only to its maxChars"
+                    + " prefix), bodyChars (the size signal — budget the context before the"
+                    + " read)}], hint? (the honest guidance on a zero)");
+            fts.put("fulltext_indexes", ftsIndexes);
+            fts.put("ranking", "1) the more distinct query stems the doc matches = the higher;"
+                    + " 2) the exact matches outrank the fuzzy; 3) the BM25 score decides the"
+                    + " rest. The OR weakness is SIGNALLED: a multi-word query answered"
+                    + " entirely by the single-word matches = the honest weakness marker.");
+            fts.put("honesty_rules", List.of(
+                    "the stems are inflection-aware, NOT typo-tolerant — a typo matches only"
+                            + " within its Damerau tier of length",
+                    "the cards NEVER carry the body — memory_read {id|slug} = the deep read;"
+                            + " bodyChars = the size budget",
+                    "indexedPartial=true = that field indexed only to its maxChars prefix —"
+                            + " the mid-body words may miss; the deep read delivers the full text",
+                    "the KB mirror convention: DocumentEntry.searchText = the paragraph BODIES"
+                            + " aggregated into the doc record — the body words answer there, the"
+                            + " paragraphs themselves are not indexed separately",
+                    "the state probe: storage_fts_status {class} = BUILT/MISSING + the fields"
+                            + " + the document count",
+                    "a zero answer = honest, with a hint — follow the hint (often = the wrong"
+                            + " class: the searchable text may live on the mirror field of"
+                            + " another class)"));
+            fts.put("examples", List.of(
+                    "storage_fulltext_search {\"query\":\"неясность obscurity\"} — the"
+                            + " cross-class OR search",
+                    "storage_fulltext_search {\"query\":\"journal fsync\",\"mode\":\"and\"}"
+                            + " — every word required",
+                    "storage_fulltext_search {\"query\":\"транзакции\",\"class\":"
+                            + "\"DocumentEntry\",\"index\":\"document-index\",\"limit\":5} —"
+                            + " the scoped + limited",
+                    "storage_fts_status {\"class\":\"io.github.xdstorage.model.DocumentEntry\"}"
+                            + " — the index state before the search"));
+            answer.put("fts", fts);
             answer.put("playbook", playbook
                     ? "this base carries its own playbook — memory_read {slug:\"kb-playbook\"}"
                             + " for the base-specific discipline"

@@ -11,7 +11,15 @@
   write discipline (the gated verbs, the automatic mirror embed, the slug
   identities), and the honest traps (the folded-view overview surfaces, the
   word-level-AND text search, the inflection-not-typo stems, the indexedPartial
-  prefixes).
+  prefixes). **The dedicated `fts` section** documents the whole full-text
+  surface in the same call: what the index is (the incremental embed, the
+  RU/EN Snowball stems folding the inflections), the full parameter spec
+  (query/class/limit/mode/index), the answer anatomy field by field (the
+  cards' words/sentences/score/fuzzy/matchedStems/indexedPartial/bodyChars),
+  the ranking contract (the distinct-stems count → the exact-over-fuzzy →
+  the BM25), the per-index live documents counts and states, the honesty
+  rules, and the worked example calls. The `how_to_search` steps carry the
+  concrete example calls inline.
 - **The honest index guard in `storage_fulltext_search`**: an unknown `index=`
   name refuses loudly naming the valid names (`valid_index_names` + the omit-
   it hint) — it used to answer the honest-looking ZERO, the false negative an
