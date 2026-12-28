@@ -127,6 +127,32 @@ AutoSave cascade paragraph insert = another, deterministic where the direct
 save was a coin flip. The root = the id-gen init ↔ resource cache ordering,
 NOT the FTS.
 
+## The read-surface findings (2026-12-28, the post-incident audit)
+
+5. **The read surfaces = the FOLDED view only.** While the new books sat in
+   the per-class journal (the pre-fold state), `/range`, `/list`, `/recent`
+   and `/labels` answered the PRE-LOAD picture (37 records; the 8 new = 2001+
+   invisible) while the deep reads (`/read` by id, `/document` by slug) and
+   the FTS saw everything (the fold-in-memory). After the engine restarts the
+   startup recovery folded the journal — the same probes now answer 45/8/полка
+   labels (the visibility HEALED by the fold). The facet = the design property
+   to document honestly: the overview surfaces = the folded state; a fresh
+   write is invisible to them until the next fold. Either fold more eagerly or
+   teach the overview reads the fold-in-memory union.
+6. **The searchText mirror gap on the same-batch writes.** The 8 books created
+   via `docWrite` carry `searchText = NULL` — their BODIES are not body-search
+   eligible (the hits resolve through the description/title/labels FTS fields
+   only). `fts-status` counts 35 documents, not 45. The mirror is built by the
+   update path or the fts-rebuild; the create path did not embed. Batch
+   `fts-rebuild` = the fix candidate (after the engine fix, one maintenance
+   pass).
+7. **The by_id divergence survives the startup fold.** The doc 2003 = the
+   record alive, the slug path fine, but the by_id key is still missing
+   («does not exists in index keys» on the id-path writes) AFTER the restart
+   folds. The primary id structure = not rebuilt by `rebuild-index` and not
+   healed by the recovery fold = needs the explicit repair path or a real
+   checkpoint.
+
 ## The honest boundaries
 
 - Reproduced on the 2.3.0 line (the fresh .m2 install of 2026-12-28); the older
