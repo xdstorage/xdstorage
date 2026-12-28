@@ -65,7 +65,8 @@ the truth anchor, the exit contract, the 2.3.0 additions).
 | Read | What it gives you |
 |---|---|
 | [MASTER-PLAN](MASTER-PLAN.md) | the live roadmap and the tracks |
-| [docs/tasks/](tasks) | the per-task filings of the trains (2.3.0 = the current) |
+| [OPERATIONS](OPERATIONS.md) | the senior-java estate runbook: the start/stop/upgrade, the failure playbook (the lock, the relay, the FTS zero, the divergence), the hard rules — every procedure verified on the live estate |
+| [docs/tasks/](tasks) | the per-task filings of the trains (2.4.0 = the current) |
 | [BENCHMARKS](BENCHMARKS.md) | the current measured state — every performance number's home |
 | [BENCHMARKS-HISTORY](BENCHMARKS-HISTORY.md) | the historical baselines (labeled, never the current source) |
 | [history/](history/) | the frozen programs: the write-path designs, the optimization waves, [FLAKY](history/FLAKY.md), [RELEASE-PLAN](history/RELEASE-PLAN.md), [PERFORMANCE-RECOMMENDATIONS](history/PERFORMANCE-RECOMMENDATIONS.md) |

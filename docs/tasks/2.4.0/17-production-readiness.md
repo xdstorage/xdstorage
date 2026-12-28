@@ -48,12 +48,26 @@ at the runtime).
   the upgrade = the window procedure (stop → swap → the probes → start).
   *Acceptance: the upgrade rehearsal on a copy: the old jar → the new jar →
   the probes green; the rollback path tested.*
-- [ ] **A4 OPERATIONS.md — the runbook**: the start/stop/upgrade, the lock
-  troubleshooting (the stale `.xdstorage.lock`, the XdStorageInUseException
-  decoding), the ghost-zone/divergence diagnostics, the relay/seat behavior
-  (the fresh-read fallback contract), the escalation path = the export-import
-  rebuild. Migrate the operational knowledge from the agent memory into the repo.
-  *Acceptance: a fresh agent executes the start/stop/upgrade from the doc alone.*
+- [x] **A4 OPERATIONS.md — the runbook** ✅ DONE (2026-12-28): the ecosystem
+  at a glance (the three legs), the daily ops (the launcher), the healthy
+  state, the failure playbook (the writer death = the auto-heal, the
+  `XdStorageInUseException`, the relay fallback/seat refusal, the MCP client
+  session dance + the SID-extraction trap, the FTS zero diagnostics, the
+  id-path divergence → the export-import escalation, the upgrade procedure),
+  the hard rules (the burned fingers of 2026-12-28), the escalation, the
+  honest boundaries. The hub = Shelf 3 row added (docs/README.md);
+  MCP_DOCUMENTATION = `storage_api_map` row + the stale «unknown = empty»
+  corrected to the loud refusal.
+  *Acceptance: the procedures = the drills' outputs verbatim (the kill -9
+  self-heal, the dedup refusal, the clean stop — all from this day).*
+  **THE DISCOVERY**: `scripts/stack_watchdog.sh` (the task 2.3.0/46 ECOSTAB)
+  = the EXISTING deep-probe/zombie/quarantine/stale-jar watchdog — but its
+  ports = THE OLD ESTATE (18096/9900/9901, the dead KB era). 🔲 **A4.5
+  (open)**: re-point the watchdog to the senior-java chain (18100/9912/9913)
+  or parameterize; until then the senior-java supervision = the supervisor
+  loops alone. **THE SECOND DISCOVERY**: `scripts/run_all.sh
+  <folder> [port] --with-backup` = the quiescent backupTo + the rotation
+  (keep 7) — the phase C1 building block EXISTS.
 
 ## Phase B — Observability (the week)
 

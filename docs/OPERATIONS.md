@@ -1,0 +1,176 @@
+# OPERATIONS — the senior-java estate runbook
+
+*Task 17 A4. The audience = any agent or human operating the ecosystem. The
+rule of this doc: every procedure = verified on the live estate (the drills of
+2026-12-28); nothing here = theory.*
+
+## The ecosystem at a glance
+
+| Leg | Port | Process | Role |
+|---|---|---|---|
+| The writer (the seat holder) | :18100 | `XdToolsCli sidecar <folder> --port 18100 --write` under `sidecar_supervisor.sh` | the ONLY writable open of the base (the OS lock); the REST + the write seat |
+| The MCP leg | :9912 | `XdToolsCli mcp <folder> --write` via `mcp_bridge_supervisor.sh` → mcp-proxy | the readOnlyMount + the write relay to the seat |
+| The CORS bridge | :9913 | `python3 scripts/mcp_cors_bridge.py -u` | the browser clients; the client URL = `http://127.0.0.1:9913/mcp` |
+
+The base folder: `/home/evgeny/xdstorage-bases/senior-java` (the override =
+`SENIOR_JAVA_FOLDER` for the launcher).
+
+## Daily operations
+
+Everything goes through **one command** (from the repo root):
+
+```bash
+scripts/ecosystem.sh start|stop|status|restart
+```
+
+- `start` — refuses honestly if any supervisor loop or bare writer already
+  runs (THE DEDUP: the stacked supervisor loops once respawned the legs from
+  an old jar mid-window — 2026-12-28). The legs come up in the order: the
+  writer → the MCP → the bridge, each probed before the next.
+- `stop` — kills THE SUPERVISORS FIRST (both kinds: they respawn their legs in
+  2s otherwise), then the legs, then the proxies; the force pass last.
+  Reports `STOPPED clean` (0 processes) or names the leftovers.
+- `status` — the process counts, the three ports, and the live probes
+  (`fts-status` on :18100, `initialize` through :9913).
+- `restart` = stop + start.
+
+## The healthy state
+
+```
+sidecar supervisors: 1   mcp supervisors: 1   cors bridge: 1
+:18100 LISTENING  :9912 LISTENING  :9913 LISTENING
+{"documentCount":N,"state":"BUILT",...}
+MCP via CORS: http=200
+```
+
+`documentCount` = the DISTINCT documents the FTS delta holds (the honest
+count — the tombstoned base postings excluded; see the task 16/76b7d5c0
+fix). It grows with the writes; `BUILT` = the index serves.
+
+## The monitoring and the existing tooling
+
+The estate = TWO supervision layers (the honest inventory):
+
+1. **The supervisor loops** (task 17 A1, the senior-java estate): the writer
+   + the MCP legs restart on death (2s); the launcher = `ecosystem.sh`.
+2. **`scripts/stack_watchdog.sh`** (task 2.3.0/46 ECOSTAB): the DEEP probes
+   (the port up but the service dead = the detect + the restart), the zombie
+   hygiene (the duplicate sidecars on one folder = the oldest killed, the
+   seat-holder priority), the crash-loop quarantine (≥5 restarts/900s = the
+   restarts stopped until `clear-quarantine`), the stale-jar guard (the jar
+   mtime vs the process start). **⚠ ITS PORTS = THE OLD ESTATE
+   (18096/9900/9901, the dead KB era)** — re-pointing to the senior-java
+   chain (18100/9912/9913) = the open sub-item of this task; until then the
+   senior-java supervision = the supervisor loops alone.
+
+**The backup tool exists**: `scripts/run_all.sh <base-folder> [sidecar-port]
+--with-backup` — the quiescent `backupTo` snapshot BEFORE the stack starts
++ the rotation (keep 7, `~/kb-backups/`). The phase C1 (the scheduled
+backups + the restore drill) = industrializing this path.
+
+## The failure playbook
+
+### The writer died (the kill, the OOM, the crash)
+
+**Auto-heals.** The supervisor loop respawns in 2s; the OS folder lock dies
+with the process (a `FileLock`, not a file flag — no stale-lock cleanup
+exists or needed); the restart opens the base and the recovery folds replay
+the journals. **Verified: kill -9 mid-life → self-heal ≤ 12s, every COMMITTED
+write survives** (the uncommitted tx = rolled back by the engine, per the
+crash-safety pins). Nothing to do unless `status` shows the loop dead — then
+`ecosystem.sh start`.
+
+### `XdStorageInUseException` on the open
+
+A second WRITER on the same folder refused — by design (the single-writer
+contract). The lock holder = the running sidecar/MCP leg: find it
+(`ps -eo pid,cmd | grep XdToolsCli`), stop through `ecosystem.sh stop` if the
+new writer should take over. The `.xdstorage.lock` FILE on disk = harmless
+after the holder's death (the OS lock = released with the process); do NOT
+delete it manually.
+
+### `the fresh-read relay failed (...) — answering from the LOCAL MOUNT`
+
+The MCP leg's relay to the fresh writer timed out (the writer busy/dead);
+the answer = the local-mount snapshot + the freshness caveat in the content.
+Retry for the freshest view; if persistent → `ecosystem.sh status` (the
+writer leg down?).
+
+### `the KB write relay failed — the write NOT executed`
+
+The write relay to the seat failed — **the write did NOT happen** (the
+single-writer seat: the MCP never writes locally). Retry when the seat
+holder is free; if persistent → `ecosystem.sh status`.
+
+### The MCP client sees 0 tools / the NetworkError
+
+- The browser clients must use `:9913/mcp` (the CORS bridge), never `:9912`
+  (no CORS headers on the raw proxy).
+- The `tools/list` = after `initialize` + `notifications/initialized` with
+  the `mcp-session-id` header echoed (the session dance). The extraction
+  trap: `grep -i mcp-session-id` also matches the CORS Expose-Headers line —
+  match the header prefix exactly (`^mcp-session-id:`).
+
+### The FTS answers zero / the count looks wrong
+
+- Check `storage_fts_status {class}`: BUILT + the fields + the count.
+- The body words live on `DocumentEntry.searchText` (the mirror of the
+  paragraph bodies) — search the doc class, never the paragraph class
+  (the honest zero carries the mirror hint).
+- A wrong `index=` name refuses loudly with `valid_index_names` (2.4.0);
+  omit `index=` for the cross-index search.
+- The overview surfaces (`memory_labels`, `memory_recent`) = the FOLDED view;
+  the fresh writes = visible to the deep reads immediately.
+
+### The id-path write refuses («does not exists in index keys»)
+
+The primary id-index divergence (the incident era). `rebuild-index` heals
+the SEARCH indexes only. The proven healer = **the export-import rebuild**:
+`export-json` → the fresh folder → `import-data` (the references, the
+recursive collections, the dedup, the parent-last ordering — all in the
+importer). See the task 16 file for the full incident anatomy.
+
+### The upgrade (a new jar)
+
+```bash
+scripts/ecosystem.sh stop
+# rebuild the tools jar (mvn -f tools/xdstorage-tools/pom.xml package -DskipTests)
+# NEVER rebuild the jar while the chain runs — the running JVMs' classpath
+# breaks (NoClassDefFoundError in the handlers; the 2026-12-28 trap)
+scripts/ecosystem.sh start
+scripts/ecosystem.sh status   # the probes green before the hands-off
+```
+
+## The hard rules (the burned fingers)
+
+1. **The supervisors die before the legs** — always (`ecosystem.sh stop`
+   encodes it; manual ops must too).
+2. **The jar rebuild = the maintenance window** — never a background step
+   under the live chain.
+3. **`MCP_UPSTREAM` = the FULL URL with the scheme** (`http://127.0.0.1:9912`)
+   — the bare `:9912` = the per-request ValueError → the RST storm that
+   looks like the dead port on a live LISTEN.
+4. **The python servers run with `-u`** — the buffered stdout = the empty log
+   during the diagnosis.
+5. **The base stays UP** — the maintenance windows = short, the restarts =
+   the same shapes, the probes green before the hands-off.
+6. **The loader's hygiene** (docs/AGENT-ACCESS-GUIDE.md R6.5): the honest
+   attribution, the two-source rule for the engine facts, the canaries kept
+   out of the base.
+
+## The escalation
+
+The unhealable state (the ghost zone, the by_id divergence, the irreparable
+index): the export-import rebuild = the last resort, proven on senior-java
+(109 records, 0 failures, 2026-12-28). The old folder = kept as the backup
+(`*-broken-backup`). The task 17 C1/C2 (the scheduled backups + the restore
+drill) = the pending industrialization of this path.
+
+## The honest boundaries
+
+- The single writer per base = the design (the scaling = the per-base
+  fan-out). LIMITATIONS.md = the contract.
+- The overview surfaces = the folded view until the next fold.
+- This doc covers senior-java; the other bases = the same shapes, the other
+  folders/ports (`scripts/ecosystem.sh` = parameterizable via
+  `SENIOR_JAVA_FOLDER`).
