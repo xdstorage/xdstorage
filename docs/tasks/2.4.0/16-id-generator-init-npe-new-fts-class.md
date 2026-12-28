@@ -153,6 +153,21 @@ NOT the FTS.
    healed by the recovery fold = needs the explicit repair path or a real
    checkpoint.
 
+## The ghost-zone facet (2026-12-28, the post-fix probing)
+
+8. **The disk-index ghost keys veto the writes in the wounded id zone.** After
+   all the fixes, a fresh docWrite landed cleanly on the new slugs (the ids
+   402-404 = the counter path) but exhausted its id-retry loop in the 2036-2043
+   zone (the eight candidates all vetoed by the id index; the reads answer
+   «not found» — the fold view is clean, the DISK id index carries the phantom
+   keys from the divergence era). One slug (shishov-async-1996) got its own
+   ghost in by_slug from the partially-committed canary write. The recovery
+   fold (the startup) and the explicit compact checkpoint did NOT heal the
+   ghosts; the record 2003 keeps its wound too. The candidates: the true
+   full rebuild (the export → the fresh folder → the import) or the
+   ghost-aware repair command. Until then: the wounded id zone = avoid the
+   2000-2099 DocumentEntry ids; the counter path (400s) = healthy.
+
 ## The honest boundaries
 
 - Reproduced on the 2.3.0 line (the fresh .m2 install of 2026-12-28); the older
