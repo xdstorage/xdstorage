@@ -208,6 +208,8 @@ Deploying, configuring, operating (for evaluating teams): [docs/DEPLOYMENT.md](d
 | know whether it is fast enough for me | [DECISION-GUIDE](docs/DECISION-GUIDE.md) |
 | operate a folder — or give agents a shared memory | [AGENT-ACCESS-GUIDE](docs/AGENT-ACCESS-GUIDE.md) |
 | drive it as an AI agent | [AGENTS-GUIDE](docs/AGENTS-GUIDE.md) |
+| mount it as MCP — the tool reference, the transports | [MCP_DOCUMENTATION](docs/MCP_DOCUMENTATION.md) |
+| run the two-base agent chains (the supervisor bridge — experimental) | [MCP-TWO-BASES](docs/MCP-TWO-BASES.md) |
 | know what changed and what broke | [CHANGELOG](CHANGELOG.md) |
 | run something end to end right now | [examples/quickstart](examples/quickstart/README.md) |
 | see a worked application | [examples/task-manager](examples/task-manager/README.md) |

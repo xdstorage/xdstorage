@@ -251,7 +251,22 @@ public class PolicyXxYyBTreeTest extends AbstractForeignKeyBaseSpecificationTest
 }
 ```
 
-### 4.2 The 14-test skeleton per class
+### 4.2 The fresh-base seed ritual (the write-path pins, 2026-12-28)
+
+The update/delete pins on a FRESH @TempDir base = two traps the CAS-guard
+pin (XdAgentAccessCasGuardPinTest) paid for:
+
+1. **The seed = a SEPARATE seeder storage instance + `shutdown()`** (the
+   sideload precedent). The same-instance seed leaves the thread-local tx
+   binding dirty; the next `beginTransaction()` (no-arg) inside the tested
+   write path returns "transaction ... is not alive".
+2. **The seed order = the referenced rows FIRST.** The fresh-base UPDATE
+   resolves the FK references: the missing `ProjectEntry#common` = the
+   lazy-load veto → "transaction marked as rollback only (by lazy-load of
+   field 'project' ...)". Seed `ProjectEntry.COMMON_PROJECT` before the
+   first referencing record when the tested path touches `update`.
+
+### 4.3 The 14-test skeleton per class
 
 Every policy class MUST have these 14 tests (renamed per scenario):
 1. 1a: Insert parent + children (Set) → success
@@ -269,7 +284,7 @@ Every policy class MUST have these 14 tests (renamed per scenario):
 13. 6a: Manual-ID child without parent → veto
 14. 6b: Manual-ID child + cascade save → success
 
-### 4.3 Mock tests (cache/state machine)
+### 4.4 Mock tests (cache/state machine)
 
 Only the FK write-set (`XdStorageForeignKeyCache`) and pair state machine
 (`XdStorageForeignKeyCacheRecord`) need mock-based tests. Use `AbstractForeignKeyEngineIntegrationTest`

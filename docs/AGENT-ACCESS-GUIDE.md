@@ -131,6 +131,10 @@ later commits become visible at the next mount.
 | `POST /document` *(gated)* | `{"slug", "description?", "body?", "tags?"(csv), "author?"}` | creates the document in the `common` project: the body = paragraphs[0], the FTS embeds automatically; the duplicate slug = the loud unique veto; the first write creates the common project |
 | `POST /link` *(gated)* | `{"from", "to", "to_kind"?, "kind"?, "note"?}` | saves ONE graph edge (TaskLinkEntry); the defaults `DOC` + `RELATES_TO`; the identity = the from/to pair; the backlinks = `/query?class=TaskLinkEntry&index=by_to&value=…` |
 | `POST /acceptance` *(gated)* | `{"op":"add", "slug", "criteria"}` или `{"op":"toggle", "slug", "index", "done"}` | the task's acceptance checklist as data (the add appends, the toggle flips one) — the answer echoes the whole checklist |
+| `POST /doc-update` *(gated)* | `{"slug", "append_body"?, "add_labels"?}` | the semantic update (memory_update's seat twin): the append lands at the end of the last paragraph, the labels add — no whole-body rewrite |
+| `POST /task-add` *(gated)* | `{"slug", "train"?, "title"?, "status"?, "labels"?(csv), "author"?, "body"?, "statusNote"?}` | adds a task to the KB (memory_task_add's seat twin); the body = paragraphs[0]; the auto-id lands in the KB era |
+| `POST /task-update` *(gated)* | `{"slug", "append_body"?, "title"?, "status"?, "status_note"?, "labels"?(csv, replaces)}` | the semantic update of an existing task (memory_task_update's seat twin); nothing given = the loud refusal; the acceptances stay anchored |
+| `POST /vector` | `{"class", "vector" (the float array), "k"?}` | 86 VECTOR: the semantic search — `{class, k, count, hits:[{score, record}]}`; the app's model computes the embeddings (the engine never does); a class without the vector index = zero hits, nothing invented |
 | `GET /list?class=C` | `class` | ALL the records of a SMALL reference class (ProjectEntry, SkillEntry), the shallow maps, no pagination; the cap 500 = truncated+hint (the big classes → /search or /range). QWENFIXES #10: ProjectEntry «common» is finally listable |
 | `GET /read?class=C&id=N` | | `{found, record}` or `{found:false, hint}` — the direct id read, no slug lookup, no export scan |
 | `GET /range?class=C&from_id=A&to_id=B&limit=N` | | `{class, from_id, to_id, count, records}` — the id window, the overview slice |
@@ -199,6 +203,25 @@ vetoes ALL; the refusal names the index and the value):
 - the audit = ONE line per batch (`batch save: N records of Class`);
 - the search indexes build ONCE for the batch (the A-6 deferred path — the
   per-index lock hoisted out of the loop).
+
+**The CAS guard** (2.4.0/13): the optional `"guard": {"field": "expectedValue"}`
+on the `update` — the apply happens ONLY if every guarded field still holds the
+expected value; the check-and-apply = ONE transaction, so the claim race =
+impossible:
+
+```json
+{"op": "update", "class": "Task", "id": 1,
+ "fields": {"status": "WIP"},
+ "guard": {"status": "OPEN"}}
+```
+
+- the collection fields match by CONTAINS (the claim-tag pattern: the labels
+  still carrying `unclaimed` = free to claim), the scalars by equals;
+- the stale guard = the refusal names the current and NOTHING writes:
+  `{ok:false, guard-mismatch:"status", expected:"OPEN", current:"WIP", hint}`;
+- the recipe: re-read, re-decide, retry with the fresh guard — or abandon;
+- pinned in-JVM (`XdAgentAccessCasGuardPinTest`) and over the HTTP
+  (`XdSidecarRestContractTest`).
 
 **THE WRITE WALLS (43 SIDEWALL, measured 2026-12-15, the nodelay launchers):**
 one transaction per request, the atomic-commit durability INCLUDED —
