@@ -143,19 +143,77 @@ public final class XdAgentAccess {
     public static Map<String, Object> fullTextSearch(final IXdFileStorage storage, final String folder,
                                                      final String className, final String indexName,
                                                      final String queryText,
-                                                     final int limit, final boolean requireAllTerms) {
+                                                     final int limit, final boolean requireAllTerms)
+            throws Exception {
         // 80 KBFRICTION F2: class=all (or omitted) = THE CROSS-CLASS UNION —
         // «find anything about X» = ONE call instead of one per FTS class. The
         // FTS-declared classes come from the model rows; each search = the proven
         // per-class path; the merge re-ranks by the SAME contract (the matched
         // count, then the exact-over-fuzzy, then the BM25) and caps at the limit;
         // every card carries its class (73's composite identity makes it exact).
+        final List<String> scope = (className == null || className.isBlank()
+                || "all".equalsIgnoreCase(className.trim()))
+                ? ftsDeclaredClasses(folder)
+                : List.of(className);
+        // THE HONEST INDEX GUARD (the owner's ask 2026-12-28): an unknown index
+        // name used to answer the honest-looking ZERO — the false negative the
+        // agent trusts (the RAG-poisoning shape). Now: the loud refusal naming
+        // the valid names; storage_api_map publishes the same names up front.
+        if (indexName != null && !indexName.isBlank() && !"all".equalsIgnoreCase(indexName.trim())) {
+            final java.util.Set<String> valid = new java.util.TreeSet<>();
+            for (final String fqcn : scope) {
+                final Object name = ftsIndexInfo(fqcn).get("index_name");
+                if (name != null) {
+                    valid.add(String.valueOf(name));
+                }
+            }
+            if (!valid.isEmpty() && !valid.contains(indexName.trim())) {
+                final Map<String, Object> refusal = new LinkedHashMap<>();
+                refusal.put("ok", Boolean.FALSE);
+                refusal.put("error", "unknown fulltext index '" + indexName.trim() + "'");
+                refusal.put("valid_index_names", new ArrayList<>(valid));
+                refusal.put("hint", "omit index= to search across every fulltext index,"
+                        + " or pass one of the valid names (storage_api_map publishes them)");
+                return refusal;
+            }
+        }
         if (className == null || className.isBlank() || "all".equalsIgnoreCase(className.trim())) {
             return fullTextSearchAll(storage, folder, indexName, queryText, limit, requireAllTerms);
         }
         final Map<String, Object> one =
                 fullTextSearchOne(storage, folder, className, indexName, queryText, limit, requireAllTerms);
         return one;
+    }
+
+    /** The FTS index name (the annotation's index attribute) + the per-field
+     *  maxChars limits of one class — the class-info read, the loadable classes
+     *  only (the unknown classpath = the honest absence). Shared with the MCP
+     *  storage_api_map surface. */
+    static Map<String, Object> ftsIndexInfo(final String fqcn) {
+        final Map<String, Object> info = new LinkedHashMap<>();
+        info.put("index_name", null);
+        info.put("truncated_fields", java.util.Collections.emptyMap());
+        try {
+            final Class<?> cl = Class.forName(fqcn);
+            String name = null;
+            final Map<String, Object> truncated = new LinkedHashMap<>();
+            for (final io.github.xdstorage.utils.XdStorageObjectField field
+                    : io.github.xdstorage.utils.XdStorageObjectUtils.getClassInfo(cl)
+                    .getFtsFields().values()) {
+                final io.github.xdstorage.utils.XdStorageObjectFieldInfo fi = field.getFieldInfo();
+                if (name == null && fi.getFtsIndexName() != null && !fi.getFtsIndexName().isBlank()) {
+                    name = fi.getFtsIndexName();
+                }
+                if (fi.getFtsMaxChars() > 0) {
+                    truncated.put(field.getName(), Integer.valueOf(fi.getFtsMaxChars()));
+                }
+            }
+            info.put("index_name", name);
+            info.put("truncated_fields", truncated);
+        } catch (final Throwable unknownClasspath) {
+            // the class not on this classpath — the honest absence
+        }
+        return info;
     }
 
     /** The FTS-declared classes of the base (the model rows carrying the

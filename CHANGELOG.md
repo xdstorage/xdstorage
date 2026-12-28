@@ -1,5 +1,26 @@
 ## [Unreleased] — 2.4.0 train (in development)
 
+### Added
+- **`storage_api_map` — the one-call orientation (the FIRST tool in the list)**: an
+  agent connecting to an unfamiliar base calls it once and gets the honest map —
+  every class with its live record count, the search indexes (name → fields,
+  unique), the fulltext indexes WITH THE INDEX NAMES (the annotation attribute
+  the model rows never carried — scoping `storage_fulltext_search index=` used
+  to be guesswork), the maxChars limits, the enum values, and the curated
+  HOW-TO: the search paths (labels / fulltext / exact-field / deep read), the
+  write discipline (the gated verbs, the automatic mirror embed, the slug
+  identities), and the honest traps (the folded-view overview surfaces, the
+  word-level-AND text search, the inflection-not-typo stems, the indexedPartial
+  prefixes).
+- **The honest index guard in `storage_fulltext_search`**: an unknown `index=`
+  name refuses loudly naming the valid names (`valid_index_names` + the omit-
+  it hint) — it used to answer the honest-looking ZERO, the false negative an
+  agent trusts.
+- **The honest playbook promise in the MCP `instructions`**: the base playbook
+  (`memory_read {slug:"kb-playbook"}`) is advertised only when the record
+  exists; the bases without it now point at `storage_api_map` instead of
+  wasting the agent's turn on a `found:false`.
+
 ### Fixed
 - **The FTS document count read 0 while the search answered**: `fts-status`
   and `fts-rebuild` counted every UPDATED document as gone — the status walk

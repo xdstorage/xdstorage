@@ -1,0 +1,202 @@
+/*
+ * Copyright 2026 Evgeny Korolev
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License"); you may not use
+ * this file except in compliance with the License. You may obtain a copy of the
+ * License at http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software distributed
+ * under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR
+ * CONDITIONS OF ANY KIND, either express or implied. See the License for the
+ * specific language governing permissions and limitations under the License.
+ */
+
+package io.github.xdstorage.tools;
+
+import io.github.xdstorage.IXdFileStorage;
+import io.github.xdstorage.XdStorageProvider;
+import io.github.xdstorage.model.DocumentEntry;
+import io.github.xdstorage.model.DocumentParagraphEntry;
+import io.github.xdstorage.model.ProjectEntry;
+import io.github.xdstorage.model.TaskEntry;
+import io.github.xdstorage.model.TaskStatus;
+import io.github.xdstorage.serialization.FilesFormat;
+import io.github.xdstorage.transaction.IXdStorageTransaction;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * THE ONE-CALL ORIENTATION PIN (the owner's ask 2026-12-28): the agent connecting
+ * to an unfamiliar base calls storage_api_map ONCE and gets the honest map — the
+ * classes with the counts, the search indexes (name → fields), the fulltext
+ * indexes WITH THE NAMES (the annotation attribute the model rows never carried —
+ * the agent could not scope storage_fulltext_search index= without the
+ * guesswork), and the curated HOW-TO. Plus the honesty guards: the unknown index
+ * name refuses loudly naming the valid ones (the silent zero = the false
+ * negative), and the initialize instructions promise the base playbook ONLY when
+ * the record exists.
+ */
+@DisplayName("storage_api_map: the one-call map, the honest index guard, the honest playbook promise")
+public class XdMcpApiMapPinTest {
+
+    @TempDir
+    Path folder;
+
+    private Path seedBase() throws Exception {
+        final Path db = folder.resolve("db-" + UUID.randomUUID());
+        final IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage(
+                "apimap-" + UUID.randomUUID(), db.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            storage.save(ProjectEntry.COMMON_PROJECT, tx);
+            final DocumentEntry doc = new DocumentEntry();
+            doc.setProject(ProjectEntry.COMMON_PROJECT);
+            doc.setSlug("apimap-note");
+            doc.setTitle("the api map pin target");
+            doc.setDescription("the structure probe");
+            doc.setLabels(new ArrayList<>(List.of("pin")));
+            final DocumentParagraphEntry p = new DocumentParagraphEntry();
+            p.setTitle("body");
+            p.setBody("маяк для полнотекстового поиска");
+            doc.getParagraphs().add(p);
+            doc.syncSearchText();
+            storage.save(doc, tx);
+            final TaskEntry task = new TaskEntry();
+            task.setProject(ProjectEntry.COMMON_PROJECT);
+            task.setSlug("apimap-task");
+            task.setTitle("the api map task target");
+            task.setStatus(TaskStatus.OPEN);
+            task.syncSearchText();
+            storage.save(task, tx);
+            storage.commitTransaction(tx);
+        } finally {
+            storage.shutdown();
+        }
+        return db;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> answerOf(final Map<String, Object> reply) {
+        final Map<String, Object> result = (Map<String, Object>) reply.get("result");
+        assertNotNull(result, "the result present: " + reply);
+        final List<Object> content = (List<Object>) result.get("content");
+        assertNotNull(content, "the content present");
+        final Map<String, Object> first = (Map<String, Object>) content.get(0);
+        return (Map<String, Object>) io.github.xdstorage.agent.XdAgentJson
+                .parse(String.valueOf(first.get("text")));
+    }
+
+    private static Map<String, Object> parse(final String line) {
+        return (Map<String, Object>) io.github.xdstorage.agent.XdAgentJson.parse(line);
+    }
+
+    @Test
+    @DisplayName("the map = the first tool; the classes carry the search indexes, the FTS names, the how-to")
+    public void apiMapIsTheFirstToolAndCarriesTheStructure() throws Exception {
+        final XdMcp.Session s = new XdMcp.Session(seedBase().toString(), true);
+        final Map<String, Object> listReply = parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"));
+        final Map<String, Object> listResult = (Map<String, Object>) listReply.get("result");
+        final List<Object> tools = (List<Object>) listResult.get("tools");
+        final Map<String, Object> first = (Map<String, Object>) tools.get(0);
+        assertEquals("storage_api_map", first.get("name"),
+                "the orientation map = the FIRST tool the client sees");
+
+        final Map<String, Object> answer = answerOf(parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\","
+                        + "\"params\":{\"name\":\"storage_api_map\",\"arguments\":{}}}")));
+        final Map<String, Object> api = (Map<String, Object>) answer.get("api");
+        assertNotNull(api, "the api structure present");
+        assertEquals("UNLOCKED (--write)", api.get("write_mode"),
+                "the write mode honest");
+        final List<Object> classes = (List<Object>) api.get("classes");
+        assertNotNull(classes, "the classes present");
+        Map<String, Object> docRow = null;
+        Map<String, Object> taskRow = null;
+        for (final Object row : classes) {
+            final Map<String, Object> cm = (Map<String, Object>) row;
+            if ("DocumentEntry".equals(cm.get("class"))) {
+                docRow = cm;
+            }
+            if ("TaskEntry".equals(cm.get("class"))) {
+                taskRow = cm;
+            }
+        }
+        assertNotNull(docRow, "DocumentEntry mapped");
+        assertEquals(Long.valueOf(1), ((Number) docRow.get("count")).longValue(),
+                "the live count carried");
+        final List<Object> indexes = (List<Object>) docRow.get("indexes");
+        assertNotNull(indexes, "the search indexes carried");
+        assertTrue(indexes.toString().contains("by_slug") && indexes.toString().contains("unique"),
+                "the index names + the unique flags carried: " + indexes);
+        final Map<String, Object> fulltext = (Map<String, Object>) docRow.get("fulltext");
+        assertEquals("document-index", fulltext.get("index_name"),
+                "the FTS INDEX NAME published (the describe rows never carried it)");
+        assertNotNull(answer.get("how_to_search"), "the search how-to present");
+        assertNotNull(answer.get("how_to_write"), "the write how-to present");
+        assertNotNull(answer.get("traps"), "the traps present");
+        assertTrue(String.valueOf(answer.get("how_to_search")).contains("memory_labels")
+                        && String.valueOf(answer.get("how_to_search")).contains("storage_fulltext_search"),
+                "the how-to names the real tools");
+        assertTrue(String.valueOf(answer.get("playbook")).contains("no playbook record"),
+                "the playbook pointer honest on a base without the record");
+        assertNotNull(taskRow, "TaskEntry mapped");
+        assertEquals("task-index", ((Map<String, Object>) taskRow.get("fulltext")).get("index_name"),
+                "the second class's own FTS index name");
+    }
+
+    @Test
+    @DisplayName("the unknown FTS index refuses loudly naming the valid ones (never the silent zero)")
+    public void unknownIndexRefusesNamingValid() throws Exception {
+        final XdMcp.Session s = new XdMcp.Session(seedBase().toString(), true);
+        final Map<String, Object> answer = answerOf(parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":10,\"method\":\"tools/call\",\"params\":"
+                        + "{\"name\":\"storage_fulltext_search\",\"arguments\":"
+                        + "{\"query\":\"маяк\",\"index\":\"wrong-guess\"}}}")));
+        assertEquals(Boolean.FALSE, answer.get("ok"), "the refusal, not the silent zero");
+        assertTrue(String.valueOf(answer.get("error")).contains("wrong-guess"),
+                "the error names the bad input");
+        final List<Object> valid = (List<Object>) answer.get("valid_index_names");
+        assertNotNull(valid, "the valid names carried");
+        assertTrue(valid.contains("document-index") && valid.contains("task-index"),
+                "both classes' FTS index names listed: " + valid);
+
+        // the valid name passes and answers
+        final Map<String, Object> good = answerOf(parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":11,\"method\":\"tools/call\",\"params\":"
+                        + "{\"name\":\"storage_fulltext_search\",\"arguments\":"
+                        + "{\"query\":\"маяк\",\"index\":\"document-index\"}}}")));
+        final List<Object> hits = (List<Object>) good.get("hits");
+        assertNotNull(hits, "the hits present");
+        assertEquals(1, hits.size(), "the scoped search answers through the valid name");
+    }
+
+    @Test
+    @DisplayName("the initialize instructions promise the playbook only when the record exists")
+    public void instructionsPlaybookPromiseIsHonest() throws Exception {
+        final Path db = seedBase();
+        final XdMcp.Session s = new XdMcp.Session(db.toString(), true);
+        final Map<String, Object> init = parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":"
+                        + "{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},"
+                        + "\"clientInfo\":{\"name\":\"pin\",\"version\":\"1\"}}}"));
+        final Map<String, Object> result = (Map<String, Object>) init.get("result");
+        final String instructions = String.valueOf(result.get("instructions"));
+        assertFalse(instructions.contains("THIS BASE CARRIES ITS OWN PLAYBOOK"),
+                "no false playbook promise on a base without the record");
+        assertTrue(instructions.contains("storage_api_map"),
+                "the orientation pointer names the one-call map instead");
+    }
+}
