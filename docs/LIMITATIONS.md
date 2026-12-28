@@ -181,6 +181,21 @@ task 12 follow-up).
 Do: prefer the append-only record discipline; the search answers = trust
 (the post-verify) but expect the eventual index trim.
 
+**R6.5 — The knowledge base = a RAG corpus: a poisoned source poisons every answer.**
+The trust gate checks the FORM (the declared classes), the seat checks the RIGHT
+to write, nothing checks the TRUTH. The known contamination vectors, oldest to
+newest: the mountweazels (the fake encyclopedia entries as the copyright traps),
+the trap streets (the maps), the canary documents (the leak tracing), and the
+AI-era wave — the invisible prompt injections embedded in the ebooks targeting
+the LLM scrapers, the AI-slop corpora collapsing the models trained on them,
+and the deliberate RAG-corpus poisoning (a handful of crafted records steers
+every retrieval answer). Do: the loader's discipline = the honest attribution
+(the author/publisher/year on every record, no invented quotes), the two-source
+rule for the engine facts (the book claim must match our code/tests before it
+becomes the guidance), the source field = non-negotiable, and the canary
+records (the knowingly-false entries, the list kept OUT of the base) to detect
+the wholesale copying. The engine cannot fact-check; the loader and the human own the truth.
+
 **R6.4 — The FK-journal ghost pairs = SELF-HEALING (fixed 2026-12-27).**
 The armed pair whose parent moved on = dissolved at the commit gate (the FK
 resource index = the truth; the false-positive veto of the task-board soak =
