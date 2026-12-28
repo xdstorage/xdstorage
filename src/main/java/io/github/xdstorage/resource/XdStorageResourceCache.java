@@ -374,14 +374,34 @@ public class XdStorageResourceCache implements XdStorageCacheContext {
      * path. Records already present are kept (first writer wins); for B+-tree infrastructure
      * the parsed copy yields to a live canonical instance when one is registered.
      *
+     * TASK 16 (the classpath-tolerant fill): a parsed row whose id did not resolve — e.g.
+     * a Hi-Lo counter row for a class not on THIS JVM's classpath (the counter's id field
+     * holds a Class object, resolved by name at the parse; the unknown name parses to null)
+     * — must not poison the whole fill. The id-generator init locks this same structure
+     * resource for ANY class it serves; one foreign row used to NPE the fill and leave the
+     * base unwritable from that JVM. Skip the unresolvable row loudly, cache the rest.
+     *
      * @param objects the parsed objects to cache
      */
     public void fillCache(final Collection<Object> objects) {
         for (final Object object : objects) {
             // ФАЗА 3B: parse-копия уступает место живому каноническому инстансу (если он есть)
             final Object objectCanonical = adoptCanonicalInstance(object);
-            recordAccess(field.get(objectCanonical));
-            cache.putIfAbsent(field.get(objectCanonical), createReadRecord(objectCanonical));
+            if (objectCanonical == null) {
+                continue;
+            }
+            final Object id = field.get(objectCanonical);
+            if (id == null) {
+                if (log.isWarnEnabled()) {
+                    log.warn("cache fill on {} skipped a row with an unresolvable id"
+                            + " (typically a counter row for a class absent from this JVM's"
+                            + " classpath) — the row is left uncached, the fill continues",
+                            clazz == null ? "?" : clazz.getName());
+                }
+                continue;
+            }
+            recordAccess(id);
+            cache.putIfAbsent(id, createReadRecord(objectCanonical));
         }
         evictIfOverCap();
     }

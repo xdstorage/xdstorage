@@ -262,7 +262,20 @@ public abstract class XdStorageAbstractResource implements IXdStorageResourceObj
         if ((idField.getIdGeneratorType() == XdStorageIdGeneratorType.DATABASE_GENERATOR
                 || idField.getIdGeneratorType() == XdStorageIdGeneratorType.CUSTOM_GENERATOR)
                 && objectId == null && idGenerator != null) {
-            idField.set(reference, idGenerator.generate(reference.getClass(), services.getStorage(), transaction));
+            Object generated = idGenerator.generate(reference.getClass(), services.getStorage(), transaction);
+            // TASK 16 (the journal-aware allocation): the persisted Hi-Lo counter can be
+            // stale relative to the journal-era occupancy — the not-yet-folded appends own
+            // ids the counter knows nothing about (the live incident 2026-12-28: the fresh
+            // candidates 102/109 landed on the occupied paragraphs and the cascade upsert
+            // destroyed two documents' bodies). Verify every generated id against the LIVE
+            // fold-in-memory view before it lands; an occupied candidate = skipped. The
+            // guard caps the pathological loop (the counter's own batch size bounds the
+            // honest skips; a thousand = far past any real block).
+            int guard = 0;
+            while (cache.read(generated, transaction) != null && guard++ < 1000) {
+                generated = idGenerator.generate(reference.getClass(), services.getStorage(), transaction);
+            }
+            idField.set(reference, generated);
         }
         cache.insert(reference, transaction);
         manager.updateCounterByObjectAdded(clInfo.getClazz(), this);
