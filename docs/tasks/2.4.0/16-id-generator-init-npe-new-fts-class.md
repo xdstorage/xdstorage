@@ -86,6 +86,47 @@ s.save(e, tx);            // ← NPE here on an existing base with the built FTS
 s.commitTransaction(tx);
 ```
 
+## THE INCIDENT EXPANSION (2026-12-28, the live senior-java load — the task grew)
+
+While loading 8 books through the sidecar on the RESTARTED engine, three new
+facets surfaced — the same id/structure-init neighborhood, now with data damage:
+
+1. **The allocator is blind to the journal-era ids on a fresh process.** The
+   Hi-Lo block starts fresh; the collision-aware check sees the FRAGMENTS only.
+   The new `DocumentParagraphEntry` allocations (102, 109) landed on the ids
+   ALREADY OWNED by the walls/flanagan paragraphs (the journal-era, not folded).
+   The AutoSave cascade UPSERT = the last write wins → **two documents lost
+   their bodies** (walls-spring-in-action #303 → got the ousterhout text;
+   flanagan-javascript-definitive #309 → got the kleppmann text).
+2. **The repair = the folded fragments.** The originals survived in
+   `data/DocumentParagraphEntry/DocumentParagraphEntry-1.yaml` (the fold
+   pre-dated the damage); the restore = `/write op=update` on the paragraph
+   records by explicit id. Both victims = RESTORED and verified.
+3. **The cascade NPE = deterministic for the paragraph-collection update.**
+   The typed-API surgery (load doc → setParagraphs(fresh) → update) fails with
+   the SAME fillCache NPE (now on DocumentParagraphEntry), 5/5 runs, both
+   configs (the default and daemonWorkerThreads). The direct save of the same
+   class (the task-manager Task) sometimes passes — the ordering differs.
+   The my-2-books texts = NOT restorable until this is fixed (preserved in the
+   session record); the docs carry honest ⚠ descriptions meanwhile.
+4. **The abandoned tx = the index/record divergence.** A mid-cascade NPE kills
+   the process WITHOUT the clean rollback → the doc #2003 survived by record
+   but lost its by_id index key («does not exists in index keys» — the
+   id-path writes refuse while the reads/slug-path work). `rebuild-index`
+   heals the search indexes (by_slug = 45 entries) but NOT the primary id
+   structure («required index 'by_id' doesn't exist» = not a rebuildable
+   search index). The expected healer = the next checkpoint/fold (the full
+   re-materialization); not yet verified.
+
+## The scope correction
+
+The original title says «new-FTS-index class». The corrected trigger set:
+ANY first-touch of a class's id-generation in a FRESH process on an EXISTING
+big base can race the fillCache — the FTS index creation = one instance, the
+AutoSave cascade paragraph insert = another, deterministic where the direct
+save was a coin flip. The root = the id-gen init ↔ resource cache ordering,
+NOT the FTS.
+
 ## The honest boundaries
 
 - Reproduced on the 2.3.0 line (the fresh .m2 install of 2026-12-28); the older
