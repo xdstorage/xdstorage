@@ -300,4 +300,72 @@ public class XdMcpApiMapPinTest {
         assertTrue(instructions.contains("PLAYBOOK: no playbook record"),
                 "the honest playbook pointer carried");
     }
+
+    @Test
+    @DisplayName("the dead relay falls back to the REAL local answer (the notice rides ahead)")
+    public void relayFallbackDeliversLocalAnswer() throws Exception {
+        // THE QWEN FEEDBACK (2026-12-28): the relay failure answered the NOTICE ONLY —
+        // «the local mount answer follows» promised an answer that never came (the
+        // empty body). The fix: the local dispatch runs, the notice rides ahead.
+        final XdMcp.Session s = new XdMcp.Session(seedBase().toString(), true,
+                "http://127.0.0.1:9");   // the dead relay port
+        final Map<String, Object> reply = parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":40,\"method\":\"tools/call\",\"params\":"
+                        + "{\"name\":\"memory_read\",\"arguments\":{\"slug\":\"apimap-note\"}}}"));
+        final Map<String, Object> result = (Map<String, Object>) reply.get("result");
+        final List<Object> content = (List<Object>) result.get("content");
+        assertEquals(2, content.size(),
+                "the notice + the real answer, never the notice alone");
+        final String notice = String.valueOf(((Map<String, Object>) content.get(0)).get("text"));
+        assertTrue(notice.contains("LOCAL MOUNT") && notice.contains("relay failed"),
+                "the notice names the relay failure and the local-mount source");
+        final Map<String, Object> answer = (Map<String, Object>) io.github.xdstorage.agent
+                .XdAgentJson.parse(String.valueOf(((Map<String, Object>) content.get(1)).get("text")));
+        assertEquals(Boolean.TRUE, answer.get("found"),
+                "the REAL document answer delivered from the local mount");
+        assertEquals("apimap-note", ((Map<?, ?>) answer.get("record")).get("slug"),
+                "the local answer = the asked document");
+        assertFalse(Boolean.TRUE.equals(result.get("isError")),
+                "the caveated success, not an error — the answer is usable");
+    }
+
+    @Test
+    @DisplayName("the map says the task layer is dormant when TaskEntry is not declared")
+    public void mapMarksDormantTaskLayer() throws Exception {
+        // THE QWEN FEEDBACK: the base carries TaskLinkEntry = 8 while TaskEntry = NOT
+        // declared at all — the map drew the TASKS & GRAPH family as if it were live.
+        final Path db = folder.resolve("docs-only-" + UUID.randomUUID());
+        IXdFileStorage s0 = XdStorageProvider.newOrGetFileStorage(
+                "dorm-" + UUID.randomUUID(), db.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction tx = s0.beginTransaction(60_000L);
+            s0.save(ProjectEntry.COMMON_PROJECT, tx);
+            final DocumentEntry doc = new DocumentEntry();
+            doc.setProject(ProjectEntry.COMMON_PROJECT);
+            doc.setSlug("dorm-note");
+            doc.setTitle("dorm");
+            doc.syncSearchText();
+            s0.save(doc, tx);
+            s0.commitTransaction(tx);
+        } finally {
+            s0.shutdown();
+        }
+        final XdMcp.Session s = new XdMcp.Session(db.toString(), true);
+        final Map<String, Object> answer = answerOf(parse(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":50,\"method\":\"tools/call\",\"params\":"
+                        + "{\"name\":\"storage_api_map\",\"arguments\":{}}}")));
+        final List<Object> families = (List<Object>) answer.get("tool_families");
+        String tasksWhen = null;
+        for (final Object famRow : families) {
+            final Map<String, Object> fm = (Map<String, Object>) famRow;
+            if ("TASKS & GRAPH".equals(fm.get("family"))) {
+                tasksWhen = String.valueOf(fm.get("when"));
+            }
+        }
+        assertNotNull(tasksWhen, "the TASKS & GRAPH family present");
+        assertTrue(tasksWhen.contains("TaskEntry = NOT declared"),
+                "the dormant task layer named honestly");
+        assertTrue(tasksWhen.contains("REFUSE honestly"),
+                "the honest refusal behavior named");
+    }
 }

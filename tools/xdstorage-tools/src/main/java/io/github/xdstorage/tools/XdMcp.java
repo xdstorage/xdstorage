@@ -788,10 +788,28 @@ public final class XdMcp {
                     + " illustration; memory_recent = the newest; memory_by_id_range = the id"
                     + " window; storage_list = ALL the records of a SMALL reference class"
                     + " (the cap 500 — the big classes go through the search).");
+            // THE HONEST AVAILABILITY (the Qwen feedback 2026-12-28): the KB verbs
+            // serve the KB model classes — a base where the class is NOT declared
+            // (the first record never saved) answers the honest refusals, and the
+            // map must say so instead of drawing a dead family as if it were alive
+            final java.util.Set<String> declared = new java.util.HashSet<>();
+            for (final Object row : classMaps) {
+                declared.add(String.valueOf(((Map<?, ?>) row).get("class")));
+            }
             familyWhen.put("TASKS & GRAPH", "the working set and the edges: memory_tasks (no"
                     + " arguments = the OPEN set) + memory_links {dir:\"to\"} = the reads;"
                     + " memory_task_add / memory_task_update / memory_acceptance {op:add|toggle}"
-                    + " / memory_link_add = the gated writes. The statuses = OPEN|WIP|DONE|ARCHIVED.");
+                    + " / memory_link_add = the gated writes. The statuses = OPEN|WIP|DONE|ARCHIVED."
+                    + " AVAILABILITY IN THIS BASE: TaskEntry = "
+                    + (declared.contains("TaskEntry")
+                        ? "declared — the task layer is live."
+                        : "NOT declared (no task saved yet) — the task verbs REFUSE honestly"
+                            + " until the first memory_task_add; the task content may live in"
+                            + " the documents meanwhile.")
+                    + " TaskLinkEntry = "
+                    + (declared.contains("TaskLinkEntry")
+                        ? "declared — the links/backlinks are live."
+                        : "NOT declared — no edges yet."));
             familyWhen.put("WRITE (gated)", "only on a --write server (here: " + (writeUnlocked
                     ? "UNLOCKED" : "LOCKED — the tools refuse honestly") + "). The identities ="
                     + " the slugs; the ids = the engine's. storage_write {op:save|update|delete,"
@@ -959,6 +977,10 @@ public final class XdMcp {
             final Map<String, Object> arguments = params.get("arguments") instanceof Map
                     ? (Map<String, Object>) params.get("arguments") : new HashMap<String, Object>();
             Map<String, Object> answer;
+            // THE RELAY FALLBACK NOTICE (the Qwen feedback): set when the fresh-read
+            // relay failed — the local dispatch answers below and the notice rides
+            // ahead of it in the content
+            String relayFallbackNote = null;
             // MEMORY-MCP FRESHNESS: in the proxy mode the memory_* READ family relays
             // to the seat-holder's HTTP endpoints — the local mount serves the snapshot
             // AS OF ITS OPEN (the stale reads made the agents conclude «the memory is
@@ -990,10 +1012,14 @@ public final class XdMcp {
                     result.put("content", java.util.Collections.singletonList(contentItem));
                     return result;
                 } catch (final Exception relayFailure) {
+                    // THE WRITE SEAT: the local fallback MUST NOT execute the write
+                    // (the single-writer discipline — the local engine on a relayed
+                    // base = the second writer). The honest refusal, no false promise.
                     final Map<String, Object> errItem = new HashMap<>();
                     errItem.put("type", "text");
                     errItem.put("text", "the KB write relay failed (" + relayFailure.getMessage()
-                            + ") — the local mount answer follows");
+                            + ") — the write NOT executed (the single-writer seat holds the"
+                            + " base); retry when the seat holder is free");
                     final Map<String, Object> result = new HashMap<>();
                     result.put("content", java.util.Collections.singletonList(errItem));
                     result.put("isError", Boolean.TRUE);
@@ -1019,14 +1045,15 @@ public final class XdMcp {
                         result.put("content", java.util.Collections.singletonList(contentItem));
                         return result;
                     } catch (final Exception relayFailure) {
-                        final Map<String, Object> errItem = new HashMap<>();
-                        errItem.put("type", "text");
-                        errItem.put("text", "the fresh-read relay failed (" + relayFailure.getMessage()
-                                + ") — the local mount answer follows (the snapshot as of the open):");
-                        final Map<String, Object> errResult = new HashMap<>();
-                        errResult.put("content", java.util.Collections.singletonList(errItem));
-                        errResult.put("isError", Boolean.TRUE);
-                        return errResult;
+                        // THE HONEST FALLBACK (the Qwen feedback 2026-12-28): the old
+                        // early-return delivered the NOTICE ONLY — «the local mount
+                        // answer follows» promised an answer that never came. Now:
+                        // remember the failure and FALL THROUGH to the local dispatch;
+                        // the notice rides ahead of the real answer.
+                        relayFallbackNote = "the fresh-read relay failed ("
+                                + relayFailure.getMessage() + ") — answering from the LOCAL"
+                                + " MOUNT (the snapshot as of the open; possibly stale while"
+                                + " another process writes — retry for the freshest view):";
                     }
                 }
             }
@@ -1295,7 +1322,17 @@ public final class XdMcp {
             contentItem.put("type", "text");
             contentItem.put("text", XdAgentStore.toJson(answer));
             final Map<String, Object> result = new HashMap<>();
-            result.put("content", java.util.Collections.singletonList(contentItem));
+            if (relayFallbackNote != null) {
+                // THE REAL ANSWER FOLLOWS THE NOTICE (the Qwen feedback fix): the
+                // local-mount answer = delivered, the freshness caveat = first in
+                // the content; not an error — the answer is usable
+                final Map<String, Object> noticeItem = new HashMap<>();
+                noticeItem.put("type", "text");
+                noticeItem.put("text", relayFallbackNote);
+                result.put("content", java.util.Arrays.asList(noticeItem, contentItem));
+            } else {
+                result.put("content", java.util.Collections.singletonList(contentItem));
+            }
             return result;
         }
 
