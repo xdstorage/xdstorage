@@ -1,7 +1,7 @@
 ---
 title: "[2.4.0][ENGINE] The id-generator init NPE on the first typed save of a new-FTS-index class on an existing base"
 labels: [2.4.0-train, P1, engine, known-issue]
-status: OPEN (filed 2026-12-28) — the deterministic repro exists; the workaround = none; the interop classes stay unseeded on senior-java until fixed
+status: RESOLVED (2026-12-28) — the engine root fixed in 0c0d64ca (the tolerant fillCache + the occupancy-verified allocation, the incident pins); the read-surface facets closed by the export-import full rebuild; the LAST facet (6, the searchText mirror gap + the fts-rebuild documents=0) closed by the tombstone-count fix + the mirror-resync rebuild pass (the same day, see the resolution below)
 ---
 
 ## The symptom
@@ -187,3 +187,57 @@ NOT the FTS.
   versions not bisected.
 - The dev-loop workaround today: seed the new-FTS classes on a FRESH base, or
   via the application's own write sequences before the base grows.
+
+## THE RESOLUTION (2026-12-28, the final facet — the fts-rebuild documents=0 + the stale mirrors)
+
+The last open item after the full rebuild round: `fts-rebuild` processed all
+46 DocumentEntry records but `fts-status` reported **documents=0**, and the
+new books' BODIES missed from the full-text search (the description/title/
+labels answered). Two independent defects, both pinned red-before:
+
+1. **THE COUNT (engine, `XdStorageFullTextSearchManager.countClassDocuments`):**
+   the delta walk applied the tombstone filter to the DELTA's own postings.
+   The tombstones strike the BASE side only (the search's `leafView` merges
+   the delta postings unfiltered — the delta is the fresher truth); the
+   update tombstones every old stem and re-embeds the SAME composite keys,
+   so after any update every touched document's postings shadowed out of the
+   count. The search was never wrong — only the report. Fix: the delta walk
+   counts without the filter; the crash-window double dedups by the composite
+   key. Pinned: `XdStorageDeltaSegmentPinTest.statusCountSurvivesTombstones`
+   (red: expected 1 was 0 — the exact live symptom).
+
+2. **THE MIRRORS (tools, `fts-rebuild`):** the rebuild re-embedded the STORED
+   `searchText` values without re-running the entity's `syncSearchText()` —
+   and the stored mirrors were stale (the bodies restored through the
+   paragraph-record repair path that never re-syncs the owning doc). Worse,
+   the NAIVE in-place sync inside the rebuild rebuilt the mirrors BODY-LESS:
+   the rebuild's walk-load hands the record (the engine's SimpleWrapper)
+   whose lazy paragraph collections materialize ONLY through the getters —
+   and the rebuild loop touches none before the sync (the doc-update path
+   stays healthy only because ITS unconditional `getParagraphs()` resolves
+   the state first — the probe round proved both flows). Fix: the getter
+   walk resolves the lazy state, then `syncSearchText()` runs write-through
+   on the wrapped entity (`getWrappedObjectOrSameObject`); the update
+   serializes the fresh mirror. Pinned red-before TWICE in
+   `XdToolsFtsRebuildMirrorPinTest`: the rebuild pin (the body word expected
+   1 was 0 — first with no sync at all, then with the naive in-place sync)
+   and the doc-update mirror guard (the path stays healthy only while the
+   unconditional getter precedes the sync).
+
+   THE DIAGNOSIS FOOTNOTE (honest): the intermediate theory — «the inherited
+   sync writes the wrapper's own field copy which the persist never reads» —
+   was WRONG, an artifact of reading the probe output through a grep that
+   ate the continuation lines of the multi-line mirror prints (the same
+   trap bit twice this session). The real ordering is the one above: the
+   LAZY COLLECTION RESOLUTION is the whole story.
+
+**THE LIVE PASS (the maintenance window):** the sidecar :18100 + the MCP leg
+:9912 stopped (the supervisor killed first — it respawns in 2s), the rebuild
+ran 46 records / 0 skips / documents=53 (was 0), the chain restarted in the
+same shapes. The live verification: `fts-status` = 53; «неясность» (the
+ousterhout body-only word) = 1 hit bodyChars 2712; «кодирован» (kleppmann) =
+preserved; the MCP chain = 25 tools end-to-end through the CORS bridge
+:9913. The tools jar + the .m2 engine rebuilt to 2.3.0 before the pass.
+
+The gate: engine 2363/0/0/16, tools 116/0, both `-Prelease javadoc:jar`
+clean (failOnWarnings=true).

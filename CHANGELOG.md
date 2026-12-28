@@ -1,6 +1,25 @@
 ## [Unreleased] — 2.4.0 train (in development)
 
 ### Fixed
+- **The FTS document count read 0 while the search answered**: `fts-status`
+  and `fts-rebuild` counted every UPDATED document as gone — the status walk
+  applied the delta tombstones to the delta's own postings, but a tombstone
+  strikes the base side only (the update tombstones the old stems and
+  re-embeds the same composite keys). The delta walk now counts unfiltered
+  (the crash-window double dedups by the composite key). Pinned red-before in
+  `XdStorageDeltaSegmentPinTest`.
+- **`fts-rebuild` now rebuilds the searchText mirrors, not just re-embeds
+  them**: the stored mirrors could be stale (the bodies restored through the
+  paragraph-record repair path that never re-syncs the owning doc). Worse,
+  the rebuild's own walk-load hands the record whose lazy paragraph
+  collections materialize only through the getters — the naive in-place
+  mirror rebuild ran against the unresolved shape and froze the body-less
+  mirrors back. The rebuild resolves the lazy state through the getter walk
+  and runs the entity's `syncSearchText()` (write-through onto the wrapped
+  entity) before the re-embed; the classes without the builder re-embed
+  as-is. Pinned red-before in `XdToolsFtsRebuildMirrorPinTest` (plus the
+  doc-update mirror guard). The senior-java live pass: documents 0 → 53,
+  the book bodies became full-text searchable.
 - **The REST `/vector` endpoint was dead on arrival**: the engine's thread-bound
   `findNearest` requires an active transaction and the sidecar route never opened
   one — every call answered "method must be executed in transaction". Fixed: the
