@@ -168,6 +168,19 @@ NOT the FTS.
    ghost-aware repair command. Until then: the wounded id zone = avoid the
    2000-2099 DocumentEntry ids; the counter path (400s) = healthy.
 
+## The docWrite id-strategy riddle (2026-12-28, the post-fix probing)
+
+9. **The docWrite's id strategy = mixed and not fully understood.** The 8 books
+    landed in the KB era (2001-2034) while the canaries/probes landed on the
+    counter path (402-406); the canary #1 attempt exhausted its KB-era retries
+    (the ids 2036-2043 = the ghost vetoes) and FAILED while the identical
+    probe a few minutes later landed on 405. The strategy switch (when the
+    KB era is attempted vs the counter, and why the exhaustion = fatal instead
+    of the fallback) = undocumented behavior to pin and clarify. Until then:
+    a docWrite failure with «retry N exhausted» = retry with a DIFFERENT slug
+    (the failed attempt may leave the slug ghost in by_slug — the canary #1's
+    slug shishov-async-1996 stayed vetoed).
+
 ## The honest boundaries
 
 - Reproduced on the 2.3.0 line (the fresh .m2 install of 2026-12-28); the older
