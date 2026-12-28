@@ -460,6 +460,12 @@ public final class XdKbOps {
                 doc.setDescription(summarize(String.valueOf(body)));
             }
         }
+        // THE SEARCH MIRROR (the field's contract: «XdKbOps rebuilds the mirror at
+        // the write/addition» — the rebuild code was lost in the refactoring waves;
+        // restored 2026-12-28, the task 16 follow-up): the searchText = the
+        // description + the paragraph bodies; the FTS embeds the field at the save,
+        // the body search lives here.
+        doc.syncSearchText();
         // THE SPARSE-SPACE COLLISION RETRY (the live KB base, 2026-12-18): the
         // allocator's Hi-Lo block lands INSIDE the migrated legacy ids on this
         // base and the engine's save retry covers the «is exists» family only —
@@ -977,4 +983,5 @@ public final class XdKbOps {
         answer.put("author", author == null ? null : String.valueOf(author));
         return answer;
     }
+
 }
