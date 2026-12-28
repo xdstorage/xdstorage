@@ -191,6 +191,49 @@ public class XdMcpApiMapPinTest {
                         && howTo.contains("storage_fulltext_search {\"query\":")
                         && howTo.contains("storage_query {\"class\""),
                 "the how-to steps carry the concrete call examples");
+
+        // THE FULL TOOL CATALOG: every registered tool appears in exactly one
+        // family, with the required/optional args split and the summary — the
+        // map = the complete API description (the owner's ask)
+        final List<Object> families = (List<Object>) answer.get("tool_families");
+        assertNotNull(families, "the tool_families present");
+        final java.util.Set<String> cataloged = new java.util.HashSet<>();
+        int catalogedCount = 0;
+        for (final Object famRow : families) {
+            final Map<String, Object> fm = (Map<String, Object>) famRow;
+            assertNotNull(fm.get("when"), "the family when-line present");
+            for (final Object toolRow : (List<Object>) fm.get("tools")) {
+                final Map<String, Object> te = (Map<String, Object>) toolRow;
+                final String name = String.valueOf(te.get("name"));
+                assertTrue(cataloged.add(name),
+                        "the tool cataloged exactly once: " + name);
+                catalogedCount++;
+                assertNotNull(te.get("summary"), "the summary present for " + name);
+                assertNotNull(te.get("required"), "the required args present for " + name);
+            }
+        }
+        assertEquals(27, catalogedCount, "every registered tool cataloged");
+        // the spot checks: the required args split honestly
+        boolean fullTextSearchCataloged = false;
+        for (final Object famRow : families) {
+            for (final Object toolRow : (List<Object>) ((Map<String, Object>) famRow).get("tools")) {
+                final Map<String, Object> te = (Map<String, Object>) toolRow;
+                if ("storage_fulltext_search".equals(te.get("name"))) {
+                    fullTextSearchCataloged = true;
+                    assertTrue(((List<Object>) te.get("required")).contains("query"),
+                            "query = required on the fulltext search entry");
+                    assertTrue(((List<Object>) te.get("optional")).contains("index"),
+                            "index = optional on the fulltext search entry");
+                }
+            }
+        }
+        assertTrue(fullTextSearchCataloged, "the fulltext search entry present");
+        // the read guide present
+        final String readHowTo = String.valueOf(answer.get("how_to_read"));
+        assertTrue(readHowTo.contains("paragraph_from")
+                && readHowTo.contains("char_offset")
+                && readHowTo.contains("memory_read_image"),
+                "the read guide covers the windows and the images");
     }
 
     @Test

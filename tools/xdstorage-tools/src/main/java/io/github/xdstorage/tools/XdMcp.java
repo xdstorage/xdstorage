@@ -304,6 +304,14 @@ public final class XdMcp {
                     + " memory_read_image {paragraph_id}",
                     new String[] {"slug", "id", "paragraph_from?", "paragraph_limit?",
                             "char_offset?", "char_limit?", "include_images?"}));
+            // THE REGISTRATION GAP (the api-map catalog audit caught it live
+            // 2026-12-28): memory_read_image was DISPATCHABLE but never listed in
+            // tools/list — the MCP clients could not see or call it. Registered.
+            tools.add(tool("memory_read_image", "ONE paragraph's illustration: fetch the"
+                    + " image bytes as the data-URL by the paragraph id (the id comes from"
+                    + " memory_read's paragraphs carrying hasImage=true). The bytes NEVER"
+                    + " load uninvited — this = the explicit single fetch",
+                    new String[] {"paragraph_id"}, new String[] {"paragraph_id"}));
             tools.add(tool("memory_recent", "the n newest documents (the id order), n = 1..50, the default 5",
                     new String[] {"n"}));
             tools.add(tool("memory_search_semantic", "86 VECTOR: the documents by MEANING — the exact"
@@ -615,6 +623,123 @@ public final class XdMcp {
                     "storage_fts_status {\"class\":\"io.github.xdstorage.model.DocumentEntry\"}"
                             + " — the index state before the search"));
             answer.put("fts", fts);
+            // THE FULL TOOL CATALOG (the owner's ask: the map = the COMPLETE API
+            // description) — auto-generated from THE SAME registration the
+            // tools/list serves (no drift possible), grouped by the purpose.
+            // Each entry: the name, the required/optional args, the one-line
+            // summary. The families carry the when-lines — the agent routes by
+            // intent, not by the alphabet.
+            final Map<String, String> familyOf = new LinkedHashMap<>();
+            for (final String n : new String[] {"storage_api_map", "storage_describe",
+                    "storage_inspect", "storage_health"}) {
+                familyOf.put(n, "DISCOVERY & STATE");
+            }
+            for (final String n : new String[] {"memory_labels", "memory_search",
+                    "storage_fulltext_search", "storage_fts_status", "storage_query",
+                    "memory_search_semantic"}) {
+                familyOf.put(n, "SEARCH");
+            }
+            for (final String n : new String[] {"memory_read", "memory_read_image",
+                    "memory_recent", "memory_by_id_range", "storage_list"}) {
+                familyOf.put(n, "READ");
+            }
+            for (final String n : new String[] {"memory_tasks", "memory_links",
+                    "memory_task_add", "memory_task_update", "memory_acceptance",
+                    "memory_link_add"}) {
+                familyOf.put(n, "TASKS & GRAPH");
+            }
+            for (final String n : new String[] {"memory_write", "memory_write_batch",
+                    "memory_update", "storage_write", "interop_log_write",
+                    "interop_memory_write"}) {
+                familyOf.put(n, "WRITE (gated)");
+            }
+            final Map<String, List<Object>> familyTools = new LinkedHashMap<>();
+            @SuppressWarnings("unchecked")
+            final List<Object> registered = (List<Object>) toolsList().get("tools");
+            for (final Object t : registered) {
+                final Map<?, ?> tm = (Map<?, ?>) t;
+                final String toolName = String.valueOf(tm.get("name"));
+                final Map<String, Object> entry = new LinkedHashMap<>();
+                entry.put("name", toolName);
+                final Map<?, ?> schema = (Map<?, ?>) tm.get("inputSchema");
+                final Map<?, ?> props = (Map<?, ?>) schema.get("properties");
+                final List<String> required = new ArrayList<>();
+                final List<String> optional = new ArrayList<>();
+                if (props != null) {
+                    for (final Object key : props.keySet()) {
+                        final String arg = String.valueOf(key);
+                        if (schema.get("required") != null
+                                && ((List<?>) schema.get("required")).contains(arg)) {
+                            required.add(arg);
+                        } else {
+                            optional.add(arg.endsWith("?")
+                                    ? arg.substring(0, arg.length() - 1) : arg);
+                        }
+                    }
+                }
+                entry.put("required", required);
+                entry.put("optional", optional);
+                final String description = String.valueOf(tm.get("description"));
+                entry.put("summary", description.contains(". ")
+                        ? description.substring(0, description.indexOf(". ") + 1)
+                        : description);
+                familyTools.computeIfAbsent(familyOf.getOrDefault(toolName, "OTHER"),
+                        k -> new ArrayList<>()).add(entry);
+            }
+            final Map<String, String> familyWhen = new LinkedHashMap<>();
+            familyWhen.put("DISCOVERY & STATE", "the connect-time: this map = storage_api_map;"
+                    + " the raw model = storage_describe; the per-class counts ="
+                    + " storage_inspect; the server state = storage_health. Call the map ONCE,"
+                    + " then forget the discovery.");
+            familyWhen.put("SEARCH", "find the records: memory_labels = the orientation map;"
+                    + " memory_search = the labels + the text over the scalar fields;"
+                    + " storage_fulltext_search = the words in the texts (the fts section"
+                    + " below); storage_fts_status = the index state;"
+                    + " storage_query = the indexed equality; memory_search_semantic = the"
+                    + " meaning (THE VECTOR COMPUTES ON YOUR SIDE — your model embeds the"
+                    + " query, the dimension must match the class's declared dimensions).");
+            familyWhen.put("READ", "load the content: memory_read = the deep read (the"
+                    + " windows for the long notes); memory_read_image = one paragraph's"
+                    + " illustration; memory_recent = the newest; memory_by_id_range = the id"
+                    + " window; storage_list = ALL the records of a SMALL reference class"
+                    + " (the cap 500 — the big classes go through the search).");
+            familyWhen.put("TASKS & GRAPH", "the working set and the edges: memory_tasks (no"
+                    + " arguments = the OPEN set) + memory_links {dir:\"to\"} = the reads;"
+                    + " memory_task_add / memory_task_update / memory_acceptance {op:add|toggle}"
+                    + " / memory_link_add = the gated writes. The statuses = OPEN|WIP|DONE|ARCHIVED.");
+            familyWhen.put("WRITE (gated)", "only on a --write server (here: " + (writeUnlocked
+                    ? "UNLOCKED" : "LOCKED — the tools refuse honestly") + "). The identities ="
+                    + " the slugs; the ids = the engine's. storage_write {op:save|update|delete,"
+                    + " class, id?, fields} = the generic escape hatch: the scalars only, the"
+                    + " DECLARED classes only; interop_log_write {author, slug, message} = the"
+                    + " append-only coordination log; interop_memory_write {author, slug,"
+                    + " nodes} = the shared working memory — both body-searchable via"
+                    + " storage_fulltext_search.");
+            final List<Object> families = new ArrayList<>();
+            for (final Map.Entry<String, List<Object>> fam : familyTools.entrySet()) {
+                final Map<String, Object> fm = new LinkedHashMap<>();
+                fm.put("family", fam.getKey());
+                fm.put("when", familyWhen.getOrDefault(fam.getKey(), ""));
+                fm.put("tools", fam.getValue());
+                families.add(fm);
+            }
+            answer.put("tool_families", families);
+            answer.put("how_to_read",
+                    "THE DEEP READ: memory_read {\"slug\"|\"id\"} — the record + the paragraphs"
+                    + " hydrated; bodyChars = the whole-document size (budget the context"
+                    + " before the read). The WINDOWS for the long notes: paragraph_from/"
+                    + " paragraph_limit = the paragraph slice; char_offset/char_limit = the"
+                    + " flat-text slice over the concatenated bodies; both answer the honest"
+                    + " truncated marker naming the next offset; ONE window at a time. The"
+                    + " IMAGES: the paragraphs answer hasImage/imageMime/imageHash by default"
+                    + " (the bytes NEVER load uninvited); include_images:\"data\" inlines the"
+                    + " data-URLs; the single fetch = memory_read_image {\"paragraph_id\"}. "
+                    + "The SURFACES: memory_recent {\"n\"} = the newest (1..50);"
+                    + " memory_by_id_range {class, from_id, to_id, limit} = the id window"
+                    + " (the cap 200); storage_list {class} = the small reference class"
+                    + " whole; storage_inspect = the per-class counts; storage_health = the"
+                    + " server state. Ask small: one memory_read per question — the full-class"
+                    + " dumps flood the context.");
             answer.put("playbook", playbook
                     ? "this base carries its own playbook — memory_read {slug:\"kb-playbook\"}"
                             + " for the base-specific discipline"
