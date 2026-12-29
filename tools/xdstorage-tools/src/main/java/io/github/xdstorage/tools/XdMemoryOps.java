@@ -35,6 +35,14 @@ public final class XdMemoryOps {
 
     /** The orientation map: the labels with the record counts, the biggest first,
      *  optionally filtered by the minimum count. */
+    /** THE READ-YOUR-WRITES HINT (the collab api-read-your-writes): the overview
+     *  surfaces serve the FOLDED view — the freshest writes may be missing until
+     *  the next fold. The hint rides the empty answers and names the deep
+     *  surfaces that see everything immediately. */
+    static final String FOLDED_LAG_HINT = "the folded view may lag the freshest writes —"
+            + " the deep surfaces (memory_read, storage_fulltext_search) see everything"
+            + " immediately; the overview refreshes at the next fold";
+
     public static Map<String, Object> tagCounts(final IXdFileStorage storage, final String folder,
                                                 final String className, final int minCount) throws Exception {
         // 78 AGENTUX: the EMPTY base is not the trust-gate refusal — the fresh
@@ -42,7 +50,8 @@ public final class XdMemoryOps {
         // the next step instead of the misleading guard error
         final Map<String, Object> raw = labelMapOrEmptyAnswer(storage, folder, className, minCount);
         if (raw.containsKey("hint") && !raw.containsKey("total")) {
-            return raw;   // the honest empty-base answer (78)
+            raw.put("hint", raw.get("hint") + " " + FOLDED_LAG_HINT);
+            return raw;   // the honest empty-base answer (78) + the lag note
         }
         @SuppressWarnings("unchecked")
         final Map<String, Number> tags = (Map<String, Number>) raw.get("labels");
@@ -59,6 +68,11 @@ public final class XdMemoryOps {
         answer.put("min_count", minCount);
         answer.put("distinct_tags", filtered.size());
         answer.put("labels", filtered);
+        if (filtered.isEmpty()) {
+            // the READ-YOUR-WRITES: zero labels = the empty base OR the fold lag —
+            // the answer names the difference instead of a bare zero
+            answer.put("hint", "no labels under min_count " + minCount + " — " + FOLDED_LAG_HINT);
+        }
         return answer;
     }
 
@@ -362,10 +376,27 @@ public final class XdMemoryOps {
                     || idType == int.class) {
                 final Map<String, Object> probed = recentByProbes(storage, cl, n);
                 if (probed != null) {
+                    if (probed.get("count") instanceof Number
+                            && ((Number) probed.get("count")).longValue() == 0L) {
+                        probed.put("hint", "no records visible — " + FOLDED_LAG_HINT);
+                    }
                     return probed;
                 }
             }
         } catch (final Exception exoticOrForeign) {
+            // 78 AGENTUX: the NOT-DECLARED class on a fresh base = the honest empty
+            // answer (the overview surface, not the loud guard); a DECLARED-but-
+            // unloadable class keeps the loud guard by rethrowing below
+            final String message = String.valueOf(exoticOrForeign.getMessage());
+            if (message.contains("not declared in this")) {
+                final Map<String, Object> answer = new LinkedHashMap<>();
+                answer.put("class", className);
+                answer.put("count", 0);
+                answer.put("records", new ArrayList<Map<String, Object>>());
+                answer.put("hint", "the base carries no " + className + " yet — "
+                        + FOLDED_LAG_HINT);
+                return answer;
+            }
             // the exotic id type / the trust refusal / the absent counter — the legacy path
         }
         final List<Map<String, Object>> sorted = new ArrayList<>(exportRecords(storage, folder, className));
@@ -378,6 +409,9 @@ public final class XdMemoryOps {
         answer.put("class", className);
         answer.put("count", head.size());
         answer.put("records", head);
+        if (head.isEmpty()) {
+            answer.put("hint", "no records visible — " + FOLDED_LAG_HINT);
+        }
         return answer;
     }
 

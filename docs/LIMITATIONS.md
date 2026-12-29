@@ -181,6 +181,20 @@ task 12 follow-up).
 Do: prefer the append-only record discipline; the search answers = trust
 (the post-verify) but expect the eventual index trim.
 
+**R6.6 — The read-your-writes contract: the overview surfaces serve the folded view.**
+The deep surfaces (memory_read, storage_fulltext_search) and the record scan
+see every committed write immediately; the OVERVIEW surfaces (memory_labels,
+memory_recent, the label path) serve the folded index and may miss the
+freshest writes until the next fold — the write-followed-by-overview-check
+pattern hits the lag in the multi-process shapes (the incident 28.12: the
+write through the seat, the update through the MCP mount opened earlier).
+The mitigations, landed: the overview empty answers carry the folded-lag hint
+naming the deep read; memory_update resolves the slug through the record scan
+when the folded index misses (the deep-scan fallback, the provenance logged);
+in the MCP bridge mode the write verbs relay to the seat (the always-fresh
+side). Do: check the fresh writes through the deep surfaces; treat the
+overview zero as "empty or lagging" (the answer says which way to look).
+
 **R6.5 — The knowledge base = a RAG corpus: a poisoned source poisons every answer.**
 The trust gate checks the FORM (the declared classes), the seat checks the RIGHT
 to write, nothing checks the TRUTH. The known contamination vectors, oldest to

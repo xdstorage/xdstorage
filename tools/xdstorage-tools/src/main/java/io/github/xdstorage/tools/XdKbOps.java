@@ -551,12 +551,32 @@ public final class XdKbOps {
         final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
         try {
             final Collection<?> found = storage.load(cl, "by_slug", eq(slug), tx);
-            if (found.isEmpty()) {
+            DocumentEntry doc = found.isEmpty() ? null : (DocumentEntry) found.iterator().next();
+            boolean deepScanResolved = false;
+            if (doc == null) {
+                // THE READ-YOUR-WRITES FALLBACK (the collab api-read-your-writes,
+                // the memo's narrowed variant d): the folded by_slug index lags the
+                // freshest writes in the multi-process shapes the write relay does
+                // not cover — resolve through the record scan before refusing (the
+                // data layer sees the journal tail), never on the index alone.
+                final Collection<?> scanned = storage.load(cl,
+                        r -> r instanceof DocumentEntry
+                                && slug.equals(((DocumentEntry) r).getSlug()), tx);
+                doc = scanned.isEmpty() ? null : (DocumentEntry) scanned.iterator().next();
+                deepScanResolved = doc != null;
+            }
+            if (doc == null) {
                 storage.rollbackTransaction(tx);
                 throw new IllegalArgumentException("no " + DOCS + " with slug '" + slug
-                        + "' — nothing to update; save it first with memory_write");
+                        + "' — nothing to update; save it first with memory_write"
+                        + " (the folded view may lag — the deep read sees everything"
+                        + " immediately)");
             }
-            final DocumentEntry doc = (DocumentEntry) found.iterator().next();
+            if (deepScanResolved) {
+                // honest provenance: this update landed through the scan, not the index
+                System.err.println("[kb-update] the slug '" + slug
+                        + "' resolved via the deep scan — the folded index lagged");
+            }
             final List<DocumentParagraphEntry> paragraphs = doc.getParagraphs();
             if (appendBody != null && !appendBody.isBlank()) {
                 if (paragraphs.isEmpty()) {

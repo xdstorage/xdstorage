@@ -367,7 +367,9 @@ public final class XdMcp {
             // greps the data files.
             tools.add(tool("memory_labels", "THE ORIENTATION MAP — start every knowledge question here:"
                     + " the labels with the record counts (min_count filters the noise), pick a label,"
-                    + " then memory_search {labels} ",
+                    + " then memory_search {labels} . THE OVERVIEW = the folded view: the"
+                    + " freshest writes may be missing until the next fold — the deep read"
+                    + " sees everything immediately; the empty answers carry the hint",
                     new String[] {"min_count"}));
             tools.add(tool("memory_search", "the documents by tags/labels (ANY-of, the indexed path)"
                     + " and/or free text over the chosen fields (fields=slug,description,labels; the"
@@ -397,7 +399,10 @@ public final class XdMcp {
                     + " memory_read's paragraphs carrying hasImage=true). The bytes NEVER"
                     + " load uninvited — this = the explicit single fetch",
                     new String[] {"paragraph_id"}, new String[] {"paragraph_id"}));
-            tools.add(tool("memory_recent", "the n newest documents (the id order), n = 1..50, the default 5",
+            tools.add(tool("memory_recent", "the n newest documents (the id order), n = 1..50,"
+                    + " the default 5. THE OVERVIEW = the folded view: the freshest writes"
+                    + " may be missing until the next fold — the deep read (memory_read)"
+                    + " sees everything immediately",
                     new String[] {"n"}));
             tools.add(tool("memory_search_semantic", "86 VECTOR: the documents by MEANING — the exact"
                     + " cosine kNN over the embedded vectors. THE VECTOR COMES FROM YOUR MODEL: compute"
