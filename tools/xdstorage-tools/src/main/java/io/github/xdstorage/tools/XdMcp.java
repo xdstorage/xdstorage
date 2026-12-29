@@ -420,10 +420,13 @@ public final class XdMcp {
                 tools.add(tool("storage_write", "the GATED write (the server spawned with --write):"
                         + " op = save|update|delete; the scalar fields only, through the engine",
                         new String[] {"op", "class", "id", "fields"}));
-                tools.add(tool("memory_write_batch", "THE BATCH DOC WRITE (the gated, one engine"
-                        + " transaction): the records array = N documents in one call — the"
-                        + " round-trips killed for the bulk seeding/the journal patterns;"
-                        + " all-or-nothing, the per-record identity guard rides the same messages",
+                tools.add(tool("memory_write_batch", "THE BATCH WRITE (the gated, one engine"
+                        + " transaction): the records array = N records of ONE class in a"
+                        + " single call — the round-trips killed for the bulk seeding/the"
+                        + " journal patterns; class = optional, the KB documents by default,"
+                        + " any declared class resolves through the trust gate (an undeclared"
+                        + " class = the loud refusal); all-or-nothing, the per-record identity"
+                        + " guard rides the same messages",
                         new String[] {"class", "records"}));
                 tools.add(tool("interop_log_write", "THE INTEROP LOG (the gated): the append-only"
                         + " coordination log between agents — {author, slug (the unique identity),"
@@ -1122,7 +1125,12 @@ public final class XdMcp {
                     break;
                 case "memory_write_batch": {
                     // PERF (task 2.4.0/13): THE BATCH TOOL = the SIDEBATCH 45 form
-                    // (one call = N documents = one engine tx, all-or-nothing).
+                    // (one call = N records of one class = one engine tx,
+                    // all-or-nothing). THE CLASS IS HONORED (the collab task
+                    // api-batch-class-param): absent/blank = the KB documents, any
+                    // declared class resolves through the trust gate inside
+                    // writeBatch (an undeclared class = the loud refusal naming the
+                    // declared set) — the schema and the dispatch agree.
                     if (!writeUnlocked) {
                         final Map<String, Object> batchLocked = new HashMap<>();
                         batchLocked.put("content", java.util.Collections.singletonList(java.util.Collections
@@ -1138,11 +1146,16 @@ public final class XdMcp {
                         emptyRef.put("error", "memory_write_batch needs the non-empty records array");
                         return emptyRef;
                     }
+                    final Object classArg = arguments.get("class");
+                    final String batchClass = classArg == null
+                            || String.valueOf(classArg).isBlank()
+                            || "null".equals(String.valueOf(classArg))
+                            ? "io.github.xdstorage.model.DocumentEntry"
+                            : String.valueOf(classArg).trim();
                     @SuppressWarnings("unchecked")
                     final java.util.List<Map<String, Object>> recList =
                             (java.util.List<Map<String, Object>>) recs;
-                    answer = XdAgentAccess.writeBatch(storage, folder,
-                            "io.github.xdstorage.model.DocumentEntry", recList);
+                    answer = XdAgentAccess.writeBatch(storage, folder, batchClass, recList);
                     break;
                 }
                 case "interop_log_write": {
