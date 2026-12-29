@@ -438,9 +438,11 @@ public final class XdMcp {
                         new String[] {"author", "slug", "nodes"}));
                 tools.add(tool("memory_write", "THE DOC WRITE (the gated, the KB model): creates the"
                         + " document in the common project — {slug (the unique identity), description?,"
-                        + " body?, labels?(csv), author?}; the body = paragraphs[0], the search embeds"
-                        + " automatically; the duplicate slug = the loud veto",
-                        new String[] {"slug", "description", "body", "labels", "author"},
+                        + " body?, type? (the DocumentType — NOTE by default; GUIDE/DESIGN/ANALYSIS/…;"
+                        + " an unknown type = the loud refusal naming the valid ones), title? (defaults"
+                        + " to the slug), labels?(csv), author?}; the body = paragraphs[0], the search"
+                        + " embeds automatically; the duplicate slug = the loud veto",
+                        new String[] {"slug", "description", "body", "type", "title", "labels", "author"},
                         new String[] {"slug"}));
                 tools.add(tool("memory_update", "THE SEMANTIC UPDATE of a document (gated): append_body"
                         + " lands at the end of the last paragraph (the review-report style),"
