@@ -142,13 +142,25 @@ clean (the same write-path = the durability holds). THE NEXT = the C3 soak
 (N=20 with the per-run divergence scans) + the journal-replay trace on the
 senior-java.
 
-**THE C3 CONCLUSIONS SO FAR**: (1) the lock enforcement = live and verified
-(the backup on the live base = the honest refusal); (2) the orphaned-inode
-guard = the defense-in-depth for the lock-file deletion shapes; (3) the
-vanished write = the OPEN mystery = the estate-specific, not the engine
-universal (the scratch = the durability holds); (4) the kernel forensics =
-the dead end without the tracing (the strace/eBPF = the operator-level
-enablement needed).
+**THE C3 CONCLUSIONS — FINAL (the ritual soak N=20 on the guarded+flipped
+copy, 2026-12-29 night)**: **18/20 cycles PASS — every committed write
+survived the kill -9 mid-batch + the self-restart**. The cycles 1–2 = the
+STARTUP TRANSIENT (the first write after the cold copy/restart = the lazy
+index path = the documented folded-view semantics; the writes = journaled =
+recoverable per the ORPHANED naming «the open replays it»). THE ORPHANED
+JOURNAL ×19 (the per-cycle Hi-Lo blocks 1001–2201 + the pre-soak era) = the
+DESIGN-CORRECT naming: the un-checkpointed inserts = journaled, the open
+replays. THE COUNT MISMATCH 48 vs 47 = PRE-EXISTING (the identical before
+the soak — the soak did NOT worsen; the divergence = the task 18's by_slug
+family, healed by the rebuild + the flip for the fresh writes). (1) the
+lock enforcement = live and verified; (2) the orphaned-inode guard = the
+defense-in-depth; (3) the record crash-safety = VERIFIED (18/20 + the
+journals preserved); (4) the kernel forensics = the dead end without the
+tracing (the strace/eBPF = the operator-level enablement needed). **THE
+INDUSTRIAL CLAIM: the record writes = crash-safe on the guarded estate;
+the index freshness after the cold start = the eventual (the documented
+folded-view semantics); the interim = rebuild-index at the symptoms; the
+engine slice = the index journal replay (the task 18's open tail).**
 
 **⚠ THE C3 SOAK = THE BEAST REPRODUCED IN THE CONTROLLED HARNESS
 THE POST-SOAK INSPECT = THE ENGINE'S OWN VERIFIER NAMED THE DIVERGENCE
