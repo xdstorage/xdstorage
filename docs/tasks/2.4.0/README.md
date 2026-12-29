@@ -18,7 +18,8 @@
 | 14 | docs-hub | 🔄 IN PROGRESS (this index = the part of it) |
 | 15 | f4-prune-race | ✅ FIXED (the wrapper-scoped prune, the detectors re-enabled) |
 | 16 | id-generator-init-npe-new-fts-class | ✅ RESOLVED (the engine root fixed 0c0d64ca; the facets closed by the full rebuild + the tombstone-count fix + the mirror resync, 76b7d5c0) |
-| 17 | production-readiness | 🔲 OPEN (the roadmap: the reliability, the observability, the durability, the contracts, the distribution; A1–A4 = the days) |
+| 17 | production-readiness | 🔄 IN PROGRESS (A ✅ the reliability slice: the auto-restart, the launcher, OPERATIONS.md; B ✅ the observability: /metrics, the ops logs, the alerts, OBSERVABILITY.md; C1 ✅ the backup layers, C2 ✅ the restore drill RTO=3s; C3 🔄 the crash-soak = blocked on 18; D 🔲 the contracts; E 🔲 the distribution) |
+| 18 | search-index-journal-flip | 🔴 OPEN (the W-4b completion: the index-tx FCW conflicts block the flip; the vanished-write class = the stake; the pin = ready and gated; the owner: «займемся сразу как только получится») |
 
 The lines = the one-phrase navigation; the files = the source of truth
 (the statuses in the frontmatter). Back to [the documentation map](../../docs/README.md).
