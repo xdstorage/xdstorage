@@ -73,6 +73,20 @@ depth.
       the restart → the by_slug FOUND ✓; the search-index journal = populated
       (indexes/DocumentEntry/journal/).
 - [ ] The soak N=20 = the task 17 C3's harness (the ritual after the core).
+      **⚠ THE SOAK REVEALED THE LAYERED STATE (the live 2026-12-29 night)**:
+      (1) THE META-SERIAL PARSER BUG = FIXED — the compaction retention read
+      the serial only from the EOF line, but the writer stamps it in the META
+      line («# xdstorage-meta serial=N») — the EOF = the bare sentinel → the
+      parser = MAX_VALUE → the compaction DROPPED ALL THE COMMIT MARKERS →
+      the replay skipped the journaled records (the vanished-write class, the
+      deeper layer). Pinned: XdStorageCommitJournalMetaSerialPinTest 3/0 (the
+      meta form + the legacy form + the mixed files). (2) THE LIVE STATE AFTER
+      THE FIX: the pre-flip record (the id 401) = stable through 5+ kill -9
+      cycles; THE POST-FLIP WRITE (the id 301) = still lost after 2 cycles =
+      **THE DEEPER LAYER = the estate accumulated wound** (the id-index
+      divergence 48 vs 47 = the COUNT MISMATCH finding) — the investigation =
+      the next session's first item (the id-index journal files on disk? the
+      replay scope? the divergence = who is the 47th?).
       **⚠ THE SOAK RAN (the 5-cycle launch on the copy) AND CAUGHT THE DEEPER
       LAYER**: the cycle 1 = the write ok:true → kill -9 → the restart →
       **NOT FOUND** — the journals = all on disk (DocumentEntry-301…901 =

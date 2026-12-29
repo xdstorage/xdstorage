@@ -354,19 +354,40 @@ public final class XdStorageTxCommitJournal {
         try (BufferedReader reader = io.github.xdstorage.utils.XdStorageTextDecode.openTextReader(
                 resourceJournalFile.toFile())) { // UTF8COLD 63
             String line;
+            String metaSerial = null;
             while ((line = reader.readLine()) != null) {
                 final String trimmed = line.trim();
+                // THE META-SERIAL FIX (task 18): the writer stamps the serial in
+                // the META line ("# xdstorage-meta serial=N tx=...") and the EOF
+                // line = the bare sentinel WITHOUT the serial — the old parser
+                // read ONLY the EOF form, never matched, returned MAX_VALUE = the
+                // compaction treated every resource journal as retainer-less and
+                // DROPPED ALL THE COMMIT MARKERS → the next replay skipped the
+                // journaled records (the vanished-write class, the senior-java
+                // soak finding 2026-12-29)
+                if (trimmed.startsWith("# xdstorage-meta serial=")) {
+                    final String restMeta = trimmed.substring("# xdstorage-meta".length()).trim();
+                    if (restMeta.startsWith("serial=")) {
+                        final String num = restMeta.substring(7);
+                        final int sp = num.indexOf(' ');
+                        metaSerial = (sp < 0 ? num : num.substring(0, sp)).trim();
+                    }
+                }
                 if (!trimmed.startsWith(EOF_SENTINEL)) {
                     continue;
                 }
-                // the task-06 trailer: "# xdstorage-eof serial=N tx=..." — also accept a
-                // plain sentinel (no serial) below
+                // the legacy trailer form: "# xdstorage-eof serial=N ..." — also accepted
                 final String rest = trimmed.substring(EOF_SENTINEL.length()).trim();
+                String serialToken = null;
                 if (rest.startsWith("serial=")) {
                     final int end = rest.indexOf(' ');
-                    final String number = end < 0 ? rest.substring(7) : rest.substring(7, end);
+                    serialToken = end < 0 ? rest.substring(7) : rest.substring(7, end);
+                } else if (metaSerial != null) {
+                    serialToken = metaSerial;
+                }
+                if (serialToken != null) {
                     try {
-                        final long serial = Long.parseLong(number.trim());
+                        final long serial = Long.parseLong(serialToken.trim());
                         if (serial > 0L && serial < lowest) {
                             lowest = serial;
                         }
