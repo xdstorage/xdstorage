@@ -103,10 +103,10 @@ public final class XdStorageFolderLock implements AutoCloseable {
                         + " is locked by another process" + holderDescription(lockFilePath)
                         + " — opening it concurrently corrupts the database; close the other storage first");
             }
-            // THE ORPHANED-INODE GUARD: the OS lock = taken, but the file may have
-            // been switched under a live holder (the deletion + the recreation) —
-            // validate before declaring the ownership
-            validateNoLiveHolder(lockFilePath);
+            // THE ORPHANED-INODE GUARD: the OS lock = taken on the fresh file,
+            // but ANOTHER process may hold the ORPHANED inode (the deleted
+            // original) — validate before declaring the ownership
+            validateNoLiveHolder(lockFilePath, " (deleted)", currentPid());
             writeHolderInfo(channel);
 
             final XdStorageFolderLock result = new XdStorageFolderLock(lockFilePath, channel, lock);
@@ -145,39 +145,138 @@ public final class XdStorageFolderLock implements AutoCloseable {
         }
     }
 
-    /** THE ORPHANED-INODE GUARD (task 17 C1, the live finding 2026-12-29): the
-     *  shutdown/backup hygiene DELETES the lock file — a long-lived holder then
-     *  owns the lock on an ORPHANED inode while the path carries a fresh,
-     *  UNLOCKED file: the next opener's tryLock SUCCEEDS and the second writer
-     *  walks in. The OS lock alone cannot see this. The guard: after a
-     *  successful tryLock, read the lock file's holder pid — a LIVE foreign pid
-     *  = the inode was switched under a live holder = refuse the takeover
-     *  loudly. A dead pid (the crashed holder) = the honest takeover. */
-    private static void validateNoLiveHolder(final Path lockFilePath) {
+    /** The /proc liveness WITH the zombie semantics: the entry exists AND the
+     *  state ≠ Z (a zombie = the fds closed, the locks released = dead for the
+     *  lock purposes). The missing entry = dead. The non-Linux = false (the
+     *  guard degrades — see the acquire javadoc). */
+    private static boolean pidProcessAlive(final String pidToken) {
         try {
-            final String content = new String(Files.readAllBytes(lockFilePath),
-                    StandardCharsets.UTF_8).trim();
-            if (!content.startsWith("pid=")) {
-                return;   // no parsable holder — nothing to validate
+            final String content = new String(Files.readAllBytes(
+                    java.nio.file.Paths.get("/proc", pidToken, "stat")),
+                    StandardCharsets.UTF_8);
+            final int closeParen = content.lastIndexOf(')');
+            final String afterComm = closeParen < 0 ? ""
+                    : content.substring(closeParen + 1).trim();
+            return !afterComm.isEmpty() && afterComm.charAt(0) != 'Z';
+        } catch (final java.io.IOException unreadable) {
+            return false;
+        }
+    }
+
+    /** THE ACTIVE LOCK HOLDER CHECK — the composite (the live debugging
+     *  2026-12-29): the pid ALIVE + the LOCK FILE open as its fd (the deleted
+     *  original = the orphaned-inode shape, the "(deleted)" suffix tolerated)
+     *  + a WRITE flock ON THAT FD'S INODE (the /proc/locks = the kernel truth).
+     *  Each condition excludes the false positive: the killed-but-unreaped
+     *  zombie = the fds closed (1 fails); the graceful-release linger = the
+     *  lock gone (3 fails); the pid holding ANOTHER folder's flock = the inode
+     *  differs (3 fails). The all-three = the second writer = refuse. */
+    private static boolean activeLockHolder(final String pidToken,
+            final Path lockFilePath) {
+        if (!pidProcessAlive(pidToken)) {
+            return false;
+        }
+        final java.io.File[] fds =
+                new java.io.File("/proc/" + pidToken + "/fd").listFiles();
+        if (fds == null) {
+            return false;
+        }
+        final String wanted = lockFilePath.toString();
+        final java.util.Set<Long> inodes = new java.util.HashSet<>();
+        for (final java.io.File fd : fds) {
+            try {
+                final String target = java.nio.file.Files.readSymbolicLink(
+                        fd.toPath()).toString();
+                if (target.equals(wanted) || target.equals(wanted + " (deleted)")) {
+                    try {
+                        inodes.add((Long) java.nio.file.Files.getAttribute(
+                                fd.toPath(), "unix:ino"));
+                    } catch (final Exception attributeIgnored) {
+                        // the attribute unavailable — continue
+                    }
+                }
+            } catch (final java.io.IOException vanished) {
+                // the fd closed between the list and the read — continue
             }
-            final int end = content.indexOf(' ');
-            final String pidToken = content.substring(4,
-                    end > 4 ? end : content.length()).trim();
-            final long pid = Long.parseLong(pidToken);
-            // THE JAVA-8-SAFE LIVENESS: the /proc entry (the Linux production);
-            // the non-Linux = the guard degraded to the legacy behavior (the
-            // honest note in the javadoc)
-            final boolean holderAlive = new java.io.File("/proc/" + pidToken).exists();
-            if (holderAlive && !pidToken.equals(currentPid())) {
-                throw new XdStorageInUseException("storage folder lock was switched"
-                        + " under a LIVE holder (pid=" + pid + ", lock file "
-                        + lockFilePath + ") — the lock file was deleted and recreated"
-                        + " while the holder runs; a concurrent writer already walked in"
-                        + " once. Do NOT open this folder concurrently: shut the holder"
-                        + " down first and verify the base");
+        }
+        if (inodes.isEmpty()) {
+            return false;
+        }
+        try {
+            for (final String line : Files.readAllLines(
+                    java.nio.file.Paths.get("/proc", "locks"))) {
+                final String[] parts = line.trim().split("\\s+");
+                if (parts.length >= 6 && "WRITE".equals(parts[3])
+                        && pidToken.equals(parts[4])) {
+                    final String devInode = parts[5];
+                    final int colon = devInode.lastIndexOf(':');
+                    final long ino = colon >= 0
+                            ? Long.parseLong(devInode.substring(colon + 1)) : -1;
+                    if (inodes.contains(ino)) {
+                        return true;
+                    }
+                }
             }
-        } catch (final java.io.IOException | NumberFormatException unreadable) {
-            // the unreadable/non-numeric holder = nothing to validate
+        } catch (final java.io.IOException unreadable) {
+            return false;
+        }
+        return false;
+    }
+
+    /** THE ORPHANED-INODE GUARD (task 17 C1, the live finding 2026-12-29): the
+     *  lock-file hygiene deletes the file — a long-lived holder then owns the
+     *  OS lock on an ORPHANED inode while the path carries a fresh UNLOCKED
+     *  file (the senior-java estate: the sidecar FLOCK = the inode 29753448,
+     *  the disk file = 29753454). The next opener's tryLock SUCCEEDS on the
+     *  new inode — and without this guard the second writer WALKED IN (the
+     *  live backup opened the live base twice).
+     *
+     *  THE SIGNAL = the DIRECT fd scan: another process holds an fd NAMING
+     *  this lock file with the "(deleted)" suffix = the holder of the
+     *  orphaned inode. THE REFINEMENTS (the reliability-suite drills of
+     *  2026-12-29): the pid-alive alone = the false positive (the killed-but-
+     *  unreaped zombie has the /proc entry; the lock-released linger has the
+     *  live pid); the pid+flock-by-pid = the false positive (a holder of
+     *  ANOTHER folder's flock matches); the lock-file CONTENT = blind (the
+     *  recreated file = empty — the pid = unreadable exactly at the critical
+     *  moment). THE DEAD-PID / no-holder takeover = the honest path (the
+     *  crashed holder = the standard shape). */
+    private static void validateNoLiveHolder(final Path lockFilePath,
+            final String deletedSuffix, final String myPid) {
+        final java.io.File proc = new java.io.File("/proc");
+        final java.io.File[] pidDirs = proc.listFiles(file ->
+                file.getName().chars().allMatch(Character::isDigit)
+                        && !file.getName().equals(myPid));
+        if (pidDirs == null) {
+            return;   // the non-Linux or the unreadable /proc — the guard degraded
+        }
+        for (final java.io.File pidDir : pidDirs) {
+            final java.io.File[] fds = new java.io.File(pidDir, "fd").listFiles();
+            if (fds == null) {
+                continue;   // the kernel threads / the unreadable
+            }
+            for (final java.io.File fd : fds) {
+                try {
+                    final String target = java.nio.file.Files.readSymbolicLink(
+                            fd.toPath()).toString();
+                    // THE DELETED-ONLY SIGNAL: the fd on the LIVE file = the
+                    // harmless shapes (the release linger, the concurrent reader
+                    // mount) — my tryLock already succeeded on it, so the OS says
+                    // nobody locks the current inode. THE ORPHAN = the fd on the
+                    // DELETED original (the suffix = the kernel's marker).
+                    if (target.equals(lockFilePath.toString() + deletedSuffix)) {
+                        throw new XdStorageInUseException("storage folder lock was"
+                                + " switched under a LIVE holder (pid=" + pidDir.getName()
+                                + ", fd=" + fd.getName() + " → " + target
+                                + ") — the lock file was deleted and recreated while"
+                                + " the holder runs; a concurrent writer already walked"
+                                + " in once. Do NOT open this folder concurrently: shut"
+                                + " the holder down first and verify the base");
+                    }
+                } catch (final java.io.IOException vanished) {
+                    // the fd closed between the list and the read — continue
+                }
+            }
         }
     }
 
