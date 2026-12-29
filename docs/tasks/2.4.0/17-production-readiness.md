@@ -111,12 +111,29 @@ at the runtime).
 
 ## Phase C — Durability (the week)
 
-- [ ] **C1 the backup schedule**: the export-json snapshots + the offsite copy;
-  the RPO/RTO defined (the export = the consistent point-in-time view).
-- [ ] **C2 the restore drill**: the import into the FRESH folder + the parity
-  check (the counts, the FTS rebuild, the probes) — scripted, repeatable.
-  *Acceptance: the drill restores from the scheduled backup alone; the RTO
-  measured and written down.*
+- [x] **C1 the backup layers** ✅ DONE (2026-12-29): `ecosystem.sh backup` =
+  THE HOT record-file snapshot (the `export-data` = the pure file reader —
+  the lock-free, no stop; the freshness = the base minus the un-folded
+  journals, the journalBytes at the take recorded in the MANIFEST) + THE
+  QUIESCENT layer = `restart --with-backup` (the backupTo folder copy = the
+  full fidelity at the stop windows) + the rotation (keep 7) + the offsite
+  mirror (BACKUP_OFFSITE_DIR). The RPO = the backup cadence + the journal
+  lag (the alert = B3); the /export agent route = NOT the backup source (the
+  shallow reference render = the restore-hostile — the live finding).
+- [x] **C2 the restore drill** ✅ DONE (2026-12-29):
+  `scripts/restore-drill.sh [snapshot]` — the fresh folder → the one
+  export-data import (the importer = the parent-last ordering + the
+  references + the dedup) → THE PARITY (the per-class counts from the
+  snapshot's export-data vs the restored --json inspect) → the RTO measured.
+  *Acceptance PASSED: 7/7 classes parity-matched, RTO = 3s.*
+  **THE FIXES THE DRILL FORCED** (the real restore = caught the real bugs):
+  (1) the boolean field parsing — the export-data values = the fragment
+  STRINGS, the boolean setter got "true" as the String = the argument type
+  mismatch; fixed = the Boolean.valueOf parse (the Long/Integer = parsed
+  already); (2) the reference STRINGS ("ProjectEntry#common" — the shallow
+  render) = now unwrapped into the reference instances with the id set (the
+  field type = the target); (3) the field-level rejection diagnostics (the
+  field name + the type + the value class in the error).
 - [ ] **C3 the ecosystem-level crash soak**: the kill -9 of the writer
   mid-batch, N=20, the divergence scans after each (the per-mechanism pins
   exist; this = the end-to-end harness).

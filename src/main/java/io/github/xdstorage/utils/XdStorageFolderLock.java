@@ -103,6 +103,10 @@ public final class XdStorageFolderLock implements AutoCloseable {
                         + " is locked by another process" + holderDescription(lockFilePath)
                         + " — opening it concurrently corrupts the database; close the other storage first");
             }
+            // THE ORPHANED-INODE GUARD: the OS lock = taken, but the file may have
+            // been switched under a live holder (the deletion + the recreation) —
+            // validate before declaring the ownership
+            validateNoLiveHolder(lockFilePath);
             writeHolderInfo(channel);
 
             final XdStorageFolderLock result = new XdStorageFolderLock(lockFilePath, channel, lock);
@@ -138,6 +142,42 @@ public final class XdStorageFolderLock implements AutoCloseable {
             return at > 0 ? name.substring(0, at) : name;
         } catch (final Throwable t) {
             return "unknown";
+        }
+    }
+
+    /** THE ORPHANED-INODE GUARD (task 17 C1, the live finding 2026-12-29): the
+     *  shutdown/backup hygiene DELETES the lock file — a long-lived holder then
+     *  owns the lock on an ORPHANED inode while the path carries a fresh,
+     *  UNLOCKED file: the next opener's tryLock SUCCEEDS and the second writer
+     *  walks in. The OS lock alone cannot see this. The guard: after a
+     *  successful tryLock, read the lock file's holder pid — a LIVE foreign pid
+     *  = the inode was switched under a live holder = refuse the takeover
+     *  loudly. A dead pid (the crashed holder) = the honest takeover. */
+    private static void validateNoLiveHolder(final Path lockFilePath) {
+        try {
+            final String content = new String(Files.readAllBytes(lockFilePath),
+                    StandardCharsets.UTF_8).trim();
+            if (!content.startsWith("pid=")) {
+                return;   // no parsable holder — nothing to validate
+            }
+            final int end = content.indexOf(' ');
+            final String pidToken = content.substring(4,
+                    end > 4 ? end : content.length()).trim();
+            final long pid = Long.parseLong(pidToken);
+            // THE JAVA-8-SAFE LIVENESS: the /proc entry (the Linux production);
+            // the non-Linux = the guard degraded to the legacy behavior (the
+            // honest note in the javadoc)
+            final boolean holderAlive = new java.io.File("/proc/" + pidToken).exists();
+            if (holderAlive && !pidToken.equals(currentPid())) {
+                throw new XdStorageInUseException("storage folder lock was switched"
+                        + " under a LIVE holder (pid=" + pid + ", lock file "
+                        + lockFilePath + ") — the lock file was deleted and recreated"
+                        + " while the holder runs; a concurrent writer already walked in"
+                        + " once. Do NOT open this folder concurrently: shut the holder"
+                        + " down first and verify the base");
+            }
+        } catch (final java.io.IOException | NumberFormatException unreadable) {
+            // the unreadable/non-numeric holder = nothing to validate
         }
     }
 

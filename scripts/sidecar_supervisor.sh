@@ -26,10 +26,14 @@ cd "$(dirname "$0")/.." || exit 1
 LOG_CONFIG="scripts/config/logback-ops.xml"
 [ -f "deploy/current/logback-ops.xml" ] && LOG_CONFIG="deploy/current/logback-ops.xml"
 mkdir -p "${HOME}/xdstorage-logs"
+# --allow-export (task 17 C1): the /export route = THE OPERATOR'S BACKUP
+# SURFACE (the hot snapshots). The gate exists against the AGENT-context
+# flood — the agents use the cheap family; the backups ask explicitly,
+# one class at a time.
 while true; do
   java -Dlogback.configurationFile="$LOG_CONFIG" -DOPS_LOG_DIR="${HOME}/xdstorage-logs" \
     -Dsun.net.httpserver.nodelay=true -cp "$CP" \
-    io.github.xdstorage.tools.XdToolsCli sidecar "$FOLDER" --port "$PORT" --write
+    io.github.xdstorage.tools.XdToolsCli sidecar "$FOLDER" --port "$PORT" --write --allow-export
   echo "$(date '+%H:%M:%S') the sidecar died — respawn in 2s"
   sleep 2
 done

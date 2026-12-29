@@ -180,11 +180,80 @@ PYEOF
   echo "the upgrade = deploy (this) + restart; the rollback = move deploy/<ts> back to deploy/current + restart"
 }
 
+do_backup() {
+  # TASK 17 C1: THE BACKUP — the HOT record-file snapshot (the lock-free: the
+  # export-data = the pure file reader, no storage open, no stop needed) +
+  # the QUIESCENT backupTo layer at the stop windows (restart --with-backup =
+  # the full-fidelity folder copy). THE FRESHNESS BOUNDARY: the record-file
+  # snapshot = the base state minus the UN-FOLDED journals — the staleness =
+  # /metrics journalBytes (the alert = the fold lag). The restore = the
+  # import-data (the drill = scripts/restore-drill.sh). The rotation = keep
+  # BACKUP_KEEP (7); the offsite = BACKUP_OFFSITE_DIR (the operator's move).
+  local root="${BACKUP_ROOT:-$HOME/xdstorage-backups}"
+  local ts
+  ts=$(date -u +%Y%m%d-%H%M%S)
+  local dest="$root/snapshot-$ts"
+  mkdir -p "$dest"
+  local jar
+  jar=$(ls tools/xdstorage-tools/target/xdstorage-tools-*.jar 2>/dev/null | head -1)
+  [ -f "$jar" ] || { echo "FAIL: the tools jar missing"; exit 1; }
+
+  echo "== the HOT snapshot (the record-file read, the lock-free) → $dest =="
+  if java -Dlogback.configurationFile=scripts/config/logback-ops.xml \
+      -DOPS_LOG_DIR="${HOME}/xdstorage-logs" -cp "$jar" \
+      io.github.xdstorage.tools.XdToolsCli export-data "$FOLDER" "$dest/export-data.json" \
+      2>&1 | grep -q "export-data written"; then
+    echo "  ✓ export-data.json written"
+  else
+    echo "  ✗ the export FAILED"; rm -rf "$dest"; exit 1
+  fi
+
+  # THE FRESHNESS: the journal bytes at the snapshot moment = the un-folded
+  # writes NOT in this snapshot (the honest boundary in the manifest)
+  local lag
+  lag=$(curl -sf -m 5 "http://127.0.0.1:$SIDECAR_PORT/metrics" 2>/dev/null \
+    | python3 -c "
+import json,sys
+try:
+    print(json.dumps(json.load(sys.stdin).get('journalBytes', {})))
+except Exception:
+    print('{}')
+" 2>/dev/null)
+  cat > "$dest/MANIFEST" <<MAN
+type: hot-record-file-snapshot
+taken: $ts
+base: $FOLDER
+freshness: the base state minus the un-folded journals (the fold lag at the take:)
+journalBytes: $lag
+restore: scripts/restore-drill.sh $dest
+MAN
+  cat "$dest/MANIFEST"
+
+  # THE ROTATION: keep the last BACKUP_KEEP (7)
+  local keep="${BACKUP_KEEP:-7}"
+  ls -1dt "$root"/snapshot-* 2>/dev/null | tail -n +$((keep + 1)) | while read -r old; do
+    rm -rf "$old" && echo "rotated: $old"
+  done
+  if [ -n "${BACKUP_OFFSITE_DIR:-}" ]; then
+    mkdir -p "$BACKUP_OFFSITE_DIR"
+    cp -r "$dest" "$BACKUP_OFFSITE_DIR/" && echo "offsite copy: $BACKUP_OFFSITE_DIR/"
+  fi
+  echo "done: $dest"
+}
+
 case "${1:-}" in
   start)   do_start ;;
   stop)    do_stop ;;
   status)  do_status ;;
   deploy)  do_deploy ;;
-  restart) do_stop; do_start ;;
-  *) echo "usage: scripts/ecosystem.sh start|stop|status|restart|deploy"; exit 2 ;;
+  backup)  do_backup ;;
+  restart)
+    if [ "${2:-}" = "--with-backup" ]; then
+      do_stop
+      do_backup
+      do_start
+    else
+      do_stop; do_start
+    fi ;;
+  *) echo "usage: scripts/ecosystem.sh start|stop|status|restart|deploy|backup"; exit 2 ;;
 esac

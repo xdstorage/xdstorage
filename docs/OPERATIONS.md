@@ -169,6 +169,21 @@ preserved `deploy/<ts>` back to `deploy/current` + `restart`.
    attribution, the two-source rule for the engine facts, the canaries kept
    out of the base.
 
+## The backups and the restore
+
+```bash
+scripts/ecosystem.sh backup               # the HOT snapshot (the lock-free, live)
+scripts/ecosystem.sh restart --with-backup  # the QUIESCENT full-fidelity copy at the stop
+scripts/restore-drill.sh [snapshot-dir]   # the restore rehearsal + the parity + the RTO
+```
+
+The hot snapshot = the record-file read (the freshness = the base minus the
+un-folded journals — the journalBytes recorded in the MANIFEST, the alert =
+the fold lag). The quiescent = the backupTo folder copy = the full fidelity.
+The restore = `import-data` (the drill = the proof). The rotation = keep 7;
+the offsite = BACKUP_OFFSITE_DIR. The scheduled cadence = the operator's cron
+(every slot costs a snapshot dir; the drill after any restore-path change).
+
 ## The escalation
 
 The unhealable state (the ghost zone, the by_id divergence, the irreparable
