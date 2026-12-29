@@ -151,6 +151,18 @@ the dead end without the tracing (the strace/eBPF = the operator-level
 enablement needed).
 
 **⚠ THE C3 SOAK = THE BEAST REPRODUCED IN THE CONTROLLED HARNESS
+THE POST-SOAK INSPECT = THE ENGINE'S OWN VERIFIER NAMED THE DIVERGENCE
+EXACTLY: «COUNT MISMATCH: data/DocumentEntry holds 48 data object(s) vs 47
+id-index entries — hand-edited or partially lost content» = THE ID-INDEX =
+ONE RECORD SHORT OF THE DATA = the divergence = confirmed at the index
+level. THE READ PATTERN DECODED: the walk = the union (the fragments + the
+journals = everything visible); the by-id = the id-INDEX seek = the
+journal-era records = missing = **THE ID-INDEX = THE STALE BTREE = the
+same lifecycle disease as the by_slug (the task 18's by_slug = fixed by
+the W-4b flip; the ID-INDEX = the OTHER BTree = the own journal = the
+replay gap)**. The FTS = the delta layer = sees its share ✓.
+
+
 (2026-12-29 evening, scripts/c3-soak.sh, the copy of senior-java)**:
 THE CYCLE 1 = the write ok:true → kill -9 THE WRITER → the restart →
 **the committed write = NOT FOUND** (the reads: by-id ✗, by-slug ✗ — the
