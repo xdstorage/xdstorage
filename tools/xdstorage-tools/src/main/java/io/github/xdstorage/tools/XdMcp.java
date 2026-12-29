@@ -317,6 +317,28 @@ public final class XdMcp {
             sb.append("HOW TO READ: ").append(map.get("how_to_read")).append("\n\n");
             sb.append("HOW TO WRITE: ").append(map.get("how_to_write")).append("\n\n");
             sb.append("TRAPS: ").append(map.get("traps")).append("\n");
+            // THE BASE DECLARATIVE CONTRACT: the purpose first (WHAT this base is
+            // for), the collaboration pointers second (HOW to work together)
+            if (map.get("base_purpose") != null) {
+                sb.append("THE BASE PURPOSE: ").append(map.get("base_purpose")).append("\n\n");
+            }
+            if (map.get("collab") instanceof Map) {
+                final Map<?, ?> collab = (Map<?, ?>) map.get("collab");
+                sb.append("THE COLLABORATION: the state model — ")
+                        .append(collab.get("state_model")).append(". ");
+                if (Boolean.TRUE.equals(collab.get("api_guide"))) {
+                    sb.append("THE API GUIDE: memory_read {slug:\"api-guide\"}. ");
+                }
+                if (Boolean.TRUE.equals(collab.get("collab_protocol"))) {
+                    sb.append("THE COLLAB PROTOCOL: memory_read {slug:\"collab-protocol\"}.");
+                }
+                if (!Boolean.TRUE.equals(collab.get("collab_protocol"))
+                        || !Boolean.TRUE.equals(collab.get("api_guide"))) {
+                    sb.append("(the standard guides absent — the base-init flow creates"
+                            + " them).");
+                }
+                sb.append("\n\n");
+            }
             sb.append("PLAYBOOK: ").append(map.get("playbook"));
             return sb.toString();
         }
@@ -635,6 +657,22 @@ public final class XdMcp {
             // THE PLAYBOOK POINTER — honest: the instructions used to promise the
             // playbook unconditionally; the bases without the record wasted the turn
             final boolean playbook = playbookPresent();
+            // THE BASE DECLARATIVE CONTRACT (the owner's order 2026-12-30): the
+            // purpose rides the map — the declared purpose answers WHAT this base
+            // exists for, the absence warns loudly; the collab pointers name the
+            // standard guides when the base carries them.
+            final String purpose = XdBaseContract.purposeOf(storage, folder);
+            answer.put("base_purpose", purpose != null ? purpose
+                    : XdBaseContract.purposeWarning());
+            final Map<String, Object> collab = new LinkedHashMap<>();
+            collab.put("api_guide", guidePresent(XdBaseContract.API_GUIDE_SLUG));
+            collab.put("collab_protocol", guidePresent(XdBaseContract.COLLAB_SLUG));
+            collab.put("state_model", "the task statuses ARE the state: OPEN = queued,"
+                    + " WIP = in progress (the owner named in the status_note), DONE ="
+                    + " closed with the verification (the commit + the command + the"
+                    + " result), ARCHIVED = frozen; the parallel work = the role labels"
+                    + " + the plan documents; the announcements = interop_log_write");
+            answer.put("collab", collab);
             // THE FTS SECTION (the owner's ask 2026-12-28: the full-text surface
             // documented in the map — the tool's parameters, the answer anatomy,
             // the ranking, the honesty rules, the worked examples). The per-class
@@ -895,6 +933,12 @@ public final class XdMcp {
         /** The quiet playbook probe — the initialize instructions and the api map
          *  both promise the base playbook ONLY when the record exists. */
         private boolean playbookPresent() {
+            return guidePresent("kb-playbook");
+        }
+
+        /** The by-slug presence probe (the playbook + the declarative-contract
+         *  guides); the fresh/undeclared base = honestly absent. */
+        private boolean guidePresent(final String slug) {
             try {
                 final io.github.xdstorage.transaction.IXdStorageTransaction tx =
                         storage.beginTransaction(30_000L);
@@ -903,7 +947,7 @@ public final class XdMcp {
                             new io.github.xdstorage.search.query.XdStorageSearchQuery(
                                     new io.github.xdstorage.search.query.XdStoragePrimaryCriterion(
                                             io.github.xdstorage.search.query.IXdStorageCriterionOperator.EQUALS,
-                                            "kb-playbook"), null), tx).isEmpty();
+                                            slug), null), tx).isEmpty();
                 } finally {
                     tx.rollback();
                 }

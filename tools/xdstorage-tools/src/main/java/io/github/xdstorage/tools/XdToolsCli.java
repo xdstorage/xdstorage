@@ -94,6 +94,8 @@ public final class XdToolsCli {
                     return ftsRebuild(positional);
                 case "paragraph-hash-backfill":
                     return paragraphHashBackfill(positional);
+                case "base-init":
+                    return baseInit(positional);
                 case "export-data":
                     return exportData(positional);
                 case "export-json":
@@ -386,6 +388,51 @@ public final class XdToolsCli {
             report.put("nullBodies", nullBodies);
             System.out.println(XdAgentStore.toJson(report));
             return 0;
+        } finally {
+            storage.shutdown();
+        }
+    }
+
+    /** THE BASE DECLARATIVE CONTRACT (the owner's order 2026-12-30):
+     *  {@code base-init <folder> --purpose "…"} — declares WHAT the base exists
+     *  for (the common project's description) and creates the two standard
+     *  guides: api-guide (the how-to-work-with-the-API) and collab-protocol
+     *  (the roles, the state model OPEN/WIP/DONE/ARCHIVED, the parallel, the
+     *  verification discipline). The purpose is REQUIRED — the honest refusal
+     *  without it. */
+    private int baseInit(final List<String> positional) throws Exception {
+        String folder = null;
+        String purpose = null;
+        for (int i = 0; i < positional.size(); i++) {
+            final String arg = positional.get(i);
+            if (arg.startsWith("--purpose=")) {
+                purpose = arg.substring("--purpose=".length());
+            } else if ("--purpose".equals(arg) && i + 1 < positional.size()) {
+                purpose = positional.get(++i);   // the flag-with-the-next-arg shape
+            } else if (folder == null) {
+                folder = arg;
+            } else if (purpose == null) {
+                // the bare positional purpose (the quoting-friendly shape)
+                purpose = arg;
+            }
+        }
+        if (folder == null || purpose == null || purpose.isBlank()
+                || purpose.startsWith("--")) {
+            System.err.println("usage: base-init <folder> --purpose \"what this base"
+                    + " exists for\" — the PURPOSE is required: a base must declare"
+                    + " what it exists for");
+            return 2;
+        }
+        final IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage(
+                "base-init-" + System.nanoTime(), folder, 128,
+                io.github.xdstorage.serialization.FilesFormat.YAML);
+        try {
+            final Map<String, Object> report = XdBaseContract.init(storage, folder, purpose);
+            System.out.println(XdAgentStore.toJson(report));
+            return 0;
+        } catch (final IllegalArgumentException refusal) {
+            System.err.println("base-init: " + refusal.getMessage());
+            return 2;
         } finally {
             storage.shutdown();
         }
@@ -740,6 +787,9 @@ public final class XdToolsCli {
         System.err.println("  paragraph-hash-backfill <folder> [--batch=N] the content-hash"
                 + " backfill for the unhashed paragraphs (the collision detector"
                 + " upgrade; the count report)");
+        System.err.println("  base-init <folder> --purpose \"…\" the DECLARATIVE CONTRACT:"
+                + " the purpose (the required) + the api-guide + the collab-protocol"
+                + " (the state model: OPEN/WIP/DONE/ARCHIVED, the roles, the parallel)");
         System.err.println("  export-json <folder> <out> the inspection as a JSON file");
         System.err.println("  backup <src> <dest>        the quiesced self-contained copy");
         System.err.println("  recipe <folder>            the recovery recipe for the detected state");

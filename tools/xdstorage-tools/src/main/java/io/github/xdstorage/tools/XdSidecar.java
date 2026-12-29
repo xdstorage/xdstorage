@@ -743,6 +743,14 @@ public final class XdSidecar {
         final Map<String, Object> model = XdAgentStore.describe(java.nio.file.Paths.get(folder));
         map.put("classes", model == null ? Integer.valueOf(0) : Integer.valueOf(
                 model.get("classes") instanceof List ? ((List<?>) model.get("classes")).size() : 0));
+        // THE BASE DECLARATIVE CONTRACT (the owner's order 2026-12-30): the purpose
+        // rides the health answer; the absence warns loudly, never a silent blank
+        try {
+            final String purpose = XdBaseContract.purposeOf(storage, folder);
+            map.put("base_purpose", purpose != null ? purpose : XdBaseContract.purposeWarning());
+        } catch (final Exception purposeFailure) {
+            map.put("base_purpose", XdBaseContract.purposeWarning());
+        }
         return XdAgentStore.toJson(map);
     }
 
