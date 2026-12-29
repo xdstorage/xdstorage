@@ -150,6 +150,26 @@ universal (the scratch = the durability holds); (4) the kernel forensics =
 the dead end without the tracing (the strace/eBPF = the operator-level
 enablement needed).
 
+**THE C3-DEEP BREAKTHROUGH (the instrumented repro 2026-12-29 evening)**:
+the fresh instrumented write (the ok:true, the journal = on disk, the
+snapshot saved) = THE IMMEDIATE READS: by-id ✓ FOUND, FTS ✓ FOUND,
+walk ✓ FOUND — **THE BY_SLUG SEEK ✗ NOT FOUND (instant, no restart
+needed!)**. THE SECOND write (the fresh id) = IMMEDIATELY VISIBLE ✓ — the
+disease = ID-SPECIFIC (the id 201 = the phantom). THE BY_SLUG BTREE FILE =
+STALE since the Dec 28 08:03 rebuild era (the mtime = the proof) — the
+index inserts = JOURNALED (the indexes/<Class>/journal/ grows) but the
+BTREE = never updated. THE RESTARTS = reload the index WITHOUT the index
+journals (the morning entries lost — the B3 drill's vanished write = THIS).
+THE REMEDY VERIFIED: `rebuild-index` = the full heal (49 entries = the
+walk-complete); ALL the stale indexes rebuilt (by_slug/by_type/by_labels +
+TaskLink by_from/by_to + TaskEntry by_slug). **THE ROOT = NAMED: THE INDEX
+JOURNAL LIFECYCLE — the inserts = journaled, the seek = does not apply the
+index journals, the restart = reloads without them → THE KNOWN WOUND
+FAMILY (the task 16 facet 7 = the by_id = the same disease)**. The engine
+item = THE INDEX JOURNAL REPLAY (the apply at the seek or the eager fold);
+the runbook remedy = the rebuild-index at the symptoms. THE PROBE RECORDS
+DELETED (201/202), the by_slug rebuilt (47 = clean).
+
 ## Phase C — Durability (the week)
 
 - [x] **C1 the backup layers** ✅ DONE (2026-12-29): `ecosystem.sh backup` =
