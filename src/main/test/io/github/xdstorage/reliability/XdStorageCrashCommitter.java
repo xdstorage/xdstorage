@@ -42,6 +42,10 @@ public final class XdStorageCrashCommitter {
 
     /** Two transactions on one record — two batches in one data journal. */
     public static final String UPDATE_TWICE = "update-twice";
+    /** THE SEARCH-INDEX CRASH PROBE (task 17 C3): two saves of the slug-indexed
+     *  entity — the search-index inserts (the W-4b journal layer) = journaled;
+     *  the crash; the reopen = the by_slug seeks = the flip pin's point. */
+    public static final String SEARCH_INDEX = "search-index";
 
     /** Nothing is committed here: the folder's lock is another process's, which keeps it past this
      * process's death — the linger emulation of {@link XdStorageCrashedStorages#crashAfterCommitsWithOutlivingLock}. */
@@ -148,6 +152,15 @@ public final class XdStorageCrashCommitter {
                 final BenchmarkEntity loaded = storage.load(BenchmarkEntity.class, "u-1", tx);
                 loaded.setPayload("second");
                 storage.update(loaded, tx);
+                storage.commitTransaction(tx);
+                break;
+            }
+            case SEARCH_INDEX: {
+                final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+                storage.save(new io.github.xdstorage.SlugEntity(
+                        "slug-1", "flip-first", "the first flip probe"), tx);
+                storage.save(new io.github.xdstorage.SlugEntity(
+                        "slug-2", "flip-second", "the second flip probe"), tx);
                 storage.commitTransaction(tx);
                 break;
             }

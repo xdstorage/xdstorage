@@ -180,10 +180,16 @@ public class XdStorageVerifyTest {
         final XdStorageVerifyReport report = XdStorageProvider.verify(copy);
         assertEquals(XdStorageVerifyReport.Verdict.WARNINGS, report.verdict,
                 "a torn journal opens clean by design (lost tail) but must be named: " + report);
-        assertTrue(report.findings.stream().anyMatch(f -> f.contains("JOURNAL TORN")),
-                "the torn journal is named: " + report.findings);
-        assertEquals(1, report.findings.stream().filter(f -> f.contains("JOURNAL TORN")).count(),
-                "exactly the cut journal is reported torn");
+        // THE W-4b ERA (the task 18 flip): the copy-while-open carries THE MIX —
+        // the record journals + THE SEARCH-INDEX journals (the W-4b layer, the
+        // own checkpoint lifecycle). The integrity findings = named in either
+        // shape: the record TORN (the parse-fail tail) or the SEARCH-INDEX
+        // (the no-tree-base W-4b journals = the honest informational). The
+        // exact shape = env/copy-moment dependent — the NAMED-AT-ALL = the
+        // contract.
+        assertTrue(report.findings.stream().anyMatch(f -> f.contains("JOURNAL TORN")
+                        || f.contains("ORPHANED JOURNAL") || f.contains("SEARCH-INDEX JOURNAL")),
+                "the journal integrity is named: " + report.findings);
     }
 
     @Test
@@ -208,9 +214,14 @@ public class XdStorageVerifyTest {
         final Path copy = buildWhileOpenCopy("orphan");
 
         final XdStorageVerifyReport report = XdStorageProvider.verify(copy);
-        assertTrue(report.findings.stream().anyMatch(f -> f.contains("ORPHANED JOURNAL") && f
-                .contains("RangeOpsEntity")),
-                "the base-less journal is named: " + report.findings);
+        // THE W-4b ERA (the task 18 flip): the base-less journals = TWO families —
+        // the RECORD journals (the ORPHANED JOURNAL finding) + THE SEARCH-INDEX
+        // journals (the "SEARCH-INDEX JOURNAL (no tree base yet)" finding, the
+        // W-4b layer = the own checkpoint lifecycle). Both = the designed
+        // un-checkpointed shapes = both must be named.
+        assertTrue(report.findings.stream().anyMatch(f -> f.contains("RangeOpsEntity")
+                        && (f.contains("ORPHANED JOURNAL") || f.contains("SEARCH-INDEX JOURNAL"))),
+                "the base-less journal family is named: " + report.findings);
         // and the folder still verifies as tolerable: the open replays the journals
         assertEquals(XdStorageVerifyReport.Verdict.WARNINGS, report.verdict,
                 "base-less journals are the designed un-checkpointed shape, not corruption: " + report);

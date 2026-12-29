@@ -667,7 +667,15 @@ public final class XdAgentAccess {
                                 + " on " + cl.getSimpleName() + " — the entity contract"
                                 + " (the getter/setter pairs) is broken");
                     }
-                    setter.invoke(record, value);
+                    try {
+                        setter.invoke(record, value);
+                    } catch (final IllegalArgumentException typeMismatch) {
+                        throw new IllegalArgumentException("field '" + f.getName()
+                                + "' (" + f.getType().getSimpleName() + ") rejected value of "
+                                + (value == null ? "null" : value.getClass().getName())
+                                + " = " + String.valueOf(value).substring(0,
+                                Math.min(60, String.valueOf(value).length())), typeMismatch);
+                    }
                 }
                 try {
                     storage.save(record);
@@ -788,6 +796,35 @@ public final class XdAgentAccess {
             // through untouched — the engine resolves it by the id at the commit.
             return raw;
         }
+        // TASK 17 C2 (the restore-drill finding 2026-12-29): the export-data
+        // reference STRINGS — "Class#id" (the shallow render of a typed
+        // reference). The field's own type = the reference target: build the
+        // instance + the id set, the same contract as the {reference:{...}}
+        // branch. The strings/enums/java.* = excluded (they cannot be
+        // references).
+        if (raw instanceof String && raw.toString().contains("#")
+                && !type.isAssignableFrom(String.class) && !type.isEnum()
+                && !type.getName().startsWith("java.")
+                && !type.getName().startsWith("javax.")) {
+            final String value = raw.toString();
+            final int sep = value.indexOf('#');
+            final String idPart = value.substring(sep + 1);
+            try {
+                final Object instance = type.getDeclaredConstructor().newInstance();
+                for (final java.lang.reflect.Field rf : type.getDeclaredFields()) {
+                    if (rf.isAnnotationPresent(io.github.xdstorage.annotations.XdStorageObjectId.class)) {
+                        rf.setAccessible(true);
+                        rf.set(instance, typedValue(rf.getType(), idPart));
+                    }
+                }
+                return instance;
+            } catch (final Exception referenceStringFailure) {
+                throw new IllegalArgumentException("import-data: the unsupported"
+                        + " reference value '" + value + "' for " + type.getSimpleName()
+                        + ": " + referenceStringFailure.getMessage(),
+                        referenceStringFailure);
+            }
+        }
         if (type == String.class) {
             return String.valueOf(raw);
         }
@@ -801,7 +838,12 @@ public final class XdAgentAccess {
                     : Integer.valueOf(String.valueOf(raw));
         }
         if (type == Boolean.class || type == boolean.class) {
-            return raw;
+            // THE STRING FIX (the C2 restore drill 2026-12-29): the export-data
+            // values = the fragment strings — the raw "true" passed the setter
+            // invoke as the String = the argument type mismatch (the boolean
+            // field). Parse like the Long/Integer branches do.
+            return raw instanceof Boolean ? (Boolean) raw
+                    : Boolean.valueOf(String.valueOf(raw));
         }
         if (type == java.time.LocalDateTime.class) {
             return java.time.LocalDateTime.parse(String.valueOf(raw));

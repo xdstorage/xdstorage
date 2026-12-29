@@ -180,7 +180,11 @@ public class XdStorageCrashUnderLoadStressTest {
         // contract (the sibling test below).
         final List<String> beyondLitter = new ArrayList<String>();
         for (final String finding : afterShutdown.findings) {
-            if (!finding.startsWith("ORPHANED JOURNAL")) {
+            // THE W-4b ERA (the task 18 flip): the search-index journals (the
+            // "SEARCH-INDEX JOURNAL (no tree base yet)" findings) = the same
+            // designed un-checkpointed litter family — accepted alongside
+            if (!finding.startsWith("ORPHANED JOURNAL")
+                    && !finding.startsWith("SEARCH-INDEX JOURNAL")) {
                 beyondLitter.add(finding);
             }
         }

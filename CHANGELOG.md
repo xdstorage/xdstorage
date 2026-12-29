@@ -1,6 +1,36 @@
 ## [Unreleased] — 2.4.0 train (in development)
 
 ### Added
+- **The observability surface (task 17 B1–B3, docs/OBSERVABILITY.md)**:
+  `GET /metrics` on the sidecar — the request counters (total/errors/byRoute),
+  the write latency (count + avgMs), the per-class journal sizes (the fold-lag
+  proxy); the ops logs — `~/xdstorage-logs/ops.log` rotated (10MB×5/100MB cap)
+  with the family markers, WARN+ to stderr, the stdout never carries logs (the
+  MCP protocol channel); the alert conditions in `stack_watchdog.sh` — the fold
+  lag, the write latency, the relay failures/min, the metrics-unreachable (the
+  episode-dedup flags, the env-tunable thresholds, the optional webhook).
+- **The versioned deployment layout (task 17 A3)**: `ecosystem.sh deploy`
+  assembles `deploy/current/` — the full runtime closure (the shaded jar, the
+  classes, libs/), the VERSION file (the git sha + the build time), the
+  previous deployment preserved for the rollback; the supervisors prefer it
+  over target//.m2; the upgrade = deploy + restart.
+- **`stack_watchdog.sh` re-pointed to the senior-java chain (task 17 A4.5)**:
+  the deep probes (the DEAD-BUT-UP detection with the CONT/TERM/KILL — a
+  SIGSTOPPED process swallows SIGTERM), the crash-loop quarantine, the
+  stale-jar guard.
+- **The relay fallback honesty (the Qwen review)**: a fresh-read relay failure
+  answers the NOTICE + THE REAL LOCAL-MOUNT ANSWER (it used to answer the
+  notice only — the promised answer never came); the write relay failure =
+  the explicit "the write NOT executed" (the single-writer seat).
+- **The operations scripts (task 17 A1+A2)**: `scripts/ecosystem.sh
+  start|stop|status|restart` — the whole senior-java chain (the writer, the
+  MCP, the CORS bridge) in one command; `scripts/sidecar_supervisor.sh` — the
+  writer under the auto-restart loop (the OS lock dies with the process, the
+  restart = the recovery folds; the kill -9 drill: the self-heal ≤ 12s, the
+  committed records intact). The stop = the supervisors-first order (they
+  respawn the legs in 2s otherwise); the start = the dedup refusal on the
+  stacked supervisor loops. The drills = in the task file
+  (docs/tasks/2.4.0/17-production-readiness.md).
 - **The full API description woven into the MCP handshake**: the `initialize`
   response's `instructions` now carries the rendered api map — the structure
   (every class with its live count, the search indexes with the unique flags,

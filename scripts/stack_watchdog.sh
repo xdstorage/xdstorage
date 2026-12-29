@@ -35,11 +35,14 @@ cd "$(dirname "$(readlink -f "$0")")/.."
 LOG=/tmp/stack-watchdog.log
 STATE=/tmp/stack-watchdog-state
 QUAR_PREFIX=/tmp/stack-quarantine
-SIDECAR_PORT=18096
-BRIDGE_PORT=9900
-CORS_PORT=9901
-WEBUI_PORT=18097
-BASE=/home/evgeny/xdstore-kb
+# A4.5 RE-POINT (2026-12-28): the ports/folder = the SENIOR-JAVA estate
+# (the old defaults = the dead KB era 18096/9900/9901). The env overrides =
+# for the other estates.
+SIDECAR_PORT="${SIDECAR_PORT:-18100}"
+BRIDGE_PORT="${BRIDGE_PORT:-9912}"
+CORS_PORT="${CORS_PORT:-9913}"
+BASE="${BASE:-/home/evgeny/xdstorage-bases/senior-java}"
+SEAT_URL="${SEAT_URL:-http://127.0.0.1:$SIDECAR_PORT/write}"
 MAX_RESTARTS=5
 WINDOW=900        # 15 min
 STABLE_UP=300     # 5 min
@@ -67,7 +70,8 @@ deep_cors() {
 }
 
 deep_webui() {
-  curl -sf -m 8 "http://127.0.0.1:$WEBUI_PORT/" 2>/dev/null | grep -qi '<html\|<div\|<!doctype'
+  # A4.5: the senior-java estate carries NO webui leg — the probe = honest false
+  return 1
 }
 
 bridge_supervisor_alive() {
@@ -168,26 +172,136 @@ zombie_audit() {
 # ── СЕРВИСНЫЕ ДЕЙСТВИЯ (рестарты) ───────────────────────────────────────────
 
 restart_sidecar() {
-  bash run_mcp_shared_memory.sh >> "$LOG" 2>&1
+  # A4.5: the writer = under sidecar_supervisor.sh (task 17 A1) — the kill =
+  # the loop's job to respawn (the OS lock dies with the process, the restart
+  # = the recovery folds). If the loop is NOT running, the ecosystem launcher
+  # brings the whole stack up (the dedup = honest).
+  ps -eo pid,cmd | grep '[X]dToolsCli sidecar' | awk '{print $1}' | while read -r p; do
+    kill "$p" 2>/dev/null
+  done
+  sleep 6
+  if ! port_up "$SIDECAR_PORT"; then
+    bash scripts/ecosystem.sh start >> "$LOG" 2>&1
+  fi
 }
 
 restart_bridge() {
   ps -eo pid,cmd | grep -E '[u]vx mcp-proxy|[X]dToolsCli mcp' | \
-    grep -v grep | awk '{print $1}' | while read -r p; do kill "$p" 2>/dev/null; done
-  pkill -f '[m]cp_bridge_supervisor.sh' 2>/dev/null
+    grep -F "$BASE" | awk '{print $1}' | while read -r p; do kill "$p" 2>/dev/null; done
+  ps -eo pid,cmd | grep '[m]cp_bridge_supervisor.sh' | grep -F "$BASE" \
+    | awk '{print $1}' | xargs -r kill 2>/dev/null
   sleep 2
-  nohup bash scripts/mcp_bridge_supervisor.sh >> "$LOG" 2>&1 &
+  nohup bash scripts/mcp_bridge_supervisor.sh "$BASE" "$BRIDGE_PORT" "$SEAT_URL" >> "$LOG" 2>&1 &
   sleep 10
 }
 
 restart_cors() {
-  nohup python3 -u scripts/mcp_cors_bridge.py >> /tmp/mcp-cors.log 2>&1 &
+  ps -eo pid,cmd | grep '[m]cp_cors_bridge.py' | awk '{print $1}' | xargs -r kill 2>/dev/null
+  sleep 1
+  # THE FULL URL WITH THE SCHEME + -u (the lessons of 2026-12-28)
+  MCP_UPSTREAM="http://127.0.0.1:$BRIDGE_PORT" MCP_CORS_PORT="$CORS_PORT" \
+    nohup python3 -u scripts/mcp_cors_bridge.py >> /tmp/cors-9913.log 2>&1 &
   sleep 4
 }
 
 restart_webui() {
-  nohup python3 -u scripts/qwen_memory_webui.py >> /tmp/webui.log 2>&1 &
-  sleep 4
+  # A4.5: no webui leg on this estate — nothing to restart
+  :
+}
+
+# ── ALERTS (task 17 B3) ────────────────────────────────────────────────────
+# The conditions + the episode-dedup flags: one ALERT per episode (the flag
+# lives until the condition clears), the optional webhook (ALERT_WEBHOOK_URL),
+# the thresholds = the env-tunable (the drill mode = set them small).
+ALERT_DIR=/tmp/stack-alerts
+ALERT_JOURNAL_BYTES="${ALERT_JOURNAL_BYTES:-5242880}"   # 5MB per-class journal
+ALERT_WRITE_AVG_MS="${ALERT_WRITE_AVG_MS:-500}"
+ALERT_RELAY_RATE_MIN="${ALERT_RELAY_RATE_MIN:-3}"        # the failures per minute
+
+alert() { # alert <name> <message>
+  local name="$1" msg="$2"
+  mkdir -p "$ALERT_DIR"
+  [ -f "$ALERT_DIR/$name" ] && return 0   # the episode already firing
+  touch "$ALERT_DIR/$name"
+  log "ALERT: $name — $msg"
+  if [ -n "${ALERT_WEBHOOK_URL:-}" ]; then
+    curl -sf -m 5 -X POST "$ALERT_WEBHOOK_URL" -H "Content-Type: application/json" \
+      -d "{\"alert\":\"$name\",\"message\":\"$msg\"}" > /dev/null 2>&1 || true
+  fi
+}
+
+clear_alert() {
+  if [ -f "$ALERT_DIR/$1" ]; then
+    rm -f "$ALERT_DIR/$1"
+    log "alert cleared: $1"
+  fi
+}
+
+metrics_json() {
+  timeout 6 curl -sf -m 5 "http://127.0.0.1:$SIDECAR_PORT/metrics" 2>/dev/null
+}
+
+alert_cycle() {
+  mkdir -p "$ALERT_DIR"
+  local metrics
+  metrics=$(metrics_json)
+  if [ -z "$metrics" ]; then
+    # the writer down = the leg check above handles the restart; the flag =
+    # the metric-source alert only
+    alert "metrics-unreachable" "/metrics не отвечает — писатель мёртв или занят"
+    return
+  fi
+  clear_alert metrics-unreachable
+
+  # THE FOLD LAG: any class journal over the threshold = the writes awaiting
+  # the fold too long (the fold threshold = 500 docs; the journal growth =
+  # the honest proxy without the engine exposure)
+  local over
+  over=$(echo "$metrics" | python3 -c "
+import json,sys
+d=json.load(sys.stdin)
+for cls,b in (d.get('journalBytes') or {}).items():
+    if isinstance(b,int) and b > int('$ALERT_JOURNAL_BYTES'):
+        print(cls+':'+str(b))
+" 2>/dev/null)
+  if [ -n "$over" ]; then
+    while IFS= read -r pair; do
+      local cls="${pair%%:*}" b="${pair##*:}"
+      alert "fold-lag-$cls" "журнал класса $cls = $b байт > $ALERT_JOURNAL_BYTES — лаг фолда (записи ждут слияния)"
+    done <<< "$over"
+  else
+    # the clear = no class over: drop the stale fold-lag flags
+    for f in "$ALERT_DIR"/fold-lag-*; do
+      [ -f "$f" ] && { rm -f "$f"; log "alert cleared: $(basename "$f")"; }
+    done
+  fi
+
+  # THE WRITE LATENCY: the honest avg over the budget
+  local avg
+  avg=$(echo "$metrics" | python3 -c "
+import json,sys
+print(json.load(sys.stdin).get('write',{}).get('avgMs',0))
+" 2>/dev/null)
+  if [ -n "$avg" ] && [ "$avg" -gt "$ALERT_WRITE_AVG_MS" ]; then
+    alert "write-latency" "write avg = ${avg}ms > ${ALERT_WRITE_AVG_MS}ms"
+  else
+    clear_alert write-latency
+  fi
+
+  # THE RELAY FAILURES: the MCP-side counter file, the last 60s over the rate
+  local relay_log="$HOME/xdstorage-logs/relay-failures.log"
+  if [ -f "$relay_log" ]; then
+    local cutoff count
+    cutoff=$(date +%s000); cutoff=$((cutoff - 60000))
+    count=$(awk -v c="$cutoff" '$1 >= c' "$relay_log" 2>/dev/null | wc -l)
+    if [ "$count" -ge "$ALERT_RELAY_RATE_MIN" ]; then
+      alert "relay-failures" "relay-отказов за минуту: $count ≥ $ALERT_RELAY_RATE_MIN"
+    else
+      clear_alert relay-failures
+    fi
+  else
+    clear_alert relay-failures
+  fi
 }
 
 # ── ОДИН ЦИКЛ ───────────────────────────────────────────────────────────────
@@ -199,10 +313,19 @@ cycle() {
   if ! is_quarantined sidecar; then
     if ! port_up "$SIDECAR_PORT" || ! deep_sidecar; then
       if port_up "$SIDECAR_PORT"; then
-        log "DEAD-BUT-UP: sidecar :$SIDECAR_PORT держит порт, /health не отвечает — SIGTERM + рестарт"
+        log "DEAD-BUT-UP: sidecar :$SIDECAR_PORT держит порт, /health не отвечает — CONT/TERM/KILL + рестарт"
         local spid
         spid=$(ps -eo pid,cmd | grep '[X]dToolsCli sidecar' | awk '{print $1}' | head -1)
-        [ -n "$spid" ] && kill "$spid" 2>/dev/null && sleep 3
+        if [ -n "$spid" ]; then
+          # THE SIGSTOP TRAP (the live drill 2026-12-28): a SIGSTOPPED process
+          # swallows SIGTERM (the handlers run only while scheduled) — the port
+          # stays held forever. CONT it, TERM it, then KILL unconditionally:
+          # the SIGKILL lands on any process state.
+          kill -CONT "$spid" 2>/dev/null
+          kill "$spid" 2>/dev/null
+          sleep 3
+          kill -9 "$spid" 2>/dev/null
+        fi
       fi
       down="$down sidecar"
       stale_jar_line "$$" "sidecar (перед рестартом)"
@@ -247,31 +370,23 @@ cycle() {
     log "cors: КАРАНТИН — пропущен"
   fi
 
-  # WEBUI: порт + страница
-  if ! is_quarantined webui; then
-    if ! port_up "$WEBUI_PORT" || ! deep_webui; then
-      down="$down webui"
-      restart_webui
-      mark_restart webui
-      if deep_webui; then log "RESTORED webui (deep ok)"; else log "FAIL webui (deep всё ещё красная)"; fi
-    else
-      mark_stable webui
-    fi
-  else
-    log "webui: КАРАНТИН — пропущен"
-  fi
+  # WEBUI: A4.5 — removed from this estate (no webui leg on senior-java)
 
   [ -n "$down" ] && log "fixed:$down"
 
   # зомби-аудит раз в цикл (дёшево — ps-скан)
   zombie_audit
+
+  # task 17 B3: the alert conditions (the fold lag, the write latency, the
+  # relay failures — the metrics/log consumers)
+  alert_cycle
 }
 
 # ── КОМАНДЫ ─────────────────────────────────────────────────────────────────
 
 cmd_status() {
   echo "=== STACK WATCHDOG STATUS ==="
-  for svc in sidecar bridge cors webui; do
+  for svc in sidecar bridge cors; do
     local q="$QUAR_PREFIX-$svc"
     if [ -f "$q" ]; then
       echo "$svc: КАРАНТИН ($q) — снять: clear-quarantine $svc"
@@ -282,6 +397,12 @@ cmd_status() {
       echo "   рестарты за окно: $(wc -l < "$STATE/$svc.restarts")"
     fi
   done
+  echo "=== alerts =="
+  if ls "$ALERT_DIR"/* > /dev/null 2>&1; then
+    for a in "$ALERT_DIR"/*; do echo "FIRING: $(basename "$a")"; done
+  else
+    echo "none firing"
+  fi
   echo "=== лог: $LOG ==="
   tail -5 "$LOG"
 }

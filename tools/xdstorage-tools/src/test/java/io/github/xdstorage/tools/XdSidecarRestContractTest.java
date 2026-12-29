@@ -109,6 +109,31 @@ public class XdSidecarRestContractTest {
         }
     }
 
+    @Test
+    @DisplayName("/metrics: the counters move, the write latency accounted, the journals listed (task 17 B1)")
+    public void metricsExposeCountersAndJournals() throws Exception {
+        // warm the counters with the reads, then read the metrics twice around
+        // one more hit — the total must move up; the journal sizes = present
+        // (the fold-lag proxy: the growing journal = the writes awaiting the fold)
+        get("/health");
+        get("/fts-status?class=DocumentEntry");
+        final String before = get("/metrics");
+        get("/health");
+        final String after = get("/metrics");
+        final long totalBefore = Long.parseLong(before.substring(before.indexOf("\"total\":") + 8,
+                before.indexOf(',', before.indexOf("\"total\":"))).trim());
+        final long totalAfter = Long.parseLong(after.substring(after.indexOf("\"total\":") + 8,
+                after.indexOf(',', after.indexOf("\"total\":"))).trim());
+        assertTrue(totalAfter > totalBefore,
+                "the request counter moves: " + totalBefore + " → " + totalAfter);
+        assertTrue(after.contains("\"journalBytes\""), "the journal sizes present");
+        assertTrue(after.contains("\"write\":{\"count\""), "the write latency block present");
+        assertTrue(after.contains("\"avgMs\""), "the write avg ms present");
+        assertTrue(after.contains("\"uptimeMs\""), "the uptime present");
+        // the errors counter exists (0 or more — the honest zero)
+        assertTrue(after.contains("\"errors\":"), "the errors counter present");
+    }
+
     private String get(final String pathAndQuery) throws Exception {
         final HttpURLConnection conn = (HttpURLConnection)
                 new URL("http://127.0.0.1:" + port + pathAndQuery).openConnection();

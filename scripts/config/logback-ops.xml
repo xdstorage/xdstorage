@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- THE OPS LOG CONFIG (task 17 B2): the ecosystem processes (the sidecar +
+     the MCP leg) log to a ROTATED file out of /tmp, with the family markers
+     (the logger names = the families: the lock family, the relay family, the
+     FTS family). WARN+ also rides stderr — the supervisor logs keep the
+     liveness tail. THE STDOUT NEVER CARRIES LOGS: the MCP leg's stdout = the
+     JSON-RPC protocol channel. The location = $OPS_LOG_DIR (default
+     ~/xdstorage-logs); the rotation = 10MB per file, 5 files of history,
+     100MB total cap. Deployed by scripts/ecosystem.sh deploy into
+     deploy/current/, wired by the supervisors via
+     -Dlogback.configurationFile. -->
+<configuration>
+    <property name="opsDir" value="${OPS_LOG_DIR}"/>
+
+    <appender name="OPS" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>${opsDir}/ops.log</file>
+        <append>true</append>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${opsDir}/ops.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>5</maxHistory>
+            <totalSizeCap>100MB</totalSizeCap>
+        </rollingPolicy>
+        <encoder>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%logger{24}] - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
+        <target>System.err</target>
+        <filter class="ch.qos.logback.classic.filter.ThresholdFilter">
+            <level>WARN</level>
+        </filter>
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %-5level [%logger{24}] - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="OPS"/>
+        <appender-ref ref="STDERR"/>
+    </root>
+</configuration>

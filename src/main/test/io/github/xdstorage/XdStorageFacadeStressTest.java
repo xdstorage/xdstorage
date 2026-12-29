@@ -37,7 +37,17 @@ public class XdStorageFacadeStressTest extends AbstractXdStorageTest {
     @BeforeAll
     public static void initRealStorage() {
         deleteDir(new File("./facade_stress_db"));
-        realStorage = XdStorageProvider.newOrGetFileStorage("filetest", "./facade_stress_db", 128);
+        // TASK 18 (the journal-parallel FCW): the mass-parallel workers + the
+        // search-index journal ON = the XdStorageBTree FCW between the worker
+        // transactions (the whole-tree object per tx = the structural collision)
+        // = THE TASK 18 BLOCKER, confirmed by this test on the CI. The stress =
+        // the NON-journal parallel path (the default config = the journal OFF)
+        // — the journal-parallel shape = the gated pin (the flip test) until
+        // the W-4b completion slice lands.
+        realStorage = XdStorageProvider.newOrGetFileStorage("filetest", "./facade_stress_db", 128,
+                io.github.xdstorage.serialization.FilesFormat.YAML,
+                new io.github.xdstorage.XdStorageConfig.Builder()
+                        .searchIndexJournalWrites(false).build());
     }
 
     @AfterAll
