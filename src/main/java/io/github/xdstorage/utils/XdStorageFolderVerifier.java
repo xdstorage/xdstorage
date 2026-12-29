@@ -392,9 +392,25 @@ public final class XdStorageFolderVerifier {
                                 .toFile();
                 final File base = new File(baseDir, baseName);
                 if (!base.isFile()) {
-                    findings.add("ORPHANED JOURNAL: " + relative + " has no base file ("
-                            + baseName + ") — un-checkpointed commits or crash litter; the open replays it");
-                    warnings = true;
+                    // THE W-4b AWARENESS (task 18): the search-index journals (the
+                    // W-4b layer, the ON-by-default flip) carry the INDEX NAME as
+                    // the base (range_idx, by_slug, agent_work_memory...) — their
+                    // base = the index TREE (a different resource), not the data
+                    // record. The missing base = their normal pre-checkpoint
+                    // state (the own 16MB lifecycle), not the litter. The
+                    // RECORD-journal orphans (the numeric/uuid base = the record
+                    // id) keep the loud finding.
+                    final boolean searchIndexJournal =
+                            !baseName.matches("[0-9]+") && !baseName.matches("[0-9a-fA-F-]{8,}");
+                    if (searchIndexJournal) {
+                        findings.add("SEARCH-INDEX JOURNAL (no tree base yet — the W-4b"
+                                + " layer, the own checkpoint): " + relative);
+                        warnings = true;
+                    } else {
+                        findings.add("ORPHANED JOURNAL: " + relative + " has no base file ("
+                                + baseName + ") — un-checkpointed commits or crash litter; the open replays it");
+                        warnings = true;
+                    }
                 }
             }
         }
