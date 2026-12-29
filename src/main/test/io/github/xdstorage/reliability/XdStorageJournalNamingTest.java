@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
+import java.io.File;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
@@ -108,6 +109,10 @@ public class XdStorageJournalNamingTest {
     private List<Path> journals(final Path root, final String endsWith) throws Exception {
         try (Stream<Path> walk = Files.walk(root)) {
             return walk.filter(Files::isRegularFile)
+                    // THE RECORD-JOURNAL SCOPE (the task 18 flip): the search-index
+                    // journals (indexes/<Class>/journal/, the W-4b layer) = the
+                    // separate lifecycle with its own 16MB checkpoint — excluded
+                    .filter(f -> !f.toString().contains("indexes" + File.separator))
                     .filter(f -> f.getFileName().toString().endsWith(endsWith))
                     .collect(Collectors.toList());
         }
@@ -410,8 +415,16 @@ public class XdStorageJournalNamingTest {
         final IXdFileStorage storage = open(dir, "jrnl-ckpt-" + System.nanoTime(), config);
         saveFive(storage);   // journal (KBs) >> 1 byte → the size checkpoint fires at the commit
 
-        assertTrue(journals(dir, XdStorageYamlCommitJournal.JOURNAL_SUFFIX).isEmpty(),
-                "the size checkpoint reset the journal (base authoritative)");
+        // THE RECORD-JOURNAL SCOPE (the task 18 flip): the search-index journals
+        // (range_idx-journal.yaml = the W-4b layer, the data-journal placement)
+        // = the separate lifecycle (the 16MB checkpoint) — the record checkpoint
+        // assertion = the jr-counter pattern (the record journals only)
+        assertTrue(journals(dir, XdStorageYamlCommitJournal.JOURNAL_SUFFIX).stream()
+                        .noneMatch(f -> f.getFileName().toString()
+                                .startsWith("RangeOpsEntity-jr-")),
+                "the size checkpoint reset the RECORD journals (base authoritative);"
+                        + " the record journals found: "
+                        + journals(dir, XdStorageYamlCommitJournal.JOURNAL_SUFFIX));
         assertTrue(journals(dir, XdStorageYamlCommitJournal.LEGACY_JOURNAL_SUFFIX).isEmpty());
         final IXdStorageTransaction tx = storage.beginTransaction(TX_TIMEOUT);
         assertEquals(5, storage.load(RangeOpsEntity.class, o -> true, tx).size(),

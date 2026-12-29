@@ -1,7 +1,7 @@
 ---
 title: "[2.4.0][ENGINE] W-4b completion: the search-index journal flip — the index-tx FCW conflicts"
 labels: [2.4.0-train, engine, search, W-4b, durability]
-status: OPEN (filed 2026-12-29) — the owner's mandate: «займемся сразу как только получится»; the blocker = discovered by the task 17 C3 flip attempt; the flip pin = ready and gated
+status: ✅ CORE DONE (2026-12-29, the same day as the filing) — the blocker = fixed (the reload-aware creation in the prepare), the journal = ON (the flipped default), the crash pin = green on the real SIGKILL shape, the senior-java live = the write → kill -9 → restart → the by_slug FOUND. The remaining = the C3 soak N=20 (the task 17's harness) — the ritual verification, not the blocker
 ---
 
 ## The goal
@@ -61,6 +61,18 @@ journal); the candidates 1–3 = the implementations of it in ascending
 depth.
 
 ## The acceptance
+
+- [x] The journal ON (the flipped default) + the FULL engine suite green —
+      2366/0/0/16 (the first flip run = 19 errors = THE BLOCKER; the fix =
+      the reload-aware creation; the re-run = clean).
+- [x] The flip pin = GREEN on the REAL SIGKILL shape — the pin redesign: the
+      in-JVM reopen = impossible (the same-JVM lock registry), the REAL
+      fixture = the spawned child (the saves → SIGKILL → the reopen): the
+      by_slug seeks answer (XdStorageSearchIndexCrashPinTest).
+- [x] The senior-java live verification: the write (the id 401) → kill -9 →
+      the restart → the by_slug FOUND ✓; the search-index journal = populated
+      (indexes/DocumentEntry/journal/).
+- [ ] The soak N=20 = the task 17 C3's harness (the ritual after the core).
 
 - [ ] The journal ON (the flipped default) + the FULL engine suite green
       (the 19 conflicts = gone).

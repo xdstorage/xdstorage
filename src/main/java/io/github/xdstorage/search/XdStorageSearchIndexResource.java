@@ -243,24 +243,39 @@ public class XdStorageSearchIndexResource implements IXdStorageSearchIndexResour
             final XdStorageBTreeId searchBTreeId = new XdStorageBTreeId(objectClInfo.getClazz(), indexName);
             final XdStorageBTreeId keyBTreeId = new XdStorageBTreeId(objectClInfo.getClazz(), "key_" + indexName);
 
-            // Create or load the search tree (canonical instance)
+            // TASK 18 (the reload-aware creation): the fresh JVM registry = empty,
+            // but the PERSISTED tree may exist (the previous session committed it
+            // with the index inserts) — the blind create+save = the whole-tree
+            // INSERT into the occupied id = the FCW («concurrent modification
+            // one object of class XdStorageBTree», the C3 flip attempt
+            // 2026-12-29). The load-first: the persisted tree = reloaded as the
+            // canonical; only the truly-absent = the fresh create + the persist.
             searchTree = (XdStorageBTree) services.getCanonicalInstances().get(XdStorageBTree.class, searchBTreeId);
+            if (searchTree == null) {
+                searchTree = (XdStorageBTree) storage.load(XdStorageBTree.class,
+                        searchBTreeId, transaction);
+            }
             if (searchTree == null) {
                 searchTree = new XdStorageBTree(searchBTreeId, false,
                         objectClInfo.getIndexes().get(indexName).getIndexFillingValue());
-                services.getCanonicalInstances().register(XdStorageBTree.class, searchBTreeId, searchTree);
                 // Persist the empty tree to disk so it survives a shutdown
                 storage.save(searchTree, transaction);
             }
+            services.getCanonicalInstances().register(XdStorageBTree.class, searchBTreeId, searchTree);
 
-            // Create or load the key tree (canonical instance)
+            // Create or load the key tree (canonical instance) — the same
+            // reload-aware creation as the search tree above
             keyTree = (XdStorageBTree) services.getCanonicalInstances().get(XdStorageBTree.class, keyBTreeId);
+            if (keyTree == null) {
+                keyTree = (XdStorageBTree) storage.load(XdStorageBTree.class,
+                        keyBTreeId, transaction);
+            }
             if (keyTree == null) {
                 keyTree = new XdStorageBTree(keyBTreeId, false,
                         objectClInfo.getIndexes().get(indexName).getIndexFillingValue());
-                services.getCanonicalInstances().register(XdStorageBTree.class, keyBTreeId, keyTree);
                 storage.save(keyTree, transaction);
             }
+            services.getCanonicalInstances().register(XdStorageBTree.class, keyBTreeId, keyTree);
 
             // Replay the search-index journal into the live trees
             replaySearchIndexJournal(storage);

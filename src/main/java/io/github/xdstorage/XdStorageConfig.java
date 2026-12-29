@@ -348,16 +348,15 @@ public final class XdStorageConfig {
         // RESOURCE; 0 = OFF = today's exact behavior (the heap ≈ DB ceiling stands).
         // The eviction is LRU-sampled over committed, unlocked, non-infra records only.
         private int cacheRecordsCap = 0;
-        // W-4b: search-index journal OFF — THE SOAK RAN (the task 17 C3 flip
-        // attempt 2026-12-29) AND EXPOSED THE BLOCKER: with the journal ON the
-        // index inserts = the XdStorageBTree FCW conflicts between the
-        // transactions («concurrent modification one object of class
-        // XdStorageBTree» ×19 across the suites) = the index-tx semantics need
-        // the W-4b completion slice (the deferred-batch/tx rework) BEFORE the
-        // flip. The vanished-write mitigation = the rebuild-index runbook (the
-        // OPERATIONS) + the backups (C1). The flip = the future commit after
-        // that slice.
-        private boolean searchIndexJournalWrites = false;
+        // W-4b FLIPPED (the task 18, 2026-12-29): the search-index journal = ON.
+        // THE BLOCKER = FIXED: the flip attempt (the task 17 C3) exposed the
+        // reload-blind creation in the search-index prepare — the fresh JVM
+        // created + saved the EMPTY trees over the persisted ones (the whole-tree
+        // INSERT into the occupied id = the FCW ×19). THE FIX = the
+        // reload-aware creation (the load-first, the create only if truly
+        // absent; XdStorageSearchIndexResource.prepare) — verified by the
+        // minimal repro (the phase 2 = the reopen + the second write = OK).
+        private boolean searchIndexJournalWrites = true;
         private long journalCheckpointBytes = 16L * 1024 * 1024;
         private long txMaterializedObjectsCap = 0;
         private boolean enableForeignKeys = true;

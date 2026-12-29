@@ -169,6 +169,17 @@ preserved `deploy/<ts>` back to `deploy/current` + `restart`.
    attribution, the two-source rule for the engine facts, the canaries kept
    out of the base.
 
+## The index durability (the task 18 flip)
+
+The search-index inserts = JOURNALED (the W-4b layer = ON since the flip):
+the writes survive the writer death — the by_slug seeks answer after the
+crash restarts (the replay-at-prepare). THE SYMPTOM OF THE OLD ERA (the
+pre-flip bases): the slug reads = false while the by-id = found → THE
+REMEDY = `rebuild-index <folder> <class> <index>` (the full heal, the
+walk-complete). After any rebuild = restart the ecosystem (the index =
+reloaded fresh). The index journals = the rotation by the size threshold
+(16MB = the checkpoint fold).
+
 ## The backups and the restore
 
 ```bash
