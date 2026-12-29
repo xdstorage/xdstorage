@@ -150,6 +150,22 @@ universal (the scratch = the durability holds); (4) the kernel forensics =
 the dead end without the tracing (the strace/eBPF = the operator-level
 enablement needed).
 
+**⚠ THE C3 SOAK = THE BEAST REPRODUCED IN THE CONTROLLED HARNESS
+(2026-12-29 evening, scripts/c3-soak.sh, the copy of senior-java)**:
+THE CYCLE 1 = the write ok:true → kill -9 THE WRITER → the restart →
+**the committed write = NOT FOUND** (the reads: by-id ✗, by-slug ✗ — the
+walk/FTS = partial). THE JOURNALS = ALL ON DISK (301–901, the per-cycle
+Hi-Lo blocks ✓), journalBytes = 7724 = **THE JOURNALS = PENDING, NOT
+REPLAYED**. THE RECOVERY = REPLAYS ONLY THE LAST JOURNAL FILE (the id 901
+= found ✓), THE EARLIER JOURNAL FILES = IGNORED — the by-id = the partial
+(only the 901), the walk = the union (the different source), the kernel
+/proc/locks = the stale flock line (the old inode) = THE MULTI-LAYER
+MYSTERY = THE ENGINE INVESTIGATION ITEM (the recovery = the single-file
+replay hypothesis). The evidence = PRESERVED: /tmp/soak-base (the journals
+= on disk) + /tmp/soak-writer.log + /tmp/poll-lock.log. THE NEXT SESSION =
+the recovery-replay deep-dive (the XdStorage startup: which journals =
+replayed, why the earlier = skipped) → THE FIX → the soak re-run.
+
 **THE C3-DEEP BREAKTHROUGH (the instrumented repro 2026-12-29 evening)**:
 the fresh instrumented write (the ok:true, the journal = on disk, the
 snapshot saved) = THE IMMEDIATE READS: by-id ✓ FOUND, FTS ✓ FOUND,
