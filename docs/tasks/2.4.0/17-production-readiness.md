@@ -104,10 +104,22 @@ at the runtime).
 - ⚠ **THE B3 DRILL'S REAL FINDING → the C3 scope**: a committed write
   (ok:true) vanished after kill -9 on the senior-java estate (the recovery
   fold consumed the journal without persisting the record; the reads false
-  everywhere). THE SCRATCH BASE = CLEAN — the delta = the estate state (the
-  wounded id-indexes / the ghost veto / the MCP co-mount). The C3 soak = the
-  mandatory investigation before the industrial crash-safety claim on the
-  wounded estates; until then = the backups (C1) + the escalation path.
+  everywhere). THE SCRATCH BASE = CLEAN — the delta = the estate state. THE
+  C3 soak = the mandatory investigation before the industrial crash-safety
+  claim on the wounded estates; until then = the backups (C1, DONE) + the
+  escalation path.
+  **⚠ THE SECOND FINDING (the C1 drill) = THE ORPHANED-INODE LOCK HOLE,
+  FIXED (be376139-era discovery, 28a721e7 the fix)**: the backup CLI opened
+  the LIVE base past the folder lock TWICE — the inode switch (the hygiene
+  deletes .xdstorage.lock; the holder owns the lock on the orphaned inode;
+  the path = a fresh unlocked file). FIXED = the composite guard in
+  XdStorageFolderLock.acquire (the pid alive + the lock file open as the
+  pid's fd + the WRITE flock on that fd's inode) + the pin
+  (XdStorageOrphanedInodeLockPinTest 2/0) + the full suite 2365/0/0/16 (the
+  suite = CAUGHT the over-aggressive v1 guard = the three refinement
+  iterations = the suite-driven). THE ROOT QUESTION REMAINS OPEN (why the
+  flock releases under the live holder — the flock(2)/fcntl families, the
+  /proc/locks subtleties) = the C3 investigation item #1.
 
 ## Phase C — Durability (the week)
 
