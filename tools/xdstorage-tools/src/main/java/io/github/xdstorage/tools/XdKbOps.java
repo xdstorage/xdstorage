@@ -357,6 +357,10 @@ public final class XdKbOps {
         if (slug == null || slug.isBlank() || "null".equals(slug)) {
             throw new IllegalArgumentException("doc write needs the slug (the unique identity)");
         }
+        // THE BIRTH ASK (the base declarative contract): the write accepts the
+        // base's purpose — the first write asks «what is this base for?»
+        final String purposeUsed = normalizePurpose(args.get("purpose"));
+        boolean purposeDeclared = false;
         final DocumentEntry doc = new DocumentEntry();
         // THE EXPLICIT-ID HONORING (the same contract as the generic write): the
         // id passed and non-zero = set verbatim (the sparse id spaces need the
@@ -489,10 +493,10 @@ public final class XdKbOps {
             final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
             try {
                 // the common-project guarantee rides INSIDE the attempt (the
-                // idempotent: the re-save = the same-record update)
-                if (storage.load(ProjectEntry.class, "common", tx) == null) {
-                    storage.save(ProjectEntry.COMMON_PROJECT, tx);
-                }
+                // idempotent: the re-save = the same-record update); THE BIRTH
+                // ASK: the birth records the declared purpose or births with the
+                // loud not-declared marker
+                purposeDeclared = ensureCommonProject(storage, tx, purposeUsed);
                 doc.syncSearchText();
                 storage.save(doc, tx);
                 storage.commitTransaction(tx);
@@ -534,7 +538,58 @@ public final class XdKbOps {
         answer.put("id", doc.getId());
         answer.put("slug", doc.getSlug());
         answer.put("paragraphs", doc.getParagraphs().size());
+        // THE BASE DECLARATIVE CONTRACT (the owner's order): the write answers
+        // the base's purpose state — the declared purpose echoes; the undeclared
+        // carries the loud hint, never a silent blank
+        answer.put("base_purpose", purposeDeclared ? purposeUsed : null);
+        if (!purposeDeclared) {
+            answer.put("base_purpose_hint", XdBaseContract.purposeWarning()
+                    + " The birth ask: pass purpose=\"…\" on any memory_write, or run"
+                    + " the base-init flow.");
+        }
         return answer;
+    }
+
+    /** THE BIRTH ASK (the base declarative contract): the common project's birth
+     *  either records the declared purpose (the caller's answer to «what is this
+     *  base for?») or births with the loud not-declared marker. The later writes
+     *  accept the purpose too (the declaration accepted at any moment). The
+     *  return = whether the base's purpose stands declared. */
+    private static boolean ensureCommonProject(final IXdFileStorage storage,
+                                               final IXdStorageTransaction tx,
+                                               final String purpose) throws Exception {
+        final ProjectEntry existing = storage.load(ProjectEntry.class, "common", tx);
+        final boolean declared = purpose != null && !purpose.isBlank();
+        if (existing == null) {
+            final ProjectEntry project = new ProjectEntry("common", "common");
+            project.setDescription(declared ? purpose.trim() : XdBaseContract.purposeWarning());
+            storage.save(project, tx);
+            return declared;
+        }
+        if (declared && !isPurposeDeclared(existing)) {
+            existing.setDescription(purpose.trim());
+            storage.update(existing, tx);
+            return true;
+        }
+        return isPurposeDeclared(existing);
+    }
+
+    /** The tolerant purpose coercion: null/"null"/blank = null (the undeclared). */
+    private static String normalizePurpose(final Object raw) {
+        if (raw == null || "null".equals(String.valueOf(raw))) {
+            return null;
+        }
+        final String value = String.valueOf(raw).trim();
+        return value.isEmpty() ? null : value;
+    }
+
+    /** The purpose stands declared = the description present and not the
+     *  standard not-declared marker (the old bases carry the blank — the ask
+     *  keeps riding until the declaration lands). */
+    private static boolean isPurposeDeclared(final ProjectEntry project) {
+        final String description = project.getDescription();
+        return description != null && !description.isBlank()
+                && !description.equals(XdBaseContract.purposeWarning());
     }
 
     /** THE SEMANTIC UPDATE: append_body lands at the END of the last paragraph (the
@@ -812,13 +867,15 @@ public final class XdKbOps {
                 // the non-numeric id = the engine allocation
             }
         }
+        // THE BIRTH ASK (the base declarative contract): the task-add births the
+        // common project too — the same purpose ask as docWrite
+        final String purposeUsed = normalizePurpose(args.get("purpose"));
+        boolean purposeDeclared = false;
         int attempt = 0;
         while (true) {
             final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
             try {
-                if (storage.load(ProjectEntry.class, "common", tx) == null) {
-                    storage.save(ProjectEntry.COMMON_PROJECT, tx);
-                }
+                purposeDeclared = ensureCommonProject(storage, tx, purposeUsed);
                 storage.save(task, tx);
                 storage.commitTransaction(tx);
                 break;
@@ -848,6 +905,12 @@ public final class XdKbOps {
         answer.put("id", task.getId());
         answer.put("slug", task.getSlug());
         answer.put("status", task.getStatus() == null ? null : task.getStatus().name());
+        answer.put("base_purpose", purposeDeclared ? purposeUsed : null);
+        if (!purposeDeclared) {
+            answer.put("base_purpose_hint", XdBaseContract.purposeWarning()
+                    + " The birth ask: pass purpose=\"…\" on any memory_write/"
+                    + " memory_task_add, or run the base-init flow.");
+        }
         return answer;
     }
 

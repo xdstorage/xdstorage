@@ -470,9 +470,14 @@ public final class XdMcp {
                         + " document in the common project — {slug (the unique identity), description?,"
                         + " body?, type? (the DocumentType — NOTE by default; GUIDE/DESIGN/ANALYSIS/…;"
                         + " an unknown type = the loud refusal naming the valid ones), title? (defaults"
-                        + " to the slug), labels?(csv), author?}; the body = paragraphs[0], the search"
-                        + " embeds automatically; the duplicate slug = the loud veto",
-                        new String[] {"slug", "description", "body", "type", "title", "labels", "author"},
+                        + " to the slug), labels?(csv), author?, purpose? (THE BASE DECLARATIVE"
+                        + " CONTRACT: what this base exists for — the first write asks; the purpose"
+                        + " lands as the project description, the later writes may still declare"
+                        + " it; without it the answer carries the loud hint)}; the body ="
+                        + " paragraphs[0], the search embeds automatically; the duplicate slug ="
+                        + " the loud veto",
+                        new String[] {"slug", "description", "body", "type", "title", "labels",
+                                "author", "purpose"},
                         new String[] {"slug"}));
                 tools.add(tool("memory_update", "THE SEMANTIC UPDATE of a document (gated): append_body"
                         + " lands at the end of the last paragraph (the review-report style),"
@@ -488,9 +493,12 @@ public final class XdMcp {
                         new String[] {"from", "to"}));
                 tools.add(tool("memory_task_add", "THE TASK CREATE (gated): adds a task to the KB —"
                         + " {slug (the unique identity), train?(default 2.3.0), title?, status?"
-                        + " (OPEN|WIP|DONE|ARCHIVED), labels?(csv), author?, body?, statusNote?};"
-                        + " the body = paragraphs[0]; the auto-id lands in the KB era (≥2000)",
-                        new String[] {"slug", "train", "title", "status", "labels", "author", "body", "statusNote"},
+                        + " (OPEN|WIP|DONE|ARCHIVED), labels?(csv), author?, body?, statusNote?,"
+                        + " purpose? (THE BASE DECLARATIVE CONTRACT: what this base exists for,"
+                        + " lands as the project description)}; the body = paragraphs[0]; the"
+                        + " auto-id lands in the KB era (≥2000)",
+                        new String[] {"slug", "train", "title", "status", "labels", "author",
+                                "body", "statusNote", "purpose"},
                         new String[] {"slug"}));
                 tools.add(tool("memory_acceptance", "THE ACCEPTANCE CHECKLIST (gated): op=add"
                         + " {slug, criteria} appends the task's checklist item; op=toggle"

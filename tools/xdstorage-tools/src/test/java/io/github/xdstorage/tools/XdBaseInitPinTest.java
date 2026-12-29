@@ -13,6 +13,11 @@
 
 package io.github.xdstorage.tools;
 
+import io.github.xdstorage.IXdFileStorage;
+import io.github.xdstorage.XdStorageProvider;
+import io.github.xdstorage.model.ProjectEntry;
+import io.github.xdstorage.serialization.FilesFormat;
+import io.github.xdstorage.transaction.IXdStorageTransaction;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -20,6 +25,7 @@ import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -127,6 +133,45 @@ public class XdBaseInitPinTest {
         assertTrue(String.valueOf(map.get("text")).contains("the probe purpose"),
                 "the api map carries the purpose: " + map.get("text"));
         s.close();
+    }
+
+    @Test
+    @DisplayName("the birth ask: the first write without the purpose births the marker + the hint; with the purpose = the description")
+    public void theBirthAsk() throws Exception {
+        // THE UNDECLARED BIRTH: the first write answers with the loud hint, the
+        // project births with the marker description
+        final Path db = folder.resolve("birth");
+        final XdMcp.Session s = new XdMcp.Session(db.toString(), true);
+        final Map<String, Object> written = replyOf(s.process(call(20, "memory_write",
+                "{\"slug\":\"birth-probe\",\"body\":\"x\",\"author\":\"zcode-partner\"}")));
+        final String text = String.valueOf(written.get("text"));
+        assertTrue(text.contains("base_purpose_hint")
+                        && text.contains("THE BASE PURPOSE IS NOT DECLARED"),
+                "the undeclared birth carries the loud hint: " + text);
+        // THE DECLARED BIRTH: the purpose lands as the project description, the
+        // answer echoes it, the hint is gone
+        final Map<String, Object> declared = replyOf(s.process(call(21, "memory_write",
+                "{\"slug\":\"birth-probe-2\",\"body\":\"y\",\"author\":\"zcode-partner\","
+                        + "\"purpose\":\"the probe base purpose\"}")));
+        final String declaredText = String.valueOf(declared.get("text"));
+        assertTrue(declaredText.contains("\"base_purpose\":\"the probe base purpose\""),
+                "the declared birth echoes the purpose: " + declaredText);
+        assertTrue(!declaredText.contains("base_purpose_hint"), "the hint gone after the"
+                + " declaration: " + declaredText);
+        s.close();
+        // the description = the purpose (the raw verification)
+        final IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage(
+                "birthpin-" + UUID.randomUUID(), db.toString(), 128, FilesFormat.YAML);
+        try {
+            final IXdStorageTransaction tx = storage.beginTransaction(60_000L);
+            final ProjectEntry project = storage.load(ProjectEntry.class, "common", tx);
+            storage.rollbackTransaction(tx);
+            assertNotNull(project, "the common project exists");
+            assertEquals("the probe base purpose", project.getDescription(),
+                    "the purpose = the project description");
+        } finally {
+            storage.shutdown();
+        }
     }
 
     // ── the harness ───────────────────────────────────────────────────────────────────────
