@@ -117,9 +117,38 @@ at the runtime).
   pid's fd + the WRITE flock on that fd's inode) + the pin
   (XdStorageOrphanedInodeLockPinTest 2/0) + the full suite 2365/0/0/16 (the
   suite = CAUGHT the over-aggressive v1 guard = the three refinement
-  iterations = the suite-driven). THE ROOT QUESTION REMAINS OPEN (why the
-  flock releases under the live holder — the flock(2)/fcntl families, the
-  /proc/locks subtleties) = the C3 investigation item #1.
+  iterations = the suite-driven). THE ROOT
+  QUESTION = THE C3 INVESTIGATION (the findings below).
+
+### Phase C3 — the investigation log (2026-12-29, the live forensics)
+
+**THE FINDING 1 = THE /proc/locks INODE SPLIT (the live estate + the clean
+scratch = BOTH)**: the writer's FLOCK = on an inode ≠ the lock file's current
+inode (the sidecar's fd 5 = the current inode per the fdinfo/lsof; the
+/proc/locks FLOCK line = the OLD inode). The kernel forensics = inconclusive
+(the strace = blocked by the yama ptrace_scope; the inotify = the events not
+delivered for this file — the separate anomaly). **THE FUNCTIONAL TRUTH =
+THE DECIDER**: the second open = REFUSED on the senior-java AND on the clean
+scratch — the enforcement = WORKING. The /proc/locks entry = the kernel-level
+mystery (the flock(2) vs the fcntl families, the stale entries) = NOT the
+correctness threat (the functional proof = the refusals). THE WATCH: if the
+refusal ever = the silent success = the critical regression.
+
+**THE FINDING 2 = THE VANISHED WRITE (the B3 drill)**: NOT the lock-related
+(the lock = enforced). The write = ok:true → the journals = on disk → the
+restart → the reads = false. The candidates = the estate state (the wounded
+id-indexes veto the replay? the MCP co-mount? the divergence). The scratch =
+clean (the same write-path = the durability holds). THE NEXT = the C3 soak
+(N=20 with the per-run divergence scans) + the journal-replay trace on the
+senior-java.
+
+**THE C3 CONCLUSIONS SO FAR**: (1) the lock enforcement = live and verified
+(the backup on the live base = the honest refusal); (2) the orphaned-inode
+guard = the defense-in-depth for the lock-file deletion shapes; (3) the
+vanished write = the OPEN mystery = the estate-specific, not the engine
+universal (the scratch = the durability holds); (4) the kernel forensics =
+the dead end without the tracing (the strace/eBPF = the operator-level
+enablement needed).
 
 ## Phase C — Durability (the week)
 
