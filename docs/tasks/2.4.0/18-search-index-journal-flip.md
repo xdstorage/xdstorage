@@ -73,6 +73,15 @@ depth.
       the restart → the by_slug FOUND ✓; the search-index journal = populated
       (indexes/DocumentEntry/journal/).
 - [ ] The soak N=20 = the task 17 C3's harness (the ritual after the core).
+      **⚠ THE SOAK RAN (the 5-cycle launch on the copy) AND CAUGHT THE DEEPER
+      LAYER**: the cycle 1 = the write ok:true → kill -9 → the restart →
+      **NOT FOUND** — the journals = all on disk (DocumentEntry-301…901 =
+      the per-cycle Hi-Lo blocks ✓), the LAST-cycle write = found, THE
+      EARLIER = not replayed. THE RECOVERY = replays not-all journal files
+      (the last-session-only hypothesis = the evidence preserved:
+      /tmp/soak-base + the logs). THE NEXT = the recovery-replay trace with
+      the full logging (the first soak attempt ran the NOP logger = the
+      silent = the logging trap burned twice) → THE FIX → the soak re-run.
 
 - [ ] The journal ON (the flipped default) + the FULL engine suite green
       (the 19 conflicts = gone).
