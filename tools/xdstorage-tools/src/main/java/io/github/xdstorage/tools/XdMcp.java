@@ -1012,6 +1012,7 @@ public final class XdMcp {
                     result.put("content", java.util.Collections.singletonList(contentItem));
                     return result;
                 } catch (final Exception relayFailure) {
+                    relayFailureLog("write", relayFailure);
                     // THE WRITE SEAT: the local fallback MUST NOT execute the write
                     // (the single-writer discipline — the local engine on a relayed
                     // base = the second writer). The honest refusal, no false promise.
@@ -1050,6 +1051,7 @@ public final class XdMcp {
                         // answer follows» promised an answer that never came. Now:
                         // remember the failure and FALL THROUGH to the local dispatch;
                         // the notice rides ahead of the real answer.
+                        relayFailureLog("fresh-read", relayFailure);
                         relayFallbackNote = "the fresh-read relay failed ("
                                 + relayFailure.getMessage() + ") — answering from the LOCAL"
                                 + " MOUNT (the snapshot as of the open; possibly stale while"
@@ -1334,6 +1336,26 @@ public final class XdMcp {
                 result.put("content", java.util.Collections.singletonList(contentItem));
             }
             return result;
+        }
+
+        /** TASK 17 B3: the relay-failure counter — the one line per failure into
+         *  $OPS_LOG_DIR/relay-failures.log (the epoch-ms first = the rate greppable
+         *  by the watchdog). Best-effort: never breaks the answer. */
+        private static void relayFailureLog(final String kind, final Exception failure) {
+            try {
+                final java.nio.file.Path dir = java.nio.file.Paths.get(
+                        System.getProperty("OPS_LOG_DIR",
+                                System.getProperty("user.home") + "/xdstorage-logs"));
+                java.nio.file.Files.createDirectories(dir);
+                final String line = System.currentTimeMillis() + " " + kind + " "
+                        + String.valueOf(failure.getMessage()).replace('\n', ' ') + "\n";
+                java.nio.file.Files.write(dir.resolve("relay-failures.log"),
+                        line.getBytes(StandardCharsets.UTF_8),
+                        java.nio.file.StandardOpenOption.CREATE,
+                        java.nio.file.StandardOpenOption.APPEND);
+            } catch (final Exception counterFailure) {
+                // the counter = best-effort
+            }
         }
 
         private static String require(final Map<String, Object> arguments, final String name) {

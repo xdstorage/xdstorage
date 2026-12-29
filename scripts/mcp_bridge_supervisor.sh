@@ -19,11 +19,15 @@ else
   CP="tools/xdstorage-tools/target/xdstorage-tools-2.3.0.jar:tools/xdstorage-tools/target/test-classes:examples/task-manager/target/classes:$(cat examples/task-manager/target/cp.txt)"
 fi
 export MCP_WRITE_URL="$WRITE_URL"
+LOG_CONFIG="scripts/config/logback-ops.xml"
+[ -f "deploy/current/logback-ops.xml" ] && LOG_CONFIG="deploy/current/logback-ops.xml"
+mkdir -p "${HOME}/xdstorage-logs"
 while true; do
   # --pass-environment: without it mcp-proxy sanitizes the child env and drops
   # MCP_WRITE_URL → the child (--write) grabs the seat, dies on the lock, the loop
   uvx mcp-proxy --pass-environment --sse-port "$SSE_PORT" --sse-host 127.0.0.1 -- \
-    java -cp "$CP" io.github.xdstorage.tools.XdToolsCli mcp "$FOLDER" --write
+    java -Dlogback.configurationFile="$LOG_CONFIG" -DOPS_LOG_DIR="${HOME}/xdstorage-logs" \
+    -cp "$CP" io.github.xdstorage.tools.XdToolsCli mcp "$FOLDER" --write
   echo "$(date '+%H:%M:%S') the bridge died — respawn in 2s"
   sleep 2
 done

@@ -150,6 +150,27 @@ do_deploy() {
       [ -f "$lib" ] && cp "$lib" deploy/current/libs/
     done
   fi
+  # B2: the ops log config rides the deployment
+  cp scripts/config/logback-ops.xml deploy/current/logback-ops.xml
+  # B2: THE PROVIDER SWAP — the tools jar ships the NOP SLF4J provider
+  # (DATACLI 83: the CLI = silent). The DAEMONS = the opposite contract: the
+  # ops logs. Strip the NOP service registration from the DEPLOYED jar — the
+  # logback provider (libs/logback-classic) becomes the backend and the ops
+  # logback config applies. The source jar = untouched (the CLI stays quiet).
+  python3 - <<'PYEOF'
+import zipfile
+jar = 'deploy/current/xdstorage-tools.jar'
+src_jar = zipfile.ZipFile(jar)
+entries = [i for i in src_jar.namelist()
+           if not i.startswith('META-INF/services/org.slf4j.spi.SLF4JServiceProvider')]
+data = {i: src_jar.read(i) for i in entries}
+src_jar.close()
+out = zipfile.ZipFile(jar, 'w', zipfile.ZIP_DEFLATED)
+for i, b in data.items():
+    out.writestr(i, b)
+out.close()
+print('the NOP SLF4J provider stripped from the deployed jar')
+PYEOF
   {
     echo "version: $(git log -1 --format=%h 2>/dev/null || echo unknown)"
     echo "built:   $(date -u '+%Y-%m-%dT%H:%M:%SZ')"

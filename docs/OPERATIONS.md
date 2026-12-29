@@ -49,6 +49,9 @@ fix). It grows with the writes; `BUILT` = the index serves.
 
 ## The monitoring and the existing tooling
 
+*The metrics/logs/alerts detail = [OBSERVABILITY.md](OBSERVABILITY.md) — the
+`/metrics` fields, the log families, the alert conditions + the drills.*
+
 The estate = TWO supervision layers (the honest inventory):
 
 1. **The supervisor loops** (task 17 A1, the senior-java estate): the writer

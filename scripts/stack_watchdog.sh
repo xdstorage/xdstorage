@@ -209,6 +209,101 @@ restart_webui() {
   :
 }
 
+# ── ALERTS (task 17 B3) ────────────────────────────────────────────────────
+# The conditions + the episode-dedup flags: one ALERT per episode (the flag
+# lives until the condition clears), the optional webhook (ALERT_WEBHOOK_URL),
+# the thresholds = the env-tunable (the drill mode = set them small).
+ALERT_DIR=/tmp/stack-alerts
+ALERT_JOURNAL_BYTES="${ALERT_JOURNAL_BYTES:-5242880}"   # 5MB per-class journal
+ALERT_WRITE_AVG_MS="${ALERT_WRITE_AVG_MS:-500}"
+ALERT_RELAY_RATE_MIN="${ALERT_RELAY_RATE_MIN:-3}"        # the failures per minute
+
+alert() { # alert <name> <message>
+  local name="$1" msg="$2"
+  mkdir -p "$ALERT_DIR"
+  [ -f "$ALERT_DIR/$name" ] && return 0   # the episode already firing
+  touch "$ALERT_DIR/$name"
+  log "ALERT: $name — $msg"
+  if [ -n "${ALERT_WEBHOOK_URL:-}" ]; then
+    curl -sf -m 5 -X POST "$ALERT_WEBHOOK_URL" -H "Content-Type: application/json" \
+      -d "{\"alert\":\"$name\",\"message\":\"$msg\"}" > /dev/null 2>&1 || true
+  fi
+}
+
+clear_alert() {
+  if [ -f "$ALERT_DIR/$1" ]; then
+    rm -f "$ALERT_DIR/$1"
+    log "alert cleared: $1"
+  fi
+}
+
+metrics_json() {
+  timeout 6 curl -sf -m 5 "http://127.0.0.1:$SIDECAR_PORT/metrics" 2>/dev/null
+}
+
+alert_cycle() {
+  mkdir -p "$ALERT_DIR"
+  local metrics
+  metrics=$(metrics_json)
+  if [ -z "$metrics" ]; then
+    # the writer down = the leg check above handles the restart; the flag =
+    # the metric-source alert only
+    alert "metrics-unreachable" "/metrics не отвечает — писатель мёртв или занят"
+    return
+  fi
+  clear_alert metrics-unreachable
+
+  # THE FOLD LAG: any class journal over the threshold = the writes awaiting
+  # the fold too long (the fold threshold = 500 docs; the journal growth =
+  # the honest proxy without the engine exposure)
+  local over
+  over=$(echo "$metrics" | python3 -c "
+import json,sys
+d=json.load(sys.stdin)
+for cls,b in (d.get('journalBytes') or {}).items():
+    if isinstance(b,int) and b > int('$ALERT_JOURNAL_BYTES'):
+        print(cls+':'+str(b))
+" 2>/dev/null)
+  if [ -n "$over" ]; then
+    while IFS= read -r pair; do
+      local cls="${pair%%:*}" b="${pair##*:}"
+      alert "fold-lag-$cls" "журнал класса $cls = $b байт > $ALERT_JOURNAL_BYTES — лаг фолда (записи ждут слияния)"
+    done <<< "$over"
+  else
+    # the clear = no class over: drop the stale fold-lag flags
+    for f in "$ALERT_DIR"/fold-lag-*; do
+      [ -f "$f" ] && { rm -f "$f"; log "alert cleared: $(basename "$f")"; }
+    done
+  fi
+
+  # THE WRITE LATENCY: the honest avg over the budget
+  local avg
+  avg=$(echo "$metrics" | python3 -c "
+import json,sys
+print(json.load(sys.stdin).get('write',{}).get('avgMs',0))
+" 2>/dev/null)
+  if [ -n "$avg" ] && [ "$avg" -gt "$ALERT_WRITE_AVG_MS" ]; then
+    alert "write-latency" "write avg = ${avg}ms > ${ALERT_WRITE_AVG_MS}ms"
+  else
+    clear_alert write-latency
+  fi
+
+  # THE RELAY FAILURES: the MCP-side counter file, the last 60s over the rate
+  local relay_log="$HOME/xdstorage-logs/relay-failures.log"
+  if [ -f "$relay_log" ]; then
+    local cutoff count
+    cutoff=$(date +%s000); cutoff=$((cutoff - 60000))
+    count=$(awk -v c="$cutoff" '$1 >= c' "$relay_log" 2>/dev/null | wc -l)
+    if [ "$count" -ge "$ALERT_RELAY_RATE_MIN" ]; then
+      alert "relay-failures" "relay-отказов за минуту: $count ≥ $ALERT_RELAY_RATE_MIN"
+    else
+      clear_alert relay-failures
+    fi
+  else
+    clear_alert relay-failures
+  fi
+}
+
 # ── ОДИН ЦИКЛ ───────────────────────────────────────────────────────────────
 
 cycle() {
@@ -281,6 +376,10 @@ cycle() {
 
   # зомби-аудит раз в цикл (дёшево — ps-скан)
   zombie_audit
+
+  # task 17 B3: the alert conditions (the fold lag, the write latency, the
+  # relay failures — the metrics/log consumers)
+  alert_cycle
 }
 
 # ── КОМАНДЫ ─────────────────────────────────────────────────────────────────
@@ -298,6 +397,12 @@ cmd_status() {
       echo "   рестарты за окно: $(wc -l < "$STATE/$svc.restarts")"
     fi
   done
+  echo "=== alerts =="
+  if ls "$ALERT_DIR"/* > /dev/null 2>&1; then
+    for a in "$ALERT_DIR"/*; do echo "FIRING: $(basename "$a")"; done
+  else
+    echo "none firing"
+  fi
   echo "=== лог: $LOG ==="
   tail -5 "$LOG"
 }

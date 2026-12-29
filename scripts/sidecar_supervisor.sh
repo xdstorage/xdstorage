@@ -23,8 +23,12 @@ fi
 # run from the repo root (the relative classpath)
 cd "$(dirname "$0")/.." || exit 1
 
+LOG_CONFIG="scripts/config/logback-ops.xml"
+[ -f "deploy/current/logback-ops.xml" ] && LOG_CONFIG="deploy/current/logback-ops.xml"
+mkdir -p "${HOME}/xdstorage-logs"
 while true; do
-  java -Dsun.net.httpserver.nodelay=true -cp "$CP" \
+  java -Dlogback.configurationFile="$LOG_CONFIG" -DOPS_LOG_DIR="${HOME}/xdstorage-logs" \
+    -Dsun.net.httpserver.nodelay=true -cp "$CP" \
     io.github.xdstorage.tools.XdToolsCli sidecar "$FOLDER" --port "$PORT" --write
   echo "$(date '+%H:%M:%S') the sidecar died — respawn in 2s"
   sleep 2

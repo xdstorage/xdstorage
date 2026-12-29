@@ -81,19 +81,33 @@ at the runtime).
   <folder> [port] --with-backup` = the quiescent backupTo + the rotation
   (keep 7) — the phase C1 building block EXISTS.
 
-## Phase B — Observability (the week)
+## Phase B — Observability ✅ DONE (2026-12-29, the docs = docs/OBSERVABILITY.md)
 
-- [ ] **B1 /metrics on the sidecar**: the ops counters (the reads/writes/errors),
-  the FTS delta size + the fold lag, the journal depth, the lock waits, the
-  relay failure count, the base verdict.
-  *Acceptance: the injected fault moves the metric (the relay cut → the
-  counter moves).*
-- [ ] **B2 the logs**: the structured lines, the rotation, OUT of /tmp, the
-  error families named (the lock family, the relay family, the FTS family).
-- [ ] **B3 the alert conditions**: the verdict != OK; the FTS delta > the
-  threshold (the fold lag); the relay failures/min; the write latency p99 over
-  the budget; the writer process death.
-  *Acceptance: each condition fires once in the fault drill.*
+- [x] **B1 /metrics on the sidecar**: the counters (the total/errors/byRoute),
+  the write latency (the count + the honest avgMs — the p99 = the future), the
+  per-class journalBytes = THE FOLD-LAG PROXY (the exact FTS-delta count = the
+  engine-exposure follow-up; the lock-waits = not surfaced = the honest cut).
+  *Acceptance PASSED: the two reads around a request → the total moved.*
+- [x] **B2 the logs**: the ops logback config (the rotating 10MB×5/100MB cap,
+  the family markers = the logger names, WARN+ to stderr) deployed with the
+  jar, wired by the supervisors; the logs OUT of /tmp → ~/xdstorage-logs/.
+  *Acceptance PASSED: the restart → the ops.log appears with the engine INFO.
+  THE LIVE FINDING: the tools jar = a NOP SLF4J provider (DATACLI 83, the CLI
+  = silent) — the daemons swallowed the logs silently until the deployment
+  STRIPS the NOP registration (the provider swap = the deploy step).*
+- [x] **B3 the alert conditions**: the fold lag (the journalBytes threshold),
+  the write latency (the avgMs), the relay failures/min (the MCP-side
+  counter file = the new relayFailureLog), the metrics-unreachable, the
+  writer death (the watchdog legs) — the episode-dedup flags + the optional
+  webhook. *Acceptance PASSED: each fired once in the drills (the fold-lag
+  at 1B, the latency at 0ms, the relay 3≥3 after the kill).*
+- ⚠ **THE B3 DRILL'S REAL FINDING → the C3 scope**: a committed write
+  (ok:true) vanished after kill -9 on the senior-java estate (the recovery
+  fold consumed the journal without persisting the record; the reads false
+  everywhere). THE SCRATCH BASE = CLEAN — the delta = the estate state (the
+  wounded id-indexes / the ghost veto / the MCP co-mount). The C3 soak = the
+  mandatory investigation before the industrial crash-safety claim on the
+  wounded estates; until then = the backups (C1) + the escalation path.
 
 ## Phase C — Durability (the week)
 

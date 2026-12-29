@@ -66,6 +66,7 @@ the truth anchor, the exit contract, the 2.3.0 additions).
 |---|---|
 | [MASTER-PLAN](MASTER-PLAN.md) | the live roadmap and the tracks |
 | [OPERATIONS](OPERATIONS.md) | the senior-java estate runbook: the start/stop/upgrade, the failure playbook (the lock, the relay, the FTS zero, the divergence), the hard rules — every procedure verified on the live estate |
+| [OBSERVABILITY](OBSERVABILITY.md) | the metrics/logs/alerts subpage: `/metrics` fields, the ops log + the relay counter, the watchdog alert conditions + the drill recipes |
 | [docs/tasks/](tasks) | the per-task filings of the trains (2.4.0 = the current) |
 | [BENCHMARKS](BENCHMARKS.md) | the current measured state — every performance number's home |
 | [BENCHMARKS-HISTORY](BENCHMARKS-HISTORY.md) | the historical baselines (labeled, never the current source) |

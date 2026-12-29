@@ -251,11 +251,19 @@ public final class XdSidecar {
         final Map<String, String> params = queryParams(exchange.getRequestURI().getQuery());
         String reply;
         int status = 200;
+        // TASK 17 B1: THE OBSERVABILITY COUNTERS — the per-path hits, the errors,
+        // the write durations; the /metrics route reads them. The admission
+        // bypass (below) keeps /health AND /metrics served even when saturated:
+        // the observability probes must never back off with the service.
+        final long startedNs = System.nanoTime();
+        ROUTE_HITS.computeIfAbsent(path, k -> new java.util.concurrent.atomic.AtomicLong())
+                .incrementAndGet();
+        REQ_TOTAL.incrementAndGet();
         // 85-S3: THE ADMISSION — the saturated server answers 503 + Retry-After
         // immediately instead of queueing the request into the silent wait (the
         // external load test: the unbounded queue drove the max latency to 51 s at
         // 32 clients). /health stays served — the liveness probe must never back off.
-        if (exec != null && saturated(exec) && !"/health".equals(path)) {
+        if (exec != null && saturated(exec) && !"/health".equals(path) && !"/metrics".equals(path)) {
             exchange.getResponseHeaders().set("Retry-After", "2");
             exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
             final byte[] busy = error("the server is saturated — the queue is near its cap;"
@@ -543,6 +551,8 @@ public final class XdSidecar {
                 }
             } else if ("/health".equals(path)) {
                 reply = health(storage, folder, writeUnlocked);
+            } else if ("/metrics".equals(path)) {
+                reply = metrics(folder);
             } else if ("/model".equals(path)) {
                 reply = model(folder);
             } else if ("/inspect".equals(path)) {
@@ -588,8 +598,8 @@ public final class XdSidecar {
                 }
             } else {
                 status = 404;
-                reply = error("no such endpoint: " + path
-                        + " — /health /model /inspect /export /query /vector" + (writeUnlocked ? " /write" : ""));
+                reply = error("no such endpoint: " + path + " — /health /metrics /model"
+                        + " /inspect /export /query /vector" + (writeUnlocked ? " /write" : ""));
             }
         } catch (final IdempotentFailure idem) {
             // 85-S3: unwrap — the real failure decides the answer, nothing was stored
@@ -604,12 +614,96 @@ public final class XdSidecar {
             status = 400;
             reply = honestError(path, failure);
         }
+        if (status >= 400) {
+            REQ_ERRORS.incrementAndGet();
+        }
+        if ("/write".equals(path) && status == 200) {
+            // the write latency accounting: the count + the total ms → the avg on
+            // /metrics (the honest cheap signal; the p99 histogram = the future)
+            WRITE_COUNT.incrementAndGet();
+            WRITE_MS_TOTAL.addAndGet((System.nanoTime() - startedNs) / 1_000_000L);
+        }
         final byte[] body = reply.getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
         exchange.sendResponseHeaders(status, body.length);
         try (final OutputStream out = exchange.getResponseBody()) {
             out.write(body);
         }
+    }
+
+    /** THE OBSERVABILITY COUNTERS (task 17 B1). */
+    private static final java.util.concurrent.ConcurrentMap<String, java.util.concurrent.atomic.AtomicLong> ROUTE_HITS =
+            new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.concurrent.atomic.AtomicLong REQ_TOTAL =
+            new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicLong REQ_ERRORS =
+            new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicLong WRITE_COUNT =
+            new java.util.concurrent.atomic.AtomicLong();
+    private static final java.util.concurrent.atomic.AtomicLong WRITE_MS_TOTAL =
+            new java.util.concurrent.atomic.AtomicLong();
+    private static final long SIDECAR_STARTED_AT = System.currentTimeMillis();
+
+    /** TASK 17 B1: THE /metrics SURFACE — the counters, the write latency
+     *  (the count + the total ms → the honest avg; the p99 histogram = the
+     *  future), the per-class journal sizes (the FOLD-LAG PROXY: the growing
+     *  journal = the writes awaiting the next fold — the exact delta count
+     *  needs the engine exposure = the follow-up). The cheap always-safe data
+     *  only: no verify walk, no model parse. */
+    private static String metrics(final String folder) {
+        final Map<String, Object> m = new java.util.LinkedHashMap<>();
+        m.put("uptimeMs", System.currentTimeMillis() - SIDECAR_STARTED_AT);
+        final Map<String, Object> counters = new java.util.LinkedHashMap<>();
+        counters.put("total", REQ_TOTAL.get());
+        counters.put("errors", REQ_ERRORS.get());
+        final Map<String, Long> byRoute = new java.util.LinkedHashMap<>();
+        for (final Map.Entry<String, java.util.concurrent.atomic.AtomicLong> e
+                : ROUTE_HITS.entrySet()) {
+            byRoute.put(e.getKey(), e.getValue().get());
+        }
+        counters.put("byRoute", byRoute);
+        m.put("counters", counters);
+        final Map<String, Object> write = new java.util.LinkedHashMap<>();
+        final long wc = WRITE_COUNT.get();
+        write.put("count", wc);
+        write.put("avgMs", wc == 0 ? 0
+                : Math.round(WRITE_MS_TOTAL.get() / (double) wc));
+        m.put("write", write);
+        // THE JOURNALS: the per-class journal directory sizes (the fold-lag proxy)
+        final Map<String, Object> journals = new java.util.LinkedHashMap<>();
+        try {
+            final java.nio.file.Path data = java.nio.file.Paths.get(folder, "data");
+            if (java.nio.file.Files.isDirectory(data)) {
+                try (final java.util.stream.Stream<java.nio.file.Path> classes =
+                        java.nio.file.Files.list(data)) {
+                    classes.filter(java.nio.file.Files::isDirectory).forEach(cl -> {
+                        final java.nio.file.Path journal = cl.resolve("journal");
+                        if (java.nio.file.Files.isDirectory(journal)) {
+                            long bytes = 0;
+                            try (final java.util.stream.Stream<java.nio.file.Path> files =
+                                    java.nio.file.Files.walk(journal)) {
+                                bytes = files.filter(java.nio.file.Files::isRegularFile)
+                                        .mapToLong(f -> {
+                                            try {
+                                                return java.nio.file.Files.size(f);
+                                            } catch (final IOException sizeFailure) {
+                                                return 0L;
+                                            }
+                                        }).sum();
+                            } catch (final IOException walkFailure) {
+                                bytes = -1;
+                            }
+                            journals.put(cl.getFileName().toString(), bytes);
+                        }
+                    });
+                }
+            }
+        } catch (final IOException journalWalkFailure) {
+            journals.put("error", "the journal walk failed: "
+                    + journalWalkFailure.getMessage());
+        }
+        m.put("journalBytes", journals);
+        return XdAgentStore.toJson(m);
     }
 
     private static String health(final IXdFileStorage storage, final String folder,
