@@ -118,6 +118,12 @@ class XdStorage implements IXdFileStorage {
         this.vectorManager = new io.github.xdstorage.vector.XdStorageVectorSearchManager(this, folder);
         this.fragmentSize = fragmentSize;
         this.config = config == null ? XdStorageConfig.defaults() : config;
+        // THE DECLARED MODEL (the collab task api-interop-write-relay): the
+        // config-declared classes join the seen-set so the save-time descriptor
+        // refresh regenerates MODEL.yaml WITH them even before their own first
+        // save — the seat deployments stay writable for the classes the bridge
+        // mounts never save (the relayed interop writes).
+        this.modelClassesSeen.addAll(this.config.getDeclaredModelClasses());
         if (this.config.isJournalWrites() && format != FilesFormat.YAML) {
             // W-1: журнал коммитов реализован для YAML-формата; остальное — громкий отказ при открытии
             throw new XdStorageRuntimeException("journalWrites is supported for the YAML format only (got " + format +

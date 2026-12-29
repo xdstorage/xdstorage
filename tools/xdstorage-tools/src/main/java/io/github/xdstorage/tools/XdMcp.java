@@ -1033,6 +1033,56 @@ public final class XdMcp {
                 }
             }
 
+            // THE INTEROP WRITE RELAY (the collab task api-interop-write-relay,
+            // layer 1): the coordination verbs ride the same seat discipline — the
+            // non-seat session relays through the seat's generic gated write (the
+            // save envelope; the classes stay writable because the seat sidecar
+            // bootstraps them into the model). Without this the interop verbs hit
+            // the local MULTIREAD mount and refuse — the coordination between the
+            // agents was impossible from every non-seat session. THE CONVENTION
+            // 71a8011c KEPT: the write is NEVER executed locally; the relay
+            // failure = the honest refusal, no false promise.
+            if (writeProxyUrl != null && !writeProxyUrl.isEmpty()
+                    && ("interop_log_write".equals(name) || "interop_memory_write".equals(name))) {
+                final String base = writeProxyUrl.endsWith("/write")
+                        ? writeProxyUrl.substring(0, writeProxyUrl.length() - "/write".length())
+                        : writeProxyUrl;
+                final boolean logVerb = "interop_log_write".equals(name);
+                final Map<String, Object> fields = new LinkedHashMap<>();
+                fields.put("slug", arguments.get("slug"));
+                fields.put("author", arguments.get("author"));
+                fields.put(logVerb ? "message" : "nodes",
+                        arguments.get(logVerb ? "message" : "nodes"));
+                fields.put("created", java.time.LocalDateTime.now().toString());
+                final Map<String, Object> payload = new LinkedHashMap<>();
+                payload.put("op", "save");
+                payload.put("class", logVerb
+                        ? "io.github.xdstorage.model.AgentInterOpLogEntry"
+                        : "io.github.xdstorage.model.AgentInterOpMemoryEntry");
+                payload.put("fields", fields);
+                try {
+                    final String seatAnswer = seatPost(base + "/write", payload);
+                    final Map<String, Object> contentItem = new HashMap<>();
+                    contentItem.put("type", "text");
+                    contentItem.put("text", seatAnswer);
+                    final Map<String, Object> result = new HashMap<>();
+                    result.put("content", java.util.Collections.singletonList(contentItem));
+                    return result;
+                } catch (final Exception relayFailure) {
+                    relayFailureLog("interop-write", relayFailure);
+                    final Map<String, Object> errItem = new HashMap<>();
+                    errItem.put("type", "text");
+                    errItem.put("text", "the interop write relay failed ("
+                            + relayFailure.getMessage() + ") — the write NOT executed (the"
+                            + " single-writer seat holds the base); retry when the seat"
+                            + " holder is free");
+                    final Map<String, Object> result = new HashMap<>();
+                    result.put("content", java.util.Collections.singletonList(errItem));
+                    result.put("isError", Boolean.TRUE);
+                    return result;
+                }
+            }
+
             if (writeProxyUrl != null && !writeProxyUrl.isEmpty() && name.startsWith("memory_")
                     && !"memory_update".equals(name) && !"memory_write".equals(name)
                     && !"memory_link_add".equals(name) && !"memory_acceptance".equals(name)

@@ -80,6 +80,13 @@ public final class XdStorageConfig {
      * itself = the commit-notification (the owner's commit wakes the waiter); the
      * budget bounds the owner-crash fallback. */
     private final long visibilityWaitBudgetMs;
+    /** THE DECLARED MODEL (the collab task api-interop-write-relay, 2026-12-30): the
+     * application's model classes the data tree has not seen yet — they join the
+     * MODEL.yaml generation at the open and at every save-time refresh, so the seat
+     * deployments stay writable for the classes the bridge mounts never save (their
+     * first-save declaration never fires). The declarative path: no canary records,
+     * no refresh races. Empty by default — the pure dir-scan behavior. */
+    private final java.util.List<Class<?>> declaredModelClasses;
 
     private XdStorageConfig(final Builder builder) {
         this.durableWrites = builder.durableWrites;
@@ -103,6 +110,8 @@ public final class XdStorageConfig {
         this.explicitTrustedClassNames = java.util.Collections.unmodifiableList(
                 new java.util.ArrayList<>(builder.explicitTrustedClassNames));
         this.visibilityWaitBudgetMs = builder.visibilityWaitBudgetMs;
+        this.declaredModelClasses = java.util.Collections.unmodifiableList(
+                new java.util.ArrayList<>(builder.declaredModelClasses));
     }
 
     /** The all-defaults configuration.
@@ -303,6 +312,14 @@ public final class XdStorageConfig {
         return enableForeignKeys;
     }
 
+    /** Answers the application's declared model classes (empty by default).
+     *
+     * @return the immutable class list that joins the MODEL.yaml generation at the
+     * open and at every save-time refresh, even before the classes' own first save */
+    public java.util.List<Class<?>> getDeclaredModelClasses() {
+        return declaredModelClasses;
+    }
+
     /** The builder of {@link XdStorageConfig}: fluent setters, every knob at its documented
      * default, and loud validation of illegal values at set-time. */
     public static final class Builder {
@@ -425,6 +442,9 @@ public final class XdStorageConfig {
         }
 
         private java.util.List<String> explicitTrustedClassNames = new java.util.ArrayList<>();
+        /** THE DECLARED MODEL: the classes that join the MODEL.yaml generation before
+         * their first save (see {@link #declareModelClasses(Class<?>...)}). */
+        private final java.util.List<Class<?>> declaredModelClasses = new java.util.ArrayList<>();
         private long visibilityWaitBudgetMs = 0L;
 
         /** VISBUDGET (docs/tasks/2.2.0/31): the infra-record visibility wait budget.
@@ -472,6 +492,33 @@ public final class XdStorageConfig {
                         this.explicitTrustedClassNames.add(type.getName());
                     }
                 }
+            }
+            return this;
+        }
+
+        /** THE DECLARED MODEL (the collab task api-interop-write-relay, 2026-12-30):
+         * the classes that enter MODEL.yaml even before their own first save. The
+         * seat deployments need this when the bridge mounts never write some of the
+         * application's classes — their first-save declaration never fires and the
+         * trust gate refuses them everywhere. The declarative call at the open
+         * replaces the canary records; the generation stays deterministic (the
+         * declared set joins the dir scan and the saved-classes union).
+         *
+         * @param types the model classes to declare; a null entry = the loud refusal
+         * @return this builder, for call chaining
+         * @throws IllegalArgumentException on a null entry or a duplicate class
+         */
+        public Builder declareModelClasses(final Class<?>... types) {
+            for (final Class<?> type : types) {
+                if (type == null) {
+                    throw new IllegalArgumentException("declareModelClasses refuses the null"
+                            + " class — declare the real model classes only");
+                }
+                if (this.declaredModelClasses.contains(type)) {
+                    throw new IllegalArgumentException("declareModelClasses refuses the"
+                            + " duplicate: " + type.getName());
+                }
+                this.declaredModelClasses.add(type);
             }
             return this;
         }

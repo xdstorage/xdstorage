@@ -173,8 +173,18 @@ public final class XdSidecar {
         }
         final IXdFileStorage opened;
         try {
+            // THE INTEROP MODEL BOOTSTRAP (the collab task api-interop-write-relay,
+            // layer 2): the sidecar declares its own interop classes at open — the
+            // bridge deployments never write them (the MCP mount is MULTIREAD), so
+            // the first-save declaration never fires and the trust gate refused
+            // them everywhere, leaving the coordination log unwritable from every
+            // surface. The declarative path (XdStorageConfig.declareModelClasses):
+            // the classes join MODEL.yaml at the open and stay through the
+            // save-time refreshes — no canary records, no refresh races.
             final XdStorageConfig config = writeUnlocked
-                    ? XdStorageConfig.builder().daemonWorkerThreads(true).build()
+                    ? XdStorageConfig.builder().daemonWorkerThreads(true)
+                            .declareModelClasses(io.github.xdstorage.model.AgentInterOpLogEntry.class,
+                                    io.github.xdstorage.model.AgentInterOpMemoryEntry.class).build()
                     : XdStorageConfig.builder().daemonWorkerThreads(true).readOnlyMount(true).build();
             opened = XdStorageProvider.newOrGetFileStorage("xdsidecar-" + (writeUnlocked ? "rw-" : "ro-")
                     + Integer.toHexString(folder.hashCode()), folder, config);
