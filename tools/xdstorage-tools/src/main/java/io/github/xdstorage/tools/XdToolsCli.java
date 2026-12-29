@@ -92,6 +92,8 @@ public final class XdToolsCli {
                     return importData(positional);
                 case "fts-rebuild":
                     return ftsRebuild(positional);
+                case "paragraph-hash-backfill":
+                    return paragraphHashBackfill(positional);
                 case "export-data":
                     return exportData(positional);
                 case "export-json":
@@ -315,6 +317,78 @@ public final class XdToolsCli {
         java.nio.file.Files.write(Paths.get(positional.get(1)),
                 json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         return 0;
+    }
+
+    /** THE PARAGRAPH HASH BACKFILL (the collab kb-paragraph-hash-implementation
+     *  slice 3): {@code paragraph-hash-backfill <folder> [--batch=N]} — computes
+     *  and persists contentHash for the unhashed DocumentParagraphEntry records
+     *  (the legacy shapes upgrade to the collision detector), reporting the
+     *  counts. The hashed and the null-body records skip. */
+    private int paragraphHashBackfill(final List<String> positional) throws Exception {
+        int batch = 50;
+        String folder = null;
+        for (final String arg : positional) {
+            if (arg.startsWith("--batch=")) {
+                batch = Integer.parseInt(arg.substring("--batch=".length()));
+            } else if (folder == null) {
+                folder = arg;
+            }
+        }
+        if (folder == null) {
+            System.err.println("usage: paragraph-hash-backfill <folder> [--batch=N]");
+            return 2;
+        }
+        final IXdFileStorage storage = XdStorageProvider.newOrGetFileStorage(
+                "paragraph-hash-backfill-" + System.nanoTime(), folder, 128,
+                io.github.xdstorage.serialization.FilesFormat.YAML);
+        try {
+            int scanned = 0;
+            int backfilled = 0;
+            int alreadyHashed = 0;
+            int nullBodies = 0;
+            IXdStorageTransaction tx = storage.beginTransaction();
+            int inBatch = 0;
+            for (final io.github.xdstorage.model.DocumentParagraphEntry paragraph
+                    : storage.load(io.github.xdstorage.model.DocumentParagraphEntry.class, tx)) {
+                scanned++;
+                try {
+                    if (paragraph.getContentHash() != null) {
+                        alreadyHashed++;
+                    } else if (paragraph.getBody() == null) {
+                        nullBodies++;
+                    } else {
+                        paragraph.setContentHash(
+                                XdParagraphHashGuard.computeHash(paragraph.getBody()));
+                        storage.update(paragraph, tx);
+                        backfilled++;
+                        inBatch++;
+                        if (inBatch >= Math.max(1, batch)) {
+                            storage.commitTransaction(tx);
+                            tx = storage.beginTransaction();
+                            inBatch = 0;
+                        }
+                    }
+                } catch (final Exception recordFailure) {
+                    // the tolerant walk (the fts-rebuild's 83-AUDIT2 shape): the one
+                    // poisoned record abandons ITS batch, the walk continues
+                    storage.rollbackTransaction(tx);
+                    tx = storage.beginTransaction();
+                    inBatch = 0;
+                    System.err.println("paragraph-hash-backfill: the record "
+                            + paragraph.getId() + " skipped: " + recordFailure.getMessage());
+                }
+            }
+            storage.commitTransaction(tx);
+            final Map<String, Object> report = new java.util.LinkedHashMap<>();
+            report.put("scanned", scanned);
+            report.put("backfilled", backfilled);
+            report.put("alreadyHashed", alreadyHashed);
+            report.put("nullBodies", nullBodies);
+            System.out.println(XdAgentStore.toJson(report));
+            return 0;
+        } finally {
+            storage.shutdown();
+        }
     }
 
     /** 47 FTS (2026-12-17): {@code fts-rebuild <folder> [--batch=N]} — the bulk
@@ -663,6 +737,9 @@ public final class XdToolsCli {
                 + " (the ids preserved, the FTS embeds)");
         System.err.println("  fts-rebuild <folder> [--batch=N] the bulk re-embed of the"
                 + " FTS-declaring classes (the analyzer-change migration)");
+        System.err.println("  paragraph-hash-backfill <folder> [--batch=N] the content-hash"
+                + " backfill for the unhashed paragraphs (the collision detector"
+                + " upgrade; the count report)");
         System.err.println("  export-json <folder> <out> the inspection as a JSON file");
         System.err.println("  backup <src> <dest>        the quiesced self-contained copy");
         System.err.println("  recipe <folder>            the recovery recipe for the detected state");

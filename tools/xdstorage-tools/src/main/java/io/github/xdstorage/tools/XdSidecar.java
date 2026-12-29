@@ -567,9 +567,23 @@ public final class XdSidecar {
                 reply = model(folder);
             } else if ("/inspect".equals(path)) {
                 // TOOLSERG T-3: the same parity enrichment the CLI inspect serves —
-                // the TME9 miss self-reports on the agent surface too
-                reply = XdAgentStore.toJson(XdToolsCli.enrichParity(
-                        XdAgentStore.inspect(java.nio.file.Paths.get(folder))));
+                // the TME9 miss self-reports on the agent surface too. THE PARAGRAPH
+                // INTEGRITY (the collab kb-paragraph-hash-implementation slice 2):
+                // the walk rides the explicit inspect call — the wounds (the empty
+                // bodies, the hash substitutions, the dangling links) name their
+                // documents; the open never breaks on the findings.
+                final Map<String, Object> inspectAnswer = XdToolsCli.enrichParity(
+                        XdAgentStore.inspect(java.nio.file.Paths.get(folder)));
+                try {
+                    inspectAnswer.put("paragraphIntegrity",
+                            XdParagraphIntegrity.walk(storage, folder));
+                } catch (final Exception integrityFailure) {
+                    final Map<String, Object> skip = new java.util.LinkedHashMap<>();
+                    skip.put("applicable", Boolean.FALSE);
+                    skip.put("reason", "the walk failed: " + integrityFailure.getMessage());
+                    inspectAnswer.put("paragraphIntegrity", skip);
+                }
+                reply = XdAgentStore.toJson(inspectAnswer);
             } else if ("/export".equals(path)) {
                 // MEMORY-MCP: the full-class dump is OFF by default — it floods the
                 // agent context; the questions are served by /search /read /range

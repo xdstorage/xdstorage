@@ -1131,6 +1131,17 @@ public final class XdMcp {
                     break;
                 case "storage_inspect":
                     answer = XdAgentStore.inspect(java.nio.file.Paths.get(folder));
+                    // THE PARAGRAPH INTEGRITY (the collab slice 2): the walk rides
+                    // the explicit inspect call — the wounds name their documents
+                    try {
+                        answer.put("paragraphIntegrity",
+                                XdParagraphIntegrity.walk(storage, folder));
+                    } catch (final Exception integrityFailure) {
+                        final Map<String, Object> skip = new LinkedHashMap<>();
+                        skip.put("applicable", Boolean.FALSE);
+                        skip.put("reason", "the walk failed: " + integrityFailure.getMessage());
+                        answer.put("paragraphIntegrity", skip);
+                    }
                     break;
                 case "storage_list":
                     answer = XdAgentAccess.listClass(storage, folder, require(arguments, "class"), 500);

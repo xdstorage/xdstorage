@@ -451,6 +451,10 @@ public final class XdKbOps {
                 final DocumentParagraphEntry paragraph = new DocumentParagraphEntry();
                 paragraph.setTitle("body");
                 paragraph.setBody(chunk);
+                // THE CONTENT IDENTITY (the collab kb-paragraph-hash-implementation):
+                // every KB-written paragraph carries the content hash — the positional
+                // id alone cannot detect the allocator collision
+                paragraph.setContentHash(XdParagraphHashGuard.computeHash(chunk));
                 doc.getParagraphs().add(paragraph);
             }
             // 80 KBFRICTION F4 (QWEN's «auto-summaries»): the description carries the
@@ -583,11 +587,15 @@ public final class XdKbOps {
                     final DocumentParagraphEntry paragraph = new DocumentParagraphEntry();
                     paragraph.setTitle("body");
                     paragraph.setBody(appendBody);
+                    paragraph.setContentHash(XdParagraphHashGuard.computeHash(appendBody));
                     paragraphs.add(paragraph);
                 } else {
                     final DocumentParagraphEntry last = paragraphs.get(paragraphs.size() - 1);
                     last.setBody(last.getBody() == null || last.getBody().isEmpty()
                             ? appendBody : last.getBody() + "\n\n" + appendBody);
+                    // THE CONTENT IDENTITY: the mutated paragraph rehashes — the hash
+                    // must always describe the exact stored body
+                    last.setContentHash(XdParagraphHashGuard.computeHash(last.getBody()));
                 }
             }
             if (addLabelsCsv != null && !String.valueOf(addLabelsCsv).isBlank()) {
