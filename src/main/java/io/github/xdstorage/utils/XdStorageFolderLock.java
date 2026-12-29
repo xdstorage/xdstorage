@@ -89,8 +89,33 @@ public final class XdStorageFolderLock implements AutoCloseable {
         final Path lockFilePath = new File(canonical, LOCK_FILE_NAME).toPath();
         FileChannel channel = null;
         try {
-            channel = FileChannel.open(lockFilePath,
-                    StandardOpenOption.CREATE, StandardOpenOption.READ, StandardOpenOption.WRITE);
+            // THE WINDOWS DELETE-PENDING RETRY (the C1 research 2026-12-29): the
+            // shutdown/backup hygiene deletes the lock file — on Windows the
+            // deletion = PENDING until every handle closes, and the recreate in
+            // that window = AccessDeniedException (the KAFKA-13334 family; the
+            // FILE_SHARE_DELETE = the java.nio default since JDK 19 — the
+            // JDK-6607535). The retry = 3 × 150ms: the pending resolves with the
+            // closers.
+            int openAttempts = 0;
+            while (true) {
+                try {
+                    channel = FileChannel.open(lockFilePath,
+                            StandardOpenOption.CREATE, StandardOpenOption.READ,
+                            StandardOpenOption.WRITE);
+                    break;
+                } catch (final java.nio.file.AccessDeniedException pendingDelete) {
+                    openAttempts++;
+                    if (openAttempts >= 3) {
+                        throw pendingDelete;
+                    }
+                    try {
+                        Thread.sleep(150L);
+                    } catch (final InterruptedException retrySleep) {
+                        Thread.currentThread().interrupt();
+                        throw pendingDelete;
+                    }
+                }
+            }
             final FileLock lock;
             try {
                 lock = channel.tryLock();

@@ -2,6 +2,8 @@ package io.github.xdstorage.reliability;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.charset.StandardCharsets;
@@ -26,7 +28,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * flock on that fd's inode (the /proc/locks = the kernel truth). The dead-pid
  * takeover = the honest path.
  */
-@DisplayName("the orphaned-inode takeover refused; the dead-pid takeover allowed")
+@DisplayName("the orphaned-inode takeover refused; the dead-pid takeover allowed (Linux — the /proc semantics)")
+@EnabledOnOs(OS.LINUX)
 public class XdStorageOrphanedInodeLockPinTest {
 
     @TempDir
