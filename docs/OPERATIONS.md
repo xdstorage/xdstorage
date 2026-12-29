@@ -194,6 +194,13 @@ the fold lag). The quiescent = the backupTo folder copy = the full fidelity.
 The restore = `import-data` (the drill = the proof). The rotation = keep 7;
 the offsite = BACKUP_OFFSITE_DIR. The scheduled cadence = the operator's cron
 (every slot costs a snapshot dir; the drill after any restore-path change).
+THE CRASH-SOAK TOOL: `scripts/c3-soak.sh <base-folder> [cycles]` (the task
+17 C3, the default 20) — the N cycles of [the committed write → kill -9 the
+writer → the self-restart → the verify] on a base COPY (never the live
+estate); the verdict = every committed write survives + the inspect clean
+(the ORPHANED/SEARCH-INDEX journal notes = the designed un-checkpointed
+litter = acceptable; the COUNT MISMATCH = the escalation to the rebuild +
+the escalation path). RUN after any durability-code change.
 
 ## The escalation
 

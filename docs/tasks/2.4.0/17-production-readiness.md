@@ -1,7 +1,7 @@
 ---
 title: "[2.4.0][ECOSYSTEM] Production readiness: the senior-java estate to the industrial operation"
 labels: [2.4.0-train, production, operations, reliability, ecosystem]
-status: OPEN (filed 2026-12-28) — the roadmap from the owner's mandate «доведём до промышленной эксплуатации текущее решение»; the scope = the CURRENT single-writer-seat architecture production-grade; the multi-writer-per-folder = the explicit non-goal (the separate research track)
+status: IN PROGRESS (filed 2026-12-28; the phases A+B+C = ✅ DONE 2026-12-29 — the reliability, the observability, the durability incl. the C3 soak 18/20 + the lock guard + the flip; the remaining = D the contracts + E the distribution; the scope = the CURRENT single-writer-seat architecture production-grade; the multi-writer-per-folder = the explicit non-goal)
 ---
 
 ## The context (what runs today)
