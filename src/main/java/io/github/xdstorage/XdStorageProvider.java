@@ -398,9 +398,12 @@ public class XdStorageProvider {
                             // written inside the exclusive folder lock; a fresh folder gains the
                             // skeleton, an old folder gains its model lazily at the first open made
                             // with the entity classes on the classpath. The read-only mounts skip
-                            // (the descriptor logs and returns).
-                            io.github.xdstorage.model.XdStorageModelDescriptor.refreshOnOpen(
-                                    new File(folder).toPath(), fragmentSize);
+                            // (the descriptor logs and returns). THE DECLARED MODEL (the collab
+                            // task api-interop-write-relay): the config-declared classes join the
+                            // generation even before their first save.
+                            io.github.xdstorage.model.XdStorageModelDescriptor.refresh(
+                                    new File(folder).toPath(), fragmentSize,
+                                    cfg.getDeclaredModelClasses());
                         }
                         // EXSURF 78: the exception-surface boundary wraps the instance ONCE at
                         // creation — the registry holds the proxy, every return hands out the

@@ -27,6 +27,14 @@ public class DocumentParagraphEntry {
      *  a per-field static hint; the real content varies per record. */
     private String imageMime;
 
+    /** THE CONTENT IDENTITY (the collab design kb-paragraph-hash-design): the
+     *  SHA-256 hex over the exact stored body — the positional engine id alone
+     *  cannot detect the allocator collision (the 26.12 wound: the bodies lost
+     *  and substituted silently). Set by the KB write sequences ONLY (docWrite,
+     *  docUpdate, the import/backfill); a record without it = the legacy shape,
+     *  the detectors fall back to the full-content comparison for it. */
+    private String contentHash;
+
     public Long getId() {
         return id;
     }
@@ -49,6 +57,14 @@ public class DocumentParagraphEntry {
 
     public void setBody(String body) {
         this.body = body;
+    }
+
+    public String getContentHash() {
+        return contentHash;
+    }
+
+    public void setContentHash(String contentHash) {
+        this.contentHash = contentHash;
     }
 
     public byte[] getImage() {

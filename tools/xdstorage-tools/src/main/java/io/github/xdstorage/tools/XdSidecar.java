@@ -173,8 +173,18 @@ public final class XdSidecar {
         }
         final IXdFileStorage opened;
         try {
+            // THE INTEROP MODEL BOOTSTRAP (the collab task api-interop-write-relay,
+            // layer 2): the sidecar declares its own interop classes at open — the
+            // bridge deployments never write them (the MCP mount is MULTIREAD), so
+            // the first-save declaration never fires and the trust gate refused
+            // them everywhere, leaving the coordination log unwritable from every
+            // surface. The declarative path (XdStorageConfig.declareModelClasses):
+            // the classes join MODEL.yaml at the open and stay through the
+            // save-time refreshes — no canary records, no refresh races.
             final XdStorageConfig config = writeUnlocked
-                    ? XdStorageConfig.builder().daemonWorkerThreads(true).build()
+                    ? XdStorageConfig.builder().daemonWorkerThreads(true)
+                            .declareModelClasses(io.github.xdstorage.model.AgentInterOpLogEntry.class,
+                                    io.github.xdstorage.model.AgentInterOpMemoryEntry.class).build()
                     : XdStorageConfig.builder().daemonWorkerThreads(true).readOnlyMount(true).build();
             opened = XdStorageProvider.newOrGetFileStorage("xdsidecar-" + (writeUnlocked ? "rw-" : "ro-")
                     + Integer.toHexString(folder.hashCode()), folder, config);
@@ -557,9 +567,23 @@ public final class XdSidecar {
                 reply = model(folder);
             } else if ("/inspect".equals(path)) {
                 // TOOLSERG T-3: the same parity enrichment the CLI inspect serves —
-                // the TME9 miss self-reports on the agent surface too
-                reply = XdAgentStore.toJson(XdToolsCli.enrichParity(
-                        XdAgentStore.inspect(java.nio.file.Paths.get(folder))));
+                // the TME9 miss self-reports on the agent surface too. THE PARAGRAPH
+                // INTEGRITY (the collab kb-paragraph-hash-implementation slice 2):
+                // the walk rides the explicit inspect call — the wounds (the empty
+                // bodies, the hash substitutions, the dangling links) name their
+                // documents; the open never breaks on the findings.
+                final Map<String, Object> inspectAnswer = XdToolsCli.enrichParity(
+                        XdAgentStore.inspect(java.nio.file.Paths.get(folder)));
+                try {
+                    inspectAnswer.put("paragraphIntegrity",
+                            XdParagraphIntegrity.walk(storage, folder));
+                } catch (final Exception integrityFailure) {
+                    final Map<String, Object> skip = new java.util.LinkedHashMap<>();
+                    skip.put("applicable", Boolean.FALSE);
+                    skip.put("reason", "the walk failed: " + integrityFailure.getMessage());
+                    inspectAnswer.put("paragraphIntegrity", skip);
+                }
+                reply = XdAgentStore.toJson(inspectAnswer);
             } else if ("/export".equals(path)) {
                 // MEMORY-MCP: the full-class dump is OFF by default — it floods the
                 // agent context; the questions are served by /search /read /range
@@ -719,6 +743,14 @@ public final class XdSidecar {
         final Map<String, Object> model = XdAgentStore.describe(java.nio.file.Paths.get(folder));
         map.put("classes", model == null ? Integer.valueOf(0) : Integer.valueOf(
                 model.get("classes") instanceof List ? ((List<?>) model.get("classes")).size() : 0));
+        // THE BASE DECLARATIVE CONTRACT (the owner's order 2026-12-30): the purpose
+        // rides the health answer; the absence warns loudly, never a silent blank
+        try {
+            final String purpose = XdBaseContract.purposeOf(storage, folder);
+            map.put("base_purpose", purpose != null ? purpose : XdBaseContract.purposeWarning());
+        } catch (final Exception purposeFailure) {
+            map.put("base_purpose", XdBaseContract.purposeWarning());
+        }
         return XdAgentStore.toJson(map);
     }
 

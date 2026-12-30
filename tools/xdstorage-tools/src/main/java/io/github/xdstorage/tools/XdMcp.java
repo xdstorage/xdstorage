@@ -317,6 +317,28 @@ public final class XdMcp {
             sb.append("HOW TO READ: ").append(map.get("how_to_read")).append("\n\n");
             sb.append("HOW TO WRITE: ").append(map.get("how_to_write")).append("\n\n");
             sb.append("TRAPS: ").append(map.get("traps")).append("\n");
+            // THE BASE DECLARATIVE CONTRACT: the purpose first (WHAT this base is
+            // for), the collaboration pointers second (HOW to work together)
+            if (map.get("base_purpose") != null) {
+                sb.append("THE BASE PURPOSE: ").append(map.get("base_purpose")).append("\n\n");
+            }
+            if (map.get("collab") instanceof Map) {
+                final Map<?, ?> collab = (Map<?, ?>) map.get("collab");
+                sb.append("THE COLLABORATION: the state model — ")
+                        .append(collab.get("state_model")).append(". ");
+                if (Boolean.TRUE.equals(collab.get("api_guide"))) {
+                    sb.append("THE API GUIDE: memory_read {slug:\"api-guide\"}. ");
+                }
+                if (Boolean.TRUE.equals(collab.get("collab_protocol"))) {
+                    sb.append("THE COLLAB PROTOCOL: memory_read {slug:\"collab-protocol\"}.");
+                }
+                if (!Boolean.TRUE.equals(collab.get("collab_protocol"))
+                        || !Boolean.TRUE.equals(collab.get("api_guide"))) {
+                    sb.append("(the standard guides absent — the base-init flow creates"
+                            + " them).");
+                }
+                sb.append("\n\n");
+            }
             sb.append("PLAYBOOK: ").append(map.get("playbook"));
             return sb.toString();
         }
@@ -367,7 +389,9 @@ public final class XdMcp {
             // greps the data files.
             tools.add(tool("memory_labels", "THE ORIENTATION MAP — start every knowledge question here:"
                     + " the labels with the record counts (min_count filters the noise), pick a label,"
-                    + " then memory_search {labels} ",
+                    + " then memory_search {labels} . THE OVERVIEW = the folded view: the"
+                    + " freshest writes may be missing until the next fold — the deep read"
+                    + " sees everything immediately; the empty answers carry the hint",
                     new String[] {"min_count"}));
             tools.add(tool("memory_search", "the documents by tags/labels (ANY-of, the indexed path)"
                     + " and/or free text over the chosen fields (fields=slug,description,labels; the"
@@ -397,7 +421,10 @@ public final class XdMcp {
                     + " memory_read's paragraphs carrying hasImage=true). The bytes NEVER"
                     + " load uninvited — this = the explicit single fetch",
                     new String[] {"paragraph_id"}, new String[] {"paragraph_id"}));
-            tools.add(tool("memory_recent", "the n newest documents (the id order), n = 1..50, the default 5",
+            tools.add(tool("memory_recent", "the n newest documents (the id order), n = 1..50,"
+                    + " the default 5. THE OVERVIEW = the folded view: the freshest writes"
+                    + " may be missing until the next fold — the deep read (memory_read)"
+                    + " sees everything immediately",
                     new String[] {"n"}));
             tools.add(tool("memory_search_semantic", "86 VECTOR: the documents by MEANING — the exact"
                     + " cosine kNN over the embedded vectors. THE VECTOR COMES FROM YOUR MODEL: compute"
@@ -420,10 +447,13 @@ public final class XdMcp {
                 tools.add(tool("storage_write", "the GATED write (the server spawned with --write):"
                         + " op = save|update|delete; the scalar fields only, through the engine",
                         new String[] {"op", "class", "id", "fields"}));
-                tools.add(tool("memory_write_batch", "THE BATCH DOC WRITE (the gated, one engine"
-                        + " transaction): the records array = N documents in one call — the"
-                        + " round-trips killed for the bulk seeding/the journal patterns;"
-                        + " all-or-nothing, the per-record identity guard rides the same messages",
+                tools.add(tool("memory_write_batch", "THE BATCH WRITE (the gated, one engine"
+                        + " transaction): the records array = N records of ONE class in a"
+                        + " single call — the round-trips killed for the bulk seeding/the"
+                        + " journal patterns; class = optional, the KB documents by default,"
+                        + " any declared class resolves through the trust gate (an undeclared"
+                        + " class = the loud refusal); all-or-nothing, the per-record identity"
+                        + " guard rides the same messages",
                         new String[] {"class", "records"}));
                 tools.add(tool("interop_log_write", "THE INTEROP LOG (the gated): the append-only"
                         + " coordination log between agents — {author, slug (the unique identity),"
@@ -438,9 +468,16 @@ public final class XdMcp {
                         new String[] {"author", "slug", "nodes"}));
                 tools.add(tool("memory_write", "THE DOC WRITE (the gated, the KB model): creates the"
                         + " document in the common project — {slug (the unique identity), description?,"
-                        + " body?, labels?(csv), author?}; the body = paragraphs[0], the search embeds"
-                        + " automatically; the duplicate slug = the loud veto",
-                        new String[] {"slug", "description", "body", "labels", "author"},
+                        + " body?, type? (the DocumentType — NOTE by default; GUIDE/DESIGN/ANALYSIS/…;"
+                        + " an unknown type = the loud refusal naming the valid ones), title? (defaults"
+                        + " to the slug), labels?(csv), author?, purpose? (THE BASE DECLARATIVE"
+                        + " CONTRACT: what this base exists for — the first write asks; the purpose"
+                        + " lands as the project description, the later writes may still declare"
+                        + " it; without it the answer carries the loud hint)}; the body ="
+                        + " paragraphs[0], the search embeds automatically; the duplicate slug ="
+                        + " the loud veto",
+                        new String[] {"slug", "description", "body", "type", "title", "labels",
+                                "author", "purpose"},
                         new String[] {"slug"}));
                 tools.add(tool("memory_update", "THE SEMANTIC UPDATE of a document (gated): append_body"
                         + " lands at the end of the last paragraph (the review-report style),"
@@ -456,9 +493,12 @@ public final class XdMcp {
                         new String[] {"from", "to"}));
                 tools.add(tool("memory_task_add", "THE TASK CREATE (gated): adds a task to the KB —"
                         + " {slug (the unique identity), train?(default 2.3.0), title?, status?"
-                        + " (OPEN|WIP|DONE|ARCHIVED), labels?(csv), author?, body?, statusNote?};"
-                        + " the body = paragraphs[0]; the auto-id lands in the KB era (≥2000)",
-                        new String[] {"slug", "train", "title", "status", "labels", "author", "body", "statusNote"},
+                        + " (OPEN|WIP|DONE|ARCHIVED), labels?(csv), author?, body?, statusNote?,"
+                        + " purpose? (THE BASE DECLARATIVE CONTRACT: what this base exists for,"
+                        + " lands as the project description)}; the body = paragraphs[0]; the"
+                        + " auto-id lands in the KB era (≥2000)",
+                        new String[] {"slug", "train", "title", "status", "labels", "author",
+                                "body", "statusNote", "purpose"},
                         new String[] {"slug"}));
                 tools.add(tool("memory_acceptance", "THE ACCEPTANCE CHECKLIST (gated): op=add"
                         + " {slug, criteria} appends the task's checklist item; op=toggle"
@@ -625,6 +665,22 @@ public final class XdMcp {
             // THE PLAYBOOK POINTER — honest: the instructions used to promise the
             // playbook unconditionally; the bases without the record wasted the turn
             final boolean playbook = playbookPresent();
+            // THE BASE DECLARATIVE CONTRACT (the owner's order 2026-12-30): the
+            // purpose rides the map — the declared purpose answers WHAT this base
+            // exists for, the absence warns loudly; the collab pointers name the
+            // standard guides when the base carries them.
+            final String purpose = XdBaseContract.purposeOf(storage, folder);
+            answer.put("base_purpose", purpose != null ? purpose
+                    : XdBaseContract.purposeWarning());
+            final Map<String, Object> collab = new LinkedHashMap<>();
+            collab.put("api_guide", guidePresent(XdBaseContract.API_GUIDE_SLUG));
+            collab.put("collab_protocol", guidePresent(XdBaseContract.COLLAB_SLUG));
+            collab.put("state_model", "the task statuses ARE the state: OPEN = queued,"
+                    + " WIP = in progress (the owner named in the status_note), DONE ="
+                    + " closed with the verification (the commit + the command + the"
+                    + " result), ARCHIVED = frozen; the parallel work = the role labels"
+                    + " + the plan documents; the announcements = interop_log_write");
+            answer.put("collab", collab);
             // THE FTS SECTION (the owner's ask 2026-12-28: the full-text surface
             // documented in the map — the tool's parameters, the answer anatomy,
             // the ranking, the honesty rules, the worked examples). The per-class
@@ -885,6 +941,12 @@ public final class XdMcp {
         /** The quiet playbook probe — the initialize instructions and the api map
          *  both promise the base playbook ONLY when the record exists. */
         private boolean playbookPresent() {
+            return guidePresent("kb-playbook");
+        }
+
+        /** The by-slug presence probe (the playbook + the declarative-contract
+         *  guides); the fresh/undeclared base = honestly absent. */
+        private boolean guidePresent(final String slug) {
             try {
                 final io.github.xdstorage.transaction.IXdStorageTransaction tx =
                         storage.beginTransaction(30_000L);
@@ -893,7 +955,7 @@ public final class XdMcp {
                             new io.github.xdstorage.search.query.XdStorageSearchQuery(
                                     new io.github.xdstorage.search.query.XdStoragePrimaryCriterion(
                                             io.github.xdstorage.search.query.IXdStorageCriterionOperator.EQUALS,
-                                            "kb-playbook"), null), tx).isEmpty();
+                                            slug), null), tx).isEmpty();
                 } finally {
                     tx.rollback();
                 }
@@ -1028,6 +1090,56 @@ public final class XdMcp {
                 }
             }
 
+            // THE INTEROP WRITE RELAY (the collab task api-interop-write-relay,
+            // layer 1): the coordination verbs ride the same seat discipline — the
+            // non-seat session relays through the seat's generic gated write (the
+            // save envelope; the classes stay writable because the seat sidecar
+            // bootstraps them into the model). Without this the interop verbs hit
+            // the local MULTIREAD mount and refuse — the coordination between the
+            // agents was impossible from every non-seat session. THE CONVENTION
+            // 71a8011c KEPT: the write is NEVER executed locally; the relay
+            // failure = the honest refusal, no false promise.
+            if (writeProxyUrl != null && !writeProxyUrl.isEmpty()
+                    && ("interop_log_write".equals(name) || "interop_memory_write".equals(name))) {
+                final String base = writeProxyUrl.endsWith("/write")
+                        ? writeProxyUrl.substring(0, writeProxyUrl.length() - "/write".length())
+                        : writeProxyUrl;
+                final boolean logVerb = "interop_log_write".equals(name);
+                final Map<String, Object> fields = new LinkedHashMap<>();
+                fields.put("slug", arguments.get("slug"));
+                fields.put("author", arguments.get("author"));
+                fields.put(logVerb ? "message" : "nodes",
+                        arguments.get(logVerb ? "message" : "nodes"));
+                fields.put("created", java.time.LocalDateTime.now().toString());
+                final Map<String, Object> payload = new LinkedHashMap<>();
+                payload.put("op", "save");
+                payload.put("class", logVerb
+                        ? "io.github.xdstorage.model.AgentInterOpLogEntry"
+                        : "io.github.xdstorage.model.AgentInterOpMemoryEntry");
+                payload.put("fields", fields);
+                try {
+                    final String seatAnswer = seatPost(base + "/write", payload);
+                    final Map<String, Object> contentItem = new HashMap<>();
+                    contentItem.put("type", "text");
+                    contentItem.put("text", seatAnswer);
+                    final Map<String, Object> result = new HashMap<>();
+                    result.put("content", java.util.Collections.singletonList(contentItem));
+                    return result;
+                } catch (final Exception relayFailure) {
+                    relayFailureLog("interop-write", relayFailure);
+                    final Map<String, Object> errItem = new HashMap<>();
+                    errItem.put("type", "text");
+                    errItem.put("text", "the interop write relay failed ("
+                            + relayFailure.getMessage() + ") — the write NOT executed (the"
+                            + " single-writer seat holds the base); retry when the seat"
+                            + " holder is free");
+                    final Map<String, Object> result = new HashMap<>();
+                    result.put("content", java.util.Collections.singletonList(errItem));
+                    result.put("isError", Boolean.TRUE);
+                    return result;
+                }
+            }
+
             if (writeProxyUrl != null && !writeProxyUrl.isEmpty() && name.startsWith("memory_")
                     && !"memory_update".equals(name) && !"memory_write".equals(name)
                     && !"memory_link_add".equals(name) && !"memory_acceptance".equals(name)
@@ -1071,6 +1183,17 @@ public final class XdMcp {
                     break;
                 case "storage_inspect":
                     answer = XdAgentStore.inspect(java.nio.file.Paths.get(folder));
+                    // THE PARAGRAPH INTEGRITY (the collab slice 2): the walk rides
+                    // the explicit inspect call — the wounds name their documents
+                    try {
+                        answer.put("paragraphIntegrity",
+                                XdParagraphIntegrity.walk(storage, folder));
+                    } catch (final Exception integrityFailure) {
+                        final Map<String, Object> skip = new LinkedHashMap<>();
+                        skip.put("applicable", Boolean.FALSE);
+                        skip.put("reason", "the walk failed: " + integrityFailure.getMessage());
+                        answer.put("paragraphIntegrity", skip);
+                    }
                     break;
                 case "storage_list":
                     answer = XdAgentAccess.listClass(storage, folder, require(arguments, "class"), 500);
@@ -1120,7 +1243,12 @@ public final class XdMcp {
                     break;
                 case "memory_write_batch": {
                     // PERF (task 2.4.0/13): THE BATCH TOOL = the SIDEBATCH 45 form
-                    // (one call = N documents = one engine tx, all-or-nothing).
+                    // (one call = N records of one class = one engine tx,
+                    // all-or-nothing). THE CLASS IS HONORED (the collab task
+                    // api-batch-class-param): absent/blank = the KB documents, any
+                    // declared class resolves through the trust gate inside
+                    // writeBatch (an undeclared class = the loud refusal naming the
+                    // declared set) — the schema and the dispatch agree.
                     if (!writeUnlocked) {
                         final Map<String, Object> batchLocked = new HashMap<>();
                         batchLocked.put("content", java.util.Collections.singletonList(java.util.Collections
@@ -1136,11 +1264,16 @@ public final class XdMcp {
                         emptyRef.put("error", "memory_write_batch needs the non-empty records array");
                         return emptyRef;
                     }
+                    final Object classArg = arguments.get("class");
+                    final String batchClass = classArg == null
+                            || String.valueOf(classArg).isBlank()
+                            || "null".equals(String.valueOf(classArg))
+                            ? "io.github.xdstorage.model.DocumentEntry"
+                            : String.valueOf(classArg).trim();
                     @SuppressWarnings("unchecked")
                     final java.util.List<Map<String, Object>> recList =
                             (java.util.List<Map<String, Object>>) recs;
-                    answer = XdAgentAccess.writeBatch(storage, folder,
-                            "io.github.xdstorage.model.DocumentEntry", recList);
+                    answer = XdAgentAccess.writeBatch(storage, folder, batchClass, recList);
                     break;
                 }
                 case "interop_log_write": {

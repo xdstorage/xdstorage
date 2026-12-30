@@ -1,6 +1,19 @@
 ## [Unreleased] — 2.4.0 train (in development)
 
 ### Added
+- **The base declarative contract (the owner's order 2026-12-30)**: every new
+  base must declare WHAT it exists for, HOW to work with it, and HOW to work
+  together. `base-init <folder> --purpose "…"` — the purpose REQUIRED (the
+  honest refusal without it), lands as the common project's description, and
+  creates the two standard guides (`api-guide`, `collab-protocol` — the state
+  model: OPEN = queued, WIP = in progress with the owner named, DONE = closed
+  with the verification, ARCHIVED; the parallel = the role labels + the plan
+  documents). The birth ask: the first `memory_write`/`memory_task_add`
+  accepts `purpose=` (lands at the birth) — without it the project births
+  with the loud not-declared marker and the write answer carries
+  `base_purpose_hint`; the surfaces (the initialize instructions, `/health`,
+  the api map) carry the purpose and warn loudly on the absence. The guide:
+  [BASE-CREATION-GUIDE](docs/BASE-CREATION-GUIDE.md).
 - **The observability surface (task 17 B1–B3, docs/OBSERVABILITY.md)**:
   `GET /metrics` on the sidecar — the request counters (total/errors/byRoute),
   the write latency (count + avgMs), the per-class journal sizes (the fold-lag

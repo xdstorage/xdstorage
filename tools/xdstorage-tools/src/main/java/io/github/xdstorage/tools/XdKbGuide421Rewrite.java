@@ -40,6 +40,7 @@ public final class XdKbGuide421Rewrite {
             final DocumentParagraphEntry p = new DocumentParagraphEntry();
             p.setTitle("guide-v2");
             p.setBody(BODY);
+            p.setContentHash(XdParagraphHashGuard.computeHash(BODY));
             final List<DocumentParagraphEntry> paragraphs = new ArrayList<>();
             paragraphs.add(p);
             guide.setParagraphs(paragraphs);

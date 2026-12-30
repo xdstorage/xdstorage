@@ -42,7 +42,9 @@ their results live — they are not maintained.
 | read the raw folder, repair with the hands | [EXPERIENCE-DIRECT](EXPERIENCE-DIRECT.md) | — |
 | operate a folder: inspect, back up, recover | [SHELL-GUIDE](SHELL-GUIDE.md) | [EXPERIENCE-TOOLS](EXPERIENCE-TOOLS.md) |
 | give AI agents a shared memory | [AGENT-ACCESS-GUIDE](AGENT-ACCESS-GUIDE.md) | [MCP_DOCUMENTATION](MCP_DOCUMENTATION.md) |
+| create a new base with the declarative contract | [BASE-CREATION-GUIDE](BASE-CREATION-GUIDE.md) | the purpose ask, the state model, the collab protocol |
 | drive it as an AI agent | [AGENTS-GUIDE](AGENTS-GUIDE.md) | — |
+| run two agents as a working pair on it | [AGENT-PAIRING-ARTICLE](announcements/AGENT-PAIRING-ARTICLE.md) | the repo-fact story: the two streams, the plan-as-contract, the red-before, the closure discipline |
 | know whether it is fast enough for me | [DECISION-GUIDE](DECISION-GUIDE.md) | the numbers: [BENCHMARKS](BENCHMARKS.md) |
 | deploy and operate for a team | [DEPLOYMENT](DEPLOYMENT.md) | — |
 | see a worked application | [examples/task-manager](../examples/task-manager/README.md) | [task-board](../examples/task-board/README.md) · [solar-system](../examples/solar-system) |

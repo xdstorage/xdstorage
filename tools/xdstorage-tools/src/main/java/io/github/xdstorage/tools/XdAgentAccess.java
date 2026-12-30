@@ -678,6 +678,39 @@ public final class XdAgentAccess {
                     }
                 }
                 try {
+                    // THE PARAGRAPH CONTENT-COLLISION GUARD (the collab design
+                    // kb-paragraph-hash-design, slice 1): the import = the only flow
+                    // that deliberately writes paragraphs at explicit ids — the
+                    // collision replay surface of the 26.12 allocator wound. The
+                    // occupied id + the different content = the loud refusal in the
+                    // report; the equal content = the idempotent skip (the restore
+                    // re-run is safe); the unhashed records = the full-content
+                    // comparison fallback.
+                    if (record instanceof io.github.xdstorage.model.DocumentParagraphEntry) {
+                        final io.github.xdstorage.model.DocumentParagraphEntry incoming =
+                                (io.github.xdstorage.model.DocumentParagraphEntry) record;
+                        final Object incomingId = incoming.getId();
+                        if (incomingId != null && storage.has(cl, incomingId)) {
+                            final Object existing = storage.load(cl, incomingId);
+                            try {
+                                // THE GUARD VERDICT: the silent return = the identical
+                                // duplicate — the idempotent replay, the save SKIPS (the
+                                // engine's insert honestly refuses the occupied id; the
+                                // re-run of the same restore = the no-op, not a failure)
+                                XdParagraphHashGuard.checkContentCollision(
+                                        (io.github.xdstorage.model.DocumentParagraphEntry) existing,
+                                        incoming);
+                                continue;
+                            } catch (final IllegalArgumentException collision) {
+                                final Map<String, Object> refusal = new HashMap<>();
+                                refusal.put("class", className);
+                                refusal.put("recordIndex", recordIndex);
+                                refusal.put("cause", collision.getMessage());
+                                failures.add(refusal);
+                                continue;   // the batch untouched — the refusal is per-record
+                            }
+                        }
+                    }
                     storage.save(record);
                     saved++;
                     inBatch++;
