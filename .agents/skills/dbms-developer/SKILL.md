@@ -291,3 +291,36 @@ chain gates, and the snapshot prune — each paid for by a live failure:
   recovery drops; the SW-TIME max -46%), O-3 the accessible-once metadata
   (verifyAccess eliminated), writeQuotedScalar (the 13 implicit builders
   killed; ensureCapacity GONE from the top; the SW-TIME max -55% cumulative).
+
+## THE DECLARATIVE-CONTRACT & SEAT-DEPLOYMENT ERA (2026-12-30)
+
+- **`XdStorageConfig.declareModelClasses(...)`**: the classes join MODEL.yaml at
+  the open AND at every save-time refresh (the ctor pre-seeds the seen-set) —
+  the seat deployments stay writable for the classes the bridge mounts never
+  save (their first-save declaration never fires). The declarative path killed
+  the refresh race: a post-open descriptor refresh loses the never-saved
+  sibling class at the FIRST interop save (the save-time regeneration) — never
+  bolt the refresh onto the sidecar, declare at the open.
+- **THE AOT WRAPPER REGENERATION TRAP (the costliest catch of the round)**: the
+  wrappers (SimpleWrapper) generate at `prepare-package` — the test cycle after
+  adding a model FIELD runs against the STALE wrapper without the new field's
+  override; the wrapper-side writes are LOST at the persist (the documented
+  two-copies mechanism: the inherited setter writes the wrapper's copy, the
+  update serializes the wrapped entity). THE RULE: add a field → `mvn package`
+  BEFORE the tests, or chase ghosts for an hour.
+- **The lazy cascade resolves INSIDE the open block**: a record loaded, then
+  `shutdown()`, then `getParagraphs()` = the lazy load hits the closed storage
+  ("is shut down — open a new instance"). Extract the data before the close.
+- **The occupied-id detector already exists at the engine**: the id-index insert
+  refuses the occupied ids (the auto-id = the retry family "is exists" /
+  "concurrent modification" / "double insert"; the explicit id = the loud
+  refusal). The KB-level content-hash guard (XdParagraphHashGuard) adds the
+  CONTENT identity for the explicit-id flows: the identical duplicate = SKIP
+  the save (the engine would refuse it), the mismatch = the loud refusal
+  naming both hashes; either hash absent = the full-content legacy fallback.
+- **`XdBaseContract` + the birth ask**: the common project's birth records the
+  declared purpose (docWrite/taskAdd accept `purpose=`) or births with the loud
+  marker; `base-init` = the full contract (the purpose + api-guide +
+  collab-protocol). The bridge-mode freshness: the apiMap purpose/guide probes
+  read THROUGH THE SEAT — the local MULTIREAD snapshot warned "not declared"
+  for the declared base (our own R6.6 in the wild).

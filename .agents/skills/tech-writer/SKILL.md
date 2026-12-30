@@ -159,3 +159,27 @@ with the statuses flipped.
   = the entries in the Unreleased section (ADDED/FIXED/CHANGED) — the audit
   caught five unrecorded after the perf wave (the MCP transport break = the
   top user-facing one).
+
+## THE DOCS-WAVE CHECKLIST & THE TWO-LANGUAGE PUBLICATION (2026-12-30)
+
+- **The feature wave = the docs wave in ONE commit discipline**: the guide (the
+  user-facing how-to) + the HUB row (docs/README.md shelf-2 — the no-orphans
+  rule) + the CHANGELOG entry ([Unreleased] 2.4.0 with the guide pointer) +
+  the MCP_DOCUMENTATION rows for every touched tool (the parameters list = the
+  contract; the drift = the doc rot). The base-creation wave (base-init, the
+  birth ask, the collab-protocol) shipped exactly this set: BASE-CREATION-
+  GUIDE.md + the hub + the CHANGELOG + the two MCP rows.
+- **The publication two-language pattern**: the repo docs = English always
+  (the owner's rule); the publication pieces for the owner's audience = the
+  Russian sibling (`*-ru.md`) with the cross-pointers both ways in the
+  headers; the hub serves the English main. The article = the STORY genre
+  (the cast, the incidents, the lessons), not a protocol dump — the ten
+  distilled rules close it.
+- **The guides name the HONEST LIMITS inline**: the legacy bases (the warning
+  until declared), the folded-view lag (→ LIMITATIONS R6.6), the ghost-zone
+  wound — the guide that hides the limits breeds the false expectations the
+  refusals then punish.
+- **The MCP_DOCUMENTATION rows carry the answer-shape semantics**: the birth
+  ask = `base_purpose` / `base_purpose_hint` in the write answers — the agents
+  read the parameter list as the contract; the undocumented answer fields rot
+  into «the tool behaves oddly» reports.
