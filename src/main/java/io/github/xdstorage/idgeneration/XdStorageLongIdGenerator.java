@@ -67,8 +67,22 @@ public class XdStorageLongIdGenerator implements IXdStorageIdGenerator {
     @Override
     public void rescanAfterCollisions(final Class<?> cl) {
         scanMode.put(cl, Boolean.TRUE);
-        log.warn("id generator: the collision retry exhausted for {} — the scan mode "
-                + "engaged (the occupied-probe walk; the stale-counter rewind self-heal)", cl.getName());
+        // THE HEAD-REWIND (the collab allocator-block-hole-reuse, live 2026-12-31):
+        // without the counter reset the scan walked FORWARD from the exhausted
+        // block — never returning to the holes of the passed blocks (the live
+        // case: the counter=100, the block 101-200 occupied by the KB-era ids,
+        // the holes 30-100 free and unreachable → the writes 400'd). The rewind
+        // to 0 = the scan re-walks from the head, the probe skips the occupied
+        // and lands in the free holes (the 0c0d64ca occupancy doctrine applied
+        // to the whole id space, not just the fresh block).
+        final AtomicLong counter = counters.get(cl);
+        if (counter != null) {
+            counter.set(0);
+        }
+        lastIdentifierOfPart.put(cl, 0L);
+        log.warn("id generator: the collision retry exhausted for {} — the scan mode"
+                + " engaged WITH the counter rewind to the head (the holes of the"
+                + " passed blocks become reachable again)", cl.getName());
     }
 
     @Override

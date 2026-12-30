@@ -1,5 +1,6 @@
 package io.github.xdstorage.autosave;
 
+import io.github.xdstorage.annotations.XdStorageLoadByGetMethod;
 import io.github.xdstorage.annotations.XdStorageObjectId;
 import io.github.xdstorage.annotations.XdStorageObjectPolicy;
 import io.github.xdstorage.XdStoragePolicy;
@@ -9,6 +10,7 @@ import io.github.xdstorage.XdStoragePolicy;
 public class LazyRefChild {
     @XdStorageObjectId
     private Long id;
+    @XdStorageLoadByGetMethod
     private String body;
 
     public Long getId() { return id; }
