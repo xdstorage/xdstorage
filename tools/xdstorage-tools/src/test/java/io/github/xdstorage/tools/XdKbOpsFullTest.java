@@ -499,7 +499,7 @@ public class XdKbOpsFullTest {
             // F4: THE BOARD — every memory_tasks answer carries the histogram
             @SuppressWarnings("unchecked")
             final Map<String, Object> tasks = (Map<String, Object>) XdMemoryOps.tasks(
-                    s, db.toString(), null, null);
+                    s, db.toString(), null, null, null);
             @SuppressWarnings("unchecked")
             final Map<String, Integer> board = (Map<String, Integer>) tasks.get("board");
             assertTrue(board.containsKey("OPEN") && board.containsKey("DONE"),
