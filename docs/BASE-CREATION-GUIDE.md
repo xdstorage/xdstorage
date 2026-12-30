@@ -82,6 +82,14 @@ scripts/ecosystem.sh status    # the processes, the ports, the probes
 scripts/ecosystem.sh stop
 ```
 
+**THE BASES THAT NEVER USE THE TEXT SEARCH pay nothing**: the sidecar launch
+gains `--no-fts` (= `ftsEnabled(false)`) — the writes skip the embeds and the
+term catalogues entirely, the full-text queries refuse honestly (`DISABLED`
++ the heal recipe), the records stay fully readable and writable. The
+measured effect: ×7.5 the swarm throughput, the RMW p50 −89% — the numbers:
+[PERFORMANCE](PERFORMANCE.md) (the FTS-off mode section). The re-enable +
+`fts-rebuild` heals the index for the records written in the dark.
+
 - The seat (the sidecar) is the ONLY writer holding the folder; the MCP mounts
   read-only and RELAYS the write verbs to the seat — including the interop
   verbs, so a non-seat session can coordinate.
