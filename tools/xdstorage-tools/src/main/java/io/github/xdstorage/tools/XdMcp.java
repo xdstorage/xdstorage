@@ -1051,7 +1051,15 @@ public final class XdMcp {
                 for (final String argument : argumentNames) {
                     final Map<String, Object> schema = new HashMap<>();
                     schema.put("type", "string");
-                    properties.put(argument, schema);
+                    // THE '?' DECORATION IS DISPLAY-ONLY (live-caught 2026-12-30 from
+                    // the fresh-agent seat): the strict MCP clients echo the property
+                    // name VERBATIM — a "hydrate?" property reached the handler as
+                    // "hydrate?" while the handler reads "hydrate" → the silent
+                    // param drop. The schema property = the PLAIN name; the
+                    // optionality already lives in the required array's absence.
+                    final String plain = argument.endsWith("?")
+                            ? argument.substring(0, argument.length() - 1) : argument;
+                    properties.put(plain, schema);
                 }
             }
             final Map<String, Object> inputSchema = new HashMap<>();

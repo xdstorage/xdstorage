@@ -364,7 +364,10 @@ public class XdMcpSchemaDriftPinTest {
                 for (final String part : arrays.group(1).split(",")) {
                     final String trimmed = part.trim().replace("\"", "");
                     if (!trimmed.isEmpty()) {
-                        params.add(trimmed);
+                        // THE SAME NORMALIZATION AS THE FACTORY: the '?' decoration =
+                        // display-only; the handlers read the plain names
+                        params.add(trimmed.endsWith("?")
+                                ? trimmed.substring(0, trimmed.length() - 1) : trimmed);
                     }
                 }
             }
