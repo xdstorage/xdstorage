@@ -224,8 +224,15 @@ class Swarm:
             return
         payload, ms2 = agent('POST', '/write', {
             "class": "io.github.xdstorage.model.DocumentEntry", "id": rid, "op": "update",
-            "fields": {"labels": "claimed-by-%s" % self.name_of(i)}})
+            "fields": {"labels": "claimed-by-%s" % self.name_of(i)},
+            "guard": {"labels": "unclaimed"}})   # THE CAS: the claim applies ONLY
+        # while the cell still holds «unclaimed» (the guard check = INSIDE the
+        # same tx as the apply — the race-free claim; the loser = the honest
+        # guard-mismatch refusal, the double claim structurally impossible)
         err = payload.get('_error')
+        if err is None and payload.get('guard-mismatch') is not None:
+            self.stats.add('queue-cas-lost', ms + ms2, None)   # the other agent won the race
+            return
         if err is None:
             with self.lock:
                 if task in self.claims:
