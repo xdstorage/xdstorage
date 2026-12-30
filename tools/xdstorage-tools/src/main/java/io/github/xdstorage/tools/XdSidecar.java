@@ -427,6 +427,14 @@ public final class XdSidecar {
                     reply = XdAgentStore.toJson(XdAgentAccess.fullTextSearch(storage, folder,
                             className, params.get("index"), q, Math.min(Math.max(limit, 1), 200), and));
                 }
+            } else if ("/tasks".equals(path)) {
+                // THE TASKS ROUTE (the collab task-read-hydration follow-through,
+                // the bridge-parity fix: the MCP memory_tasks relayed here — the
+                // route must carry the SAME semantics as the local dispatch: the
+                // hydration + the board histogram; the raw /query shape = the
+                // silent loss of both, live-caught 2026-12-30)
+                reply = XdAgentStore.toJson(XdMemoryOps.tasks(storage, folder,
+                        params.get("status"), params.get("train"), params.get("hydrate")));
             } else if ("/fts-status".equals(path)) {
                 // 47 FTS: the class's full-text state (BUILT/MISSING, the fields)
                 final String className = params.get("class");
@@ -642,7 +650,7 @@ public final class XdSidecar {
             } else {
                 status = 404;
                 reply = error("no such endpoint: " + path + " — /health /metrics /model"
-                        + " /inspect /export /query /vector" + (writeUnlocked ? " /write" : ""));
+                        + " /inspect /export /query /tasks /vector" + (writeUnlocked ? " /write" : ""));
             }
         } catch (final IdempotentFailure idem) {
             // 85-S3: unwrap — the real failure decides the answer, nothing was stored

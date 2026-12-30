@@ -108,6 +108,32 @@ public class XdTaskHydrationPinTest {
         s.close();
     }
 
+    @Test
+    @DisplayName("the bridge mode: the relayed memory_tasks hydrates through the seat's /tasks")
+    public void theBridgeModeRelayHydrates() throws Exception {
+        // THE PARITY PIN (live-caught 2026-12-30): the raw /query relay silently
+        // lost the hydration and the board — the relay must hit the seat's
+        // /tasks route carrying the SAME semantics as the local dispatch
+        final XdSidecar.Serving seat = XdSidecar.start(db.toString(), 0, true, "127.0.0.1");
+        assertNotNull(seat, "the seat starts");
+        try {
+            final XdMcp.Session relayed = new XdMcp.Session(db.toString(), false,
+                    "http://127.0.0.1:" + seat.server.getAddress().getPort() + "/write");
+            final Map<String, Object> map = replyOf(relayed.process(call(30, "memory_tasks",
+                    "{\"status\":\"OPEN\",\"hydrate\":\"body\"}")));
+            final String text = String.valueOf(map.get("text"));
+            assertTrue(text.contains("the long body paragraph"),
+                    "the relayed answer carries the inlined body: "
+                            + text.substring(0, Math.min(300, text.length())));
+            assertTrue(text.contains("the pin criterion green"),
+                    "the acceptances inline through the relay");
+            relayed.close();
+        } finally {
+            seat.server.stop(0);
+            seat.storage.shutdown();
+        }
+    }
+
     // ── the harness ───────────────────────────────────────────────────────────────────────
 
     private static String call(final int id, final String tool, final String argumentsJson) {

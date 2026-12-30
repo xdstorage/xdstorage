@@ -1628,12 +1628,14 @@ public final class XdMcp {
                             + (a.get("n") == null ? "5" : java.net.URLEncoder.encode(
                                     String.valueOf(a.get("n")), java.nio.charset.StandardCharsets.UTF_8));
                 case "memory_tasks": {
-                    final StringBuilder q = new StringBuilder(
-                            "/query?class=TaskEntry&index=by_status&op=EQUALS&value="
-                                    + java.net.URLEncoder.encode(
-                                            String.valueOf(a.getOrDefault("status", "OPEN")),
-                                            java.nio.charset.StandardCharsets.UTF_8));
+                    // THE PARITY ROUTE (the collab task-read-hydration): the seat's
+                    // /tasks carries the SAME semantics as the local dispatch — the
+                    // hydration + the board; the raw /query relay silently lost both
+                    // (live-caught 2026-12-30 from the fresh-agent seat).
+                    final StringBuilder q = new StringBuilder("/tasks?class=TaskEntry");
+                    appendParam(q, "status", a.get("status"));
                     appendParam(q, "train", a.get("train"));
+                    appendParam(q, "hydrate", a.get("hydrate"));
                     return q.toString();
                 }
                 case "memory_links": {
