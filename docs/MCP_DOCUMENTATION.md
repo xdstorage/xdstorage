@@ -62,7 +62,7 @@ The MCP server exposes the read family always and the write family behind
 | `memory_recent` | `n` | the newest notes first |
 | `memory_read_image` | `paragraph_id` | 88 IMAGES: the one paragraph's illustration as the data-URL (`data:mime;base64,…` — feed a vision-capable consumer); the cap = LIMITATIONS.md R1.3, the refusal names the size |
 | `memory_search_semantic` | `vector` (YOUR model's float array), `class?`, `k?` | 86 VECTOR: the exact cosine kNN — the hits ranked by the similarity desc (1.0 = the identical direction); THE DIMENSION GUARD refuses the wrong-length queries by name; the engine never computes the embeddings |
-| `memory_tasks` | `status`, `train` | the task graph rows (no args = OPEN) |
+| `memory_tasks` | `status`, `train`, `hydrate?` (2.4.0) | the task graph rows (no args = OPEN); `hydrate=body` inlines the capped paragraph bodies (the honest truncation marker) + the acceptances `{criteria, done}` into the records — the task-centric workflows stop paying the id dance; without it = the cheap shells |
 | `memory_links` | `slug`, `dir: from\|to` | the forward links / the backlinks |
 | `memory_by_id_range` | `class`, `from_id`, `to_id` | the id window |
 | `storage_api_map` | — | **THE ONE-CALL ORIENTATION (2.4.0, the FIRST tool in the list)**: every class with its live record count, the search indexes (name → fields, unique), the fulltext indexes WITH the index names (`document-index`, `task-index`, `agent_work_memory`), the maxChars limits, the enums, the full tool catalog by the families, and the how-to (the search paths, the write discipline, the traps). ALSO woven into the `initialize` handshake (`instructions`) — the agent starts with zero discovery calls; this tool = the live machine-readable version |

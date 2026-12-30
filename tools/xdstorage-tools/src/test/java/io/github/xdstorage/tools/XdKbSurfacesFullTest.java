@@ -123,7 +123,7 @@ public class XdKbSurfacesFullTest {
             // tasks: by status + the train narrowing
             @SuppressWarnings("unchecked")
             final Map<String, Object> tasks = (Map<String, Object>) XdMemoryOps.tasks(
-                    s, db.toString(), "OPEN", "2.3.0");
+                    s, db.toString(), "OPEN", "2.3.0", null);
             assertEquals(1, ((Number) tasks.get("count")).intValue(), "the OPEN 2.3.0 task seeks");
 
             // links: the honest empty + the dir validation

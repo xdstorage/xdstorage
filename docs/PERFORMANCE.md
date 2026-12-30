@@ -1,6 +1,6 @@
 # PERFORMANCE — the real numbers
 
-**Last measured: 2026-12-27** · the dev box (NVMe, the JDK 17 sidecar) · N=16 agents · 300 s · the both transports (HTTP + MCP streamable) · the fresh base
+**Last measured: 2026-12-30 (the FTS-off mode added)** · the dev box (NVMe, the JDK 17 sidecar) · N=16 agents · 300 s · the both transports (HTTP + MCP streamable) · the fresh base
 
 ---
 
@@ -44,6 +44,31 @@ POST /write
 - `op=save` only in the batch form (the single-record shape = any op);
 - the per-record identity guard (the slug-or-title) rides the SAME messages
   as the single path (SIDEBATCH 45).
+
+## THE FTS-OFF MODE — the writes stop paying the embeds (2026-12-30)
+
+**Measured: 2026-12-30** · the same dev box, the LLM unloaded, the fresh base,
+the same swarm shape (16 agents · 300 s · the same script) · the sidecar
+launched with `--no-fts` (= `ftsEnabled(false)` in the config).
+
+| mode | ops ok / 300 s | RMW p50 | RMW p95 | fts-probe lane | verdict |
+|---|---:|---:|---:|---|---|
+| the FTS ON (the default) | 28 157 | 129 ms | 858 ms | the live search | SURVIVED |
+| **the FTS OFF (`--no-fts`)** | **211 721** | **13.9 ms** | **26.1 ms** | the honest DISABLED refusals | **SURVIVED** |
+
+**The embed was the dominant write cost: the off-mode = ×7.5 the throughput,
+the RMW p50 −89%.** The fts-probe lane on the disabled mode = the honest
+refusals (fast, never a silent zero); the double-claim observation in that
+run = the swarm's non-CAS claim lane timing (the separate topic — the lane is
+CAS-protected now, see the collab log), not the FTS-off logic.
+
+**How to use it:** the sidecar `--no-fts` flag, or the embedders'
+`XdStorageConfig.builder().ftsEnabled(false)`. The disabled open: the writes
+skip the embeds and the term catalogues entirely, the full-text queries and
+the status probe refuse honestly (`DISABLED` + the heal recipe), the records
+stay fully readable and writable. The re-enable alone answers the misses
+honestly — the records written in the dark were never embedded; **re-enable +
+`fts-rebuild` heals**. The guide: [BASE-CREATION-GUIDE](BASE-CREATION-GUIDE.md).
 
 ## THE OPTIMIZATION DELTA (the wave of 2026-12-26/27)
 

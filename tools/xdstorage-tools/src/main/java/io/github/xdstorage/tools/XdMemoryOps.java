@@ -467,7 +467,8 @@ public final class XdMemoryOps {
     /** The task graph: the tasks by status/train (the indexed seeks — the no-args
      *  default = the OPEN working set). */
     public static Map<String, Object> tasks(final IXdFileStorage storage, final String folder,
-                                            final String status, final String train) throws Exception {
+                                            final String status, final String train,
+                                            final String hydrate) throws Exception {
         final String wantedStatus = status == null || status.isBlank() ? "OPEN" : status.trim();
         List<Map<String, Object>> records = queryRecords(storage, folder, "TaskEntry",
                 "by_status", wantedStatus.toUpperCase(Locale.ROOT));
@@ -480,9 +481,23 @@ public final class XdMemoryOps {
             }
             records = filtered;
         }
+        // THE TASK HYDRATION (the collab task task-read-hydration, the mcp-comfort-
+        // review finding 1): the opt-in hydrate=body inlines the paragraph bodies
+        // (capped, the honest truncation marker) and the acceptances into the list
+        // records — the task-centric workflows (the collab protocol lives on the
+        // tasks!) stop paying the 3-call id dance. The list WITHOUT the hydrate
+        // stays cheap (the shells).
+        final boolean hydrated = hydrate != null && !hydrate.isBlank()
+                && !"false".equalsIgnoreCase(hydrate.trim());
+        if (hydrated && !records.isEmpty()) {
+            hydrateTasks(storage, records);
+        }
         final Map<String, Object> answer = new LinkedHashMap<>();
         answer.put("count", records.size());
         answer.put("records", records);
+        if (hydrated && !records.isEmpty()) {
+            answer.put("hydrated", Boolean.TRUE);
+        }
         // 80 KBFRICTION F4 (QWEN's «task overview»): the status histogram rides
         // EVERY answer — the board shape in one call (the OPEN count = the working
         // set, the DONE = the progress); the cheap aggregate over one indexed query
@@ -500,6 +515,106 @@ public final class XdMemoryOps {
         }
         answer.put("board", counts);
         return answer;
+    }
+
+    /** THE HYDRATION CAP: the inlined body = the first 1200 chars + the honest
+     *  truncation marker (the full text = the record query by the paragraph id). */
+    static final int HYDRATE_BODY_CAP = 1200;
+
+    /** The hydration walk: for each shallow task record, resolve the paragraph
+     *  references into the capped concatenated body and the acceptance references
+     *  into the inline {criteria, done} maps. The own read tx; the failures leave
+     *  the fields absent (the shells stay honest). */
+    private static void hydrateTasks(final IXdFileStorage storage,
+                                     final List<Map<String, Object>> records) throws Exception {
+        final io.github.xdstorage.transaction.IXdStorageTransaction tx =
+                storage.beginTransaction(60_000L);
+        try {
+            for (final Map<String, Object> record : records) {
+                final Object paragraphsRef = record.get("paragraphs");
+                if (paragraphsRef instanceof List) {
+                    final StringBuilder body = new StringBuilder();
+                    int totalChars = 0;
+                    for (final Object ref : (List<?>) paragraphsRef) {
+                        final Long paragraphId = referenceId(ref);
+                        if (paragraphId == null) {
+                            continue;
+                        }
+                        final io.github.xdstorage.model.TaskParagraphEntry paragraph =
+                                storage.load(io.github.xdstorage.model.TaskParagraphEntry.class,
+                                        paragraphId, tx);
+                        if (paragraph == null || paragraph.getBody() == null) {
+                            continue;
+                        }
+                        final String text = paragraph.getBody();
+                        totalChars += text.length();
+                        if (body.length() > 0) {
+                            body.append("\n\n");
+                        }
+                        body.append(text);
+                    }
+                    final String full = body.toString();
+                    if (!full.isEmpty()) {
+                        if (full.length() > HYDRATE_BODY_CAP) {
+                            record.put("body", full.substring(0, HYDRATE_BODY_CAP)
+                                    + "… [truncated: " + full.length() + " chars total —"
+                                    + " the deep read = storage_query TaskParagraphEntry by the"
+                                    + " paragraph ids]");
+                            record.put("bodyTruncated", Boolean.TRUE);
+                        } else {
+                            record.put("body", full);
+                        }
+                        record.put("bodyChars", totalChars);
+                    }
+                }
+                final Object acceptancesRef = record.get("acceptances");
+                if (acceptancesRef instanceof List && !((List<?>) acceptancesRef).isEmpty()) {
+                    final List<Map<String, Object>> inline = new ArrayList<>();
+                    for (final Object ref : (List<?>) acceptancesRef) {
+                        final Long acceptanceId = referenceId(ref);
+                        if (acceptanceId == null) {
+                            continue;
+                        }
+                        final io.github.xdstorage.model.TaskAcceptanceEntry acceptance =
+                                storage.load(io.github.xdstorage.model.TaskAcceptanceEntry.class,
+                                        acceptanceId, tx);
+                        if (acceptance == null) {
+                            continue;
+                        }
+                        final Map<String, Object> item = new LinkedHashMap<>();
+                        item.put("criteria", acceptance.getCriteria());
+                        item.put("done", acceptance.isDone());
+                        inline.add(item);
+                    }
+                    if (!inline.isEmpty()) {
+                        record.put("acceptancesInline", inline);
+                    }
+                }
+            }
+        } finally {
+            try {
+                storage.rollbackTransaction(tx);
+            } catch (final Exception ignored) {
+                // the read-only hydration
+            }
+        }
+    }
+
+    /** The «Class#id» reference string → the id; the non-reference values = null. */
+    private static Long referenceId(final Object ref) {
+        if (!(ref instanceof String)) {
+            return null;
+        }
+        final String s = ((String) ref).trim();
+        final int hash = s.lastIndexOf('#');
+        if (hash < 0) {
+            return null;
+        }
+        try {
+            return Long.valueOf(s.substring(hash + 1));
+        } catch (final NumberFormatException notAnId) {
+            return null;
+        }
     }
 
     /** The links: the edges by slug in one direction (dir=from = the forward links,

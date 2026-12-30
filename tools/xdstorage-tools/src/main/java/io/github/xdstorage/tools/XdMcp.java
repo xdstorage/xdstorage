@@ -435,8 +435,10 @@ public final class XdMcp {
                     + " read the whole document with memory_read {id|slug}",
                     new String[] {"vector", "class?", "k?"}));
             tools.add(tool("memory_tasks", "the task graph: by status and/or train; no arguments"
-                    + " = the OPEN working set",
-                    new String[] {"status", "train"}));
+                    + " = the OPEN working set. hydrate=body inlines the capped paragraph"
+                    + " bodies + the acceptances into the records (the task-centric workflows"
+                    + " stop paying the id dance); without it = the cheap shells",
+                    new String[] {"status", "train", "hydrate?"}));
             tools.add(tool("memory_links", "the edges by slug: dir=from (the forward links)"
                     + " or dir=to (THE BACKLINKS — who references this slug)",
                     new String[] {"slug", "dir"}));
@@ -684,6 +686,11 @@ public final class XdMcp {
             final Map<String, Object> collab = new LinkedHashMap<>();
             collab.put("api_guide", guidePresent(XdBaseContract.API_GUIDE_SLUG));
             collab.put("collab_protocol", guidePresent(XdBaseContract.COLLAB_SLUG));
+            // THE FTS SWITCH (the collab fts-disable-switch): the map states the
+            // disable — the full-text queries refuse honestly on this open
+            collab.put("fts", storage.isFtsEnabled() ? "enabled"
+                    : "DISABLED (ftsEnabled=false) — the full-text queries refuse;"
+                            + " the writes skip the embeds");
             collab.put("state_model", "the task statuses ARE the state: OPEN = queued,"
                     + " WIP = in progress (the owner named in the status_note), DONE ="
                     + " closed with the verification (the commit + the command + the"
@@ -1458,7 +1465,8 @@ public final class XdMcp {
                 case "memory_tasks":
                     answer = XdMemoryOps.tasks(storage, folder,
                             arguments.get("status") == null ? null : String.valueOf(arguments.get("status")),
-                            arguments.get("train") == null ? null : String.valueOf(arguments.get("train")));
+                            arguments.get("train") == null ? null : String.valueOf(arguments.get("train")),
+                            arguments.get("hydrate") == null ? null : String.valueOf(arguments.get("hydrate")));
                     break;
                 case "memory_links":
                     answer = XdMemoryOps.links(storage, folder, require(arguments, "slug"),
