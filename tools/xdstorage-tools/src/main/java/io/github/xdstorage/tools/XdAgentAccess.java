@@ -667,7 +667,7 @@ public final class XdAgentAccess {
                     if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
                         continue;
                     }
-                    final Object raw = unwrapExportValue(fields.get(f.getName()));
+                    final Object raw = unwrapExportValue(fields.get(f.getName()), storage, batchTx);
                     if (raw == null) {
                         continue;
                     }
@@ -767,10 +767,16 @@ public final class XdAgentAccess {
     }
 
     /** The export-value unwrap: {type, value} → the value; {collection:{items:[{value}]}}
-     *  → the list of the values; {reference:{class, objectId}} → the target instance with
-     *  the id set (the engine resolves the reference by the id at the commit, the full
-     *  state loads lazily through the cascade); the flat form passes through. */
-    private static Object unwrapExportValue(final Object raw) {
+     *  → the list of the values; {reference:{class, objectId}} → THE LOADED TARGET
+     *  INSTANCE when the target already sits in the base (the parent-last import
+     *  guarantees the children land first — the loaded full record keeps the
+     *  cascade's re-save a harmless no-op; the bare id-only instance used to
+     *  OVERWRITE the imported child records through the cascade — the rebuild
+     *  incident 2026-12-31: the paragraph bodies lost); the target absent = the
+     *  bare instance (the engine resolves at the commit); the flat form passes
+     *  through. */
+    private static Object unwrapExportValue(final Object raw, final IXdFileStorage storage,
+                                            final IXdStorageTransaction tx) {
         if (!(raw instanceof Map)) {
             return raw;
         }
@@ -787,7 +793,7 @@ public final class XdAgentAccess {
                         // the reference list to DocumentParagraphEntry) — the flat
                         // pass-through handed the raw Maps to the engine and the save
                         // refused them («a collection where an entity was expected»).
-                        out.add(unwrapExportValue(((Map<?, ?>) item).get("value")));
+                        out.add(unwrapExportValue(((Map<?, ?>) item).get("value"), storage, tx));
                     }
                 }
             }
@@ -805,10 +811,28 @@ public final class XdAgentAccess {
                     final Class<?> refClass = Class.forName(refClassName.contains(".")
                             ? refClassName : "io.github.xdstorage.model." + refClassName);
                     final Object instance = refClass.getDeclaredConstructor().newInstance();
+                    java.lang.reflect.Field idField = null;
                     for (final java.lang.reflect.Field rf : refClass.getDeclaredFields()) {
                         if (rf.isAnnotationPresent(io.github.xdstorage.annotations.XdStorageObjectId.class)) {
                             rf.setAccessible(true);
                             rf.set(instance, typedValue(rf.getType(), ref.get("objectId")));
+                            idField = rf;
+                        }
+                    }
+                    // THE PARITY LOAD (the rebuild incident fix): the reference to
+                    // the ALREADY-IMPORTED record = the full loaded instance — the
+                    // cascade's re-save overwrites the child with the SAME data (the
+                    // no-op), never with the bare shell. The load rides the current
+                    // import tx; the not-yet-imported target = the bare instance
+                    // (the engine resolves it at the commit as before).
+                    if (idField != null) {
+                        try {
+                            final Object existing = storage.load(refClass, idField.get(instance), tx);
+                            if (existing != null) {
+                                return existing;
+                            }
+                        } catch (final Exception loadFailure) {
+                            // the not-declared/not-yet-saved target — the bare fallback
                         }
                     }
                     return instance;
