@@ -442,3 +442,34 @@ armed shape vetoes, the post-update shape passes silently):
   regression guard. The @Disabled = the doc, never the sweep under the rug.
 - **The README count-rot**: the hardcoded test counts rot (185 vs 259 caught
   by the 21-contract lint) — the count-free phrasing = the fix.
+
+## THE SCHEMA-DRIFT & RED-BEFORE-THE-INSTRUMENT ERA (2026-12-30)
+
+- **THE RED-BEFORE VERIFIES THE PIN ITSELF**: the first draft of the
+  schema-drift pin read the declared side through the COMPILED classes and the
+  actual side from the sources — the compiled classes lagged the working tree
+  and MASKED the drift the pin hunted (the red run came out green). THE RULE:
+  a pin comparing "declared vs actual" reads BOTH sides from the SOURCE; the
+  red-before exists to test the instrument, not just the product.
+- **The schema-drift pin pattern (XdMcpSchemaDriftPinTest 5/0)**: the contract
+  keys extracted from the SOURCE (the dispatch case blocks + the brace-counted
+  handler bodies; the patterns `\w+\.get(OrDefault)?\("…"` + `require(…)`),
+  the schemas parsed from the `tools.add(tool(...))` declarations; TWO
+  directions: schema ⊇ handler-reads (the lost-fix shape) AND the PHANTOM
+  direction — every declared parameter must actually be read (the declared-but-
+  never-read = the silent no-op promise, the api-batch-class-param shape). The
+  lock-guard coverage guard: every `is locked — the server must` case block =
+  a table row, a new write tool without a row = red.
+- **THE FOLDER-LOCK SEQUENCING**: one EXCLUSIVE instance over a folder at a
+  time — the tests open/close sequentially (the MCP sessions close before the
+  raw verifications open); the id-index insert refuses the occupied ids
+  ("concurrent modification" family) — the idempotent replay SKIPS the save
+  instead of saving. The engine's `has(cl, id)` = the pre-check primitive.
+- **The wrapper-era test rule**: after touching a model FIELD, `mvn package`
+  (the wrapper regeneration) before surefire — the stale-wrapper symptoms =
+  "the field didn't persist" via one path while another path works (see
+  dbms-developer, the AOT trap).
+- **The in-JVM honesty limits**: the cross-PROCESS shapes (the write through
+  the seat + the OTHER long-opened mount) are NOT reproducible in-JVM — pin
+  the visible shape (the cross-open) and DOCUMENT the unreachable red in the
+  task, never fake a green.

@@ -668,8 +668,17 @@ public final class XdMcp {
             // THE BASE DECLARATIVE CONTRACT (the owner's order 2026-12-30): the
             // purpose rides the map — the declared purpose answers WHAT this base
             // exists for, the absence warns loudly; the collab pointers name the
-            // standard guides when the base carries them.
-            final String purpose = XdBaseContract.purposeOf(storage, folder);
+            // standard guides when the base carries them. THE FRESHNESS (the
+            // MEMORY-MCP doctrine, live-learned 2026-12-30): in the bridge mode
+            // the purpose reads THROUGH THE SEAT — the local MULTIREAD mount
+            // serves the snapshot as of its open and warned «not declared» for
+            // hours after the seat-side declaration.
+            final String purpose;
+            if (writeProxyUrl != null && !writeProxyUrl.isEmpty()) {
+                purpose = seatPurpose(writeProxyUrl);
+            } else {
+                purpose = XdBaseContract.purposeOf(storage, folder);
+            }
             answer.put("base_purpose", purpose != null ? purpose
                     : XdBaseContract.purposeWarning());
             final Map<String, Object> collab = new LinkedHashMap<>();
@@ -945,8 +954,14 @@ public final class XdMcp {
         }
 
         /** The by-slug presence probe (the playbook + the declarative-contract
-         *  guides); the fresh/undeclared base = honestly absent. */
+         *  guides); the fresh/undeclared base = honestly absent. THE BRIDGE MODE:
+         *  the probe relays to the seat (the local mount = the snapshot as of
+         *  its open — the guides declared after the mount's open would stay
+         *  invisible here). */
         private boolean guidePresent(final String slug) {
+            if (writeProxyUrl != null && !writeProxyUrl.isEmpty()) {
+                return relayedSlugPresent(slug);
+            }
             try {
                 final io.github.xdstorage.transaction.IXdStorageTransaction tx =
                         storage.beginTransaction(30_000L);
@@ -960,6 +975,49 @@ public final class XdMcp {
                     tx.rollback();
                 }
             } catch (final Exception probeFailure) {
+                return false;
+            }
+        }
+
+        /** THE SEAT-SIDE PURPOSE READ (the bridge-mode freshness): GET
+         *  /read?class=ProjectEntry&id=common through the seat — the description
+         *  = the declared purpose; any failure = null (the caller warns). */
+        private String seatPurpose(final String proxyUrl) {
+            try {
+                final String base = proxyUrl.endsWith("/write")
+                        ? proxyUrl.substring(0, proxyUrl.length() - "/write".length())
+                        : proxyUrl;
+                final String body = httpGet(base + "/read?class=ProjectEntry&id=common");
+                final Map<String, Object> parsed =
+                        (Map<String, Object>) io.github.xdstorage.agent.XdAgentJson.parse(body);
+                if (!Boolean.TRUE.equals(parsed.get("found"))) {
+                    return null;
+                }
+                final Map<String, Object> record =
+                        (Map<String, Object>) parsed.get("record");
+                final String description = record == null ? null
+                        : (String) record.get("description");
+                return description == null || description.isBlank() ? null : description;
+            } catch (final Exception relayFailure) {
+                return null;
+            }
+        }
+
+        /** The relayed by-slug presence: GET /query through the seat; any
+         *  failure = honestly absent. */
+        private boolean relayedSlugPresent(final String slug) {
+            try {
+                final String base = writeProxyUrl.endsWith("/write")
+                        ? writeProxyUrl.substring(0, writeProxyUrl.length() - "/write".length())
+                        : writeProxyUrl;
+                final String body = httpGet(base + "/query?class=DocumentEntry&index=by_slug"
+                        + "&op=EQUALS&value=" + java.net.URLEncoder.encode(slug,
+                        java.nio.charset.StandardCharsets.UTF_8));
+                final Map<String, Object> parsed =
+                        (Map<String, Object>) io.github.xdstorage.agent.XdAgentJson.parse(body);
+                final Object count = parsed.get("count");
+                return count instanceof Number && ((Number) count).longValue() > 0L;
+            } catch (final Exception relayFailure) {
                 return false;
             }
         }

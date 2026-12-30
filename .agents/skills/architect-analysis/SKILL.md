@@ -151,3 +151,31 @@ task files; flag everything the user must decide (push, secrets, manual steps).
   signature (the runner-side), not the code.
 - The precise test names = the owner's logs-zip (the Downloads flow) or a
   read-only token (the logs/artifacts/rerun API = auth-gated).
+
+## THE TWO-STREAM COLLAB PROTOCOL (2026-12-30, the plan collab-plan-2026-12-28 fully executed)
+
+- **The coordination surface = the BASE, not the chat**: one plan document (the
+  single entry point: the tasks, the protocols, the verification journal), the
+  tasks with the stream labels + the statuses as data; the next session starts
+  with reading the plan, never the correspondence.
+- **THE KICKOFF**: read the plan → the OPEN queue of your label → take WIP
+  (the status_note names the owner + the date) → the interop start-record.
+  THE CLOSURE: the acceptance toggles → DONE with «date | commit |
+  verification: command → result» → the journal row → the interop done-record.
+  DONE without the verification = not accepted; the OTHER stream re-verifies
+  independently, the divergence = a regression task.
+- **THE ZONES + the exceptions-in-tasks**: the repo = the partner's, the base =
+  Qwen's; the cross-zone need = a TASK with the other's label; the exceptions
+  (the partner writes the design INTO the base) live IN THE TASK TEXT — the
+  specific beats the general only when written. The irreversible actions
+  (the live-chain restart) stay behind the boundary until the owner's word.
+- **The honest refusals are DATA**: a refused write (MULTIREAD, the undeclared
+  class) documents itself into a task with the refusal text — the round's
+  biggest feature (the interop relay + the model bootstrap) grew from two
+  refused writes.
+- **The tails close the round**: every tail has a named owner (the redeploy =
+  the base zone; the owner decisions = the human) — the round ends with the
+  list of the open and their owners, not with an illusion of finality.
+- **The redeploy window = the scripts, not the hands**: ecosystem.sh
+  deploy/restart (the versioned deploy/current, the rollback preserved); the
+  live chain eats deploy/current, NOT .m2.

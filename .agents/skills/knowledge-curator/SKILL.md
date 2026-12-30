@@ -134,3 +134,31 @@ description: Curating the XdStorage knowledge bases — the base creation, the t
   (headless-swing-testing), the graph edges = /link {from, to, note}
   (RELATES_TO; the catalog = the hub spine; the chains = the learning
   sequences).
+
+## THE BASE CONTRACT & INTEROP ERA (2026-12-30)
+
+- **THE DECLARATIVE CONTRACT is live**: every new base = `base-init <folder>
+  --purpose "…"` (the purpose REQUIRED; it lands as the common project's
+  description + the two guides api-guide/collab-protocol are born), or the
+  organic birth — the first memory_write/memory_task_add accepts `purpose=`
+  (the birth ask); without it the project births with the loud marker and the
+  answer carries base_purpose_hint. senior-java's purpose = declared
+  («База знаний Senior Java разработчика»).
+- **The bridge-mode freshness for the CURATOR surfaces too**: the MCP session
+  reads the purpose/guide presence THROUGH THE SEAT now — but the overview
+  rule stands: check the fresh writes through the deep surfaces (memory_read,
+  the full-text search); /recent/labels = the folded view (watched live: the
+  fresh memo/design/summary invisible in /recent while the books topped).
+- **THE INTEROP CHANNEL WORKS**: interop_log_write from a non-seat session
+  RELAYS through the seat (collab-<task>-start / -done conventions); the FTS
+  on the fresh interop records lags until the fold (by_slug reads immediately)
+  — the eventual consistency is the documented semantics, not a bug.
+- **The collab-protocol template is the canonical state model**: OPEN = queued,
+  WIP = in progress (the owner named in the status_note), DONE = closed with
+  the verification (the date | commit | command → result), ARCHIVED = frozen;
+  the parallel = the role labels + the plan documents; DONE without the
+  verification is not accepted — the other role re-verifies independently.
+- **The honest attribution extends to the demo data**: the fictional/demo
+  personas carry the `fictional` label AND the in-description marker (the
+  R6.5 loader discipline) — the demo bases follow the same contract as the
+  production ones, and die cleanly (base-init → load → delete forever).
