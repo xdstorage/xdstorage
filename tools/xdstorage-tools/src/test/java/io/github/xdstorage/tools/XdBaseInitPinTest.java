@@ -174,6 +174,32 @@ public class XdBaseInitPinTest {
         }
     }
 
+    @Test
+    @DisplayName("the bridge-mode freshness: the relayed session sees the seat's purpose, not its stale local mount")
+    public void theBridgeModeSeesTheSeatPurpose() throws Exception {
+        // the base with the declared purpose; the seat = the real sidecar, the
+        // relay session = the fresh instance over the same folder
+        final Path db = folder.resolve("relay");
+        assertEquals(0, new XdToolsCli().run(new String[]{"base-init", db.toString(),
+                "--purpose", "the seat-declared purpose line"}), "the init ok");
+        final XdSidecar.Serving seat = XdSidecar.start(db.toString(), 0, true, "127.0.0.1");
+        assertNotNull(seat, "the seat starts");
+        try {
+            final XdMcp.Session relayed = new XdMcp.Session(db.toString(), false,
+                    "http://127.0.0.1:" + seat.server.getAddress().getPort() + "/write");
+            final Map<String, Object> map = replyOf(relayed.process(call(30,
+                    "storage_api_map", "{}")));
+            final String text = String.valueOf(map.get("text"));
+            assertTrue(text.contains("the seat-declared purpose line"),
+                    "the relayed api map carries the seat's declared purpose: "
+                            + text.substring(0, Math.min(300, text.length())));
+            relayed.close();
+        } finally {
+            seat.server.stop(0);
+            seat.storage.shutdown();
+        }
+    }
+
     // ── the harness ───────────────────────────────────────────────────────────────────────
 
     private static String call(final int id, final String tool, final String argumentsJson) {
