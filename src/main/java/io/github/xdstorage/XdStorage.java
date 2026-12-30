@@ -64,6 +64,26 @@ class XdStorage implements IXdFileStorage {
     private final io.github.xdstorage.fts.XdStorageFullTextSearchManager ftsManager =
             new io.github.xdstorage.fts.XdStorageFullTextSearchManager(this);
 
+    /** THE FTS SWITCH (the collab task fts-disable-switch): the config-driven
+     *  gate — {@code false} zeroes the full-text machinery for this open (the
+     *  embeds, the term catalogues, the search, the status probe) while the
+     *  records stay fully readable and writable. */
+    @Override
+    public boolean isFtsEnabled() {
+        return config.isFtsEnabled();
+    }
+
+    /** The gate used at every FTS touch point: the honest refusal naming the
+     *  config and the record-query alternatives — never a silent zero. */
+    private void ensureFtsEnabled() throws XdStorageException {
+        if (!config.isFtsEnabled()) {
+            throw new XdStorageException("the full-text search is DISABLED on this"
+                    + " storage (ftsEnabled=false in the config) — use the record"
+                    + " queries (the indexed search / storage_query) instead;"
+                    + " re-enable + fts-rebuild heals the index");
+        }
+    }
+
 
     private static final Logger log = LoggerFactory.getLogger(XdStorage.class);
 
@@ -367,7 +387,7 @@ class XdStorage implements IXdFileStorage {
             // hygiene). The read = the committed/own-tx state BEFORE the staged
             // insert; the no-FTS classes skip the load entirely.
             java.lang.Object ftsOldImage = null;
-            if (!clInfo.getFtsFields().isEmpty()) {
+            if (config.isFtsEnabled() && !clInfo.getFtsFields().isEmpty()) {
                 final java.lang.Object ftsObjectId = clInfo.getIdField().get(object);
                 if (ftsObjectId != null) {
                     ftsOldImage = load(cl, ftsObjectId);
@@ -455,10 +475,14 @@ class XdStorage implements IXdFileStorage {
             // the plain embed for the fresh id. The delete flow needs no hook: the
             // postings resolve the documents by the MVCC-consistent load, the deleted
             // ids drop out of the answers naturally.
-            if (ftsOldImage != null) {
-                ftsManager.update(ftsOldImage, object);
-            } else {
-                ftsManager.insert(object);
+            // THE FTS SWITCH (the collab fts-disable-switch): the disabled open
+            // skips the embed entirely — the write path pays nothing.
+            if (config.isFtsEnabled()) {
+                if (ftsOldImage != null) {
+                    ftsManager.update(ftsOldImage, object);
+                } else {
+                    ftsManager.insert(object);
+                }
             }
 
             // 86 VECTOR: the semantic index maintenance — the vector-carrying record
@@ -1180,6 +1204,9 @@ class XdStorage implements IXdFileStorage {
         if (transaction == null)
             throw new XdStorageException("transaction cannot be null");
 
+        // THE FTS SWITCH: the disabled open refuses the search honestly — never
+        // a silent zero (the doctrine).
+        ensureFtsEnabled();
         // 47 FTS: THE TRIE WALK (the owner's prototype; the glue = zcode). The
         // indexName SCOPES the answers (2026-12-18): a hit stays only when the
         // document matches in a field of that @XdStorageFullTextSearchField index;
@@ -1207,7 +1234,9 @@ class XdStorage implements IXdFileStorage {
         if (clazz == null)
             throw new XdStorageException("class cannot be null");
         // 47 FTS: the read-only status — no transaction, no side effects (the
-        // probe never creates the trie)
+        // probe never creates the trie). THE FTS SWITCH: the disabled open
+        // refuses (the surfaces report DISABLED from isFtsEnabled()).
+        ensureFtsEnabled();
         return ftsManager.statusOf(clazz);
     }
 
@@ -1454,9 +1483,10 @@ class XdStorage implements IXdFileStorage {
             final XdStorageClassInfo clInfo = XdStorageObjectUtils.getClassInfo(cl);
 
             // 47 FTS: the before-image BEFORE the staged update (the committed/own-tx
-            // state) for the trie diff; the no-FTS classes skip the load entirely
+            // state) for the trie diff; the no-FTS classes skip the load entirely.
+            // THE FTS SWITCH: the disabled open skips it too.
             java.lang.Object ftsOldImage = null;
-            if (!clInfo.getFtsFields().isEmpty()) {
+            if (config.isFtsEnabled() && !clInfo.getFtsFields().isEmpty()) {
                 final java.lang.Object ftsObjectId = clInfo.getIdField().get(object);
                 if (ftsObjectId != null) {
                     ftsOldImage = load(cl, ftsObjectId);
@@ -1492,8 +1522,10 @@ class XdStorage implements IXdFileStorage {
             services.getForeignKeyEngine().process(object, XdStorageForeignKeyObjectChangeType.UPDATE, tx);
 
             // 47 FTS: the trie diff on the canonical change flow — the old terms OUT,
-            // the new IN (the trie objects themselves carry no FTS fields = skipped)
-            if (!clInfo.getFtsFields().isEmpty()) {
+            // the new IN (the trie objects themselves carry no FTS fields = skipped).
+            // THE FTS SWITCH: the disabled open skips the embed entirely — the
+            // write path pays nothing (the records stay plain scalars).
+            if (config.isFtsEnabled() && !clInfo.getFtsFields().isEmpty()) {
                 if (ftsOldImage != null) {
                     ftsManager.update(ftsOldImage, object);
                 } else {

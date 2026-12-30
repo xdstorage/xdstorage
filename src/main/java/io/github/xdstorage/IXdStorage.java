@@ -50,6 +50,17 @@ import java.util.Collection;
  */
 public interface IXdStorage {
 
+    /** THE FTS SWITCH probe (the collab task fts-disable-switch): whether the
+     *  full-text machinery is active for this storage open. The default = ON;
+     *  the disabled open (ftsEnabled=false) skips the embeds and the term
+     *  catalogues for the FTS-annotated classes and refuses the full-text
+     *  queries honestly naming the disable.
+     *
+     * @return {@code true} when the full-text machinery is active (the default) */
+    default boolean isFtsEnabled() {
+        return true;
+    }
+
     /**
      * The storage's open-time name — the key {@link XdStorageProvider} registered it under.
      *

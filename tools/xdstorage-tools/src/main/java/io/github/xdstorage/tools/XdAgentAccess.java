@@ -472,6 +472,21 @@ public final class XdAgentAccess {
                                                      final String className) {
         try {
             final Class<?> cl = trustedClass(folder, className);
+            // THE FTS SWITCH (the collab fts-disable-switch): the disabled open
+            // reports DISABLED — a different meaning from MISSING (the annotations
+            // exist, the machinery is switched off); never a silent zero
+            if (!storage.isFtsEnabled()) {
+                final Map<String, Object> disabled = new HashMap<>();
+                disabled.put("class", className);
+                disabled.put("state", "DISABLED");
+                disabled.put("disabled", Boolean.TRUE);
+                disabled.put("fields", List.of());
+                disabled.put("documentCount", Integer.valueOf(0));
+                disabled.put("hint", "the full-text search is disabled on this storage"
+                        + " (ftsEnabled=false in the config) — use memory_search /"
+                        + " storage_query; the re-enable + fts-rebuild heals the index");
+                return disabled;
+            }
             final io.github.xdstorage.fts.XdStorageFullTextStatus status = storage.fullTextStatus(cl);
             final Map<String, Object> answer = new HashMap<>();
             answer.put("class", className);

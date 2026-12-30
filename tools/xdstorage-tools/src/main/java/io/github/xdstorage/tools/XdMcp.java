@@ -684,6 +684,11 @@ public final class XdMcp {
             final Map<String, Object> collab = new LinkedHashMap<>();
             collab.put("api_guide", guidePresent(XdBaseContract.API_GUIDE_SLUG));
             collab.put("collab_protocol", guidePresent(XdBaseContract.COLLAB_SLUG));
+            // THE FTS SWITCH (the collab fts-disable-switch): the map states the
+            // disable — the full-text queries refuse honestly on this open
+            collab.put("fts", storage.isFtsEnabled() ? "enabled"
+                    : "DISABLED (ftsEnabled=false) — the full-text queries refuse;"
+                            + " the writes skip the embeds");
             collab.put("state_model", "the task statuses ARE the state: OPEN = queued,"
                     + " WIP = in progress (the owner named in the status_note), DONE ="
                     + " closed with the verification (the commit + the command + the"

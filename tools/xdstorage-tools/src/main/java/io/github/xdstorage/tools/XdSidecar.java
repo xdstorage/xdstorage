@@ -56,6 +56,7 @@ public final class XdSidecar {
         String bindAddress = "127.0.0.1";
         boolean write = false;
         boolean allowExport = false;
+        boolean ftsEnabled = true;
         for (int i = 0; i < args.length; i++) {
             final String arg = args[i];
             if ("--write".equals(arg)) {
@@ -64,11 +65,17 @@ public final class XdSidecar {
                 // MEMORY-MCP: the full-class dump is OFF for the agents by default;
                 // the operator's hatch for the audits (the owner's own flag).
                 allowExport = true;
+            } else if ("--no-fts".equals(arg)) {
+                // THE FTS SWITCH (the collab fts-disable-switch): the deployments
+                // that never use the text search open with the machinery OFF —
+                // the writes skip the embeds and the term catalogues entirely.
+                ftsEnabled = false;
             } else if (arg.startsWith("--bind=")) {
                 bindAddress = arg.substring("--bind=".length());
             } else if ("--bind".equals(arg)) {
                 if (i + 1 >= args.length) {
-                    System.err.println("usage: xdstorage sidecar <folder> [--port N] [--bind ADDR] [--write]");
+                    System.err.println("usage: xdstorage sidecar <folder> [--port N]"
+                            + " [--bind ADDR] [--write] [--no-fts]");
                     return 2;
                 }
                 i++;
@@ -106,7 +113,7 @@ public final class XdSidecar {
             System.err.println("usage: xdstorage sidecar <folder> [--port N]");
             return 2;
         }
-        final Serving serving = start(folder, port, write, bindAddress, allowExport);
+        final Serving serving = start(folder, port, write, bindAddress, allowExport, ftsEnabled);
         if (serving == null) {
             return 1;
         }
@@ -156,13 +163,23 @@ public final class XdSidecar {
      *  --write = the seat-holder mode (the writes need the exclusive seat). */
     static Serving start(final String folder, final int port, final boolean writeUnlocked,
                          final String bindAddress) {
-        return start(folder, port, writeUnlocked, bindAddress, false);
+        return start(folder, port, writeUnlocked, bindAddress, false, true);
     }
 
     /** The start with the export policy: allowExport=true re-opens the full-class dump
      *  (the operator's audit hatch; the agents' surface runs with it OFF). */
     static Serving start(final String folder, final int port, final boolean writeUnlocked,
                          final String bindAddress, final boolean allowExport) {
+        return start(folder, port, writeUnlocked, bindAddress, allowExport, true);
+    }
+
+    /** The start with the FTS switch: ftsEnabled=false opens the storage with
+     *  the full-text machinery OFF (the writes skip the embeds and the term
+     *  catalogues; the search/status refuse honestly). The deployments that
+     *  never use the text search pay nothing (the collab fts-disable-switch). */
+    static Serving start(final String folder, final int port, final boolean writeUnlocked,
+                         final String bindAddress, final boolean allowExport,
+                         final boolean ftsEnabled) {
         // SIDELOAD: the JDK HttpServer answers with Nagle ON unless this property is set BEFORE
         // its classes load — every request then waits on the client's delayed ACK (~40–75 ms:
         // a by-id /read measured 75 ms instead of 1.5 ms). The launchers set it (43 SIDEWALL);
@@ -184,8 +201,10 @@ public final class XdSidecar {
             final XdStorageConfig config = writeUnlocked
                     ? XdStorageConfig.builder().daemonWorkerThreads(true)
                             .declareModelClasses(io.github.xdstorage.model.AgentInterOpLogEntry.class,
-                                    io.github.xdstorage.model.AgentInterOpMemoryEntry.class).build()
-                    : XdStorageConfig.builder().daemonWorkerThreads(true).readOnlyMount(true).build();
+                                    io.github.xdstorage.model.AgentInterOpMemoryEntry.class)
+                            .ftsEnabled(ftsEnabled).build()
+                    : XdStorageConfig.builder().daemonWorkerThreads(true).readOnlyMount(true)
+                            .ftsEnabled(ftsEnabled).build();
             opened = XdStorageProvider.newOrGetFileStorage("xdsidecar-" + (writeUnlocked ? "rw-" : "ro-")
                     + Integer.toHexString(folder.hashCode()), folder, config);
         } catch (final Exception openFailure) {

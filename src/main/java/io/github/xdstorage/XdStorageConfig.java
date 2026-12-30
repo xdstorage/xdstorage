@@ -70,6 +70,15 @@ public final class XdStorageConfig {
     private final long journalCheckpointBytes;
     private final long txMaterializedObjectsCap;
     private final boolean enableForeignKeys;
+    /** THE FTS SWITCH (the collab task fts-disable-switch, the owner's decision
+     *  2026-12-30: «нам незачем платить если пользоваться не будем»): false =
+     *  the full-text machinery is OFF for this open — the FTS-annotated classes
+     *  skip the embed + the term catalogues entirely (the annotations inert,
+     *  the search-index journal writes disappear with them), the search/status
+     *  APIs refuse honestly naming the disable. The default = ON (the existing
+     *  bases unchanged). The per-open choice: the runtime deployments that do
+     *  not use the text search pay nothing. */
+    private final boolean ftsEnabled;
     /** TRUSTBDY2 (docs/tasks/2.2.0/61): the types the application vouches for explicitly —
      * the runtime subtypes behind an Object/interface/abstract-declared field live in no
      * closure, so the registration surface is the designed trust path for them. Fed into
@@ -107,6 +116,7 @@ public final class XdStorageConfig {
         this.journalCheckpointBytes = builder.journalCheckpointBytes;
         this.txMaterializedObjectsCap = builder.txMaterializedObjectsCap;
         this.enableForeignKeys = builder.enableForeignKeys;
+        this.ftsEnabled = builder.ftsEnabled;
         this.explicitTrustedClassNames = java.util.Collections.unmodifiableList(
                 new java.util.ArrayList<>(builder.explicitTrustedClassNames));
         this.visibilityWaitBudgetMs = builder.visibilityWaitBudgetMs;
@@ -320,6 +330,15 @@ public final class XdStorageConfig {
         return declaredModelClasses;
     }
 
+    /** Answers whether the full-text machinery is ON for this open (the default).
+     *
+     * @return {@code true} when the FTS embeds, the term catalogues and the
+     * full-text queries are active; {@code false} when they are switched off —
+     * the FTS-annotated classes pay nothing and the queries refuse honestly */
+    public boolean isFtsEnabled() {
+        return ftsEnabled;
+    }
+
     /** The builder of {@link XdStorageConfig}: fluent setters, every knob at its documented
      * default, and loud validation of illegal values at set-time. */
     public static final class Builder {
@@ -442,6 +461,9 @@ public final class XdStorageConfig {
         }
 
         private java.util.List<String> explicitTrustedClassNames = new java.util.ArrayList<>();
+        /** THE FTS SWITCH: the full-text machinery on for this open (see
+         *  {@link #ftsEnabled(boolean)}). */
+        private boolean ftsEnabled = true;
         /** THE DECLARED MODEL: the classes that join the MODEL.yaml generation before
          * their first save (see {@link #declareModelClasses(Class<?>...)}). */
         private final java.util.List<Class<?>> declaredModelClasses = new java.util.ArrayList<>();
@@ -520,6 +542,23 @@ public final class XdStorageConfig {
                 }
                 this.declaredModelClasses.add(type);
             }
+            return this;
+        }
+
+        /** THE FTS SWITCH (the collab task fts-disable-switch): turns the whole
+         *  full-text machinery off for this open — the FTS-annotated classes skip
+         *  the embed and the term catalogues (the write path pays nothing), the
+         *  full-text queries and the status probe refuse honestly naming the
+         *  disable. The records stay fully readable and writable; a base written
+         *  while disabled carries no trie terms — re-enable + fts-rebuild heals
+         *  the index (the re-enable alone answers the misses honestly: the
+         *  records written in the dark were never embedded).
+         *
+         * @param value {@code false} switches the FTS off for this open
+         * @return this builder, for call chaining
+         */
+        public Builder ftsEnabled(final boolean value) {
+            this.ftsEnabled = value;
             return this;
         }
 
