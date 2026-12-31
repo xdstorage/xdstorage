@@ -49,14 +49,14 @@ do_start() {
 
   echo "== leg 1: the sidecar supervisor (the writer) =="
   setsid nohup bash scripts/sidecar_supervisor.sh "$FOLDER" "$SIDECAR_PORT" \
-    < /dev/null > /tmp/sidecar-supervisor.log 2>&1 &
+    < /dev/null >> /tmp/sidecar-supervisor.log 2>&1 &
   wait_port "$SIDECAR_PORT" 20 || { echo "FAIL: :$SIDECAR_PORT did not open"; exit 1; }
   echo ":$SIDECAR_PORT up"
 
   echo "== leg 2: the MCP supervisor (the readOnlyMount + the write relay) =="
   setsid nohup bash scripts/mcp_bridge_supervisor.sh "$FOLDER" "$MCP_PORT" \
     "http://127.0.0.1:$SIDECAR_PORT/write" \
-    < /dev/null > /tmp/mcp-supervisor.log 2>&1 &
+    < /dev/null >> /tmp/mcp-supervisor.log 2>&1 &
   wait_port "$MCP_PORT" 25 || { echo "FAIL: :$MCP_PORT did not open"; exit 1; }
   echo ":$MCP_PORT up"
 

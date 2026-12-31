@@ -218,3 +218,33 @@ drill) = the pending industrialization of this path.
 - This doc covers senior-java; the other bases = the same shapes, the other
   folders/ports (`scripts/ecosystem.sh` = parameterizable via
   `SENIOR_JAVA_FOLDER`).
+
+## THE WEDGE RUNBOOK — зависший сайдкар (живой случай 2026-12-31)
+
+**Симптом**: порт держится, процесс жив, `/health` молчит (таймауты, не 503) —
+десятки минут. Память и диск в норме. Отказов в логах нет (тишина = часть
+симптома).
+
+**ДИАГНОСТИКА (порядок обязателен — урок 2026-12-31: процесс убили БЕЗ дампа,
+посмертная причина осталась нераскрытой):**
+1. `jcmd <pid> Thread.print > /tmp/wedge-dump-$(date +%s).log` — ДО任何 kill'а.
+   Это единственная улика, переживающая смерть процесса. Если процесс в
+   SIGSTOP — сначала `kill -CONT`.
+2. `cat /home/evgeny/xdstorage-backups/../xdstorage-logs/ops.log` — хвост
+   (тишина seat'а в окне = сама улика; у живого случая окно 04:59–05:08 не
+   имело ни одной записи).
+3. `ls /tmp/mcp-supervisor.log /tmp/sidecar-supervisor.log` —
+   **с 2026-12-31 эти логи пишутся в APPEND** (пересборка `ecosystem.sh`).
+   До этого рестарт обрезал их — crash-loop MCP (3 маунта за 13 мин в живом
+   случае) стёр собственные доказательства.
+4. `dmesg -T | grep -i oom` — OOM-killer фиксируется ядром.
+
+**ВОССТАНОВЛЕНИЕ**: `kill -CONT` → дамп → `kill` → `kill -9` → супервизор
+перезапускает ногу сам (≤12 с). Или `stack_watchdog.sh` — он теперь снимает
+дамп перед kill'ом автоматически.
+
+**РАССЛЕДОВАННЫЙ СЛУЧАЙ (неполный, честно)**: живой wedge 2026-12-31 ~05:00 —
+seat молчал 90+ с при пустом WARN-логе; параллельно MCP-джава перезапускалась
+3× за 13 мин (маунты 04:55/04:59/05:08) с `CORRUPT (5 findings)` верификатора.
+Улики стёрты: supervisor-логи обрезаны рестартом, thread dump не снят, OOM
+исключён (dmesg чист). Уроки зафиксированы: дамп до kill'а, append-логи.

@@ -322,6 +322,19 @@ cycle() {
           # stays held forever. CONT it, TERM it, then KILL unconditionally:
           # the SIGKILL lands on any process state.
           kill -CONT "$spid" 2>/dev/null
+          # THE WEDGE EVIDENCE (the live lesson 2026-12-31: the wedged seat was
+          # killed WITHOUT a thread dump — the post-mortem drowned in guesswork,
+          # the root cause stayed open): the dump = CHEAP (jcmd, seconds) and it
+          # is the ONLY artifact that survives the kill. CONT first makes the
+          # process schedulable so jcmd can attach. The dump lands next to the
+          # ops logs; the rotation keeps the last 10.
+          DUMP_DIR="${OPS_LOG_DIR:-/home/evgeny/xdstorage-logs}"
+          mkdir -p "$DUMP_DIR" 2>/dev/null
+          if [ -n "$JCMD" ] || JCMD=$(command -v jcmd | head -1); then
+            "$JCMD" "$spid" Thread.print \
+              > "$DUMP_DIR/threaddump-sidecar-$(date +%Y%m%d-%H%M%S).log" 2>&1
+            log "DEAD-BUT-UP: thread dump снят перед kill ($DUMP_DIR)"
+          fi
           kill "$spid" 2>/dev/null
           sleep 3
           kill -9 "$spid" 2>/dev/null
