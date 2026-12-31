@@ -16,7 +16,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 work="${1:-/tmp/agent-memory-demo}"
 app="examples/task-manager"
 tm_jar="$here/$app/target/task-manager.jar"
-tools_jar="$here/tools/xdstorage-tools/target/xdstorage-tools-2.3.0.jar"
+tools_jar="$here/tools/xdstorage-tools/target/xdstorage-tools-2.4.0.jar"
 app_classes="$here/$app/target/classes"
 
 [ -f "$tm_jar" ] || { echo "the task-manager jar missing — building"; (cd "$here/$app" && mvn -q package -DskipTests); }

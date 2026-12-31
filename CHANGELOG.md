@@ -1,4 +1,6 @@
-## [Unreleased] — 2.4.0 train (in development)
+## [Unreleased]
+
+## [2.4.0] — 2027-01-01
 
 ### Added
 - **The MCP audit fixes (the fresh-agent seat audit, 2026-12-30/31)**:
@@ -147,8 +149,45 @@
   (`memory_read {slug:"kb-playbook"}`) is advertised only when the record
   exists; the bases without it now point at `storage_api_map` instead of
   wasting the agent's turn on a `found:false`.
+- **The capability visibility at the first contact** (the owner's ask «чтобы
+  было понятно сразу — что есть такие классы и возможности»): the api map and
+  the handshake render a MODELS section naming every jar model class with its
+  in-base state (the record count or «not yet») and the one-line capability
+  each; the undeclared classes are NOT hidden — the loud hint names how many
+  jar model classes are not yet saved and that the first save on any surface
+  declares the class. The lock-discipline pin covers the declare flip.
+- **`SkillEntry` declared at the seat open**: the units-of-records class the
+  AGENT-ACCESS-GUIDE promised for `storage_list` was invisible on every base
+  that never saved a skill (the first-save declaration never fires for it).
+  SkillEntry joins the seat sidecar's declareModelClasses at the open — the
+  class enters MODEL.yaml, the by_slug/by_role indexes register,
+  `storage_list` answers the honest empty instead of the trust-gate refusal.
+- **The docWrite allocator collision hop replaced with the engine rescan**:
+  the collision path cleared the doc id and hopped to the KB-era floor
+  (2000+) — which walked the OCCUPIED KB-era region and exhausted on the
+  migrated bases, while the engine's rescan-rewind (the block-hole recycling)
+  would have found the free holes. The flow now: the collision → the id
+  cleared → the engine auto-id generates with the rescan engaged.
+- **The MCP common domain model additions**: `DocumentType` gains `BOOK` (the
+  reading-list corpora) with the javadoc on every value; `TaskParagraphEntry`
+  gains the `parent` back-reference (the child-side FK for the task
+  paragraphs, symmetric with the document paragraphs).
 
 ### Fixed
+- **The failed-tx index atomicity: the failed-commit rollback no longer runs in
+  hash order** (the live incident 2026-12-31, the senior-java base — KB task
+  failed-tx-index-poison): a transaction refused at the commit (the FK veto, a
+  mid-phase failure) rolled its phase-1 resources back in the
+  ConcurrentHashMap's HASH order — an INDEX resource could roll back before its
+  DATA record was restored, the compensation failed ("reference cannot be null"
+  family), the failure was logged-only and the rollback completed PARTIAL: the
+  id-trees/FK-trees/cache kept the failed tx's mutations while the record data
+  rolled back — the by-id loads answered «no such id» for existing records, the
+  poison surviving restarts through the checkpoint. The rollback now enforces
+  the same DATA-before-INFRA execution-order discipline the sibling
+  `rollbackInternal` already documents as critical. The end-state contract
+  pinned in `XdStorageFailedTxIndexAtomicityPinTest` (the by-id load, the honest
+  insert refusal, the reopen — after any vetoed delete).
 - **The FTS document count read 0 while the search answered**: `fts-status`
   and `fts-rebuild` counted every UPDATED document as gone — the status walk
   applied the delta tombstones to the delta's own postings, but a tombstone

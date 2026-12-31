@@ -235,11 +235,14 @@ DELETED (201/202), the by_slug rebuilt (47 = clean).
   render) = now unwrapped into the reference instances with the id set (the
   field type = the target); (3) the field-level rejection diagnostics (the
   field name + the type + the value class in the error).
-- [ ] **C3 the ecosystem-level crash soak**: the kill -9 of the writer
-  mid-batch, N=20, the divergence scans after each (the per-mechanism pins
-  exist; this = the end-to-end harness).
+- [x] **C3 the ecosystem-level crash soak** (2027-01-01, the release RC delta):
+  the kill -9 of the writer mid-batch, N=20 on the restored-from-snapshot copy
+  (the restore drill passed first: the parity clean, RTO = 8s), the fresh jar
+  with the failed-tx index atomicity fix — **20/20 cycles passed, the
+  committed writes survived, the inspect parity = ok** (the task 18's ritual
+  closed with it).
   *Acceptance: 0 divergence across the runs; all the committed writes survive;
-  the scans stay clean.*
+  the scans stay clean.* ✓
 
 ## Phase D — Contracts (parallel to B/C)
 

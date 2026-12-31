@@ -70,6 +70,29 @@ stay fully readable and writable. The re-enable alone answers the misses
 honestly — the records written in the dark were never embedded; **re-enable +
 `fts-rebuild` heals**. The guide: [BASE-CREATION-GUIDE](BASE-CREATION-GUIDE.md).
 
+## THE CONCURRENT-WRITER LADDER — 16/32/64 simultaneous writers (2027-01-01)
+
+**Measured: 2027-01-01** · the fresh scratch bases, the direct seat
+`POST /document` (the full semantic agent-write: docWrite + the paragraphs +
+the SHA-256 content hash + the FTS embed), the barrier start, the 60 s
+windows, one client process (the end-to-end numbers).
+
+| writers | ops / 60 s | ops/s | p50 | p95 | max | errors | losses |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 16 | 3 625 | 60.2 | 255 ms | 409 ms | 611 ms | 0 | 0 |
+| 32 | 3 461 | 57.3 | 547 ms | 840 ms | 1 192 ms | 0 | 0 |
+| 64 | 3 383 | 54.9 | 1 144 ms | 1 655 ms | 2 153 ms | 0 | 0 |
+
+**The law: the throughput FLAT, the latency LINEAR in the writer count, zero
+errors and zero losses at every level.** The additional writers = more
+waiting writers, not more throughput — the single-writer seat serializes
+(the LIMITATIONS R6.1 ceiling family). The FTS-off A/B on the identical
+protocol = **×2.2 at every level** (132.0 / 126.6 / 119.7 ops/s) with the
+tails collapsed (the p95/p50 = 1.15 vs 1.6 — the embed was the tail
+generator too). The honest scale note: the ×7.5 in the FTS-off section
+above = the scalar `/write` shape; the semantic docWrite = ×2.2 (the
+paragraphs + the hash + the journal dominate the rest).
+
 ## THE OPTIMIZATION DELTA (the wave of 2026-12-26/27)
 
 | the write-timing max | the value | |

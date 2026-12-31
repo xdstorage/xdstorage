@@ -17,7 +17,7 @@ PORT="${2:-18100}"
 if [ -f "deploy/current/xdstorage-tools.jar" ]; then
   CP="deploy/current/xdstorage-tools.jar:deploy/current/taskmgr-classes"
 else
-  CP="tools/xdstorage-tools/target/xdstorage-tools-2.3.0.jar:examples/task-manager/target/classes"
+  CP="tools/xdstorage-tools/target/xdstorage-tools-2.4.0.jar:examples/task-manager/target/classes"
 fi
 
 # run from the repo root (the relative classpath)

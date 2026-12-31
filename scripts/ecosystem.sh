@@ -126,7 +126,7 @@ do_deploy() {
   # = preserved as deploy/<utc-timestamp> (the rollback = move it back).
   # THE RUNTIME NEVER USES target/ OR .m2 when deploy/current exists —
   # the supervisors prefer it (the versioned deployment layout).
-  local jar="tools/xdstorage-tools/target/xdstorage-tools-2.3.0.jar"
+  local jar="tools/xdstorage-tools/target/xdstorage-tools-2.4.0.jar"
   if [ ! -f "$jar" ]; then
     echo "FAIL: the tools jar is not built —"
     echo "  mvn -f tools/xdstorage-tools/pom.xml package -DskipTests"

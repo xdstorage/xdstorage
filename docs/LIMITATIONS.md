@@ -150,13 +150,24 @@ seat-holder (or its /write route).
 
 ---
 
-## 6. The throughput & the concurrency (measured 2026-12-27; docs/PERFORMANCE.md)
+## 6. The throughput & the concurrency (measured 2026-12-27, refreshed 2027-01-01; docs/PERFORMANCE.md)
 
-**R6.1 — The single-writer seat = ~82 ops/s per base (the measured ceiling).**
+**R6.1 — The single-writer seat ceiling depends on the write shape (measured
+2027-01-01, the concurrent-writer ladder 16/32/64).**
 The serial writes = the correctness choice (no silent corruption, the honest
-conflicts). The read p50 = 1.4 ms — the reads are free; the writes queue.
-Do: ≤8–10 writers/base = comfortable; the heavier swarms = the per-base
-fan-out (the app-level sharding). The variants = docs/tasks/2.4.0/13.
+conflicts). The measured ladder: the full semantic agent-write (docWrite =
+the paragraphs + the SHA-256 content hash + the FTS embed) = **~60 ops/s**;
+the same path with `ftsEnabled(false)` = **~125 ops/s (×2.2)** — the embed is
+two-thirds of the write cost AND the tail generator (the p95/p50 = 1.6 with
+FTS vs 1.15 without). The shape = the same law at every level: the throughput
+FLAT across 16→64 concurrent writers (the serialization queue), the latency
+LINEAR in the writer count (the p50 ≈ N × the service time), **zero errors and
+zero losses to 64 writers**. The earlier ~82 ops/s reference = the simpler
+op mix (the scalar /write), not comparable to the semantic path. The reads
+stay free (the p50 = 1.4 ms). Do: ≤8–10 writers/base = comfortable; the
+heavier swarms = the per-base fan-out (the app-level sharding); the
+write-heavy bases without the search needs = the FTS off. The variants =
+docs/tasks/2.4.0/13.
 
 **R6.2 — THE CLAIM/UPDATE TOCTOU = RESOLVED by the CAS-guard (landed 2026-12-27).**
 The read-check-then-write race that let two agents both claim «unclaimed»

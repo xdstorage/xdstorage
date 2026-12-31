@@ -1,7 +1,7 @@
 ---
 title: "[2.4.0][ENGINE] W-4b completion: the search-index journal flip — the index-tx FCW conflicts"
 labels: [2.4.0-train, engine, search, W-4b, durability]
-status: ✅ CORE DONE (2026-12-29, the same day as the filing) — the blocker = fixed (the reload-aware creation in the prepare), the journal = ON (the flipped default), the crash pin = green on the real SIGKILL shape, the senior-java live = the write → kill -9 → restart → the by_slug FOUND. The remaining = the C3 soak N=20 (the task 17's harness) — the ritual verification, not the blocker
+status: ✅ DONE (2027-01-01) — the blocker = fixed (the reload-aware creation in the prepare), the journal = ON (the flipped default), the crash pin = green on the real SIGKILL shape, the senior-java live = the write → kill -9 → restart → the by_slug FOUND, and the C3 ritual = complete: the ecosystem-level soak N=20 = 20/20 cycles passed, the inspect parity = ok (the task 17's harness, on the restored-from-snapshot copy, the fresh jar with the failed-tx index atomicity fix)
 ---
 
 ## The goal
