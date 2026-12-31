@@ -515,12 +515,13 @@ public final class XdKbOps {
                 }
                 if (collision && attempt < 8 && !userChosen && occupied.find()) {
                     attempt++;
-                    // THE KB-ERA FLOOR (the kb-playbook convention): the migrated
-                    // legacy ids are DENSE in 1..~1806 — a +1 step walks the occupied
-                    // range forever. The first collision JUMPS to the free KB-era
-                    // zone (2000+) and walks it; on a clean base (the max below the
-                    // floor) the step stays +1.
-                    doc.setId(Math.max(Long.parseLong(occupied.group(1)) + 1, 2000L) + attempt);
+                    // THE ALLOCATOR FIX (the collab allocator-block-hole-reuse):
+                    // НЕ прыгать на KB-era floor вручную — очистить id и дать
+                    // движку сгенерить заново (rescan engaged на 5-й попытке
+                    // движка → скан с головы → probe перепрыгнет занятые,
+                    // найдёт дырку). Старый код прыгал в KB-era 2000+ и там
+                    // застревал (занятые KB-era от прежних загрузок).
+                    doc.setId(null);
                     continue;
                 }
                 // the exhausted-retry marker: the caller sees HOW the write died
