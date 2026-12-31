@@ -247,4 +247,39 @@ public class XdBaseInitPinTest {
         assertNotNull(result, "the initialize result present: " + line);
         return String.valueOf(result.get("instructions"));
     }
+
+    @Test
+    @DisplayName("the capability visibility: the fresh base names the jar's model classes in the handshake")
+    public void theFreshBaseNamesTheCapabilities() throws Exception {
+        // THE CLEAN BASE (no docs, no purpose): the handshake must name the
+        // undeclared jar model classes — the agent sees the full capability set
+        // at the first contact (the owner's «чтобы было понятно сразу»)
+        final Path fresh = folder.resolve("cap-fresh");
+        final XdMcp.Session s = new XdMcp.Session(fresh.toString(), true);
+        final String instructions = instructionsOf(s.process(
+                "{\"jsonrpc\":\"2.0\",\"id\":20,\"method\":\"initialize\",\"params\":{}}"));
+        s.close();
+        assertTrue(instructions.contains("IN THE JAR, NOT YET IN THIS BASE"),
+                "the fresh handshake names the undeclared model classes: "
+                        + instructions.substring(0, Math.min(300, instructions.length())));
+        assertTrue(instructions.contains("SkillEntry") && instructions.contains("TaskLinkEntry"),
+                "the capability lines name the concrete classes");
+        // THE LOCK DISCIPLINE: the session closed before the base-init
+        assertEquals(0, new XdToolsCli().run(new String[]{"base-init", fresh.toString(),
+                "--purpose", "the capability visibility probe"}), "the init ok");
+        final XdMcp.Session after = new XdMcp.Session(fresh.toString(), true);
+        try {
+            final String afterInit = instructionsOf(after.process(
+                    "{\"jsonrpc\":\"2.0\",\"id\":21,\"method\":\"initialize\",\"params\":{}}"));
+            assertTrue(afterInit.contains("the capability visibility probe"),
+                    "the purpose rides after the init");
+            // the declared classes (DocumentEntry, ProjectEntry...) flip to in_base —
+            // the warning stays only for the still-undeclared classes (SkillEntry etc.)
+            assertTrue(afterInit.contains("IN THE JAR, NOT YET IN THIS BASE"),
+                    "the warning correctly persists for the still-undeclared classes");
+        } finally {
+            after.close();
+        }
+    }
+
 }

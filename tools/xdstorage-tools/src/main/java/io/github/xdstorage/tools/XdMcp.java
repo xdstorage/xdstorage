@@ -338,6 +338,45 @@ public final class XdMcp {
                             + " them).");
                 }
                 sb.append("\n\n");
+            if (map.get("models") instanceof List) {
+                final List<?> models = (List<?>) map.get("models");
+                final StringBuilder ml = new StringBuilder();
+                int undeclared = 0;
+                for (final Object mo : models) {
+                    final Map<?, ?> mm = (Map<?, ?>) mo;
+                    if (!Boolean.TRUE.equals(mm.get("in_base"))) {
+                        undeclared++;
+                        ml.append(mm.get("class")).append(" — ")
+                                .append(mm.get("capability")).append("; ");
+                    }
+                }
+                if (undeclared > 0) {
+                    sb.append("IN THE JAR, NOT YET IN THIS BASE (").append(undeclared)
+                            .append("): ").append(ml)
+                            .append("the first save on any surface declares the class.")
+                            .append("\n\n");
+                }
+            }
+            }
+            // THE CAPABILITY VISIBILITY render: the jar's model classes not yet in
+            // the base — named in the handshake so the agent sees the full set
+            if (map.get("models") instanceof List) {
+                final List<?> models = (List<?>) map.get("models");
+                final StringBuilder ml = new StringBuilder();
+                int undeclared = 0;
+                for (final Object mo : models) {
+                    final Map<?, ?> mm = (Map<?, ?>) mo;
+                    if (!Boolean.TRUE.equals(mm.get("in_base"))) {
+                        undeclared++;
+                        ml.append(mm.get("class")).append(" — ")
+                                .append(mm.get("capability")).append("; ");
+                    }
+                }
+                if (undeclared > 0) {
+                    sb.append("IN THE JAR, NOT YET IN THIS BASE (").append(undeclared)
+                            .append("): ").append(ml)
+                            .append("the first save on any surface declares the class.\n\n");
+                }
             }
             sb.append("PLAYBOOK: ").append(map.get("playbook"));
             return sb.toString();
@@ -697,6 +736,24 @@ public final class XdMcp {
                     + " result), ARCHIVED = frozen; the parallel work = the role labels"
                     + " + the plan documents; the announcements = interop_log_write");
             answer.put("collab", collab);
+            // THE CAPABILITY VISIBILITY (the owner's order 2026-12-31: «чтобы было
+            // понятно сразу — что есть такие классы и возможности», не бутстрапом):
+            // the map names the jar's model classes with the in-base state — the
+            // agent sees the full capability set at the first contact, and the
+            // first save (any surface) declares the class.
+            final Map<String, String> modelCaps = modelCapabilityLines();
+            final List<Map<String, Object>> modelRows = new ArrayList<>();
+            for (final Map.Entry<String, String> cap : modelCaps.entrySet()) {
+                final Map<String, Object> m = new LinkedHashMap<>();
+                m.put("class", cap.getKey());
+                final Long cnt = counts.get(cap.getKey());
+                final boolean inBase = cnt != null && cnt > 0;
+                m.put("in_base", inBase);
+                m.put("records", cnt == null ? Long.valueOf(0) : cnt);
+                m.put("capability", cap.getValue());
+                modelRows.add(m);
+            }
+            answer.put("models", modelRows);
             // THE FTS SECTION (the owner's ask 2026-12-28: the full-text surface
             // documented in the map — the tool's parameters, the answer anatomy,
             // the ranking, the honesty rules, the worked examples). The per-class
@@ -1027,6 +1084,34 @@ public final class XdMcp {
             } catch (final Exception relayFailure) {
                 return false;
             }
+        }
+
+
+        /** THE MODEL CAPABILITY LINES (the collab «чтобы было понятно сразу»): the
+         *  jar's KB entity classes with the one-line agent-facing capability — the
+         *  section the api map serves regardless of the in-base usage, so the
+         *  undeclared-but-available classes are SEEN at the first contact. */
+        private static final java.util.LinkedHashMap<String, String> modelCapabilityLines() {
+            final java.util.LinkedHashMap<String, String> caps = new java.util.LinkedHashMap<>();
+            caps.put("DocumentEntry", "the documents: slug unique, type enum, labels, the paragraphs carry"
+                    + " the body (the auto-split ~3000), the FTS document-index, the contentHash");
+            caps.put("DocumentParagraphEntry", "the document paragraphs: the own ids (the image"
+                    + " attach), the body, the contentHash");
+            caps.put("ProjectEntry", "the projects: the id 'common' carries the base purpose"
+                    + " + the directives");
+            caps.put("SkillEntry", "the skill records: slug unique, role (the by_role seek answers"
+                    + " «skills for role X»), the FTS description — the units-of-records");
+            caps.put("TaskEntry", "the tasks: slug unique, the status enum (the state model), the"
+                    + " train, the labels, the FTS task-index");
+            caps.put("TaskParagraphEntry", "the task paragraphs: the body (the parent link lazy-loads)");
+            caps.put("TaskAcceptanceEntry", "the acceptance checklist: criteria + done");
+            caps.put("TaskLinkEntry", "the graph edges: fromSlug→toSlug, toKind"
+                    + " (TASK/DOC/TEST/COMMIT/SKILL), kind (RELATES_TO/BLOCKS/SUPERSEDES/IMPLEMENTS)");
+            caps.put("AgentInterOpLogEntry", "the coordination log: slug, author, message"
+                    + " (the FTS agent_work_memory) — collab-<task>-start/done");
+            caps.put("AgentInterOpMemoryEntry", "the shared working memory: slug, nodes"
+                    + " (the FTS agent_work_memory)");
+            return caps;
         }
 
         private Map<String, Object> tool(final String name, final String description,
