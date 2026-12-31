@@ -250,6 +250,28 @@ public final class XdMcp {
             final StringBuilder sb = new StringBuilder(4096);
             sb.append("XDSTORAGE API — the connection-time map"
                     + " (the live machine-readable version = storage_api_map {}):\n\n");
+            // THE ESSENTIALS FIRST (the model-agnostic handshake, the owner's
+            // «должно работать на любой модели»): the purpose + the 3-step
+            // protocol + the state model — the first paragraph carries the
+            // critical orientation. ANY model reading the first 500 chars knows:
+            // what this base is, how to read, how to write, how to coordinate.
+            if (map.get("base_purpose") != null) {
+                sb.append("THIS BASE: ").append(map.get("base_purpose")).append("\n");
+            }
+            if (map.get("collab") instanceof Map) {
+                final Map<?, ?> cl = (Map<?, ?>) map.get("collab");
+                if (cl.get("state_model") != null) {
+                    sb.append("THE PROTOCOL: ").append(cl.get("state_model")).append("\n");
+                }
+                if (cl.get("fts") != null && !String.valueOf(cl.get("fts")).contains("enabled")) {
+                    sb.append("FTS: ").append(cl.get("fts")).append("\n");
+                }
+            }
+            sb.append("THE 3-STEP CYCLE: (1) memory_labels — the orientation;"
+                    + " (2) memory_search or storage_fulltext_search — find the slug;"
+                    + " (3) memory_read — the whole document. Write: memory_write"
+                    + " {slug, body, labels}. Tasks: memory_task_add/update."
+                    + " Details below.\n\n");
             final Map<?, ?> api = (Map<?, ?>) map.get("api");
             sb.append("STRUCTURE: ");
             if (api.get("classes") instanceof List) {
