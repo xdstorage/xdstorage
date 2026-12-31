@@ -227,7 +227,7 @@ drill) = the pending industrialization of this path.
 
 **ДИАГНОСТИКА (порядок обязателен — урок 2026-12-31: процесс убили БЕЗ дампа,
 посмертная причина осталась нераскрытой):**
-1. `jcmd <pid> Thread.print > /tmp/wedge-dump-$(date +%s).log` — ДО任何 kill'а.
+1. `jcmd <pid> Thread.print > /tmp/wedge-dump-$(date +%s).log` — ДО любого kill'а.
    Это единственная улика, переживающая смерть процесса. Если процесс в
    SIGSTOP — сначала `kill -CONT`.
 2. `cat /home/evgeny/xdstorage-backups/../xdstorage-logs/ops.log` — хвост

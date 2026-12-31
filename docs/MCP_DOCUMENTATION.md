@@ -413,3 +413,47 @@ family only (the deliberate gate).
   (единственное исключение из контракта заголовков TOOLSERG — чужие строки в
   stdio-потоке ломают handshake строгого клиента); версия доступна через
   `storage_health`.
+
+## THE MODEL — the agent view (the senior-java KB shape; 2.4.0)
+
+**Documents** — `DocumentEntry` (the id Long, the engine-allocated): the identity =
+the `slug` (the unique); the `type` = the enum NOTE (the default) / GUIDE / DESIGN /
+ANALYSIS / PROPOSAL / STATISTICS / RECOMMENDATIONS / PROMPT / OTHER; the `labels`
+(the csv on the writes, the ANY-of search surface); the `project` = the parent
+reference (the lazy `@XdStorageLoadByGetMethod` — the agents never touch it). The
+BODY LIVES IN THE PARAGRAPHS: the `body` parameter of memory_write = paragraphs[0]
+(the separate `DocumentParagraphEntry` records with their own ids — the ids the
+image attach uses); the long bodies auto-split at ~3000 chars; the `searchText`
+mirror = the paragraph bodies aggregated into the doc record (the FTS surface —
+never compose it by hand; `memory_update {append_body}` re-syncs it). The
+`contentHash` (2.4.0) = the paragraph content identity (the collision detector;
+set by the write sequences).
+
+**Tasks** — `TaskEntry`: the identity = the `slug`; the `status` = the enum OPEN
+(queued) / WIP (in progress — the owner named in the status_note) / DONE (closed
+with the verification) / ARCHIVED; the `train` (the default 2.3.0) = the release
+train selector (the by_train index); the body = the paragraphs (the same
+paragraph mechanics); the checklists = the separate `TaskAcceptanceEntry` records
+(the criteria + the done flag — the memory_acceptance surface; the task reads
+echo them inline with `hydrate=body`). The graph = `TaskLinkEntry` {fromSlug,
+toSlug, toKind = TASK/DOC/TEST/COMMIT/SKILL, kind = RELATES_TO/BLOCKS/
+SUPERSEDES/IMPLEMENTS, note, author, created} — the backlinks free via
+memory_links dir=to.
+
+**Coordination** — `AgentInterOpLogEntry` {slug (the unique), author, message,
+created} = the append-only coordination log; `AgentInterOpMemoryEntry` {slug,
+author, nodes, created} = the shared working memory. Both index their text into
+the `agent_work_memory` FTS index — one search answers both (the hits name their
+class). The id = the engine-generated UUID (the String — the id type differs from
+the Long ids of the KB classes: never assume).
+
+**Projects** — `ProjectEntry` (the id String «common»): the `description` = THE
+BASE PURPOSE (the declarative contract), the `directives` list = the standing
+instructions. The project rides every document as the parent reference.
+
+**THE SEARCH MAP**: the doc texts = the `document-index` (the searchText mirror +
+title/description/labels); the task titles/labels = the `task-index`; the
+coordination texts = the `agent_work_memory`. The unscoped query = the cross-class
+union (each hit names its class). The exact-field paths: by_slug (the unique per
+class), by_type, by_labels, by_status, by_train, by_from/by_to (the graph).
+
