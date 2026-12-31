@@ -1,6 +1,72 @@
 ## [Unreleased] — 2.4.0 train (in development)
 
 ### Added
+- **The MCP audit fixes (the fresh-agent seat audit, 2026-12-30/31)**:
+  **FIXED — the '?'-decoration silent param drop**: the tool schemas declared
+  the optional parameters with the trailing '?' («hydrate?», «paragraph_from?»,
+  «class?»…) — the strict MCP clients echo the property name verbatim, so the
+  handler read the plain name and received the decorated one → every optional
+  parameter on every tool silently dropped. The schema properties = the PLAIN
+  names now (one factory fix heals all the tools); the drift pin normalized.
+  **FIXED — the bridge parity**: memory_tasks relayed to the raw /query route
+  in the bridge mode (the hydration and the board silently lost) — the seat
+  gained the /tasks route carrying the full semantics, the relay maps to it.
+  **FIXED — memory_write_batch honors class**: the batch was hardcoded to the
+  documents while the schema declared the class — any declared class now
+  resolves through the trust gate (the undeclared = the loud refusal).
+  **FIXED — memory_write type/title restored**: the schema lost the params at
+  a merge (16e59897 → e4442218); restored verbatim + the schema-drift pin
+  guarding BOTH directions (the schema ⊇ handler and no phantom parameters)
+  across all the write tools (XdMcpSchemaDriftPinTest).
+  **FIXED — the export→import paragraph loss** (the rebuild incident):
+  the import's reference resolution handed the parent the BARE id-only
+  children — the cascade overwrote the imported paragraph bodies. The
+  resolution loads the already-sitting target (the cascade re-save = the
+  no-op); the round-trip pin reproduces the incident signature and guards
+  it (XdStorageImportRoundTripPinTest).
+  **FIXED — the allocator block-hole recycling** (the ghost-zone family):
+  the Hi-Lo counter = the block water-mark — the restart resumed INSIDE the
+  occupied region and every fresh write 400'd while the holes sat free.
+  rescanAfterCollisions now rewinds the counter to the head — the scan
+  reuses the holes of the passed blocks
+  (XdStorageBlockHoleReusePinTest).
+- **The task hydration**: `memory_tasks {hydrate:"body"}` inlines the capped
+  paragraph bodies (the honest truncation marker) + the acceptances
+  {criteria, done} into the list records; without it = the cheap shells.
+  The bridge mode relays to the seat's /tasks route carrying the same
+  semantics (XdTaskHydrationPinTest).
+- **The paragraph content-hash + the integrity walk** (the collab
+  kb-paragraph-content-hash): DocumentParagraphEntry.contentHash = the
+  SHA-256 over the stored body (set by the write sequences, the optional
+  import/backfill CLI verb `paragraph-hash-backfill`); the write-path
+  collision detector refuses the mismatched content naming both hashes; the
+  /inspect integrity walk names the wounded documents (the empty body, the
+  hash mismatch); the legacy unhashed records = the content-comparison
+  fallback (XdParagraphHashGuard, XdParagraphIntegrity).
+- **The read-your-writes surface fixes** (the collab api-read-your-writes):
+  the overview surfaces (memory_labels, memory_recent) carry the folded-lag
+  hints pointing to the deep reads; memory_update resolves the slug through
+  the record scan when the folded index misses (the deep-scan fallback);
+  LIMITATIONS R6.6 documents the contract (XdReadYourWritesPinTest).
+- **The full-text switch at the engine level** (the collab fts-disable-switch):
+  `ftsEnabled(false)` in the config — the FTS-annotated classes skip the
+  embeds and the term catalogues entirely (the write path pays nothing);
+  the search/status refuse honestly naming the disable; the sidecar launch
+  gains `--no-fts`. The measured effect: ×7.5 the swarm throughput, the RMW
+  p50 −89% (the numbers: PERFORMANCE.md, the FTS-off mode). The disabled
+  deployments re-enable + `fts-rebuild` to heal.
+- **The coordinator write-path from non-seat sessions** (the collab
+  api-interop-write-relay): the interop verbs (interop_log_write,
+  interop_memory_write) relay to the seat holder — the coordination log
+  works from every session, not just the seat; the model bootstrap declares
+  the interop classes at the seat open (no canary records). The live
+  verification: the interop records written from a non-seat session.
+- **The wedge runbook + the evidence preservation** (the live wedge
+  2026-12-31): the supervisor logs switched from truncate to APPEND (the
+  restarts no longer erase the crash-loop evidence); stack_watchdog takes
+  the THREAD DUMP before the kill (CONT → jcmd → the dump → TERM/KILL);
+  OPERATIONS.md gains the wedge runbook (the symptoms, the diagnosis order,
+  the recovery, the honest inconclusive post-mortem of the live case).
 - **The base declarative contract (the owner's order 2026-12-30)**: every new
   base must declare WHAT it exists for, HOW to work with it, and HOW to work
   together. `base-init <folder> --purpose "…"` — the purpose REQUIRED (the
