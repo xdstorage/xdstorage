@@ -1223,7 +1223,26 @@ public class XdStorageTransaction implements IXdStorageTransaction {
 
         final List<XdStorageRuntimeException> exceptions = Collections.synchronizedList(new ArrayList<>());
 
-        firstPhaseCommittedResources.entrySet().stream().forEach(entry -> {
+        // W4-DESIGN / the failed-tx index atomicity (the live incident 2026-12-31): the
+        // phase-1 map = a ConcurrentHashMap — the HASH order, not the execution order.
+        // Rolling back in hash order can run an INDEX resource before its DATA record is
+        // restored — the compensation then fails (the "reference cannot be null" family),
+        // the failure is collected (logged-only below) and the rollback completes PARTIAL:
+        // the trees/cache keep the failed tx's mutations — the index poison that survived
+        // restarts. THE FIX = the same DATA-before-INFRA execution-order discipline the
+        // sibling rollbackInternal enforces (its comparator, copied verbatim).
+        final java.util.List<Map.Entry<Object, XdStorageTransactionResourceChanges>> rollbackOrder
+                = new ArrayList<>(firstPhaseCommittedResources.entrySet());
+        rollbackOrder.sort((a, b) -> {
+            final Object ra = resources.get(a.getKey());
+            final Object rb = resources.get(b.getKey());
+            final boolean aInfra = ra instanceof io.github.xdstorage.resource.XdStorageResource
+                    && ((io.github.xdstorage.resource.XdStorageResource) ra).isInfrastructureResource();
+            final boolean bInfra = rb instanceof io.github.xdstorage.resource.XdStorageResource
+                    && ((io.github.xdstorage.resource.XdStorageResource) rb).isInfrastructureResource();
+            return Boolean.compare(aInfra, bInfra); // DATA earlier, INFRA trees last
+        });
+        rollbackOrder.forEach(entry -> {
             try {
                 resources.get(entry.getKey()).rollbackPerformingFirstPhaseCommit(this, entry.getValue()
                         .getChangesObjects());
