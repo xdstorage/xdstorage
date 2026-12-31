@@ -13,6 +13,10 @@ public class TaskParagraphEntry {
     @XdStorageObjectFieldProperties(idGeneratorType = XdStorageIdGeneratorType.DATABASE_GENERATOR)
     private Long id;
 
+    @XdStorageParentObject
+    @XdStorageLoadByGetMethod
+    private TaskEntry parent;
+
     private String title;
 
     private String body;
@@ -23,6 +27,14 @@ public class TaskParagraphEntry {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public TaskEntry getParent() {
+        return parent;
+    }
+
+    public void setParent(TaskEntry parent) {
+        this.parent = parent;
     }
 
     public String getTitle() {
