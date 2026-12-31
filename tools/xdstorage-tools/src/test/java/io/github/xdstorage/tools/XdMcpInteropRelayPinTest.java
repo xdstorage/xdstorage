@@ -192,6 +192,12 @@ public class XdMcpInteropRelayPinTest {
             final String model = Files.readString(db.resolve("MODEL.yaml"), StandardCharsets.UTF_8);
             assertTrue(model.contains("AgentInterOpLogEntry"), "MODEL.yaml declares the log class");
             assertTrue(model.contains("AgentInterOpMemoryEntry"), "MODEL.yaml declares the memory class");
+            // THE SKILL ENTRY (the owner's catch: the units-of-records class the
+            // docs promised — invisible until the bootstrap): the list answers
+            final String skillList = http("GET", "http://127.0.0.1:" + port
+                    + "/list?class=SkillEntry", null);
+            assertFalse(skillList.contains("not declared"),
+                    "the SkillEntry lists without the trust-gate refusal: " + skillList);
         } finally {
             serving.server.stop(0);
             serving.storage.shutdown();

@@ -198,10 +198,15 @@ public final class XdSidecar {
             // surface. The declarative path (XdStorageConfig.declareModelClasses):
             // the classes join MODEL.yaml at the open and stay through the
             // save-time refreshes — no canary records, no refresh races.
+            // SKILL ENTRY RIDES THE SAME BOOTSTRAP (the owner's catch 2026-12-31:
+            // the units-of-records class the docs promised — invisible in every
+            // base that never saved a skill, the first-save declaration never
+            // fires). Same declarative path: no canary records, no refresh races.
             final XdStorageConfig config = writeUnlocked
                     ? XdStorageConfig.builder().daemonWorkerThreads(true)
                             .declareModelClasses(io.github.xdstorage.model.AgentInterOpLogEntry.class,
-                                    io.github.xdstorage.model.AgentInterOpMemoryEntry.class)
+                                    io.github.xdstorage.model.AgentInterOpMemoryEntry.class,
+                                    io.github.xdstorage.model.SkillEntry.class)
                             .ftsEnabled(ftsEnabled).build()
                     : XdStorageConfig.builder().daemonWorkerThreads(true).readOnlyMount(true)
                             .ftsEnabled(ftsEnabled).build();
