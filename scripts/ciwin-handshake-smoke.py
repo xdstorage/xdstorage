@@ -22,7 +22,7 @@ import subprocess
 import sys
 import tempfile
 
-JAR = os.path.join("tools", "xdstorage-tools", "target", "xdstorage-tools-2.3.0.jar")
+JAR = os.path.join("tools", "xdstorage-tools", "target", "xdstorage-tools-2.4.0.jar")
 MAIN = "io.github.xdstorage.tools.XdToolsCli"
 
 INITIALIZE = ('{"jsonrpc":"2.0","id":1,"method":"initialize","params":'

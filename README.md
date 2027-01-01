@@ -13,10 +13,10 @@ and commit.
 
 ```bash
 # 1. The jar — no build, from Maven Central
-curl -O https://repo1.maven.org/maven2/io/github/xdstorage/xdstorage-tools/2.3.0/xdstorage-tools-2.3.0.jar
+curl -O https://repo1.maven.org/maven2/io/github/xdstorage/xdstorage-tools/2.4.0/xdstorage-tools-2.4.0.jar
 
 # 2. The sidecar — the single writer holding the memory folder
-java -jar xdstorage-tools-2.3.0.jar sidecar ~/agents-memory --port 18096 --write &
+java -jar xdstorage-tools-2.4.0.jar sidecar ~/agents-memory --port 18096 --write &
 
 # 3. The MCP bridge (the SSE→stdio chain, auto-respawning)
 bash scripts/mcp_bridge_supervisor.sh ~/agents-memory 9902 http://127.0.0.1:18096/write &
@@ -123,7 +123,7 @@ only — no logging backend ships, bind your own):
 <dependency>
     <groupId>io.github.xdstorage</groupId>
     <artifactId>xdstorage</artifactId>
-    <version>2.3.0</version>
+    <version>2.4.0</version>
 </dependency>
 ```
 

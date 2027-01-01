@@ -9,7 +9,7 @@ time + the tokens print per question (the «насколько ускорилс�
 
 The setup:
   1. the sidecar with --write on the memory base:
-        java -cp "tools/xdstorage-tools/target/xdstorage-tools-2.3.0.jar:\
+        java -cp "tools/xdstorage-tools/target/xdstorage-tools-2.4.0.jar:\
 tools/xdstorage-tools/target/test-classes:examples/task-manager/target/classes:\
 $(cat examples/task-manager/target/cp.txt)" \
              io.github.xdstorage.tools.XdToolsCli sidecar /home/evgeny/xdstore-kb --port 18096 --write
