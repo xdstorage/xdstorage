@@ -18,9 +18,9 @@
 cd /home/evgeny/Java/projects/xdstore
 
 # 1. Сайдкары (write seat каждой базы)
-java -Dsun.net.httpserver.nodelay=true -cp "tools/xdstorage-tools/target/xdstorage-tools-2.3.0.jar:$HOME/.m2/repository/io/github/xdstorage/xdstorage/2.3.0/xdstorage-2.3.0.jar:$HOME/.m2/repository/org/apache/commons/commons-lang3/3.18.0/commons-lang3-3.18.0.jar:$HOME/.m2/repository/org/slf4j/slf4j-api/2.0.20/slf4j-api-2.0.20.jar:$HOME/.m2/repository/ch/qos/logback/logback-classic/1.5.8/logback-classic-1.5.8.jar:$HOME/.m2/repository/ch/qos/logback/logback-core/1.5.8/logback-core-1.5.8.jar" \
+java -Dsun.net.httpserver.nodelay=true -cp "tools/xdstorage-tools/target/xdstorage-tools-2.4.0.jar:$HOME/.m2/repository/io/github/xdstorage/xdstorage/2.4.0/xdstorage-2.4.0.jar:$HOME/.m2/repository/org/apache/commons/commons-lang3/3.18.0/commons-lang3-3.18.0.jar:$HOME/.m2/repository/org/slf4j/slf4j-api/2.0.20/slf4j-api-2.0.20.jar:$HOME/.m2/repository/ch/qos/logback/logback-classic/1.5.8/logback-classic-1.5.8.jar:$HOME/.m2/repository/ch/qos/logback/logback-core/1.5.8/logback-core-1.5.8.jar" \
   io.github.xdstorage.tools.XdToolsCli sidecar $HOME/xdstore-kb --port 18096 --write &
-java -Dsun.net.httpserver.nodelay=true -cp "tools/xdstorage-tools/target/xdstorage-tools-2.3.0.jar:$HOME/.m2/repository/io/github/xdstorage/xdstorage/2.3.0/xdstorage-2.3.0.jar:$HOME/.m2/repository/org/apache/commons/commons-lang3/3.18.0/commons-lang3-3.18.0.jar:$HOME/.m2/repository/org/slf4j/slf4j-api/2.0.20/slf4j-api-2.0.20.jar:$HOME/.m2/repository/ch/qos/logback/logback-classic/1.5.8/logback-classic-1.5.8.jar:$HOME/.m2/repository/ch/qos/logback/logback-core/1.5.8/logback-core-1.5.8.jar" \
+java -Dsun.net.httpserver.nodelay=true -cp "tools/xdstorage-tools/target/xdstorage-tools-2.4.0.jar:$HOME/.m2/repository/io/github/xdstorage/xdstorage/2.4.0/xdstorage-2.4.0.jar:$HOME/.m2/repository/org/apache/commons/commons-lang3/3.18.0/commons-lang3-3.18.0.jar:$HOME/.m2/repository/org/slf4j/slf4j-api/2.0.20/slf4j-api-2.0.20.jar:$HOME/.m2/repository/ch/qos/logback/logback-classic/1.5.8/logback-classic-1.5.8.jar:$HOME/.m2/repository/ch/qos/logback/logback-core/1.5.8/logback-core-1.5.8.jar" \
   io.github.xdstorage.tools.XdToolsCli sidecar $HOME/xdstorage-bases/apocalipsis --port 18098 --write &
 
 # 2. Супервизоры мостов (параметризованный скрипт: база порт write-url)
@@ -39,7 +39,7 @@ MCP_UPSTREAM=http://127.0.0.1:9902 MCP_CORS_PORT=9903 \
 bash scripts/mcp-ping.sh                       # kb-цепь целиком
 curl -s -X POST http://127.0.0.1:9903/mcp -H 'Content-Type: application/json' \
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"probe","version":"1"}}}'
-# → {"result":{"serverInfo":{"name":"xdstorage-mcp","version":"2.3.0"},...
+# → {"result":{"serverInfo":{"name":"xdstorage-mcp","version":"2.4.0"},...
 ```
 
 ## Конфиг Qwen (qwen-agent MCP)

@@ -30,7 +30,7 @@
 <dependency>
   <groupId>io.github.xdstorage</groupId>
   <artifactId>xdstorage</artifactId>
-  <version>2.3.0</version>
+  <version>2.4.0</version>
 </dependency>
 ```
 
@@ -78,7 +78,7 @@ EMBEDDING.md (Running on a JRE): Maven-плагин `xdstorage-codegen` либо
 <plugin>
     <groupId>io.github.xdstorage</groupId>
     <artifactId>xdstorage-codegen-maven-plugin</artifactId>
-    <version>2.3.0</version>   <!-- всегда версия движка -->
+    <version>2.4.0</version>   <!-- всегда версия движка -->
     <executions>
         <execution>
             <goals><goal>generate-wrappers</goal></goals>  <!-- process-classes -->
@@ -88,7 +88,7 @@ EMBEDDING.md (Running on a JRE): Maven-плагин `xdstorage-codegen` либо
 ```
 Плагин сканирует ваши классы и весь compile-classpath (классы движка — тоже
 сущности) и кладёт обёртки ВНУТРЬ вашего jar. Без Gradle/без Maven — CLI:
-`java -jar xdstorage-tools-2.3.0.jar generate-wrappers --release 8 --output <classes> <classes> <jar-ы>`.
+`java -jar xdstorage-tools-2.4.0.jar generate-wrappers --release 8 --output <classes> <classes> <jar-ы>`.
 
 2. **Рантайм без компилятора**: вендорская JRE (в ней нет `javac`) либо jlink-образ:
 ```bash
@@ -119,7 +119,7 @@ write→read→FTS).
 
 ```bash
 # всё из одного fat-jar (движок внутри, работает на голой JRE):
-java -jar xdstorage-tools-2.3.0.jar <verb> <folder> [...]
+java -jar xdstorage-tools-2.4.0.jar <verb> <folder> [...]
 ```
 
 Глаголы (подробности `--help`): `sidecar` — HTTP-поверхность; `mcp` — MCP over
@@ -135,7 +135,7 @@ stdio; `shell` — интерактивный шел; `import-data` / `verify` /
 ### 3.1 Sidecar (HTTP для скриптов и агентов)
 
 ```bash
-java -jar xdstorage-tools-2.3.0.jar sidecar /var/lib/kb --port 18096 [--write]
+java -jar xdstorage-tools-2.4.0.jar sidecar /var/lib/kb --port 18096 [--write]
 ```
 
 - без `--write` = только чтение (семейство `/search`, `/read`, `/recent`,
@@ -155,7 +155,7 @@ java -jar xdstorage-tools-2.3.0.jar sidecar /var/lib/kb --port 18096 [--write]
 ### 3.2 MCP (Model Context Protocol)
 
 ```bash
-java -jar xdstorage-tools-2.3.0.jar mcp /var/lib/kb [--write]
+java -jar xdstorage-tools-2.4.0.jar mcp /var/lib/kb [--write]
 ```
 
 stdio-сервер; для браузерных/HTTP-клиентов — мост (см. § 4). Инструменты:
@@ -168,7 +168,7 @@ stdio-сервер; для браузерных/HTTP-клиентов — мос
 ### 3.3 Shell (интерактивная отладка)
 
 ```bash
-java -jar xdstorage-tools-2.3.0.jar shell /var/lib/kb [--write]
+java -jar xdstorage-tools-2.4.0.jar shell /var/lib/kb [--write]
 ```
 
 Живой транскрипт KB-сеанса (реальный вывод, сокращён):
@@ -234,7 +234,7 @@ scripts/mcp-ping.sh                          # проверка всей цеп�
 ## 5. Bootstrap новой KB-базы с нуля
 
 ```bash
-mkdir -p /var/lib/mykb && java -jar xdstorage-tools-2.3.0.jar shell /var/lib/mykb --write
+mkdir -p /var/lib/mykb && java -jar xdstorage-tools-2.4.0.jar shell /var/lib/mykb --write
 ```
 
 Минимальная база KB-модели (классы на classpath tools jar):

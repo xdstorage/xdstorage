@@ -85,7 +85,7 @@ to its `maxChars` prefix — the mid-body words may be missing |
 | `memory_write_batch` *(behind `--write`)* *(2.4.0/13)* | `class?` (the default = the KB documents; any declared class through the trust gate), `records` (the array) | the BATCH doc write = ONE engine transaction: N records in one call (the bulk seeding, the journal patterns — the round-trips killed); **all-or-nothing**: a flat/empty record refuses the WHOLE batch loudly and nothing persists; the shape = the scalar fields per record (the slug or the title = the identity; the bodies/paragraphs = `memory_write`, the batch carries the scalars); the answer = `{ok, saved, ids, tookMs}` |
 | `interop_log_write` *(behind `--write`)* | `author`, `slug`, `message` | THE INTEROP LOG: the append-only coordination log between agents — the claims, the handoffs, the decisions (`AgentInterOpLogEntry`); the message = FTS-searchable via `agent_work_memory`; the reads = `storage_query class=AgentInterOpLogEntry index=by_slug op=EQUALS value=<slug>` / `storage_fulltext_search index=agent_work_memory` |
 | `interop_memory_write` *(behind `--write`)* | `author`, `slug`, `nodes` | THE INTEROP MEMORY: the shared working memory between agents — the graph nodes, the current state, the claims (`AgentInterOpMemoryEntry`); the same FTS surface as the log — both classes answer one `agent_work_memory` search, the hits name their `class` |
-| `memory_task_add` *(behind `--write`)* | `slug`, `train?` (the default 2.3.0), `title?`, `status?` (OPEN\|WIP\|DONE\|ARCHIVED), `labels?` (csv), `author?`, `body?`, `statusNote?`, `purpose?` (2.4.0 the birth ask — lands as the project's description) | adds a task to the KB; the body = paragraphs[0]; the auto-id lands in the KB era (≥2000) |
+| `memory_task_add` *(behind `--write`)* | `slug`, `train?` (the default 2.4.0), `title?`, `status?` (OPEN\|WIP\|DONE\|ARCHIVED), `labels?` (csv), `author?`, `body?`, `statusNote?`, `purpose?` (2.4.0 the birth ask — lands as the project's description) | adds a task to the KB; the body = paragraphs[0]; the auto-id lands in the KB era (≥2000) |
 | `memory_task_update` *(behind `--write`)* | `slug`, `append_body?` (the end of the last paragraph), `title?`, `status?`, `status_note?`, `labels?` (csv, replaces) | the semantic update of an EXISTING task; nothing given = the loud refusal; the acceptances stay anchored |
 | `storage_inspect` | — | the survey: the per-class counts and the index entries (the orientation before the queries) |
 | `storage_list` | `class` | ALL the records of a SMALL reference class (ProjectEntry, SkillEntry — the units of records), the shallow maps, no pagination; the cap 500 = truncated+hint for the big classes (those go through `storage_query`/`storage_fulltext_search`) |
@@ -167,7 +167,7 @@ hints carry them inside the answers.
   separator breaks Windows)**: the tools jar needs no script and no extra
   classpath entries for the KB model —
 
-      java -cp xdstorage-tools-2.3.0.jar io.github.xdstorage.tools.XdToolsCli mcp <base-folder>
+      java -cp xdstorage-tools-2.4.0.jar io.github.xdstorage.tools.XdToolsCli mcp <base-folder>
 
   The verified real-user shape (2026-12-21: Windows 11, JDK 17, a 219-note KB
   — the start 0.2 s, the first search ~1.5 s, the session ~380 MB). Drop
@@ -287,7 +287,7 @@ table.
    "params":{"protocolVersion":"2025-03-26","capabilities":{},
              "clientInfo":{"name":"my-agent","version":"1"}}}
 ← {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-03-26",
-   "serverInfo":{"name":"xdstorage-mcp","version":"2.3.0"}}}
+   "serverInfo":{"name":"xdstorage-mcp","version":"2.4.0"}}}
 → {"jsonrpc":"2.0","method":"notifications/initialized"}
 ```
 
@@ -372,7 +372,7 @@ answer `count:1` with the full edge records.)
 
 ```
 → tools/call storage_health {}
-← {"folder":"/home/evgeny/xdstore-kb","ok":true,"version":"2.3.0",
+← {"folder":"/home/evgeny/xdstore-kb","ok":true,"version":"2.4.0",
    "write":"read-only"}
 ```
 `write:"WRITE UNLOCKED"` = the seat (the gated tools listed). The zero-tool
@@ -431,7 +431,7 @@ set by the write sequences).
 
 **Tasks** — `TaskEntry`: the identity = the `slug`; the `status` = the enum OPEN
 (queued) / WIP (in progress — the owner named in the status_note) / DONE (closed
-with the verification) / ARCHIVED; the `train` (the default 2.3.0) = the release
+with the verification) / ARCHIVED; the `train` (the default 2.4.0) = the release
 train selector (the by_train index); the body = the paragraphs (the same
 paragraph mechanics); the checklists = the separate `TaskAcceptanceEntry` records
 (the criteria + the done flag — the memory_acceptance surface; the task reads

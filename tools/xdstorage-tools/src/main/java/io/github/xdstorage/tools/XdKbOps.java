@@ -823,7 +823,7 @@ public final class XdKbOps {
         final TaskEntry task = new TaskEntry();
         task.setProject(ProjectEntry.COMMON_PROJECT);
         task.setSlug(slug.trim());
-        task.setTrain(String.valueOf(args.getOrDefault("train", "2.3.0")));
+        task.setTrain(String.valueOf(args.getOrDefault("train", "2.4.0")));
         task.setTitle(args.get("title") == null ? slug.trim() : String.valueOf(args.get("title")));
         final Object status = args.get("status");
         task.setStatus(status == null ? TaskStatus.OPEN

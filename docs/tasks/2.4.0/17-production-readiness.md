@@ -263,9 +263,16 @@ DELETED (201/202), the by_slug rebuilt (47 = clean).
 
 ## Phase E — Distribution (after A–D)
 
-- [ ] **E1 the 2.4.0 release train completion**: the push (the owner's hands),
-  the release task 06 (the catalogs), the CHANGELOG audit, the javadoc gate
-  green at the tag.
+- [x] **E1 the 2.4.0 release train completion** (2027-01-02): the tag v2.4.0 cut
+  on the green tree, the push (the owner's hands), the release run
+  53174947987 = SUCCESS — Central = engine+codegen+tools all at 2.4.0, the
+  GitHub Release = the CHANGELOG section auto-extracted; the CHANGELOG audit
+  done (the [2.4.0] section complete incl. the four audited holes); the
+  javadoc gate green at the tag (JDK 21 + the JDK 17 repro). The release
+  caught three gates on the way (the version sanity = three poms; the
+  adoption contract = the tag-before-sweep shape; the RC blind spot = the
+  RC ran pre-bump — the protocol amended: the RC runs after the bump). The
+  catalogs = the task 06, still open.
 - [ ] **E2 the packaging for the external users**: the launchers (the systemd
   units or the equivalent), the versioned docs, the quickstart that does not
   assume the repo checkout.

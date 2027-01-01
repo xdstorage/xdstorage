@@ -18,8 +18,8 @@
 | 14 | docs-hub | 🔄 IN PROGRESS (this index = the part of it) |
 | 15 | f4-prune-race | ✅ FIXED (the wrapper-scoped prune, the detectors re-enabled) |
 | 16 | id-generator-init-npe-new-fts-class | ✅ RESOLVED (the engine root fixed 0c0d64ca; the facets closed by the full rebuild + the tombstone-count fix + the mirror resync, 76b7d5c0) |
-| 17 | production-readiness | 🔄 IN PROGRESS (A ✅ reliability; B ✅ observability; C ✅ durability incl. C3 soak 18/20 + the lock guard + the flip; D 🔲 the contracts; E 🔲 the distribution) |
-| 18 | search-index-journal-flip | 🔴 OPEN (the W-4b completion: the index-tx FCW conflicts block the flip; the vanished-write class = the stake; the pin = ready and gated; the owner: «займемся сразу как только получится») |
+| 17 | production-readiness | 🔄 IN PROGRESS (A ✅ reliability; B ✅ observability; C ✅ durability incl. C3 soak 20/20 (2027-01-01) + the lock guard + the flip; D 🔲 the contracts (D1/D2/D3/D4); E1 ✅ the 2.4.0 release train completed (2027-01-02, Central + GitHub Release); E 🔲 E2 packaging + E3 the production-shape perf reference) |
+| 18 | search-index-journal-flip | ✅ DONE (2027-01-01: the blocker fixed, the journal ON, the crash pin green, the C3 ecosystem soak 20/20 with the inspect parity ok — the ritual closed) |
 
 The lines = the one-phrase navigation; the files = the source of truth
 (the statuses in the frontmatter). Back to [the documentation map](../../docs/README.md).
